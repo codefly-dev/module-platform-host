@@ -53,6 +53,8 @@ endpoints:
 spec:
     build-args:
         FRONTEND_SKIN_RUNTIME: "1"
+    local-module-directories:
+        FIXTURES_DIR: fixtures
     config-mounts:
         - config-map: frontend-skin
           mount-path: /etc/codefly/skin
