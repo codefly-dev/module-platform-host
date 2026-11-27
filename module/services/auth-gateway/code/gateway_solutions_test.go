@@ -55,6 +55,19 @@ func TestGateway_SignedFrontendPayloadNeverFallsBackToMutableBackend(t *testing.
 	}
 }
 
+func TestModuleFrontendCannotAdvertiseASolutionOAuthResource(t *testing.T) {
+	withPublicBase(t, testPublicBase)
+	gw, _, _, _ := newGatewayHarness(t)
+	upstream := registerSolutionUpstream(t, gw, "example")
+	record := solutionRegistryFake(t, gw).records["example"]
+	record.Declared.Kind = accountsv1.SolutionDeclaredKind_SOLUTION_DECLARED_KIND_MODULE
+	require.NoError(t, gw.solutions.refresh(context.Background()))
+	w := httptest.NewRecorder()
+	gw.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/solutions/example"+protectedResourceMetadataPath, nil))
+	require.Equal(t, http.StatusForbidden, w.Code)
+	require.Zero(t, upstream.calls)
+}
+
 // registerSolutionUpstream wires a declared, serving solution — its presence
 // applied with a frontend block, its endpoint addressed by the composition —
 // into the registry behind gw and returns the upstream's capture struct. Both

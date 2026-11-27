@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -412,7 +413,8 @@ func TestTheAudienceMustEqualThisEndpointsResourceExactly(t *testing.T) {
 func TestGateway_MCPDiscoveryChain_401ThenProtectedResourceMetadata(t *testing.T) {
 	withPublicBase(t, testPublicBase)
 	gw, _, _, _ := newGatewayHarness(t)
-	registerSolutionUpstream(t, gw, "example")
+	upstream := registerSolutionUpstream(t, gw, "example")
+	upstream.statusCode = http.StatusNotFound
 
 	// Link 1: an unauthenticated request is refused WITH somewhere to go. A 401
 	// without the challenge is a dead end — the client reports "unauthorized"
@@ -424,11 +426,44 @@ func TestGateway_MCPDiscoveryChain_401ThenProtectedResourceMetadata(t *testing.T
 	challenge := w.Header().Get("WWW-Authenticate")
 	require.Contains(t, challenge, `error="invalid_token"`)
 	// The URL decided in issue #1003 (2026-10-04): the solution's own
-	// well-known, derivable from the route, which the runtime serves and the
-	// gateway already proxies unauthenticated.
+	// well-known, served at the same public origin as its protected endpoint.
 	require.Contains(t, challenge,
 		`resource_metadata="`+testPublicBase+`/api/solutions/example/proxy/.well-known/oauth-protected-resource"`)
 
+	// The authority-only solution runtime serves no OAuth document. Fetch the
+	// challenge recipient through the same path the public frontend forwards.
+	edge := httptest.NewServer(gw)
+	t.Cleanup(edge.Close)
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		r, err := http.NewRequest(method, edge.URL+"/solutions/example/.well-known/oauth-protected-resource", nil)
+		require.NoError(t, err)
+		got, err := edge.Client().Do(r)
+		require.NoError(t, err)
+		body, err := io.ReadAll(got.Body)
+		require.NoError(t, got.Body.Close())
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, got.StatusCode)
+		require.Equal(t, "application/json", got.Header.Get("Content-Type"))
+		if method == http.MethodHead {
+			require.Empty(t, body)
+		} else {
+			require.JSONEq(t, `{"resource":"https://host.example.com/api/solutions/example/proxy/mcp","authorization_servers":["https://host.example.com"],"bearer_methods_supported":["header"]}`, string(body))
+		}
+	}
+	require.Zero(t, upstream.calls)
+}
+
+func TestResourceMetadataRequiresConfiguredPublicOrigin(t *testing.T) {
+	withPublicBase(t, "")
+	gw, _, _, _ := newGatewayHarness(t)
+	upstream := registerSolutionUpstream(t, gw, "example")
+	r := httptest.NewRequest(http.MethodGet, "/solutions/example"+protectedResourceMetadataPath, nil)
+	r.Host = "caller.example"
+	w := httptest.NewRecorder()
+	gw.ServeHTTP(w, r)
+	require.Equal(t, http.StatusServiceUnavailable, w.Code)
+	require.NotContains(t, w.Body.String(), "caller.example")
+	require.Zero(t, upstream.calls)
 }
 
 // An expired or wrong-resource token gets the challenge too, so a client whose

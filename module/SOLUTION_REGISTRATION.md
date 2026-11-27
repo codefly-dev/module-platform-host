@@ -303,6 +303,11 @@ serve is the solution's own static bytes, which carry no tenant data. That is a
 deliberate residual exposure, not a pending gate: gating it would make a remote
 impossible to load same-origin.
 
+The host gateway answers the protected-resource metadata URL advertised in a
+solution’s MCP challenge. After resolving the active declared solution, it uses
+the configured public host origin for both the solution resource and the OAuth
+authorization server. This discovery request uses the public request budget.
+
 **Backend authorization remains the real boundary** either way: a client holding
 a stale menu, or reaching a solution through some path not listed here, still has
 every call denied by the authority it calls.

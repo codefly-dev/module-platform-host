@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -182,7 +183,7 @@ func resourceAudienceAdmits(resource, solutionID, publicBase string) bool {
 	// EXACT, code-point equality on the whole identifier.
 	//
 	// Not a parsed comparison of components, and not a case-folded origin. The
-	// resource URL IS the audience value this host mints, the runtime publishes
+	// resource URL IS the audience value this host mints, the gateway publishes
 	// that same string as its `resource`, and RFC 9728 §3.3 has the client
 	// require the document's `resource` to equal the URL it dialled — no step in
 	// that chain folds case or re-renders the URL. A host that treats several
@@ -221,24 +222,28 @@ func solutionIDFromPath(path string) (string, bool) {
 	return id, true
 }
 
-// solutionResourceMetadataPath is the URL the 401 challenge names: the
-// solution's own well-known under the host frontend's PROXY base.
-//
-// The requirement is that the URL be derivable from the route AND fetchable by
-// the client the challenge is sent to. Those are two conditions, and only the
-// frontend's proxy base satisfies both: it answers 200 anonymously, the gateway
-// proxies a solution's `.well-known` GET unauthenticated, and the runtime
-// serves the RFC 9728 document there naming this host as the authorization
-// server. This gateway's own `/solutions/<id>/...` prefix is an internal
-// surface — on the public origin that prefix is a page of the frontend — so a
-// challenge naming it would name a URL no client can resolve to a document.
-//
-// The host deliberately serves no second copy of that document. Two documents
-// for one resource are two places to disagree, and a client follows whichever
-// URL the challenge gives it.
+// The frontend forwards this public document to the gateway. The authority-only
+// solution runtime handles MCP operations and never needs the host's OAuth configuration.
+const protectedResourceMetadataPath = "/.well-known/oauth-protected-resource"
+
 func solutionResourceMetadataPath(solutionID string) string {
-	return solutionProxyBase + solutionID + solutionProxyMid +
-		"/.well-known/oauth-protected-resource"
+	return solutionProxyBase + solutionID + solutionProxyMid + protectedResourceMetadataPath
+}
+
+func serveProtectedResourceMetadata(w http.ResponseWriter, r *http.Request, publicBase, solutionID string) {
+	if publicBase == "" {
+		httpError(w, http.StatusServiceUnavailable, "the host public origin is not configured")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if r.Method == http.MethodHead {
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"resource":                 solutionMCPResource(publicBase, solutionID),
+		"authorization_servers":    []string{publicBase},
+		"bearer_methods_supported": []string{"header"},
+	})
 }
 
 // stampResourceChallenge puts the RFC 6750 / RFC 9728 challenge on a denied
