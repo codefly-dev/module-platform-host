@@ -275,18 +275,18 @@ func TestRegisteredClientsAreReadableForTheGateway(t *testing.T) {
 // auditLoginRow reads the one saas.auth.login row written for this user, under
 // the control plane so the read itself is not subject to the tenant policy the
 // assertion is about.
-func auditLoginRow(t *testing.T, userID string) (resourceID string, orgID *string) {
+func auditLoginRow(t *testing.T, userID string) (resourceID string, orgID *string, payload map[string]any) {
 	t.Helper()
 	require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
 		tx := storetx.Tx(ctx)
 		return tx.QueryRow(ctx, `
-			SELECT resource_id, org_id::text
+			SELECT resource_id, org_id::text, payload
 			FROM audit_events
 			WHERE actor_id = $1 AND event_type = 'saas.auth.login'
 			ORDER BY created_at DESC
-			LIMIT 1`, userID).Scan(&resourceID, &orgID)
+			LIMIT 1`, userID).Scan(&resourceID, &orgID, &payload)
 	}))
-	return resourceID, orgID
+	return resourceID, orgID, payload
 }
 
 // audit_events' tenant policy is USING (org_id IS NOT NULL AND org_id =
@@ -317,7 +317,7 @@ func TestClientSignInIsVisibleInTheTenantAuditTrail(t *testing.T) {
 	hostIdentity, err := testService.JWTMinter().VerifyAccess(hostSession.AccessToken)
 	require.NoError(t, err)
 
-	resourceID, orgID := auditLoginRow(t, hostSession.User.Uuid)
+	resourceID, orgID, _ := auditLoginRow(t, hostSession.User.Uuid)
 	require.NotNil(t, orgID, "a login row with no organization is readable by no tenant")
 	require.Equal(t, minted.OrgID.String(), *orgID)
 	require.Equal(t, minted.SessionID.String(), resourceID,
