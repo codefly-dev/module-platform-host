@@ -58,11 +58,8 @@ const (
 // document describing `<base>/api/solutions/<id>/proxy/mcp`: the solution's own
 // well-known, under the same proxy base.
 //
-// That document is the RUNTIME's — the gateway proxies the solution's
-// `.well-known` GET unauthenticated and the runtime answers it, naming this
-// host as its authorization server. The host does not serve a second copy: two
-// documents for one resource is two places to disagree, and the client follows
-// whichever URL the challenge names anyway.
+// The frontend forwards this public path to the gateway, which publishes the
+// resource identifier it enforces and the public issuer it trusts.
 func SolutionResourceMetadataPath(solutionID string) string {
 	return fmt.Sprintf("%s%s%s/.well-known/oauth-protected-resource",
 		solutionResourcePrefix, solutionID, solutionResourceMiddle)
@@ -163,7 +160,7 @@ func RequireResourceAtOrigin(candidate, origin string) (ResourceIndicator, error
 	// comparison of a reconstructed origin.
 	//
 	// The identifier is used as given (see ResourceIndicator.Value): this string
-	// goes into `aud`, the runtime publishes the same string as its `resource`,
+	// goes into `aud`, the host gateway publishes the same string as its `resource`,
 	// and RFC 9728 §3.3 has the client require the document's `resource` to
 	// equal the URL it dialled. Nothing in that chain folds case, so a variant
 	// admitted here would be minted into an audience that the very client it was

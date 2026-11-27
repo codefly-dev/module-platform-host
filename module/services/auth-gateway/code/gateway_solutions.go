@@ -98,7 +98,7 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	// admitted on its own installation while the bearer went to its
 	// predecessor's address.
 	surface := solutionSurface
-	if publicPath, public := solutionPublicUpstreamPath(r.Method, path); public {
+	if publicPath, public := solutionPublicUpstreamPath(r.Method, path); public && publicPath != protectedResourceMetadataPath {
 		surface = frontendSurface
 		if r.Header.Get(frontendVersionHeader) != "" && strings.HasPrefix(publicPath, "/assets/") {
 			surface = retainedFrontendSurface
@@ -227,6 +227,12 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 			Service:        "solution:" + id,
 			UpstreamPath:   publicPath,
 			RateLimitClass: edgeRateLimitClassPublic,
+		}
+		if publicPath == protectedResourceMetadataPath {
+			g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				serveProtectedResourceMetadata(w, r, g.authz.publicBase, id)
+			}))
+			return true
 		}
 		g.rateLimitThenProxy(w, r, routing.Upstream, entry)
 		return true
