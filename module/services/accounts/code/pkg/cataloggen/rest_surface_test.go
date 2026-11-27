@@ -84,6 +84,7 @@ func TestRESTSurfaceArtifactsAreDeterministicAndCurrent(t *testing.T) {
 	publicOpenAPI, err := cataloggen.RenderPublicOpenAPI(rawOpenAPI, surface, service)
 	require.NoError(t, err)
 	require.Equal(t, string(readFixture(t, "../../../openapi/api.swagger.json")), string(publicOpenAPI), "run: go generate ./pkg/cataloggen")
+	require.Equal(t, string(readFixture(t, "../../../../frontend/code/src/gen/openapi/api.swagger.json")), string(publicOpenAPI), "run: go generate ./pkg/cataloggen")
 	secondOpenAPI, err := cataloggen.RenderPublicOpenAPI(publicOpenAPI, surface, service)
 	require.NoError(t, err)
 	require.Equal(t, publicOpenAPI, secondOpenAPI)

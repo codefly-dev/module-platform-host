@@ -21,6 +21,7 @@ func main() {
 	accountsOutput := flag.String("accounts-go-output", "", "path for accounts generated REST runtime")
 	sidecarOutput := flag.String("sidecar-go-output", "", "path for auth-gateway generated REST routes")
 	openAPIOutput := flag.String("openapi-output", "", "path for filtered public OpenAPI")
+	frontendOpenAPIOutput := flag.String("frontend-openapi-output", "", "publish the same filtered API document into the frontend build")
 	flag.Parse()
 
 	if *servicePath == "" || *gatewayPath == "" || *bindingsPath == "" || *rawOpenAPIPath == "" ||
@@ -63,6 +64,9 @@ func main() {
 	mustWrite(*accountsOutput, accountsRuntime)
 	mustWrite(*sidecarOutput, sidecarRuntime)
 	mustWrite(*openAPIOutput, publicOpenAPI)
+	if *frontendOpenAPIOutput != "" {
+		mustWrite(*frontendOpenAPIOutput, publicOpenAPI)
+	}
 }
 
 func mustRead(path, name string) []byte {

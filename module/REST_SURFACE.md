@@ -73,7 +73,7 @@ it trust. See [CALLABLE_SOURCES.md](./CALLABLE_SOURCES.md) for the wire contract
 | `services/accounts/code/pkg/adapters/rest_registration_catalog_gen.go` | Accounts registration and exact/template allowlist. |
 | `services/auth-gateway/code/routing_rest_catalog_gen.go` | Auth-gateway descriptor REST inventory. |
 | `services/auth-gateway/routing/rest/saas-starter/accounts/non-protobuf-extensions.rest.codefly.yaml` | The explicit routes without protobuf ownership. |
-| `services/accounts/openapi/api.swagger.json` | Checked-in public OpenAPI document. |
+| `services/accounts/openapi/api.swagger.json` | Checked-in public OpenAPI document. The same generator writes the frontend copy at `services/frontend/code/src/gen/openapi/api.swagger.json` for its standalone documentation route. |
 
 The strict binding file covers every surface service exactly once. Twenty-six
 services use generated grpc-gateway registration; `PrincipalService`,
