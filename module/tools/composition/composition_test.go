@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +20,10 @@ func TestGenerateConsumesCoreInputAndPublishesCompleteCatalog(t *testing.T) {
 	fixture := newCoreCompositionFixture(t)
 	if err := Generate(Options{ModuleRoot: findModuleRoot(t), InputPath: fixture.inputPath}); err != nil {
 		t.Fatal(err)
+	}
+
+	if err := corecomposition.WriteCanonicalArchive(fixture.projection, io.Discard); err != nil {
+		t.Fatalf("Core cannot promote the generated SaaS projection: %v", err)
 	}
 
 	expected, err := corecomposition.LoadContributionInputs(fixture.consumerRoot, fixture.descriptor)
@@ -86,6 +91,81 @@ func TestGenerateConsumesCoreInputAndPublishesCompleteCatalog(t *testing.T) {
 	fixtureBody := readOutput(t, fixture.projection, "fixtures/reference-local.yaml")
 	if !bytes.Contains(fixtureBody, []byte("users:")) {
 		t.Fatalf("fixture contribution was not staged as selectable runtime YAML:\n%s", fixtureBody)
+	}
+}
+
+// An actual branch-aware CLI may be supplied by the coordinated local build.
+// The regular generator test covers the immutable archive independently.
+func TestLocalSourceCLIProducesAnInstallableCanonicalProjection(t *testing.T) {
+	binary := os.Getenv("CODEFLY_TEST_COMPOSITION_LOCAL_SOURCE_CLI")
+	if binary == "" {
+		t.Skip("set CODEFLY_TEST_COMPOSITION_LOCAL_SOURCE_CLI to the branch-aware CLI")
+	}
+	fixture := newCoreCompositionFixture(t)
+	root := filepath.Dir(fixture.consumerRoot)
+	candidate := filepath.Join(root, ".candidate-source")
+	if err := os.Rename(fixture.projection, candidate); err != nil {
+		t.Fatal(err)
+	}
+	fixture.projection = candidate
+	fixture.inputPath = filepath.Join(candidate, filepath.FromSlash(corecomposition.CompositionInputName))
+	writeCoreInput(t, fixture)
+	var input corecomposition.CompositionInput
+	if err := json.Unmarshal(readOutput(t, candidate, corecomposition.CompositionInputName), &input); err != nil {
+		t.Fatal(err)
+	}
+	input.Namespace = &corecomposition.Namespace{ProjectionDir: filepath.Join(root, "promoted")}
+	data, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, fixture.inputPath, string(data))
+
+	// The generator sees the base kit and the contributed kit in different
+	// branch checkouts, exactly as it does in a local development collection.
+	base := filepath.Join(root, "base")
+	writeFile(t, filepath.Join(base, "package.json"), `{"name":"@example/base-workspace","version":"1.0.0","files":["index.js"]}`)
+	writeFile(t, filepath.Join(base, "index.js"), "module.exports = 'base';")
+	for _, dir := range []string{fixture.consumerRoot, base} {
+		for _, args := range [][]string{
+			{"init", "-q", "-b", "topic"},
+			{"remote", "add", "origin", "https://github.com/example/" + filepath.Base(dir) + ".git"},
+			{"add", "."},
+			{"-c", "user.name=Fixture", "-c", "user.email=fixture@example.org", "-c", "commit.gpgsign=false", "commit", "-qm", "source"},
+		} {
+			cmd := exec.CommandContext(t.Context(), "git", args...)
+			cmd.Dir = dir
+			if out, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("git: %v: %s", err, out)
+			}
+		}
+	}
+	writeFile(t, filepath.Join(fixture.consumerRoot, "contributions/frontend/index.js"), "export const referenceFrontendPlugin = 'edited locally';")
+	t.Setenv("CODEFLY_LOCAL_SOURCE_ROOT", root)
+	t.Setenv("CODEFLY_LOCAL_SOURCE_BRANCH", "topic")
+	t.Setenv("CODEFLY_BINARY", binary)
+	t.Setenv("CODEFLY_COMPOSITION_INPUT", fixture.inputPath)
+	t.Setenv("CODEFLY_COMPOSITION_PROJECTION", candidate)
+	t.Setenv("npm_config_offline", "true")
+	if err := Generate(Options{ModuleRoot: findModuleRoot(t), InputPath: fixture.inputPath}); err != nil {
+		t.Fatal(err)
+	}
+	archive, _, err := corecomposition.CanonicalArchive(candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtimeCopy := t.TempDir()
+	if err := corecomposition.ExtractArchive(t.Context(), archive, runtimeCopy); err != nil {
+		t.Fatal(err)
+	}
+	project := filepath.Join(runtimeCopy, "services/frontend/code")
+	cmd := exec.CommandContext(t.Context(), "npm", "ci", "--offline", "--ignore-scripts", "--no-fund", "--no-audit")
+	cmd.Dir = project
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("install generated graph: %v: %s", err, out)
+	}
+	if actual := string(readOutput(t, project, "node_modules/@example/reference-frontend/index.js")); !strings.Contains(actual, "edited locally") {
+		t.Fatalf("generated graph lost the local edit: %s", actual)
 	}
 }
 
@@ -589,5 +669,22 @@ func TestPermissionContributionRefusesAMisspelledMemberGrant(t *testing.T) {
 	}
 	if _, err := readDocuments[PermissionsContribution]([]string{path}); err == nil {
 		t.Fatal("an unknown key must fail at compose time, not silently grant nothing")
+	}
+}
+
+func TestLocalSourceFrontendInstallUsesSelectedCLIAndPropagatesFailure(t *testing.T) {
+	fixture := newCoreCompositionFixture(t)
+	binary := filepath.Join(t.TempDir(), "codefly-test")
+	// A failure in local source selection must stop composition before npm can
+	// attempt a published install. The selected CLI takes its inputs from Core.
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\n[ \"$1\" = local-npm-install ] && [ \"$#\" = 1 ] || exit 2\necho 'missing checkout for frontend-kit' >&2\nexit 1\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CODEFLY_LOCAL_SOURCE_ROOT", fixture.consumerRoot)
+	t.Setenv("CODEFLY_LOCAL_SOURCE_BRANCH", "topic")
+	t.Setenv("CODEFLY_BINARY", binary)
+	err := Generate(Options{ModuleRoot: findModuleRoot(t), InputPath: fixture.inputPath})
+	if err == nil || !strings.Contains(err.Error(), "missing checkout for frontend-kit") {
+		t.Fatalf("expected local source selection error, got %v", err)
 	}
 }

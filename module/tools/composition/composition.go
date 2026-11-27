@@ -717,6 +717,17 @@ func updateFrontendInstallGraph(projection string, contributions []FrontendContr
 	if err := os.WriteFile(packagePath, append(encoded, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write frontend package.json: %w", err)
 	}
+	if os.Getenv("CODEFLY_LOCAL_SOURCE_ROOT") != "" || os.Getenv("CODEFLY_LOCAL_SOURCE_BRANCH") != "" {
+		binary := os.Getenv("CODEFLY_BINARY")
+		if binary == "" {
+			binary = "codefly"
+		}
+		command := exec.Command(binary, "local-npm-install")
+		if output, err := command.CombinedOutput(); err != nil {
+			return fmt.Errorf("install frontend from local sources: %w: %s", err, strings.TrimSpace(string(output)))
+		}
+		return removeFrontendInstallTrees(filepath.Dir(packagePath))
+	}
 	if len(contributions) == 0 && len(previous.Dependencies) == 0 {
 		return nil
 	}
@@ -732,7 +743,26 @@ func updateFrontendInstallGraph(projection string, contributions []FrontendContr
 			return fmt.Errorf("build frontend contribution %q: %w: %s", contribution.Package, err, strings.TrimSpace(string(output)))
 		}
 	}
-	return nil
+	return removeFrontendInstallTrees(filepath.Dir(packagePath))
+}
+
+// A generated projection contains portable package sources, build outputs and
+// the lockfile. npm creates machine-local workspace symlinks in node_modules
+// at the root and, for conflicting versions, under individual workspaces.
+// The consumer recreates those links from the lockfile in its runtime copy.
+func removeFrontendInstallTrees(project string) error {
+	return filepath.WalkDir(project, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && entry.Name() == "node_modules" {
+			if err := os.RemoveAll(path); err != nil {
+				return fmt.Errorf("remove frontend install tree %s: %w", path, err)
+			}
+			return filepath.SkipDir
+		}
+		return nil
+	})
 }
 
 func readFrontendInstallCatalog(projection string) (frontendInstallCatalog, error) {
