@@ -4,14 +4,12 @@ Target: less than five minutes from workflow creation to the successful release
 gate on an ordinary code change, with every existing check retained. Publication
 steps are additional. Queue time counts toward the target.
 
-The lifecycle candidate currently builds the exact CLI commit selected in
-`scripts/ci/install-codefly.sh` through its canonical Go installation entrypoint.
-Every job uses this same pin, including the planner. Released 0.1.185 cannot
-validate the new CLI-owned artifact-cache group; shipping a dummy default would
-conflict with render ownership. Source compilation adds cold-cache time and
-is development qualification only. The installer rejects release tags until a
-qualified released CLI replaces this candidate. Released archive selections
-still verify the paired checksum and retain their retry behavior.
+Every job installs the released CLI archive selected in
+`scripts/ci/install-codefly.sh`, including the planner; the installer verifies
+the paired checksum and retries a reset download. A source candidate builds the
+exact CLI commit through its canonical Go installation entrypoint instead:
+that adds cold-cache compilation time, is development qualification only, and
+the installer rejects it on a release tag.
 
 ## Measured baseline
 

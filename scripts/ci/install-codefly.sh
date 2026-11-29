@@ -2,10 +2,18 @@
 # The hosted CI runner is Linux x64. Keep the release and archive digest paired.
 set -euo pipefail
 
-version="${CODEFLY_VERSION:-0.1.261-dev.b330293df977}"
+version="${CODEFLY_VERSION:-0.1.261}"
 source_revision=""
 case "${version}" in
+  0.1.261)
+    # First v1 release, built on Core v0.19.40 at source commit
+    # 7ec834eac1887e9d5a2165b46bc13bd5c547ca9a. Linux amd64 archive digest from
+    # the release's checksums.txt, whose publisher signature verifies.
+    checksum=c6fb9427c2aa1c5df3356db5883fef0d6594862e9234027edcd98915f2df97f5
+    ;;
   0.1.261-dev.b330293df977)
+    # Source candidate that qualified this tree before 0.1.261 was released;
+    # retained for explicit historical qualifications.
     source_revision=b330293df97740841039522805a4a91e1ee3094c
     ;;
   source-8de0f6674550fb040f03bc6cb2530116878c8c6b)

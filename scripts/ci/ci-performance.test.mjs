@@ -65,7 +65,8 @@ test('the CLI installer retries resets, verifies downloads, and fails after exha
 // places, and it is what caught this branch moving the installer to 0.1.179
 // while this constant still said 0.1.171. Deriving it from the installer would
 // make the second assertion below tautological and lose that.
-const DEFAULT_CODEFLY_VERSION = '0.1.261-dev.b330293df977';
+const DEFAULT_CODEFLY_VERSION = '0.1.261';
+const HISTORICAL_CANDIDATE_VERSION = '0.1.261-dev.b330293df977';
 const HISTORICAL_SOURCE_VERSION = 'source-5234ce248b092edf1138a16ec4140dfbc8745522';
 
 test('source qualification installs the exact owner commit and never falls back or releases it', () => {
@@ -84,11 +85,11 @@ test('source qualification installs the exact owner commit and never falls back 
     assert.ok(readFileSync(join(dir, 'go-args'), 'utf8').includes(`github.com/codefly-dev/cli/cmd/codefly@${HISTORICAL_SOURCE_VERSION.slice(7)}\n`));
     assert.equal(readFileSync(join(dir, 'go-env'), 'utf8'), `off\n${dir}/codefly-bin\n`);
     assert.equal(readFileSync(pathFile, 'utf8'), `${dir}/codefly-bin\n`);
-    const candidate = run({ CODEFLY_VERSION: DEFAULT_CODEFLY_VERSION });
+    const candidate = run({ CODEFLY_VERSION: HISTORICAL_CANDIDATE_VERSION });
     assert.equal(candidate.status, 0, candidate.stderr);
     const args = readFileSync(join(dir, 'go-args'), 'utf8');
     assert.ok(args.includes('github.com/codefly-dev/cli/cmd/codefly@b330293df97740841039522805a4a91e1ee3094c'));
-    assert.ok(args.includes('cliupdate.version=' + DEFAULT_CODEFLY_VERSION));
+    assert.ok(args.includes('cliupdate.version=' + HISTORICAL_CANDIDATE_VERSION));
     assert.ok(args.includes('cliupdate.commit=b330293df97740841039522805a4a91e1ee3094c'));
     assert.match(args, /cliupdate\.buildDate=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/);
     writeFileSync(pathFile, '');
