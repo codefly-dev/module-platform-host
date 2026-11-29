@@ -60,8 +60,8 @@ github.com/codefly-dev/core v0.19.40 h1:+jHG7ppCm1Il9Vi5GxMtcoe2koM7lwwG3FnsY4c6
 github.com/codefly-dev/core v0.19.40/go.mod h1:o1QL2R07T7loFtNmf4LgYFVTzR5OPWKwvmTE09iob6k=
 github.com/codefly-dev/gortk v0.2.0 h1:7bOlS5valYz2zil+fZctQNcPCYBcPj86abcw9N8h1hQ=
 github.com/codefly-dev/gortk v0.2.0/go.mod h1:dDWUMFgAP063OCGhTEpV7FFUj9+zTcxxO/nV80VKEwg=
-github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261125204932-469c87f74f0c h1:R13rgcKegY8y9WUsWLY0il/cAOojsOTuj2hMsX/IZnw=
-github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261125204932-469c87f74f0c/go.mod h1:MRbet1TYDKa4y7i4OhOjU/UkrkZeaXvnyQIxF/FMktU=
+github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d h1:pTTeqph5hJ9QhWnYKUCWMhSfodNwgI9jwKUDkoue+Pc=
+github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d/go.mod h1:OiEevv3RBlm5SRiG3Rg1FLB0vAeIgvLqa2bHAlk3yDA=
 github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16 h1:yopl8r7tmEF2imNpbhcCKQCRdY8vMdYybP4CCCrGyuA=
 github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16/go.mod h1:BmwsXTHfVplqFGo4db1D9dUEKx15LcE1zd/VPgOdAnE=
 github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16 h1:2ZtJsAEAhaoClhfPOa81Zm0is+9rlfabt4vUp3Y4oXM=

@@ -12,10 +12,10 @@ require (
 	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261129221927-5b22badfc724
 	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261129221927-5b22badfc724
 	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
-	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261006151622-5824cf5342fc
+	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
 	github.com/codefly-dev/core v0.19.40
 	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
-	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261125204932-469c87f74f0c
+	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/service-object-storage v0.0.23
