@@ -1,7 +1,7 @@
-codefly-dev/service-go	0.0.76	7f46986eced5c48672aec565ea920c9f218df34e
-codefly-dev/service-go-grpc	0.1.75	c4ff34e046b7cb81c439e37abd6d588f07dae963
-codefly-dev/service-nextjs	0.0.171	d67d8051bf67e6c8eedae7569186e54c596aff78
-codefly-dev/service-postgres	0.0.152	7654e6e5f9b2dc8f323fabb2118323c99446d79b
-codefly-dev/service-redis	0.0.101	4694c934aac7517b9c8493f691f8ef0392a2b798
-codefly-dev/service-vault	0.0.45	40ac162894e67523465391ca5d74cea4fd53c05e
-codefly-dev/service-object-storage	0.0.21	2aabb4c7438e426ba79c471c4c494494d6c5f50a
+codefly-dev/service-go	0.0.77	e64f137acdf71cb1b5dfaf0dac1da7700a8d4677
+codefly-dev/service-go-grpc	0.1.77	b63028f87664d9cffbc61930d7a860d8e6edae04
+codefly-dev/service-nextjs	0.0.172	b545c447d23de9ca2aa71a31294c60c299654069
+codefly-dev/service-postgres	0.0.155	45cab8ff4b62b1112898a10c637b4c631aa15de0
+codefly-dev/service-redis	0.0.102	42942f13ae98604099552588aa08a42ffc07798a
+codefly-dev/service-vault	0.0.46	f19f8f889ba160c506f400881328f2ac62c9761c
+codefly-dev/service-object-storage	0.0.23	c9356ce94dcd28d901ae6a596f01852caf5d8993

@@ -5,14 +5,14 @@ go 1.27.4
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	connectrpc.com/connect v1.21.1
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.1-0.20261125203304-953f93bcb574
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.1.2-0.20261125203304-953f93bcb574
-	github.com/codefly-dev/authority/libraries/hop/go v0.2.1-0.20261125203304-953f93bcb574
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261125203304-953f93bcb574
-	github.com/codefly-dev/core v0.19.38-0.20261125210606-ab7fbd5cd846
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.1-0.20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.1.2-0.20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/hop/go v0.2.1-0.20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
+	github.com/codefly-dev/core v0.19.40
 	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261125204932-469c87f74f0c
-	github.com/codefly-dev/sdk-go v0.4.5-0.20261125203301-8313d03a6f41
-	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261125203301-8313d03a6f41
+	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
+	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16
 	github.com/envoyproxy/go-control-plane/envoy v1.39.1-0.20260819172001-e6e3fd93e4be
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
@@ -48,8 +48,8 @@ require (
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
-	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261125203304-953f93bcb574 // indirect
-	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261125203304-953f93bcb574 // indirect
+	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261129221927-5b22badfc724 // indirect
+	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261129221927-5b22badfc724 // indirect
 	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
@@ -104,6 +104,7 @@ require (
 	go.uber.org/atomic v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

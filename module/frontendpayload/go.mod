@@ -3,8 +3,8 @@ module github.com/codefly-dev/module-saas-starter/module/frontendpayload
 go 1.27.4
 
 require (
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261125203304-953f93bcb574
-	github.com/codefly-dev/core v0.19.38-0.20261125210606-ab7fbd5cd846
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
+	github.com/codefly-dev/core v0.19.40
 	github.com/stretchr/testify v1.12.1
 	oras.land/oras-go/v2 v2.6.2
 )
@@ -47,6 +47,7 @@ require (
 	github.com/yoheimuta/go-protoparser/v4 v4.14.2 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

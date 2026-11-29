@@ -92,7 +92,7 @@ an older Core drops any manifest carrying a field it does not know and reports
 SDK revision for tracing startup and shutdown. Before a host release, move to
 a tagged Core release that contains the qualified commit. Run qualification
 with `GOWORK=off` so a workspace cannot mask the pins.
-Accounts requires Go 1.27.4. All go-grpc services pin agent 0.1.75,
+Accounts requires Go 1.27.4. All go-grpc services pin agent 0.1.77,
 whose builder uses Go 1.27.4 under `GOTOOLCHAIN=local`; CI uses the same patch.
 Go 1.27.0 is affected by [GO-2026-6613](https://pkg.go.dev/vuln/GO-2026-6613),
 and Go 1.27.2 by [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809).
@@ -101,8 +101,8 @@ image: move the owning agent and image contract together, regenerate the recipe,
 and check the built executable's toolchain evidence. Never lower the accounts
 minimum to accommodate an older builder.
 CLI v0.1.185 requires an explicit run-level test outcome from every service
-agent. The cache, store and vault manifests pin Redis 0.0.101,
-Postgres 0.0.152 and Vault 0.0.45, which include their owners' outcome fixes.
+agent. The cache, store and vault manifests pin Redis 0.0.102,
+Postgres 0.0.155 and Vault 0.0.46, which include their owners' outcome fixes.
 Vault 0.0.44 also corrects its owner's runtime image digest; the agent resolves
 that image, so the module pins the released agent rather than restating the digest.
 An empty legacy response is not evidence that tests passed; do not bypass that
