@@ -2604,6 +2604,10 @@ func buildProviderStack(provider, selectedFixture string) (auth.TokenValidator, 
 // mandatory unless the operator has deliberately opted into perimeter-trust
 // decode via IDENTITY_PERIMETER_TRUST_DECODE.
 func buildHeaderJWTValidator() (auth.TokenValidator, error) {
+	trustDecode := identityEnv("IDENTITY_PERIMETER_TRUST_DECODE") == "true"
+	if err := refusePerimeterTrustDecodeInCluster(trustDecode, infra.InCluster()); err != nil {
+		return nil, err
+	}
 	v, err := headerjwt.New(headerjwt.Config{
 		ProviderName:         identityEnvOrDefault("IDENTITY_PROVIDER_NAME", "header-jwt"),
 		JWKSURL:              identityEnv("IDENTITY_JWKS_URL"),
@@ -2615,7 +2619,7 @@ func buildHeaderJWTValidator() (auth.TokenValidator, error) {
 		NameClaims:           identityEnvList("IDENTITY_NAME_CLAIMS"),
 		GroupClaim:           identityEnv("IDENTITY_GROUP_CLAIM"),
 		AllowedGroups:        identityEnvList("IDENTITY_ALLOWED_GROUPS"),
-		PerimeterTrustDecode: identityEnv("IDENTITY_PERIMETER_TRUST_DECODE") == "true",
+		PerimeterTrustDecode: trustDecode,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("initialize header-jwt validator: %w", err)
@@ -2774,6 +2778,20 @@ func decodeEd25519PublicKey(encoded string) (ed25519core.PublicKey, error) {
 // with any real identity provider the key must load from Vault.
 func devFixtureAuthProvider(authProvider string) bool {
 	return authProvider == "fixture" || authProvider == "dev"
+}
+
+// refusePerimeterTrustDecodeInCluster refuses to start a header-jwt sign-in
+// that skips the signature check (IDENTITY_PERIMETER_TRUST_DECODE=true) when
+// this process runs in a Kubernetes pod. Decode-only reads what a token says
+// without checking who signed it, so anyone who reaches the login route can
+// write one. The refusal keys on the in-cluster fact (the kubelet's service
+// host and projected credential), which no configuration sets or clears, never
+// on the environment's name.
+func refusePerimeterTrustDecodeInCluster(trustDecode, inCluster bool) error {
+	if trustDecode && inCluster {
+		return fmt.Errorf("IDENTITY_PERIMETER_TRUST_DECODE=true disables the signature check of the header-jwt sign-in, and this process runs in a Kubernetes cluster: a deployed sign-in verifies every token against IDENTITY_JWKS_URL, so it does not start — remove the key from this environment's identity configuration")
+	}
+	return nil
 }
 
 // requireLocalForDevFixtureProvider refuses to start with the dev or fixture

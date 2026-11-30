@@ -186,7 +186,7 @@ mints our own session.
 | `IDENTITY_NAME_CLAIMS` | optional | Comma-separated claims joined into the display name (e.g. `given_name,family_name`) |
 | `IDENTITY_GROUP_CLAIM` | optional | Group claim (string or array); enables the group gate |
 | `IDENTITY_ALLOWED_GROUPS` | optional | Comma-separated allow-list; login is denied with a distinct "access not granted" when the group claim does not overlap. Unset skips the gate. |
-| `IDENTITY_PERIMETER_TRUST_DECODE` | optional | `true` decodes the header JWT without signature verification (still enforcing `exp`/`aud`). Off by default. Only safe when the gateway is the sole ingress and strips client-supplied copies of the header. |
+| `IDENTITY_PERIMETER_TRUST_DECODE` | optional | `true` decodes the header JWT without signature verification (still enforcing `exp`/`aud`). Off by default. Only safe when the gateway is the sole ingress and strips client-supplied copies of the header. Refused at startup when accounts runs in a Kubernetes cluster: a deployed sign-in always verifies the signature. |
 
 ¹ Required unless `IDENTITY_PERIMETER_TRUST_DECODE=true`, which is the only mode
 that omits signature verification. Every other configuration fails closed: an
