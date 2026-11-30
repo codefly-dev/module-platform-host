@@ -307,18 +307,18 @@ func TestAResourceBoundTokenAtItsSolutionIsExchangedForAWorkContextAndNeverForwa
 	require.Equal(t, []string{"Bearer " + token}, issuer.stated.Get("authorization"), "the authority verifies the token and reads its confinement from its audience")
 	require.Equal(t, []string{"test-gateway-token"}, issuer.stated.Get("x-codefly-gateway-token"))
 	require.Empty(t, issuer.stated.Get(resourceConfinementHeader), "the resource is the token's own claim, not something the gateway says")
+	require.Len(t, issuer.stated.Get(installationConfinementHeader), 1, "the installation the entitlement check admitted is attested, once")
+	require.NotEmpty(t, issuer.stated.Get(installationConfinementHeader)[0])
 	requireNoStatedIdentity(t, issuer.stated)
 }
 
 // requireNoStatedIdentity fails if the gateway wrote who the caller is beside
-// an ask of the authority. The one name of its own it may send is the
-// installation it admitted a resource-bound token under.
+// an ask of the authority: any of the identity headers it stamps for the
+// upstreams that take its word.
 func requireNoStatedIdentity(t *testing.T, stated metadata.MD) {
 	t.Helper()
+	require.Contains(t, canonicalUpstreamAuthHeaders, "x-user-id", "the list below must be the identity headers")
 	for _, name := range canonicalUpstreamAuthHeaders {
-		if name == installationConfinementHeader {
-			continue
-		}
 		require.Emptyf(t, stated.Get(name), "the gateway stated %s to the authority", name)
 	}
 }

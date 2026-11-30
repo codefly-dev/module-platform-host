@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/codefly-dev/core/wool"
 	"github.com/google/uuid"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/stretchr/testify/require"
@@ -17,6 +18,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"accounts/pkg/auth"
+	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
 )
 
@@ -259,5 +261,71 @@ func TestVerifiedTokenCarriesItsAssuranceOnEveryTransport(t *testing.T) {
 			require.Equal(t, now.Add(-time.Minute), got.MFAVerifiedAt)
 			require.True(t, got.HasRecentMFA(now, auth.DefaultRecentStepUpMaxAge))
 		})
+	}
+}
+
+// A handler behind a procedure that admits a call with no credential (a public
+// one, or one whose request shape authenticates) must not find a caller in the
+// request either. Admission removes every identity field, so the handler's own
+// lookups (requireAuth, callerID), which fall back to what wool reads from the
+// request metadata, answer Unauthenticated whatever a forwarder wrote: the
+// X- headers, wool's own metadata keys, with the gateway credential or without.
+func TestAnUncredentialedCallCarriesNoCallerToItsHandler(t *testing.T) {
+	previousGateway := gatewayToken
+	SetGatewayToken("test-gateway-token")
+	t.Cleanup(func() { SetGatewayToken(previousGateway) })
+
+	procedures := []string{"/saas.accounts.v1.AuthService/BeginOAuth"}
+	for _, policy := range business.RPCPolicies() {
+		if business.ShapeAuthenticated(policy.FullMethod) {
+			procedures = append(procedures, policy.FullMethod)
+			break
+		}
+	}
+	require.Len(t, procedures, 2, "a public and a shape-authenticated procedure")
+	forged := uuid.Must(uuid.NewV7()).String()
+
+	for _, procedure := range procedures {
+		for name, gatewayCredential := range map[string]string{"with the gateway credential": "test-gateway-token", "without it": ""} {
+			t.Run(procedure+"/"+name, func(t *testing.T) {
+				headers := http.Header{}
+				for header, key := range wool.HTTPMappings {
+					headers.Set(header, forged)
+					headers.Set(string(key), forged)
+				}
+				headers.Set("X-Credential-Kind", credentialKindSession)
+				headers.Set("X-Scopes", "*:*")
+				md := metadata.MD{}
+				for key, values := range headers {
+					md.Set(strings.ToLower(key), values...)
+				}
+				if gatewayCredential != "" {
+					headers.Set("X-Codefly-Gateway-Token", gatewayCredential)
+					md.Set("x-codefly-gateway-token", gatewayCredential)
+				}
+
+				admitted, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(context.Background(), procedure, headers)
+				require.NoError(t, err, "the procedure admits a call with no credential")
+				// What a Connect handler is handed: the admitted context, with
+				// the request's headers copied to metadata.
+				handler := connectCtx(admitted, headers)
+				_, err = requireAuth(handler)
+				require.Equal(t, codes.Unauthenticated, status.Code(err), "connect requireAuth")
+				_, err = callerID(handler)
+				require.Equal(t, codes.Unauthenticated, status.Code(err), "connect callerID")
+				require.Empty(t, credentialKindFromContext(handler))
+				require.Empty(t, scopesFromContext(handler))
+
+				handler, err = (&grpcPolicyAuthorizer{getMinter: testMinter, exposure: rpcExposureTenant}).authorize(
+					metadata.NewIncomingContext(context.Background(), md), procedure)
+				require.NoError(t, err)
+				_, err = requireAuth(handler)
+				require.Equal(t, codes.Unauthenticated, status.Code(err), "grpc requireAuth")
+				_, err = callerID(handler)
+				require.Equal(t, codes.Unauthenticated, status.Code(err), "grpc callerID")
+				require.Empty(t, credentialKindFromContext(handler))
+				require.Empty(t, scopesFromContext(handler))
+			})
+		}
 	}
 }
