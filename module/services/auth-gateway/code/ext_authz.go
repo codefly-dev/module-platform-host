@@ -69,7 +69,8 @@ type actorClaim struct {
 // gateway from the route config — the ext_authz check no longer maintains its own
 // public-path allowlist.
 //
-// On success, the ext_authz check forwards canonical internal identity headers:
+// On success, the ext_authz check forwards canonical internal identity headers
+// (accounts reads none of them: it verifies the forwarded bearer itself):
 //
 //	x-user-id, x-org-id, x-org-role, x-platform-role, x-session-id,
 //	x-scoped-roles (JSON scope->roles, only when the caller has scoped grants),
@@ -112,13 +113,18 @@ type ExtAuthz struct {
 	// internalToken; only inbound checks honour the previous one.
 	previousInternalToken string
 	// gatewayToken is what Gateway.proxyTo stamps on accounts routes, read from
-	// the gateway-trust group that only accounts and this service declare. The
-	// gateway sends only the current value: accounts, which verifies it, holds
-	// the previous one while a rotation rolls this service.
+	// the gateway-trust group that only accounts and this service declare. It
+	// vouches for what only this gateway knows (the public origin, the
+	// installation it admitted a resource-bound token under, the workload that
+	// presented a module mint) and for no identity: accounts verifies the
+	// caller's own bearer. The gateway sends only the current value: accounts,
+	// which verifies it, holds the previous one while a rotation rolls this
+	// service.
 	gatewayToken string
-	// revoker enforces access-token revocation on the gateway hot path — the
-	// path where accounts trusts the ext_authz-stamped identity headers and so
-	// never runs its own VerifyAccess revocation check. Always non-nil.
+	// revoker enforces access-token revocation at the perimeter, so a revoked
+	// token is refused before it reaches any upstream. Accounts runs its own
+	// VerifyAccess revocation check on the bearer as well; the other upstreams
+	// have only this one. Always non-nil.
 	revoker revoker
 	// revocationFailOpen selects the behaviour when the revocation store errors:
 	// false (default) denies (fail-closed), true admits (fail-open).
@@ -306,9 +312,8 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 	}
 
 	// Revocation is checked AFTER signature/claim validation so a forged or
-	// expired token never reaches the store. This closes the gateway-path gap:
-	// accounts only runs its own revocation check on the direct fallback path,
-	// trusting the ext_authz-stamped identity headers here.
+	// expired token never reaches the store. Accounts checks revocation again
+	// when it verifies the bearer; every other upstream relies on this check.
 	if claims.ID != "" {
 		revoked, err := s.revoker.Revoked(ctx, claims.ID)
 		switch {
@@ -647,11 +652,11 @@ func isLoopbackResourceHost(host string) bool {
 
 // checkAPIKey delegates to the backend for api-key validation.
 // We send the plaintext key over TLS; the backend hashes (Vault transit HMAC)
-// and verifies, and we just thread the result.
+// and verifies, and we just thread the result. What is threaded decides this
+// perimeter's own admission, rate limit and routing, and names the caller to
+// the upstreams that take the gateway's word; accounts does not, and validates
+// the forwarded key again itself.
 func (s *ExtAuthz) checkAPIKey(ctx context.Context, key string) (*authv3.CheckResponse, error) {
-	if s.gatewayToken == "" {
-		return unavailable(ctx, nil, "gateway identity signing is not configured"), nil
-	}
 	if s.internalToken != "" {
 		ctx = metadata.AppendToOutgoingContext(ctx, "x-codefly-internal-token", s.internalToken)
 	}

@@ -21,8 +21,8 @@ var (
 
 // verifiedDatabaseIdentityKey is deliberately private. Database scope cannot
 // be created by caller-controlled headers or by setting wool context values;
-// only the authentication interceptors that successfully verify a token or a
-// trusted gateway assertion can install it.
+// only the authentication interceptors that successfully verify a presented
+// credential can install it.
 type verifiedDatabaseIdentityKey struct{}
 
 type verifiedDatabaseIdentity struct {

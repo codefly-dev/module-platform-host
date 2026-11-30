@@ -88,8 +88,9 @@ type Config struct {
 	// cannot be consulted (backing store unreachable). The zero value is
 	// fail-CLOSED: a possibly-revoked token is denied (ErrRevocationUnavailable).
 	// Set true to admit it instead — the operator accepting a revoked token's
-	// remaining-TTL exposure to keep the direct verify path serving through a
-	// store outage. Mirrors the sidecar's SIDECAR_REVOCATION_FAIL_OPEN knob.
+	// remaining-TTL exposure to keep serving through a store outage. Every
+	// request's bearer is verified here, so this governs all of them. Mirrors
+	// the sidecar's SIDECAR_REVOCATION_FAIL_OPEN knob.
 	RevocationFailOpen bool
 }
 

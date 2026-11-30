@@ -9,6 +9,7 @@ import (
 
 	"accounts/pkg/auth"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/metadata"
 )
@@ -50,20 +51,25 @@ func TestRegisteredClientReachesAccountsUnderAPinnedHostOrigin(t *testing.T) {
 	t.Cleanup(func() { _ = auth.SetConfiguredPublicOrigin(previousOrigin) })
 
 	// What the gateway forwards for an authenticated, registered browser client:
-	// the identity it verified, its own trust credential, and the client's id —
-	// and, since the separation, NO public origin, because the client is not a
-	// witness to this host's.
+	// the client's own access token (which names the client as `azp`), the
+	// gateway's credential, the identity headers it stamps for its other
+	// upstreams — and, since the separation, NO public origin, because the
+	// client is not a witness to this host's.
+	bearer := sessionBearer(&auth.Identity{
+		UserID:    uuid.MustParse("01a12b95-153e-7c35-977b-7e1f6cffea65"),
+		OrgID:     uuid.MustParse("01a12b95-153e-7c38-b042-e09562cfd4f3"),
+		SessionID: uuid.MustParse("01a12b95-153e-7c3c-86d2-80e898a68c54"),
+		ClientID:  registeredClient,
+	})
 	forwarded := func() http.Header {
 		h := http.Header{}
+		h.Set("Authorization", "Bearer "+bearer)
 		h.Set("X-Codefly-Gateway-Token", "test-gateway-token")
 		h.Set("X-User-Id", "01a12b95-153e-7c35-977b-7e1f6cffea65")
 		h.Set("X-Org-Id", "01a12b95-153e-7c38-b042-e09562cfd4f3")
 		h.Set("X-Org-Role", "admin")
 		h.Set("X-Session-Id", "01a12b95-153e-7c3c-86d2-80e898a68c54")
 		h.Set("X-Credential-Kind", "session")
-		// Present and empty, exactly as the gateway sends it. The forwarded
-		// credential is incomplete without this header at all, which is a
-		// different refusal from the one under test.
 		h.Set("X-Scopes", "")
 		h.Set("X-Client-Id", registeredClient)
 		h.Set("Origin", clientOrigin)
@@ -73,7 +79,7 @@ func TestRegisteredClientReachesAccountsUnderAPinnedHostOrigin(t *testing.T) {
 	authorize := func(t *testing.T, transport string, h http.Header) error {
 		t.Helper()
 		if transport == "connect" {
-			_, err := (&connectPolicyInterceptor{}).authorize(
+			_, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(
 				context.Background(), "/saas.accounts.v1.UserService/GetSelf", h)
 			return err
 		}
@@ -81,7 +87,7 @@ func TestRegisteredClientReachesAccountsUnderAPinnedHostOrigin(t *testing.T) {
 		for name, values := range h {
 			md.Set(name, values...)
 		}
-		_, err := (&grpcPolicyAuthorizer{exposure: rpcExposureTenant}).authorize(
+		_, err := (&grpcPolicyAuthorizer{getMinter: testMinter, exposure: rpcExposureTenant}).authorize(
 			metadata.NewIncomingContext(context.Background(), md),
 			"/saas.accounts.v1.UserService/GetSelf")
 		return err

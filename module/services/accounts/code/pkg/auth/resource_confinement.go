@@ -14,11 +14,12 @@ package auth
 // The perimeter cannot bound it: the ceiling is an installation's, and the
 // perimeter is not the authority on installations. So the perimeter states two
 // facts and this service decides from them — which resource the credential names,
-// and which installation admitted the request. Both arrive as headers the
-// perimeter owns, and both are read ONLY behind a verified gateway credential, on
-// the same footing and through the same strip as the identity headers beside
-// them (forwardedIdentityHeaders): a caller that could set either would choose
-// its own ceiling.
+// and which installation admitted the request. The resource is not the
+// perimeter's to state: it is the audience the credential itself names, read
+// from the verified token. The installation is in no credential, so it arrives
+// as a header the perimeter owns, read ONLY behind a verified gateway credential
+// and removed from every other request (forwardedIdentityHeaders): a caller that
+// could set either would choose its own ceiling.
 //
 // Recorded as two separate facts rather than one, because they fail differently.
 // A confinement with no installation is a perimeter that admitted a confined
@@ -38,13 +39,12 @@ type (
 
 // WithVerifiedResourceConfinement records the resource a credential is confined
 // to. The value is the indicator as issued, compared by equality and never
-// re-rendered, so it is stored exactly as the perimeter stated it.
+// re-rendered, so it is stored exactly as the verified token names it.
 //
 // An empty candidate records NOTHING, and that is the whole point of a presence
-// test rather than a string comparison: the perimeter stamps the header on every
-// allow decision and leaves it empty for an unbound session, so "" is "this
-// credential is not confined" and must not be mistaken for a confinement to the
-// empty resource.
+// test rather than a string comparison: an unbound session's token names no
+// resource, so "" is "this credential is not confined" and must not be mistaken
+// for a confinement to the empty resource.
 func WithVerifiedResourceConfinement(ctx context.Context, candidate string) context.Context {
 	if strings.TrimSpace(candidate) == "" {
 		return ctx

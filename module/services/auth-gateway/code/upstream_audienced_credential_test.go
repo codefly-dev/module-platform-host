@@ -217,12 +217,12 @@ func requireNoCredentialOfTheCaller(t *testing.T, received http.Header, presente
 	}
 }
 
-// An API key at a solution's route is not refused and is never forwarded. The
-// gateway validated the key, so it states to the authority who the key acts
-// as and the scopes it carries, under its own credential, and the solution is
-// handed the Work Context the authority issues from them, addressed to it
-// alone. It used to be asked with the key as a bearer, which names no session:
-// every key was 401 at every solution that declares a principal.
+// An API key at a solution's route is not refused and is never forwarded to
+// the solution. The gateway presents the key itself to the authority, which is
+// the key's issuer and validates it, and the solution is handed the Work
+// Context the authority issues, addressed to it alone. The gateway states
+// nothing about who the key acts as: an identity it wrote beside the ask would
+// be a login the authority has only a shared credential's word for.
 func TestAnAPIKeyAtASolutionIsExchangedForItsWorkContextAndNeverForwarded(t *testing.T) {
 	gw, api, audit, other, issuer, _ := audiencedHarness(t)
 	gw.authz.apiKey = scopesAPIKeyClient{scopes: []string{"audit:read"}}
@@ -241,19 +241,13 @@ func TestAnAPIKeyAtASolutionIsExchangedForItsWorkContextAndNeverForwarded(t *tes
 	require.NoError(t, err, "the solution is handed a Work Context addressed to its own principal")
 	require.Equal(t, "audit-principal", inspected.Audience())
 
-	// What the authority was asked: the key's owner and scopes, stated by the
-	// gateway that validated it, and never the key.
+	// What the authority was asked: the key, as itself, and no identity the
+	// gateway wrote for it.
 	require.True(t, issuer.person)
 	require.Equal(t, "audit-principal", issuer.audience)
-	require.Empty(t, issuer.stated.Get("authorization"), "the key is not presented to the authority either")
-	for name, values := range issuer.stated {
-		require.NotContains(t, strings.Join(values, ","), key, "%s carries the key", name)
-	}
-	require.Equal(t, []string{"test-gateway-token"}, issuer.stated.Get("x-codefly-gateway-token"))
-	require.Equal(t, []string{credentialKindAPIKey}, issuer.stated.Get("x-credential-kind"))
-	require.Equal(t, []string{"audit:read"}, issuer.stated.Get("x-scopes"))
-	require.Equal(t, []string{"user-1"}, issuer.stated.Get("x-user-id"))
-	require.Equal(t, []string{"org-1"}, issuer.stated.Get("x-org-id"))
+	require.Equal(t, []string{"Bearer " + key}, issuer.stated.Get("authorization"), "the authority validates the key it issued")
+	requireNoStatedIdentity(t, issuer.stated)
+	require.Empty(t, issuer.stated.Get("x-codefly-gateway-token"), "nothing is attested for a key, so the gateway's credential does not travel")
 
 	// What the solution holds is refused everywhere else, as a person's is.
 	api.lastHeaders, other.lastHeaders = nil, nil
@@ -281,10 +275,13 @@ func TestAnAPIKeyAtASolutionIsExchangedForItsWorkContextAndNeverForwarded(t *tes
 
 // A resource-bound token is addressed to one solution's endpoint, and it used
 // to travel to that solution as it is: a bearer this host still admits at the
-// delegation mint, for as long as the token lasts. It now stops at the gateway
-// like every other credential. The gateway states to the authority whose token
-// it verified and the resource it is confined to, and the solution receives
-// the person's Work Context at it.
+// delegation mint, for as long as the token lasts. It stops at the gateway like
+// every other credential. The gateway presents the token itself to the
+// authority, which reads whose it is and the resource it is confined to from
+// the token's own signed claims, and the solution receives the person's Work
+// Context at it. Beside the token the gateway attests one thing under its own
+// credential, which no credential carries: the installation it admitted the
+// request under.
 func TestAResourceBoundTokenAtItsSolutionIsExchangedForAWorkContextAndNeverForwarded(t *testing.T) {
 	withPublicBase(t, testPublicBase)
 	gw, _, audit, _, issuer, _ := audiencedHarness(t)
@@ -307,10 +304,21 @@ func TestAResourceBoundTokenAtItsSolutionIsExchangedForAWorkContextAndNeverForwa
 
 	require.True(t, issuer.person)
 	require.Equal(t, "audit-principal", issuer.audience)
-	require.Empty(t, issuer.stated.Get("authorization"), "the token is not presented to the authority as an unconfined session")
+	require.Equal(t, []string{"Bearer " + token}, issuer.stated.Get("authorization"), "the authority verifies the token and reads its confinement from its audience")
 	require.Equal(t, []string{"test-gateway-token"}, issuer.stated.Get("x-codefly-gateway-token"))
-	require.Equal(t, []string{resource}, issuer.stated.Get(resourceConfinementHeader), "the authority is told the resource the token is confined to")
-	require.Equal(t, []string{credentialKindSession}, issuer.stated.Get("x-credential-kind"))
-	require.NotEmpty(t, issuer.stated.Get("x-user-id"))
-	require.NotEmpty(t, issuer.stated.Get("x-session-id"))
+	require.Empty(t, issuer.stated.Get(resourceConfinementHeader), "the resource is the token's own claim, not something the gateway says")
+	requireNoStatedIdentity(t, issuer.stated)
+}
+
+// requireNoStatedIdentity fails if the gateway wrote who the caller is beside
+// an ask of the authority. The one name of its own it may send is the
+// installation it admitted a resource-bound token under.
+func requireNoStatedIdentity(t *testing.T, stated metadata.MD) {
+	t.Helper()
+	for _, name := range canonicalUpstreamAuthHeaders {
+		if name == installationConfinementHeader {
+			continue
+		}
+		require.Emptyf(t, stated.Get(name), "the gateway stated %s to the authority", name)
+	}
 }

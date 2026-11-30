@@ -499,13 +499,17 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, err
 	}
 	// Default fail-closed: a token whose revocation status can't be read is
-	// denied. Operators fronting accounts directly (no auth-gateway) can opt into
-	// fail-open to keep the direct verify path serving through a revocation-store
-	// outage, trading a revoked token's remaining-TTL exposure for availability —
-	// the same choice the auth-gateway ext_authz check exposes via SIDECAR_REVOCATION_FAIL_OPEN.
+	// denied. Accounts verifies the bearer of every request itself, behind the
+	// auth-gateway as much as without it, so this decides what a
+	// revocation-store outage does to all of them. An operator can opt into
+	// fail-open to keep serving through one, trading a revoked token's
+	// remaining-TTL exposure for availability — the same choice the
+	// auth-gateway ext_authz check exposes via SIDECAR_REVOCATION_FAIL_OPEN.
+	// The two are separate keys: a deployment that sets only the gateway's
+	// still refuses here during an outage.
 	revocationFailOpen := strings.EqualFold(strings.TrimSpace(workspaceEnv("security", "ACCOUNTS_REVOCATION_FAIL_OPEN")), "true")
 	if revocationFailOpen {
-		wool.Get(ctx).Warn("ACCOUNTS_REVOCATION_FAIL_OPEN enabled: a revocation-store outage will admit possibly-revoked access tokens on the direct verify path until they expire")
+		wool.Get(ctx).Warn("ACCOUNTS_REVOCATION_FAIL_OPEN enabled: a revocation-store outage will admit possibly-revoked access tokens until they expire")
 	}
 	// One issuer, resolved once, for the published RFC 8414 metadata AND for the
 	// `iss` of every token minted — the only way the two can be proved equal. A
@@ -1039,8 +1043,8 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 
 	// Billing: when Stripe is configured, wire its webhook plus the
 	// authenticated checkout and portal endpoints. The auth-gateway's public-path
-	// allowlist covers the webhook; user-facing actions are authenticated via
-	// forwarded identity headers.
+	// allowlist covers the webhook; user-facing actions are authenticated by the
+	// person's own bearer, verified here.
 	var stripeWebhookWorker *jobs.Worker
 	var billingWorkerPool interface{ Close() }
 	switch billingProvider {

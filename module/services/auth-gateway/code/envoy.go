@@ -14,14 +14,15 @@ package main
 //   - Connect RPC paths are always exact-match POST routes.
 //   - Unmatched paths get Envoy's default 404.
 //
-// The generated config does not make accounts trust the identity Envoy
-// forwards. Accounts believes forwarded identity headers only beside the
-// gateway credential (X-Codefly-Gateway-Token), and the ext_authz Check answer
-// never carries it, because the gRPC listener answers any caller that can
-// reach it. An Envoy in front of accounts must stamp the credential on accounts
-// routes itself; without it, JWT requests still work (accounts verifies the
-// bearer) and API-key requests fail closed. GenerateEnvoyConfig has no caller
-// outside its tests.
+// Accounts believes no identity header from anyone: it verifies the bearer the
+// request presents (this host's access token, or an API key) itself, so the
+// identity Envoy forwards from the ext_authz Check answer is for the other
+// upstreams. The gateway credential (X-Codefly-Gateway-Token) vouches only for
+// the public origin, the admitted installation and the workload presenter, and
+// the Check answer never carries it, because the gRPC listener answers any
+// caller that can reach it. An Envoy in front of accounts must stamp the
+// credential on accounts routes itself for those three to be believed.
+// GenerateEnvoyConfig has no caller outside its tests.
 
 import (
 	"fmt"

@@ -203,21 +203,21 @@ access token at the host's API
 (`TestWhatASolutionReceivesIsRefusedAtTheHostAPIAndAtAnotherSolution` replays
 everything a solution received at both).
 
-It is one mint for every credential, and the authority decides each:
+It is one mint for every credential. Each is presented to the authority as
+itself (the bearer), and the authority verifies it and decides. The gateway
+states nothing about who the caller is:
 
-- **A person's session** is presented to the authority as itself (the bearer).
-  The Work Context carries what the person holds at the solution through their
-  role on its installation.
-- **An API key** is validated at this perimeter and nowhere else, so the
-  gateway does not present it: it states what `ext_authz` verified (the key's
-  owner and organization, `x-credential-kind: api_key`, the key's scopes) under
-  the gateway credential, the assertion `proxyTo` makes on an accounts route
-  (`statedIdentity`). The Work Context carries the key's scopes within what its
-  owner holds at the solution, and a key whose scopes hold nothing there is
-  refused. The key reaches neither the solution nor the authority.
-- **A resource-bound token** is stated the same way, with the resource it is
-  confined to (`x-codefly-resource`) and the installation that admitted the
-  request. The authority issues only at the solution that resource names.
+- **A person's session.** The Work Context carries what the person holds at
+  the solution through their role on its installation.
+- **An API key.** The authority issued the key and validates it. The Work
+  Context carries the key's scopes within what its owner holds at the solution,
+  and a key whose scopes hold nothing there is refused. The key never reaches
+  the solution.
+- **A resource-bound token.** The authority reads the resource from the
+  token's own signed audience and issues only at the solution that resource
+  names. Beside the token the gateway attests one thing under the gateway
+  credential (`attestedAdmission`): the installation its entitlement check
+  admitted the request under, which no credential carries.
 
 What travels in each case:
 
@@ -235,8 +235,8 @@ solution's installation is refused (403, the authority's reason) even though
 the entitlement check admitted them; so is an impersonated session, which is
 issued nothing for the person it views as; a session that is no longer open is
 401; an authority that gave no answer is 503 with no transport detail. A
-gateway that cannot mint, or holds no gateway credential to state a key under,
-refuses (503). The caller's credential is never the fallback.
+gateway that cannot mint, or holds no gateway credential to attest a
+resource-bound token's installation under, refuses (503). The caller's credential is never the fallback.
 
 **The cookie never travels, whatever else does.** Nothing upstream can
 authenticate with it (this perimeter refuses a cookie AS a credential by name,

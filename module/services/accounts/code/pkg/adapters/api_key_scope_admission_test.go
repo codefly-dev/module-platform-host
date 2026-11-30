@@ -27,17 +27,17 @@ var (
 	scopeAdmissionOrgID  = uuid.MustParse("019f6c03-1001-7000-8000-000000000011")
 )
 
-// gatewayAssertion is what auth-gateway stamps on an admitted request: the
-// identity, the credential kind, and the key's scope list — empty for a session
-// and for a key created without scopes.
-func gatewayAssertion(kind string, scopes ...string) http.Header {
-	return http.Header{
-		"X-Codefly-Gateway-Token": {"test-gateway-token"},
-		"X-User-Id":               {scopeAdmissionUserID.String()},
-		"X-Org-Id":                {scopeAdmissionOrgID.String()},
-		"X-Credential-Kind":       {kind},
-		"X-Scopes":                {strings.Join(scopes, ",")},
+// presenting is a request presenting a credential of the given kind for the
+// scope-admission person: an API key carrying scopes, or that person's session.
+// What accounts holds the request to is what the credential itself resolves to.
+func presenting(t *testing.T, kind string, scopes ...string) http.Header {
+	t.Helper()
+	if kind == credentialKindAPIKey {
+		return bearing(apiKeyBearer(t, scopeAdmissionUserID.String(), scopeAdmissionOrgID.String(), scopes...))
 	}
+	return bearing(sessionBearer(&auth.Identity{
+		UserID: scopeAdmissionUserID, OrgID: scopeAdmissionOrgID, SessionID: uuid.Must(uuid.NewV7()),
+	}))
 }
 
 func withGatewayToken(t *testing.T) {
@@ -49,14 +49,14 @@ func withGatewayToken(t *testing.T) {
 
 // admitOverGRPC drives the real tenant unary interceptor and reports whether
 // the handler beyond it ran.
-func admitOverGRPC(t *testing.T, procedure string, assertion http.Header) (bool, error) {
+func admitOverGRPC(t *testing.T, procedure string, credential http.Header) (bool, error) {
 	t.Helper()
 	md := metadata.MD{}
-	for key, values := range assertion {
+	for key, values := range credential {
 		md.Append(strings.ToLower(key), values...)
 	}
 	executed := false
-	_, err := grpcAuthInterceptor(nil, rpcExposureTenant)(metadata.NewIncomingContext(context.Background(), md), nil,
+	_, err := grpcAuthInterceptor(testMinter, rpcExposureTenant)(metadata.NewIncomingContext(context.Background(), md), nil,
 		&grpc.UnaryServerInfo{FullMethod: procedure},
 		func(context.Context, any) (any, error) {
 			executed = true
@@ -87,20 +87,20 @@ func newConnectAdmission(t *testing.T, procedures []string) *connectAdmission {
 				admission.mu.Unlock()
 				return connect.NewResponse(&emptypb.Empty{}), nil
 			},
-			connect.WithInterceptors(connectAuthInterceptor(nil))))
+			connect.WithInterceptors(connectAuthInterceptor(testMinter))))
 	}
 	admission.server = httptest.NewServer(mux)
 	t.Cleanup(admission.server.Close)
 	return admission
 }
 
-func (a *connectAdmission) call(t *testing.T, procedure string, assertion http.Header) (bool, error) {
+func (a *connectAdmission) call(t *testing.T, procedure string, credential http.Header) (bool, error) {
 	t.Helper()
 	a.mu.Lock()
 	delete(a.reached, procedure)
 	a.mu.Unlock()
 	request := connect.NewRequest(&emptypb.Empty{})
-	for key, values := range assertion {
+	for key, values := range credential {
 		for _, value := range values {
 			request.Header().Add(key, value)
 		}
@@ -133,7 +133,6 @@ func userRPCs(t *testing.T) []business.RPCPolicy {
 // issues); a key with no scopes has no authority; and a session is unchanged,
 // because its authority is RBAC.
 func TestAPIKeyAdmissionFollowsTheDeclaredScopesOnEveryRPC(t *testing.T) {
-	withGatewayToken(t)
 	withoutCentralEnforcement(t)
 
 	policies := userRPCs(t)
@@ -156,7 +155,7 @@ func TestAPIKeyAdmissionFollowsTheDeclaredScopesOnEveryRPC(t *testing.T) {
 				// issues (issueForStatedCredential), which no fixed scope names.
 				heldByItsHandler := policy.FullMethod == business.HostIssueMethod
 
-				executed, err := admit(t, policy.FullMethod, gatewayAssertion(credentialKindAPIKey, "*:*"))
+				executed, err := admit(t, policy.FullMethod, presenting(t, credentialKindAPIKey, "*:*"))
 				if declared || heldByItsHandler {
 					require.NoError(t, err, "%s declares %v; a root key must be admitted", policy.FullMethod, policy.Scopes)
 					require.True(t, executed, policy.FullMethod)
@@ -166,16 +165,16 @@ func TestAPIKeyAdmissionFollowsTheDeclaredScopesOnEveryRPC(t *testing.T) {
 				}
 
 				if declared {
-					executed, err = admit(t, policy.FullMethod, gatewayAssertion(credentialKindAPIKey, policy.Scopes...))
+					executed, err = admit(t, policy.FullMethod, presenting(t, credentialKindAPIKey, policy.Scopes...))
 					require.NoError(t, err, "%s must admit a key carrying exactly its declared scope", policy.FullMethod)
 					require.True(t, executed, policy.FullMethod)
 				}
 
-				executed, err = admit(t, policy.FullMethod, gatewayAssertion(credentialKindAPIKey))
+				executed, err = admit(t, policy.FullMethod, presenting(t, credentialKindAPIKey))
 				require.Error(t, err, "%s: a key with no scopes has no authority", policy.FullMethod)
 				require.False(t, executed, policy.FullMethod)
 
-				executed, err = admit(t, policy.FullMethod, gatewayAssertion(credentialKindSession))
+				executed, err = admit(t, policy.FullMethod, presenting(t, credentialKindSession))
 				require.NoError(t, err, "%s: a session's admission is RBAC's, not scopes'", policy.FullMethod)
 				require.True(t, executed, policy.FullMethod)
 			}
@@ -186,7 +185,6 @@ func TestAPIKeyAdmissionFollowsTheDeclaredScopesOnEveryRPC(t *testing.T) {
 // The escalations the audit named, spelled out: each is refused before a
 // handler runs, while the key that does carry the declared scope is admitted.
 func TestAPIKeyScopeEscalationsAreRefused(t *testing.T) {
-	withGatewayToken(t)
 	withoutCentralEnforcement(t)
 
 	const (
@@ -197,29 +195,29 @@ func TestAPIKeyScopeEscalationsAreRefused(t *testing.T) {
 	overConnect := newConnectAdmission(t, []string{removeMember, createInvitation, createAPIKey})
 
 	cases := []struct {
-		name      string
-		procedure string
-		assertion http.Header
-		admitted  bool
-		code      codes.Code
+		name       string
+		procedure  string
+		credential http.Header
+		admitted   bool
+		code       codes.Code
 	}{
-		{"a webhooks:read key removes a member", removeMember, gatewayAssertion(credentialKindAPIKey, "webhooks:read"), false, codes.PermissionDenied},
-		{"a webhooks:read key invites someone", createInvitation, gatewayAssertion(credentialKindAPIKey, "webhooks:read"), false, codes.PermissionDenied},
-		{"a key with no scopes mints a key", createAPIKey, gatewayAssertion(credentialKindAPIKey), false, codes.PermissionDenied},
-		{"an api_keys:write key mints a key", createAPIKey, gatewayAssertion(credentialKindAPIKey, "api_keys:write"), false, codes.PermissionDenied},
-		{"a root key mints a key", createAPIKey, gatewayAssertion(credentialKindAPIKey, "*:*"), false, codes.PermissionDenied},
-		{"a session mints a key", createAPIKey, gatewayAssertion(credentialKindSession), true, codes.OK},
-		{"an invitations:write key invites someone", createInvitation, gatewayAssertion(credentialKindAPIKey, "invitations:write"), true, codes.OK},
-		{"an invitations:* key invites someone", createInvitation, gatewayAssertion(credentialKindAPIKey, "invitations:*"), true, codes.OK},
-		{"a session removes a member", removeMember, gatewayAssertion(credentialKindSession), true, codes.OK},
+		{"a webhooks:read key removes a member", removeMember, presenting(t, credentialKindAPIKey, "webhooks:read"), false, codes.PermissionDenied},
+		{"a webhooks:read key invites someone", createInvitation, presenting(t, credentialKindAPIKey, "webhooks:read"), false, codes.PermissionDenied},
+		{"a key with no scopes mints a key", createAPIKey, presenting(t, credentialKindAPIKey), false, codes.PermissionDenied},
+		{"an api_keys:write key mints a key", createAPIKey, presenting(t, credentialKindAPIKey, "api_keys:write"), false, codes.PermissionDenied},
+		{"a root key mints a key", createAPIKey, presenting(t, credentialKindAPIKey, "*:*"), false, codes.PermissionDenied},
+		{"a session mints a key", createAPIKey, presenting(t, credentialKindSession), true, codes.OK},
+		{"an invitations:write key invites someone", createInvitation, presenting(t, credentialKindAPIKey, "invitations:write"), true, codes.OK},
+		{"an invitations:* key invites someone", createInvitation, presenting(t, credentialKindAPIKey, "invitations:*"), true, codes.OK},
+		{"a session removes a member", removeMember, presenting(t, credentialKindSession), true, codes.OK},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			executed, err := admitOverGRPC(t, tc.procedure, tc.assertion)
+			executed, err := admitOverGRPC(t, tc.procedure, tc.credential)
 			require.Equal(t, tc.code, status.Code(err), "grpc: %v", err)
 			require.Equal(t, tc.admitted, executed, "grpc")
 
-			executed, err = overConnect.call(t, tc.procedure, tc.assertion)
+			executed, err = overConnect.call(t, tc.procedure, tc.credential)
 			if tc.admitted {
 				require.NoError(t, err, "connect")
 			} else {
@@ -246,22 +244,20 @@ func TestRequireScope_APIKeyWithoutScopesIsDenied(t *testing.T) {
 // The plain-HTTP routes behind billing and the subscription stream are not
 // RPCs and declare no scope, so they refuse an API key whatever it carries.
 func TestPlainHTTPRoutesRefuseAPIKeys(t *testing.T) {
-	withGatewayToken(t)
-
-	admit := func(assertion http.Header) error {
+	admit := func(credential http.Header) error {
 		request := httptest.NewRequest(http.MethodGet, SubscriptionStreamPath, nil)
-		request.Header = assertion
-		_, _, _, err := authenticateHTTPRequest(&business.Service{}, request)
+		request.Header = credential
+		_, _, _, err := authenticateHTTPRequest(testCredentialService(), request)
 		return err
 	}
-	require.Error(t, admit(gatewayAssertion(credentialKindAPIKey, "*:*")))
-	require.Error(t, admit(gatewayAssertion(credentialKindAPIKey)))
-	require.NoError(t, admit(gatewayAssertion(credentialKindSession)))
+	require.Error(t, admit(presenting(t, credentialKindAPIKey, "*:*")))
+	require.Error(t, admit(presenting(t, credentialKindAPIKey)))
+	require.NoError(t, admit(presenting(t, credentialKindSession)))
 
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, SubscriptionStreamPath, nil)
-	request.Header = gatewayAssertion(credentialKindAPIKey, "*:*")
-	NewSubscriptionStreamHandler(&business.Service{}).ServeHTTP(recorder, request)
+	request.Header = presenting(t, credentialKindAPIKey, "*:*")
+	NewSubscriptionStreamHandler(testCredentialService()).ServeHTTP(recorder, request)
 	require.Equal(t, http.StatusForbidden, recorder.Code, "a valid key that the route does not accept is forbidden, not unauthenticated")
 }
 
@@ -447,27 +443,30 @@ type storedKeyHasher struct{}
 
 func (storedKeyHasher) HashKey(context.Context, string) (string, error) { return "hash", nil }
 
-// A key's stored scopes reach accounts as the gateway's comma-joined X-Scopes,
-// which parseScopes splits again. End to end: validate a stored key, join its
-// scopes as the gateway does, and admit it to RevokeAPIKey (api_keys:write). A
-// key stored as users / read,*:* must not come out the far side as the root
-// *:*; a well-formed key comes out holding exactly what was stored.
-func TestStoredScopeCannotWidenThroughTheGatewayJoin(t *testing.T) {
-	withGatewayToken(t)
+// A key's scopes are read from its own record when the key is presented, and
+// held as the list they are: nothing joins them into one string on the way.
+// End to end: present a stored key to the real interceptor, which validates it
+// through the real service, and admit it to RevokeAPIKey (api_keys:write). A
+// key stored as users / read,*:* must not act as the root *:*; a well-formed
+// key acts with exactly what was stored.
+func TestStoredScopeCannotWidenWhenTheKeyIsPresented(t *testing.T) {
 	withoutCentralEnforcement(t)
 	const revokeAPIKey = "/saas.accounts.v1.APIKeyService/RevokeAPIKey"
+	const storedKey = "cfly_sk_live_example"
 
-	validate := func(t *testing.T, stored ...*gen.Permission) *gen.ValidateAPIKeyResponse {
+	// The key store behind the interceptor is the real ValidateAPIKey over a
+	// store holding one key with the given scopes.
+	holding := func(t *testing.T, stored ...*gen.Permission) {
 		t.Helper()
-		service, err := business.NewService(&storedKeyStore{authentication: &business.APIKeyAuthentication{
+		keys, err := business.NewService(&storedKeyStore{authentication: &business.APIKeyAuthentication{
 			Key:    &gen.APIKey{UserId: scopeAdmissionUserID.String(), OrganizationId: scopeAdmissionOrgID.String(), Scopes: stored},
 			Claims: business.APIKeyIdentityClaims{Member: true},
 		}})
 		require.NoError(t, err)
-		service.SetHasher(storedKeyHasher{})
-		validated, err := service.ValidateAPIKey(context.Background(), "cfly_sk_live_example")
-		require.NoError(t, err)
-		return validated
+		keys.SetHasher(storedKeyHasher{})
+		previous := validatePresentedAPIKey
+		validatePresentedAPIKey = keys.ValidateAPIKey
+		t.Cleanup(func() { validatePresentedAPIKey = previous })
 	}
 
 	for name, stored := range map[string]*gen.Permission{
@@ -475,22 +474,18 @@ func TestStoredScopeCannotWidenThroughTheGatewayJoin(t *testing.T) {
 		"a comma in the resource": {Resource: "*:*,users", Action: "read"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			validated := validate(t, stored)
-			if validated.GetValid() {
-				joined := gatewayAssertion(credentialKindAPIKey, validated.GetScopes()...)
-				executed, err := admitOverGRPC(t, revokeAPIKey, joined)
-				require.False(t, executed, "stored %s:%s reached api_keys:write as X-Scopes %q (%v)",
-					stored.GetResource(), stored.GetAction(), joined.Get("X-Scopes"), err)
-			}
-			require.False(t, validated.GetValid(), "a key whose stored scope is not one scope must not authenticate")
+			holding(t, stored)
+			executed, err := admitOverGRPC(t, revokeAPIKey, bearing(storedKey))
+			require.False(t, executed, "stored %s:%s reached api_keys:write (%v)", stored.GetResource(), stored.GetAction(), err)
+			require.Equal(t, codes.Unauthenticated, status.Code(err), "a key whose stored scope is not one scope must not authenticate")
 		})
 	}
 
-	validated := validate(t, &gen.Permission{Resource: "users", Action: "read"}, &gen.Permission{Resource: "api_keys", Action: "write"})
-	require.True(t, validated.GetValid())
-	joined := gatewayAssertion(credentialKindAPIKey, validated.GetScopes()...)
-	require.Equal(t, validated.GetScopes(), parseScopes(joined.Get("X-Scopes")), "the join round-trips a well-formed key")
-	executed, err := admitOverGRPC(t, revokeAPIKey, joined)
+	holding(t, &gen.Permission{Resource: "users", Action: "read"}, &gen.Permission{Resource: "api_keys", Action: "write"})
+	ctx, err := authenticatePresentedCredential(context.Background(), testMinter(), storedKey, revokeAPIKey, "test")
+	require.NoError(t, err)
+	require.Equal(t, []string{"users:read", "api_keys:write"}, scopesFromContext(ctx), "the key acts with exactly what was stored")
+	executed, err := admitOverGRPC(t, revokeAPIKey, bearing(storedKey))
 	require.NoError(t, err)
 	require.True(t, executed)
 }

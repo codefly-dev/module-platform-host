@@ -46,7 +46,7 @@ performance claims.
 
 6. **Identity translation layer.** `(provider, provider_sub)` → internal `user_id` via `provider_identities` table. Runs exactly once per provider identity, at first login. Provider's `sub` never enters the JWT or headers.
 
-7. **Forwarded headers** (gateway → upstream):
+7. **Forwarded headers** (gateway → upstream; accounts reads none of them and verifies the forwarded bearer itself):
    - `X-User-ID` — canonical internal user uuid v7
    - `X-Org-ID` — canonical internal org uuid v7
    - `X-Org-Role` — `owner | admin | member`
@@ -84,7 +84,7 @@ not maintain an independent route list.
 | `Logout` | `POST /v1/auth/logout` | Opaque refresh credential |
 | `GetJWKS` | `GET /v1/auth/.well-known/jwks.json` | Public discovery |
 
-Everything else under `pkg/business/` (users, orgs, teams, invitations, api_keys, audit, etc.) takes `userID`, `orgID`, `orgRole`, `platformRole uuid.UUID / string` as parameters derived from gateway-stamped headers. No auth imports. No JWT parsing. No provider knowledge.
+Everything else under `pkg/business/` (users, orgs, teams, invitations, api_keys, audit, etc.) takes `userID`, `orgID`, `orgRole`, `platformRole uuid.UUID / string` as parameters derived from the request's verified credential. No auth imports. No JWT parsing. No provider knowledge.
 
 ## Hot path (every non-auth request)
 
@@ -97,6 +97,11 @@ browser → auth-gateway ext_authz Check (module/services/auth-gateway/code/ext_
   4. Read claims: sub, org, or, pr, sid (+ mfa, amr, auth_time, acr, acting)
   5. Stamp the identity headers and let the request through
 ```
+
+Accounts then verifies the same bearer again itself (signature, issuer,
+audience, expiry, revocation) and takes the caller from its claims; the stamped
+headers are for the other upstreams
+([TRUST_BOUNDARY.md](./module/services/accounts/TRUST_BOUNDARY.md#who-is-calling)).
 
 **This path is not dependency-free, and the previous text here claimed it was.**
 Two of its five steps can reach off-process:

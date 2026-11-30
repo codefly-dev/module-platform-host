@@ -41,19 +41,22 @@ func TestRESTMatcherDeclinesGRPCMetadataPrefixedHeaders(t *testing.T) {
 	}
 }
 
-// The same hole end to end: a request as the gateway forwards it (credential +
-// stamped identity) plus a caller's Grpc-Metadata- spelling of every identity
-// field and of the verified public origin, transcoded by a mux built the way
-// rest_gen.go builds it, then admitted by the Connect interceptor it lands on.
-// The identity accounts sees must be the stamped one, for every field.
+// The same hole end to end: a request as the gateway forwards it (its
+// credential, the public origin, the installation it admitted, the caller's
+// bearer, and the identity headers it stamps for other upstreams) plus a
+// caller's Grpc-Metadata- spelling of every one of those names, transcoded by a
+// mux built the way rest_gen.go builds it, then admitted by the Connect
+// interceptor it lands on. No identity header crosses the hop at all, what the
+// gateway vouches for crosses once under its own name, and the caller accounts
+// sees is the one the bearer names.
 func TestRESTHopIdentityCannotBeForgedThroughGRPCMetadataPrefix(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
 	t.Cleanup(func() { SetGatewayToken(previousGateway) })
 
-	stampedUser := uuid.Must(uuid.NewV7()).String()
-	stampedOrg := uuid.Must(uuid.NewV7()).String()
-	stampedSession := uuid.Must(uuid.NewV7()).String()
+	signedIn := &auth.Identity{UserID: uuid.Must(uuid.NewV7()), OrgID: uuid.Must(uuid.NewV7()), SessionID: uuid.Must(uuid.NewV7())}
+	bearer := sessionBearer(signedIn)
+	stampedInstallation := uuid.Must(uuid.NewV7()).String()
 	forged := uuid.Must(uuid.NewV7()).String()
 
 	mux := runtime.NewServeMux(
@@ -61,14 +64,16 @@ func TestRESTHopIdentityCannotBeForgedThroughGRPCMetadataPrefix(t *testing.T) {
 		runtime.WithIncomingHeaderMatcher(restIdentityHeaderMatcher),
 	)
 	req := httptest.NewRequest(http.MethodGet, "/v1/users/self", nil)
+	req.Header.Set("Authorization", "Bearer "+bearer)
 	req.Header.Set("X-Codefly-Gateway-Token", "test-gateway-token")
 	req.Header.Set(publicOriginHeader, "https://app.example.com")
-	req.Header.Set("X-User-Id", stampedUser)
-	req.Header.Set("X-Org-Id", stampedOrg)
-	req.Header.Set("X-Session-Id", stampedSession)
-	req.Header.Set("X-Credential-Kind", credentialKindSession)
-	req.Header.Set("X-Scopes", "")
-	for _, name := range append([]string{publicOriginHeader}, forwardedIdentityHeaders...) {
+	req.Header.Set(installationHeader, stampedInstallation)
+	req.Header.Set("X-User-Id", forged)
+	req.Header.Set("X-Org-Id", forged)
+	req.Header.Set("X-Session-Id", forged)
+	req.Header.Set("X-Credential-Kind", credentialKindAPIKey)
+	req.Header.Set("X-Scopes", "*:*")
+	for _, name := range append([]string{publicOriginHeader, "Authorization"}, forwardedIdentityHeaders...) {
 		req.Header.Set("Grpc-Metadata-"+name, forged)
 	}
 
@@ -78,19 +83,17 @@ func TestRESTHopIdentityCannotBeForgedThroughGRPCMetadataPrefix(t *testing.T) {
 
 	require.Equal(t, []string{"test-gateway-token"}, md.Get("x-codefly-gateway-token"))
 	require.Equal(t, []string{"https://app.example.com"}, md.Get("x-codefly-public-origin"))
-	// A session's scope list is stamped empty, and the empty value must cross
-	// the hop: accounts refuses a trusted assertion that arrives without it.
-	stamped := map[string]string{
-		"x-user-id": stampedUser, "x-org-id": stampedOrg, "x-session-id": stampedSession,
-		"x-credential-kind": credentialKindSession, "x-scopes": "",
+	require.NotEmpty(t, md.Get("authorization"))
+	for _, presented := range md.Get("authorization") {
+		require.Equal(t, "Bearer "+bearer, presented, "only the bearer the caller presented crosses")
 	}
 	for _, name := range forwardedIdentityHeaders {
 		key := strings.ToLower(name)
-		if want, ok := stamped[key]; ok {
-			require.Equalf(t, []string{want}, md.Get(key), "%s must carry only the stamped value", key)
+		if name == installationHeader {
+			require.Equal(t, []string{stampedInstallation}, md.Get(key), "the admitted installation crosses once, as stamped")
 			continue
 		}
-		require.Emptyf(t, md.Get(key), "%s was not stamped, so nothing may populate it", key)
+		require.Emptyf(t, md.Get(key), "%s is identity a forwarder wrote, so it does not cross", key)
 	}
 
 	// Metadata reaches the Connect handler as request headers.
@@ -100,19 +103,24 @@ func TestRESTHopIdentityCannotBeForgedThroughGRPCMetadataPrefix(t *testing.T) {
 			headers.Add(key, value)
 		}
 	}
-	admitted, err := (&connectPolicyInterceptor{}).authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", headers)
+	admitted, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", headers)
 	require.NoError(t, err)
 	identity, ok := auth.VerifiedRequestIdentity(admitted)
 	require.True(t, ok)
-	require.Equal(t, stampedUser, identity.RealActorID())
-	require.Equal(t, stampedUser, identity.EffectiveSubjectID(), "no impersonation was stamped")
-	require.Equal(t, stampedOrg, identity.OrgID.String())
+	require.Equal(t, signedIn.UserID.String(), identity.RealActorID())
+	require.Equal(t, signedIn.UserID.String(), identity.EffectiveSubjectID(), "the token names no impersonation")
+	require.Equal(t, signedIn.OrgID, identity.OrgID)
+	require.Equal(t, credentialKindSession, credentialKindFromContext(admitted))
+	require.Empty(t, scopesFromContext(admitted))
+	installation, ok := auth.VerifiedInstallation(admitted)
+	require.True(t, ok)
+	require.Equal(t, stampedInstallation, installation)
 }
 
-// A trusted forwarder asserts exactly one value per identity field. A second
-// value got there by some other path, and reading either index would let that
-// path choose the identity, so the request is refused on every transport rather
-// than resolved.
+// The gateway writes exactly one value per field. A second value got there by
+// some other path, and a request the gateway credential arrived with is refused
+// on Connect and gRPC rather than resolved, though none of the identity fields
+// is read any more: the installation and the origin still are.
 func TestTrustedForwardedIdentityWithTwoValuesIsRefused(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
@@ -147,8 +155,8 @@ func TestTrustedForwardedIdentityWithTwoValuesIsRefused(t *testing.T) {
 	}
 }
 
-// Two gateway credentials are not one trusted assertion: the forwarded
-// identity is discarded and the caller must authenticate for itself.
+// Two gateway credentials are not one: nothing beside them is believed, and the
+// caller must authenticate for itself, as it must with one.
 func TestTwoGatewayCredentialsAreNotTrusted(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")

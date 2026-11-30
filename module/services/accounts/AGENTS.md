@@ -253,7 +253,9 @@ wire sets it**: a request carrying `X-Codefly-Solution-Id` or
 `X-Codefly-Solution-Publisher` behind a valid gateway token is **refused by
 name** (`errSolutionAttestationNotDelivered`) rather than believed, because this
 host has no delivered attestation to check such a claim against; without a
-gateway token the headers are stripped. Either header alone is a claim.
+gateway token the headers are stripped. Either header alone is a claim. No
+other header names a caller either: a request is a signed-in user only through
+the bearer accounts verifies ([TRUST_BOUNDARY.md](./TRUST_BOUNDARY.md#who-is-calling)).
 `WithVerifiedSolution` is kept as that attestation's landing site and has no
 non-test caller, which `TestNoProductionCodeSetsAVerifiedSolution` holds. So
 solution-scoped minting does not work on this host until the attestation lands —

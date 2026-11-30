@@ -81,9 +81,8 @@ func (i *Identity) Assurance() Assurance {
 
 type assuranceContextKey struct{}
 
-// WithAssurance attaches evidence only after a signed JWT or trusted gateway
-// projection has been verified. Callers must never populate it from raw,
-// untrusted request headers.
+// WithAssurance attaches evidence only after a signed JWT has been verified.
+// Callers must never populate it from request headers.
 func WithAssurance(ctx context.Context, assurance Assurance) context.Context {
 	assurance.AuthenticationMethods = slices.Clone(assurance.AuthenticationMethods)
 	return context.WithValue(ctx, assuranceContextKey{}, assurance)

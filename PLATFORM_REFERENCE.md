@@ -178,8 +178,11 @@ Gated by tenant-admin or platform role (`src/components/auth/role-gate.tsx`).
   private `auth-gateway`; accounts is never publicly reachable. The gateway
   strips all client-supplied identity/org/role/scope/MFA headers before
   auth, then emits canonical `X-User-ID` / `X-Org-ID` / `X-Org-Role` /
-  `X-Platform-Role` / `X-Session-ID` (+ signed `amr`/`auth_time`/`acr`) plus a
-  gateway token that accounts validates constant-time.
+  `X-Platform-Role` / `X-Session-ID` (+ `amr`/`auth_time`/`acr`) for the
+  upstreams that take its word. Accounts does not: it verifies the forwarded
+  bearer itself and reads no identity header. The gateway token it validates
+  constant-time vouches only for the public origin, the admitted installation
+  and the workload presenter.
   [module/services/accounts/TRUST_BOUNDARY.md](./module/services/accounts/TRUST_BOUNDARY.md),
   [PRODUCTION_READY.md](./PRODUCTION_READY.md). This is exactly the audit's
   "portal owns identity, services trust only attested headers" split.

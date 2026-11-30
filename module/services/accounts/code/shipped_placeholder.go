@@ -99,7 +99,8 @@ type perimeterCredential struct {
 
 // perimeterCredentials are the values this service trusts to decide that a caller
 // is inside the perimeter: the cluster-internal token both halves of a rotation,
-// and the gateway-provenance token this service believes forwarded identity on.
+// and the gateway-provenance token this service believes the gateway's own
+// facts on (public origin, admitted installation, workload presenter).
 func perimeterCredentials() []perimeterCredential {
 	return []perimeterCredential{
 		{"internal-auth/CODEFLY_INTERNAL_TOKEN", workspaceEnv("internal-auth", "CODEFLY_INTERNAL_TOKEN"), true},

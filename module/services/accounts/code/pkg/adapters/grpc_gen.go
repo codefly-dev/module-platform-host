@@ -165,10 +165,10 @@ func NewGrpServer(c *Configuration, opts ...grpc.ServerOption) (*GrpcServer, err
 	opts = append(opts, wooltel.GRPCServerOptions()...)
 
 	// Auth interceptor (mirror of the Connect one in connect_gen.go).
-	// Defense-in-depth: even when an auth-gateway is in front and
-	// already stamped X-User-Id headers, the api re-validates any
-	// `Authorization: Bearer …` it sees so a direct gRPC connection
-	// (dev, debugging, misconfig) cannot bypass auth. Late-bound
+	// The api verifies the `Authorization: Bearer …` of every request
+	// itself and reads no identity header, so a request reaches a
+	// handler as someone only through a credential it presented,
+	// whether an auth-gateway is in front or not. Late-bound
 	// because business.Service is wired after NewGrpServer runs.
 	getMinter := func() auth.JWTMinter {
 		if service == nil {

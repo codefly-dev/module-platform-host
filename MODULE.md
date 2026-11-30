@@ -67,10 +67,10 @@ marketing service                         product frontend
 Product API traffic
   ↓ Connect-ES (TS, generated from buf)
 Gateway (Envoy/KrakenD) — merges per-service REST endpoints
-  ↓ Bearer JWT or X-API-Key, plus X-Scopes
-auth-gateway — validates token, stamps x-user-id / x-org-id metadata
-  ↓ gRPC
-accounts service
+  ↓ Bearer JWT or API key
+auth-gateway — validates the bearer for admission, rate limits, routes
+  ↓ the same bearer, forwarded (accounts reads no identity header)
+accounts service — verifies the bearer itself
   ├─ adapters/ — gRPC + Connect + REST gateway servers
   ├─ business/ — Service methods (RBAC + RLS wrappers go here)
   └─ infra/    — Store impl (Postgres + Redis + Vault)
@@ -442,8 +442,8 @@ A redemption is checked against the client's policy **as it stands then**, not
 only against the code: a metadata client withdraws a callback by removing it
 from its document, since there is no row to delete.
 
-An MCP token is a **session** credential: the gateway stamps
-`x-credential-kind: session` with a session id, so a solution's SDK mints the
+An MCP token is a **session** credential: it is an access token, which
+accounts verifies as a session with a session id, so a solution's SDK mints the
 viewer's Work Context from it exactly as from a browser session. Lifetime,
 refresh rotation and revocation are the registered-client tokens'.
 

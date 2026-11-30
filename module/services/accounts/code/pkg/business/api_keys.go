@@ -205,7 +205,8 @@ func (s *Service) ValidateAPIKey(ctx context.Context, plaintextKey string) (*gen
 
 // CheckScopeShape refuses a permission that cannot travel as one scope. A
 // key's scopes cross every hop as strings: `resource:action`, comma-joined by
-// the auth-gateway into X-Scopes and split again by each service. A `:` or `,`
+// the auth-gateway into X-Scopes and split again by each service that takes
+// the gateway's word (this one does not: it reads the key's own record). A `:` or `,`
 // inside either half therefore reads back as a different scope, or as several —
 // users / read,*:* passes the mint ceiling as a scope under users:*, then is
 // re-read downstream as users:read and the root *:*. Whitespace and control

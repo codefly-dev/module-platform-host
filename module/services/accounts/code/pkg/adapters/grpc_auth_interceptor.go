@@ -24,7 +24,9 @@ import (
 	"github.com/codefly-dev/core/wool"
 )
 
-// stripForwardedIdentity removes caller-controlled identity metadata. The
+// stripForwardedIdentity removes every identity field from the metadata, wool's
+// own keys and the forwarder-written headers alike. It runs on every request:
+// identity is read from the verified credential, never from metadata. The
 // authorization and internal-credential fields are retained for verification.
 func stripForwardedIdentity(ctx context.Context) context.Context {
 	md, ok := metadata.FromIncomingContext(ctx)
@@ -121,8 +123,8 @@ var (
 // about is the audit log's and the request log's.
 const (
 	// denialReasonAdmission: authorize refused before any policy gate — an
-	// unclassified method, a malformed or ambiguous forwarded identity, a
-	// missing internal/module credential, an invalid or expired bearer.
+	// unclassified method, a forwarder-written field named twice, a missing
+	// internal/module credential, a missing, invalid or expired bearer.
 	denialReasonAdmission = "admission"
 	// denialReasonImpersonation: the method is withheld from a session acting
 	// as another user.
@@ -430,12 +432,15 @@ func (stream *contextServerStream) Context() context.Context { return stream.ctx
 
 func (i *grpcPolicyAuthorizer) authorize(ctx context.Context, fullMethod string) (context.Context, error) {
 	md, _ := metadata.FromIncomingContext(ctx)
+	// What the gateway credential vouches for is the gateway's own knowledge
+	// (the public origin, the workload that presented a module mint, the
+	// installation its entitlement check admitted) and never who is calling:
+	// see the Connect half, which this mirrors.
 	trustedForwarded := singleValidGatewayToken(md.Get("x-codefly-gateway-token"))
 	// The same unprovable claim over gRPC metadata, refused in the same place
 	// and for the same reasons as the Connect half (see
 	// errSolutionAttestationNotDelivered and the comment beside the Connect
-	// refusal): not inside the stamp helper, whose caller rewrites every error
-	// into "forwarded identity is malformed".
+	// refusal).
 	if trustedForwarded && solutionIdentityAssertedMD(md) {
 		return ctx, status.Error(codes.PermissionDenied, errSolutionAttestationNotDelivered.Error())
 	}
@@ -443,10 +448,15 @@ func (i *grpcPolicyAuthorizer) authorize(ctx context.Context, fullMethod string)
 		return ctx, status.Error(codes.PermissionDenied, "forwarded identity is ambiguous")
 	}
 	forwardedPublicOrigin := firstMetadataValue(md, "x-codefly-public-origin")
-	if !trustedForwarded {
-		ctx = stripForwardedIdentity(ctx)
-		md, _ = metadata.FromIncomingContext(ctx)
+	presenter, admittedInstallation := "", ""
+	if trustedForwarded {
+		presenter = firstMetadataValue(md, "x-codefly-workload-presenter")
+		admittedInstallation = firstMetadataValue(md, strings.ToLower(installationHeader))
 	}
+	// Every identity field goes, whoever sent it and on every exposure: none
+	// is read below, and a handler reading metadata must not find one either.
+	ctx = stripForwardedIdentity(ctx)
+	md, _ = metadata.FromIncomingContext(ctx)
 	if trustedForwarded && forwardedPublicOrigin != "" {
 		var err error
 		ctx, err = auth.WithVerifiedPublicOrigin(ctx, forwardedPublicOrigin)
@@ -457,19 +467,16 @@ func (i *grpcPolicyAuthorizer) authorize(ctx context.Context, fullMethod string)
 			return ctx, status.Error(codes.PermissionDenied, "invalid trusted public origin")
 		}
 	}
-	if trustedForwarded {
-		if presenter := firstMetadataValue(md, "x-codefly-workload-presenter"); presenter != "" {
-			if _, err := business.ParseKubernetesSPIFFEID(presenter); err != nil {
-				return ctx, status.Error(codes.PermissionDenied, "invalid trusted workload presenter")
-			}
-			ctx = business.WithVerifiedWorkloadPresenter(ctx, presenter)
+	if presenter != "" {
+		if _, err := business.ParseKubernetesSPIFFEID(presenter); err != nil {
+			return ctx, status.Error(codes.PermissionDenied, "invalid trusted workload presenter")
 		}
+		ctx = business.WithVerifiedWorkloadPresenter(ctx, presenter)
 	}
 	// Gateway credentials prove trust at this adapter boundary; application
 	// handlers must not receive or reuse the raw capabilities.
 	md = md.Copy()
 	md.Delete("x-codefly-gateway-token")
-	md.Delete("x-codefly-workload-presenter")
 	md.Delete("x-codefly-public-origin")
 	ctx = metadata.NewIncomingContext(ctx, md)
 	policy, classified := business.LookupRPCPolicy(fullMethod)
@@ -500,6 +507,9 @@ func (i *grpcPolicyAuthorizer) authorize(ctx context.Context, fullMethod string)
 		if policy.Tier != business.RPCPolicyInternal {
 			return ctx, status.Error(codes.PermissionDenied, "tenant RPC is not exposed on the internal listener")
 		}
+		// The internal credential admits a service to the internal tier. It
+		// names no user: the identity fields were removed above, and each of
+		// these procedures is told its subject in the request it is sent.
 		if !validInternalToken(firstMetadataValue(md, "x-codefly-internal-token")) {
 			return ctx, status.Error(codes.PermissionDenied, "internal service credential required")
 		}
@@ -512,52 +522,26 @@ func (i *grpcPolicyAuthorizer) authorize(ctx context.Context, fullMethod string)
 	if policy.Tier == business.RPCPolicyPublic {
 		return ctx, nil
 	}
-	if business.ShapeAuthenticated(fullMethod) && len(md.Get("authorization")) == 0 && (!trustedForwarded || !hasForwardedIdentity(md)) {
+	if business.ShapeAuthenticated(fullMethod) && len(md.Get("authorization")) == 0 {
 		// A call carrying no credential at all: the request's shape
-		// authenticates (business.ShapeAuthenticated). A forwarded identity or a
-		// bearer is admitted as on every other method.
+		// authenticates (business.ShapeAuthenticated). A bearer is verified as
+		// on every other method.
 		return ctx, nil
 	}
 
-	if trustedForwarded && hasForwardedIdentity(md) {
-		forwarded, err := stampForwardedGRPCIdentity(ctx, md)
-		if err != nil {
-			return ctx, status.Error(codes.PermissionDenied, "forwarded identity is malformed")
-		}
-		return forwarded, nil
-	}
 	var minter auth.JWTMinter
 	if i.getMinter != nil {
 		minter = i.getMinter()
-	}
-	if minter == nil {
-		return ctx, status.Error(codes.Unauthenticated, "authentication required")
 	}
 	var token string
 	if values := md.Get("authorization"); len(values) > 0 {
 		token, _ = strings.CutPrefix(values[0], "Bearer ")
 	}
-	if token == "" {
-		return ctx, status.Error(codes.Unauthenticated, "authentication required")
-	}
-	identity, err := minter.VerifyAccess(token)
+	ctx, err := authenticatePresentedCredential(ctx, minter, token, fullMethod, "grpcPolicyInterceptor")
 	if err != nil {
-		if errors.Is(err, auth.ErrRevocationUnavailable) {
-			wool.Get(ctx).In("grpcPolicyInterceptor").Warn("revocation list unavailable, denying (fail-closed)", wool.ErrField(err))
-			return ctx, status.Error(codes.Unavailable, authorizationUnavailableMessage)
-		}
-		wool.Get(ctx).In("grpcPolicyInterceptor").Debug("VerifyAccess failed", wool.ErrField(err))
-		return ctx, status.Error(codes.Unauthenticated, "invalid or expired access token")
+		return ctx, err
 	}
-	ctx = stampRequestIdentity(ctx, auth.RequestIdentityOf(identity), identity.Assurance())
-	ctx = withScopedRoles(ctx, identity.ScopedRoles)
-	ctx = withScopedRolesTruncated(ctx, identity.ScopedRolesTruncated)
-	if values := md.Get("x-scopes"); len(values) > 0 && values[0] != "" {
-		ctx = withScopes(ctx, parseScopes(values[0]))
-	}
-	// See the Connect interceptor: a locally verified access token is a session.
-	ctx = withCredentialKind(ctx, credentialKindSession)
-	return ctx, nil
+	return auth.WithVerifiedInstallation(ctx, admittedInstallation), nil
 }
 
 func firstMetadataValue(md metadata.MD, key string) string {
@@ -572,42 +556,6 @@ func firstMetadataValue(md metadata.MD, key string) string {
 func solutionIdentityAssertedMD(md metadata.MD) bool {
 	return firstMetadataValue(md, strings.ToLower(solutionIdentityHeader)) != "" ||
 		firstMetadataValue(md, strings.ToLower(solutionPublisherHeader)) != ""
-}
-
-func stampForwardedGRPCIdentity(ctx context.Context, md metadata.MD) (context.Context, error) {
-	if forwardedCredentialIncomplete(md.Get) {
-		return ctx, errForwardedCredentialIncomplete
-	}
-	identity, err := auth.ParseRequestIdentity(
-		firstMetadataValue(md, "x-user-id"),
-		firstMetadataValue(md, "x-acting-as-user-id"),
-		firstMetadataValue(md, "x-org-id"),
-		firstMetadataValue(md, "x-session-id"),
-	)
-	if err != nil {
-		return ctx, err
-	}
-	identity.Delegation = auth.ParseActor(firstMetadataValue(md, "x-act"))
-	identity.ClientID, err = auth.ParseClientID(firstMetadataValue(md, "x-client-id"))
-	if err != nil {
-		return ctx, err
-	}
-	ctx = stampRequestIdentity(ctx, identity, assuranceFromTransport(
-		firstMetadataValue(md, "x-authentication-methods"),
-		firstMetadataValue(md, "x-auth-time"),
-		firstMetadataValue(md, "x-assurance-level"),
-		firstMetadataValue(md, "x-mfa-verified-at"),
-	))
-	if scopes := firstMetadataValue(md, "x-scopes"); scopes != "" {
-		ctx = withScopes(ctx, parseScopes(scopes))
-	}
-	ctx = withCredentialKind(ctx, firstMetadataValue(md, "x-credential-kind"))
-	if scopedRoles := firstMetadataValue(md, "x-scoped-roles"); scopedRoles != "" {
-		ctx = withScopedRoles(ctx, parseScopedRoles(scopedRoles))
-	}
-	ctx = auth.WithVerifiedResourceConfinement(ctx, firstMetadataValue(md, strings.ToLower(resourceConfinementHeader)))
-	ctx = auth.WithVerifiedInstallation(ctx, firstMetadataValue(md, strings.ToLower(installationHeader)))
-	return withScopedRolesTruncated(ctx, firstMetadataValue(md, "x-scoped-roles-truncated") == "true"), nil
 }
 
 // stampRequestIdentity is the single projection every transport shares. The
@@ -641,20 +589,6 @@ func stampRequestIdentity(ctx context.Context, identity auth.RequestIdentity, as
 // the real actor and the effective subject are the same user.
 func stampVerifiedIdentity(ctx context.Context, userID, orgID string, assurance auth.Assurance) context.Context {
 	return stampRequestIdentity(ctx, auth.OrdinaryRequestIdentity(userID, orgID), assurance)
-}
-
-func hasForwardedIdentity(md metadata.MD) bool {
-	if len(md.Get("x-user-id")) > 0 && md.Get("x-user-id")[0] != "" {
-		return true
-	}
-	for _, key := range wool.ContextKeys {
-		if string(key) == string(wool.UserIDKey) || string(key) == string(wool.UserAuthIDKey) {
-			if values := md.Get(string(key)); len(values) > 0 && values[0] != "" {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func validInternalToken(candidate string) bool {

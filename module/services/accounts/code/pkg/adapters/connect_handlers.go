@@ -41,9 +41,6 @@ func connectCtx(ctx context.Context, h http.Header) context.Context {
 	if v := h.Values("X-Codefly-Internal-Token"); len(v) > 0 {
 		md.Set("x-codefly-internal-token", v...)
 	}
-	if v := h.Values("X-Scopes"); len(v) > 0 {
-		md.Set("x-scopes", v...)
-	}
 	if v := h.Values("Idempotency-Key"); len(v) > 0 {
 		md.Set("idempotency-key", v...)
 	}
@@ -275,9 +272,8 @@ func callerID(ctx context.Context) (string, error) {
 // verifiedActor resolves the audit identity of an already-authenticated caller.
 // actorID is the verified caller id the handler authorized; the credential kind
 // is the one the auth perimeter reports it authenticated (see
-// credentialKindFromContext), and the delegation chain comes from the trusted
-// `act` claim or gateway-forwarded X-Act header, never from a caller-controlled
-// one.
+// credentialKindFromContext), and the delegation chain comes from the verified
+// token's `act` claim, never from a header.
 //
 // It returns an error rather than a default when the perimeter reported no
 // credential kind. A record naming the wrong kind of credential is worse than

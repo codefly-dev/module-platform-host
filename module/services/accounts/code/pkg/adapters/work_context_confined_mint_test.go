@@ -20,9 +20,11 @@ import (
 	"net/http"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	accountsauth "accounts/pkg/auth"
@@ -231,12 +233,23 @@ func TestConfinedMintRefusesWithNoConfiguredOrigin(t *testing.T) {
 //
 // Every test above installs the confinement with the context carriers directly,
 // which proves the rule and not the route to it. This proves the route: that the
-// perimeter's two headers survive the interceptor's strip, reach the mint as
-// facts, and are refused when a caller supplies them without the gateway's own
-// credential or supplies either one twice.
+// resource is read from the presented token's own audience, that the
+// installation the perimeter admitted survives the interceptor as a fact only
+// behind the gateway's own credential, and that neither can be chosen by a
+// header a caller or a forwarder writes.
 func forwardedByTheGateway(confined bool) http.Header {
-	headers := http.Header{}
+	presented := &accountsauth.Identity{
+		UserID:    uuid.MustParse(renewActorID),
+		OrgID:     uuid.MustParse(renewOrgID),
+		SessionID: uuid.MustParse(renewSession),
+	}
+	if confined {
+		presented.Resource = confinedResource
+	}
+	headers := bearing(sessionBearer(presented))
 	headers.Set("X-Codefly-Gateway-Token", "test-gateway-token")
+	// What the gateway stamps for its other upstreams rides along and is not
+	// read: the identity is the token's.
 	headers.Set("X-User-Id", renewActorID)
 	headers.Set("X-Org-Id", renewOrgID)
 	headers.Set("X-Org-Role", "admin")
@@ -257,7 +270,7 @@ func authorizeAsTheGateway(t *testing.T, headers http.Header) (context.Context, 
 	t.Cleanup(func() { SetGatewayToken(previous) })
 	// The procedure name is the policy lookup key, so it is the real one: an
 	// unclassified procedure is refused before any header is read.
-	return (&connectPolicyInterceptor{}).authorize(
+	return (&connectPolicyInterceptor{getMinter: testMinter}).authorize(
 		context.Background(), "/saas.accounts.v1.WorkContextService/StartTask", headers)
 }
 
@@ -319,21 +332,49 @@ func TestAnUndeclaredCeilingStillLeavesAnUnconfinedMintUnbounded(t *testing.T) {
 	require.NotEmpty(t, issued.GetToken())
 }
 
-// The two ceiling headers are read ONLY behind the gateway's own credential, and
-// only once each. Without the credential they are deleted — which also leaves the
-// request unauthenticated, so there is nothing to mint for either.
+// The ceiling cannot be forged. The resource is the token's own audience and no
+// header moves it; the installation is read only behind the gateway's own
+// credential, and only once.
 func TestCeilingHeadersCannotBeForged(t *testing.T) {
 	confinedConsumerService(t)
 	withConfiguredOrigin(t)
 
-	t.Run("no gateway credential", func(t *testing.T) {
+	t.Run("no gateway credential leaves a confined token with no consent to mint under", func(t *testing.T) {
 		headers := forwardedByTheGateway(true)
 		headers.Del("X-Codefly-Gateway-Token")
 		ctx, err := authorizeAsTheGateway(t, headers)
-		if err == nil {
-			_, err = newConfinedMintServer(t).StartTask(ctx, confinedMintRequest("documents"))
-		}
-		require.Error(t, err)
+		require.NoError(t, err, "the token itself still verifies")
+		resource, confined := accountsauth.VerifiedResourceConfinement(ctx)
+		require.True(t, confined)
+		require.Equal(t, confinedResource, resource)
+		_, admitted := accountsauth.VerifiedInstallation(ctx)
+		require.False(t, admitted, "an installation nobody vouched for is removed")
+		_, err = newConfinedMintServer(t).StartTask(ctx, confinedMintRequest("documents"))
+		require.Equal(t, codes.FailedPrecondition, status.Code(err), "err=%v", err)
+	})
+
+	t.Run("a resource header does not confine, unconfine or re-aim a token", func(t *testing.T) {
+		reAimed := forwardedByTheGateway(true)
+		reAimed.Set(resourceConfinementHeader, "https://app.example.com/solutions/another/mcp")
+		ctx, err := authorizeAsTheGateway(t, reAimed)
+		require.NoError(t, err)
+		resource, confined := accountsauth.VerifiedResourceConfinement(ctx)
+		require.True(t, confined)
+		require.Equal(t, confinedResource, resource)
+
+		unconfined := forwardedByTheGateway(true)
+		unconfined.Del(resourceConfinementHeader)
+		ctx, err = authorizeAsTheGateway(t, unconfined)
+		require.NoError(t, err)
+		_, confined = accountsauth.VerifiedResourceConfinement(ctx)
+		require.True(t, confined, "removing the header must not lift the token's own confinement")
+
+		ordinary := forwardedByTheGateway(false)
+		ordinary.Set(resourceConfinementHeader, confinedResource)
+		ctx, err = authorizeAsTheGateway(t, ordinary)
+		require.NoError(t, err)
+		_, confined = accountsauth.VerifiedResourceConfinement(ctx)
+		require.False(t, confined, "a header must not confine a session whose token names no resource")
 	})
 
 	for name, header := range map[string]string{
@@ -347,4 +388,42 @@ func TestCeilingHeadersCannotBeForged(t *testing.T) {
 			require.Error(t, err, "a second %s would let the path that added it choose the ceiling", header)
 		})
 	}
+}
+
+// A token bound to a resource acts only where what it is issued is held to
+// that resource's consumer: the delegation mint and the authority's Issue.
+// Everywhere else on this host it would act as the person's whole session, so
+// it is refused on every transport, with or without the gateway in front.
+func TestAResourceBoundTokenIsRefusedOffItsTwoProcedures(t *testing.T) {
+	bearer := sessionBearer(&accountsauth.Identity{
+		UserID:    uuid.MustParse(renewActorID),
+		OrgID:     uuid.MustParse(renewOrgID),
+		SessionID: uuid.MustParse(renewSession),
+		Resource:  confinedResource,
+	})
+	for _, procedure := range []string{"/saas.accounts.v1.WorkContextService/StartTask", business.HostIssueMethod} {
+		ctx, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(context.Background(), procedure, bearing(bearer))
+		require.NoError(t, err, procedure)
+		resource, confined := accountsauth.VerifiedResourceConfinement(ctx)
+		require.True(t, confined, procedure)
+		require.Equal(t, confinedResource, resource, procedure)
+	}
+	for _, procedure := range []string{
+		"/saas.accounts.v1.UserService/GetSelf",
+		"/saas.accounts.v1.APIKeyService/CreateAPIKey",
+		"/saas.accounts.v1.OrganizationService/RemoveMember",
+	} {
+		ctx, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(context.Background(), procedure, bearing(bearer))
+		require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err), procedure)
+		_, signedIn := accountsauth.VerifiedRequestIdentity(ctx)
+		require.False(t, signedIn, procedure)
+
+		ctx, err = (&grpcPolicyAuthorizer{getMinter: testMinter, exposure: rpcExposureTenant}).authorize(
+			metadata.NewIncomingContext(context.Background(), metadata.Pairs("authorization", "Bearer "+bearer)), procedure)
+		require.Equal(t, codes.Unauthenticated, status.Code(err), procedure)
+		_, signedIn = accountsauth.VerifiedRequestIdentity(ctx)
+		require.False(t, signedIn, procedure)
+	}
+	_, _, _, err := authenticateHTTPRequest(testCredentialService(), &http.Request{Header: bearing(bearer)})
+	require.Error(t, err, "a plain-HTTP route is not one of the two")
 }

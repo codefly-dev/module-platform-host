@@ -94,8 +94,10 @@ func servicesWithManifests(t *testing.T) []string {
 	return services
 }
 
-// The gateway-provenance credential makes accounts believe a forwarded identity,
-// so a holder of it can assert any user to accounts. The gate above keeps the
+// The gateway-provenance credential makes accounts believe what the gateway
+// vouches for (the public origin, an admitted installation, a workload
+// presenter). It no longer makes accounts believe a forwarded identity, but its
+// holder still chooses those three. The gate above keeps the
 // GROUP to the identity plane; this keeps the KEY to that group.
 //
 // The defect it closes is the other way a credential spreads: not a service
@@ -103,8 +105,8 @@ func servicesWithManifests(t *testing.T) []string {
 // many services do read. A `CODEFLY_GATEWAY_TOKEN` in `internal-auth` reaches
 // every service that declares the internal token, which is nearly all of them, and
 // the name alone makes it look like the same credential the gateway stamps — so a
-// composition can be built where it is, and accounts then believes forwarded
-// identity from anything that holds it.
+// composition can be built where it is, and accounts then believes those facts
+// from anything that holds it.
 func TestTheGatewayCredentialKeyAppearsInNoOtherGroup(t *testing.T) {
 	moduleDir := findModuleDir(t)
 	base := filepath.Join(moduleDir, "configurations", "local")

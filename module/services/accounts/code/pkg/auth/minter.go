@@ -46,10 +46,9 @@ type JWTMinter interface {
 
 	// VerifyAccess parses and validates a previously-minted access token,
 	// returning the embedded Identity (UserID, OrgID, OrgRole, PlatformRole,
-	// SessionID, ActingAsUserID). Used by the in-process Connect auth
-	// interceptor when there is no upstream sidecar to translate the
-	// `Authorization: Bearer …` header into the X-User-Id / X-Org-Id /
-	// X-Roles headers that callerID() reads.
+	// SessionID, ActingAsUserID). Every transport's admission calls it on the
+	// `Authorization: Bearer …` a request presents: it is the only way a
+	// session becomes a signed-in caller, with or without a gateway in front.
 	VerifyAccess(tokenString string) (*Identity, error)
 
 	// VerifyRefresh accepts an opaque refresh token, looks it up in sessions

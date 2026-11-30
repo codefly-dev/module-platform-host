@@ -17,9 +17,9 @@ PROD                                   DEV / TEST
 ─────────────────────────────────────  ─────────────────────────────────────
 browser → auth-gateway → api           browser → api
           (validates JWT,                       (in-process Connect+gRPC
-           strips Authorization,                 auth interceptors validate
-           injects X-User-Id,                    the bearer token directly)
-           X-Org-Id headers)
+           forwards it; the api                  auth interceptors validate
+           validates it again and                the bearer token directly)
+           reads no identity header)
 ```
 
 Defense-in-depth: the api validates the bearer JWT itself even when the
@@ -458,7 +458,7 @@ separate, unimplemented high-assurance operation.
 | Custom roles           | ✅    | `CreateRole` / `AssignRole` with arbitrary permission strings                        |
 | Permission matrix      | ✅    | `CheckPermission(subject, action, resource)`                                         |
 | Bootstrap super_admin  | ✅    | First login matching `BOOTSTRAP_ADMIN_EMAIL` becomes super_admin; self-disarms forever |
-| Fine-grained scopes    | 🟡    | API keys carry scope strings (`x-scopes` header); not enforced at handler level (gap) |
+| Fine-grained scopes    | 🟡    | API keys carry scope strings (read from the key's own record when accounts validates it); not enforced at handler level (gap) |
 | ABAC / row-level rules | ❌    | Not modeled                                                                          |
 
 ### Background work

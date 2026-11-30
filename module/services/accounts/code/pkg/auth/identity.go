@@ -134,7 +134,8 @@ const MaxScopedRoleAssignments = 64
 // identifies a party acting for the token's subject; Act, when set, names the
 // party that in turn delegated to this one, so a multi-hop call records every
 // intermediary. The JSON tags are the on-the-wire `act` shape, shared by the
-// token claim and the sidecar-forwarded X-Act header. The chain is audit
+// token claim and the X-Act header the gateway stamps for other upstreams
+// (which this service does not read). The chain is audit
 // metadata, not an authorization grant: the callee still authorizes the
 // subject, and a service's authority to act is enforced separately (see the
 // `may_act` story SVC-4), never implied by appearing here.
@@ -188,7 +189,7 @@ func MarshalActor(actor *Actor) (string, error) {
 	return string(encoded), nil
 }
 
-// ParseActor decodes an X-Act header value back into a chain, returning nil for
+// ParseActor decodes an encoded delegation chain, returning nil for
 // an empty, malformed, or policy-violating (too deep / blank subject) payload.
 // A miss is nil rather than an error because a chain absent from context reads
 // as "no recorded delegation", never as a denial.

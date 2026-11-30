@@ -111,7 +111,7 @@ tenant identifiers in a metrics backend:
 
 | `reason` | The gate that refused |
 | --- | --- |
-| `admission` | exposure, transport, credential: an unclassified method, a malformed or ambiguous forwarded identity, a missing internal or module credential, an invalid or expired bearer |
+| `admission` | exposure, transport, credential: an unclassified method, a forwarder-written field named twice, a missing internal or module credential, a missing, invalid or expired bearer |
 | `impersonation_restricted` | the method is withheld from a session acting as another user |
 | `api_key_scope` | an API key reached a method that accepts none, or whose declared scopes it does not cover |
 | `central_admission` | the declared org-member/org-admin tenant floor, resolved against the caller's verified organization |

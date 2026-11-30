@@ -447,6 +447,10 @@ func (g *Gateway) proxyTo(w http.ResponseWriter, r *http.Request, upstream *url.
 	// this process. They are stamped after all caller-supplied trust headers
 	// have been removed, including for public Accounts routes without a bearer
 	// token. Never expose these capabilities to the frontend upstream.
+	//
+	// The credential makes accounts believe the origin stamped beside it (and
+	// the admitted installation, where one was set) and nothing about who is
+	// calling: accounts verifies the bearer this request still carries.
 	r.Header.Del("X-Codefly-Gateway-Token")
 	r.Header.Del("X-Codefly-Internal-Token")
 	r.Header.Del("X-Codefly-Public-Origin")
