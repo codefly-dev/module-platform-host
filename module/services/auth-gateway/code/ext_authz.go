@@ -207,8 +207,8 @@ func (s *ExtAuthz) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3
 				// rather than reading "forbidden" and stopping.
 				if isSolutionToolRequestPath(httpReq.GetPath()) {
 					recordJWTRejection(ctx, jwtRejectionGenericAudience)
-					return unauthenticated("this endpoint requires a token issued for its own "+
-						"resource; an API key names no resource. Authorize for this "+
+					return unauthenticated("this endpoint requires a token issued for its own " +
+						"resource; an API key names no resource. Authorize for this " +
 						"resource and retry"), nil
 				}
 				return s.checkAPIKey(ctx, token)
@@ -227,7 +227,7 @@ func (s *ExtAuthz) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3
 	// Stated only when a cookie was actually sent, so the ordinary
 	// no-credential answer is unchanged for every caller that sent nothing.
 	if headers["cookie"] != "" {
-		return unauthenticated("a session cookie is not a credential at this surface; "+
+		return unauthenticated("a session cookie is not a credential at this surface; " +
 			"present an access token as `Authorization: Bearer`"), nil
 	}
 	return unauthenticated("authentication required"), nil
@@ -416,7 +416,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 		// path's own arm below words this for the endpoint that publishes
 		// metadata; this is the same refusal for every other path.
 		recordJWTRejection(ctx, jwtRejectionWrongResource)
-		return unauthenticated("this host has no configured public address, so it cannot "+
+		return unauthenticated("this host has no configured public address, so it cannot " +
 			"state the resource a token must name"), nil
 	}
 	resourceConfined := ""
@@ -443,7 +443,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 			resourceConfined = resource
 		default:
 			recordJWTRejection(ctx, jwtRejectionWrongResource)
-			return unauthenticated("the token presented was issued for a different "+
+			return unauthenticated("the token presented was issued for a different " +
 				"resource than this endpoint"), nil
 		}
 	}
@@ -469,13 +469,13 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 				// judge a token against it — and the challenge it would emit
 				// would carry no absolute URL for a client to follow.
 				recordJWTRejection(ctx, jwtRejectionWrongResource)
-				return unauthenticated("this host has no configured public address, "+
+				return unauthenticated("this host has no configured public address, " +
 					"so it cannot state the resource this endpoint requires"), nil
 			}
 			if binding == resourceUnbound {
 				recordJWTRejection(ctx, jwtRejectionGenericAudience)
-				return unauthenticated("this endpoint requires a token issued for its own "+
-					"resource; the token presented names only the host. Authorize for "+
+				return unauthenticated("this endpoint requires a token issued for its own " +
+					"resource; the token presented names only the host. Authorize for " +
 					"this resource and retry"), nil
 			}
 			// Which resource it must be is already settled: the confinement
