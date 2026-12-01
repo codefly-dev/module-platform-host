@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"accounts/pkg/redisstate"
+
 	"connectrpc.com/connect"
 	"github.com/codefly-dev/core/wool"
 	"github.com/stretchr/testify/require"
@@ -190,7 +191,7 @@ func TestCounterOutageIs503OnTheWire(t *testing.T) {
 
 	response, err := server.Client().Post(server.URL+refusalProcedure, "application/json", strings.NewReader("{}"))
 	require.NoError(t, err)
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	require.Equal(t, http.StatusServiceUnavailable, response.StatusCode)
 	require.Equal(t, "5", response.Header.Get("Retry-After"))
 	body, err := io.ReadAll(response.Body)

@@ -1,11 +1,12 @@
 package adapters
 
 import (
-	"connectrpc.com/connect"
 	"context"
 	"net/http"
 	"strings"
 	"testing"
+
+	"connectrpc.com/connect"
 
 	"github.com/codefly-dev/core/wool"
 	"github.com/google/uuid"
