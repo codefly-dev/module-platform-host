@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// trustControlHeaders are read by the interceptor to establish trust rather than
-// to carry an identity claim, so they are not part of the forwarded-identity
-// strip set: X-Codefly-Gateway-Token is validated then deleted unconditionally,
+// trustControlHeaders are read by the interceptor as credentials rather than as
+// facts about the caller, so they are not part of the forwarded-identity strip
+// set: X-Codefly-Gateway-Token is validated then deleted unconditionally,
 // X-Codefly-Public-Origin is deleted unconditionally, and Authorization is the
 // caller's own bearer credential.
 var trustControlHeaders = map[string]bool{
@@ -26,12 +26,11 @@ var trustControlHeaders = map[string]bool{
 }
 
 // TestUntrustedHeaders_SupersetOfTrustedHeaders is the accounts-side half of the
-// header-lockstep gate. connect_auth_interceptor.go trusts a set of forwarded
-// identity headers when the request carries a valid gateway token, and strips
-// that same set (forwardedIdentityHeaders) when it does not. If a header the
-// interceptor reads is missing from the strip set, an untrusted caller reaching
-// the API without the sidecar could smuggle it in — the exact privilege
-// escalation the strip is there to prevent.
+// header-lockstep gate. connect_auth_interceptor.go removes one set of
+// forwarder-written headers from every request (forwardedIdentityHeaders). If a
+// header the interceptor reads is missing from that set, a caller could leave a
+// value where a handler finds it, which is the escalation the removal is there
+// to prevent.
 //
 // The scan is AST-based: it collects every header name passed to a
 // headers.Get(...) call in the interceptor and asserts each is either a
@@ -86,7 +85,79 @@ func TestUntrustedHeaders_SupersetOfTrustedHeaders(t *testing.T) {
 	})
 
 	require.Empty(t, offenders,
-		"every identity header the interceptor trusts must be in forwardedIdentityHeaders so it is stripped from callers that arrive without a valid gateway token")
+		"every X- header the interceptor reads must be in forwardedIdentityHeaders so it is removed from every request")
+}
+
+// forwarderFactsStillRead are the entries of forwardedIdentityHeaders that
+// production code may still read by name. None of them says who is calling:
+// the installation and the workload presenter are the gateway's own facts,
+// believed only beside the gateway credential, and the two solution headers
+// are read only to refuse the request that carries them.
+var forwarderFactsStillRead = map[string]bool{
+	strings.ToLower(installationHeader):      true,
+	"x-codefly-workload-presenter":           true,
+	strings.ToLower(solutionIdentityHeader):  true,
+	strings.ToLower(solutionPublisherHeader): true,
+}
+
+// No service accepts an unsigned identity header as a login. This holds the
+// adapters to it structurally: nothing outside a test reads a forwarded
+// identity header by name — not X-User-Id, X-Org-Id, X-Acting-As-User-Id,
+// X-Scopes, X-Credential-Kind, the assurance set, the confinement resource or
+// any other entry of forwardedIdentityHeaders — through any of the three
+// spellings a transport reads a header with. Who is calling comes from
+// authenticatePresentedCredential and nowhere else.
+func TestNoTransportReadsAForwardedIdentityHeader(t *testing.T) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	require.True(t, ok)
+	dir := filepath.Dir(thisFile)
+	constants := packageStringConstants(t, dir)
+
+	identity := map[string]bool{}
+	for _, header := range forwardedIdentityHeaders {
+		identity[strings.ToLower(header)] = true
+	}
+	require.True(t, identity["x-user-id"] && identity["x-org-id"] && identity["x-scopes"] && identity["x-credential-kind"],
+		"the scan below is only as good as this list")
+
+	fset := token.NewFileSet()
+	var offenders []string
+	reads := 0
+	for _, file := range parseNonTestGoFiles(t, fset, dir) {
+		ast.Inspect(file, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			name := ""
+			switch fun := call.Fun.(type) {
+			case *ast.SelectorExpr:
+				name = fun.Sel.Name
+			case *ast.Ident:
+				name = fun.Name
+			}
+			if (name != "Get" && name != "Values" && name != "firstMetadataValue") || len(call.Args) == 0 {
+				return true
+			}
+			arg := call.Args[len(call.Args)-1]
+			// strings.ToLower(someHeaderConst) reads the same header.
+			if lowered, ok := arg.(*ast.CallExpr); ok && len(lowered.Args) == 1 {
+				arg = lowered.Args[0]
+			}
+			header, resolved := headerNameOf(arg, constants)
+			if !resolved {
+				return true
+			}
+			reads++
+			header = strings.ToLower(header)
+			if identity[header] && !forwarderFactsStillRead[header] {
+				offenders = append(offenders, fset.Position(call.Pos()).String()+" reads "+header)
+			}
+			return true
+		})
+	}
+	require.NotZero(t, reads, "the scan found no header read at all, so it is not looking at the adapters")
+	require.Empty(t, offenders, "an identity header a forwarder writes is never read: the caller is who the presented credential proves")
 }
 
 // headerNameOf resolves a headers.Get argument to the header name it reads: a

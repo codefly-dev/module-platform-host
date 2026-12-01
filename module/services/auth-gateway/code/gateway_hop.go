@@ -305,22 +305,22 @@ func withOnlyWorkContext(r *http.Request, token string) *http.Request {
 // binding to module when the target declares one (page_target). The hop's
 // Check narrows each call to what its method requires.
 func (h *hopRole) workContext(ctx context.Context, bearer, module, page string) (string, error) {
-	return h.workContextStated(ctx, bearer, module, page, nil)
+	return h.workContextAttested(ctx, bearer, module, page, nil)
 }
 
-// workContextStated is workContext for a credential the authority cannot
-// authenticate as a person's session by itself: an API key, which only this
-// perimeter validates, or a token confined to one resource, whose confinement
-// only this perimeter read. stated is then what this gateway verified about
-// the credential, under the gateway's own credential, and it is asked INSTEAD
-// of the bearer: the authority decides from who the credential acts as and
-// what bounds it, and the credential itself goes no further than here. The
-// gateway asks again on each request so grant changes apply immediately.
-// nil stated is the person's own session, presented as itself.
-func (h *hopRole) workContextStated(ctx context.Context, bearer, module, page string, stated metadata.MD) (string, error) {
+// workContextAttested is workContext with what this gateway attests beside
+// the credential. The credential is always presented as itself: a session, an
+// API key or a token confined to one resource, each of which the authority
+// verifies and reads for itself. attested, when not nil, is the gateway's own
+// credential and the installation it admitted a resource-bound token under;
+// it carries no identity. The gateway asks again on each request so grant
+// changes apply immediately.
+func (h *hopRole) workContextAttested(ctx context.Context, bearer, module, page string, attested metadata.MD) (string, error) {
 	presented := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+bearer)
-	if stated != nil {
-		presented = metadata.NewOutgoingContext(ctx, stated)
+	for name, values := range attested {
+		for _, value := range values {
+			presented = metadata.AppendToOutgoingContext(presented, name, value)
+		}
 	}
 	ask, cancel := context.WithTimeout(presented, 10*time.Second)
 	defer cancel()

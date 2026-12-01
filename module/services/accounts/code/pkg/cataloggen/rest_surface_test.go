@@ -48,7 +48,6 @@ func TestRESTSurfaceCompilationAndExposure(t *testing.T) {
 	require.Equal(t, "/saas.accounts.v1.WorkContextService/ExchangeAudience", routes["POST /v1/work-contexts:exchange-audience"].GetProcedure())
 	require.Equal(t, "/saas.accounts.v1.UsageService/ListUsageMeters", routes["GET /v1/organizations/{organization_id}/usage"].GetProcedure())
 	require.Equal(t, "/saas.accounts.v1.UsageService/GetUsageHistory", routes["GET /v1/organizations/{organization_id}/usage/{meter}/history"].GetProcedure())
-	require.Equal(t, "/saas.accounts.v1.PlatformAdminService/UpsertFeatureFlag", routes["PUT /v1/platform/feature-flags/{name}"].GetProcedure())
 	require.Equal(t, policyv1.Exposure_EXPOSURE_AUTHENTICATED, routes["POST /v1/invitations:inspect-id"].GetExposure())
 }
 
@@ -85,6 +84,7 @@ func TestRESTSurfaceArtifactsAreDeterministicAndCurrent(t *testing.T) {
 	publicOpenAPI, err := cataloggen.RenderPublicOpenAPI(rawOpenAPI, surface, service)
 	require.NoError(t, err)
 	require.Equal(t, string(readFixture(t, "../../../openapi/api.swagger.json")), string(publicOpenAPI), "run: go generate ./pkg/cataloggen")
+	require.Equal(t, string(readFixture(t, "../../../../frontend/code/src/gen/openapi/api.swagger.json")), string(publicOpenAPI), "run: go generate ./pkg/cataloggen")
 	secondOpenAPI, err := cataloggen.RenderPublicOpenAPI(publicOpenAPI, surface, service)
 	require.NoError(t, err)
 	require.Equal(t, publicOpenAPI, secondOpenAPI)

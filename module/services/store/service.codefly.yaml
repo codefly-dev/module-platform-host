@@ -13,7 +13,9 @@ agent:
     # Alpine v3.21 still serves, on the alpine 3.21.10 base (service-postgres#223).
     # Since 0.0.150 a deploy render also requires the environment to declare this
     # store in in-cluster-services or managed-services, and refuses one that says neither.
-    version: 0.0.150
+    # 0.0.152: the release every store and playground of the composition runs.
+    # 0.0.155: the release built on Core v0.19.40.
+    version: 0.0.155
     publisher: codefly.dev
 endpoints:
     - name: tcp

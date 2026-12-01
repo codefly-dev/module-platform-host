@@ -60,18 +60,19 @@ returns and filters on it, so the two questions stay separately answerable.
 
 ### One projection, every transport
 
-The identity is installed only by an authentication interceptor that either
-verified a token locally or verified the gateway credential on a forwarded
-request — never from caller-controlled headers, which are stripped
-(`forwardedIdentityHeaders`) when that credential is absent.
+The identity is installed only by an authentication interceptor that verified
+the credential the request presented (`authenticatePresentedCredential`) —
+never from a header. The identity headers a forwarder can write
+(`forwardedIdentityHeaders`) are removed from every request, including one
+that arrives with the gateway credential
+([TRUST_BOUNDARY.md](./module/services/accounts/TRUST_BOUNDARY.md#who-is-calling)).
 
 | Path | Source of the pair |
 |---|---|
-| Direct Connect / gRPC bearer | `Identity.UserID` + `Identity.ActingAsUserID` from the verified JWT, and `Identity.ClientID` from its `azp` |
-| Gateway → Connect | `X-User-Id` + `X-Acting-As-User-Id`, and `X-Client-Id` for the client |
-| Gateway → gRPC | `x-user-id` + `x-acting-as-user-id`, and `x-client-id` for the client |
-| Gateway → REST | the same headers, carried across the grpc-gateway transcoding hop by `restIdentityHeaderMatcher`, then projected by the Connect interceptor |
-| Billing HTTP extensions | the same two paths as Connect |
+| Connect / gRPC, direct or through the gateway | `Identity.UserID` + `Identity.ActingAsUserID` from the verified JWT, and `Identity.ClientID` from its `azp` |
+| REST | the same bearer, carried across the grpc-gateway transcoding hop by `restIdentityHeaderMatcher`, then verified by the Connect interceptor |
+| Billing HTTP extensions, the subscription stream | the same bearer, verified by `authenticateHTTPSession` |
+| An API key, on any of them | the key's own record: its owner and organization, never an acting-as subject or a client |
 
 All of them converge on `stampRequestIdentity`, which makes the **effective
 subject** the wool principal and the verified database scope. `requireAuth` and

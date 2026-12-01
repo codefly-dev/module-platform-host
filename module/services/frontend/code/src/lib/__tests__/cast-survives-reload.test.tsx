@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { server } from "@/test/setup";
 import { AuthProvider, type NarrowedSessionEnd, readKeptNarrowedSession, useAuth } from "../auth";
@@ -27,7 +27,11 @@ const handles: { enter: (bearer: string, as: string) => void; exit: () => Promis
 	{ enter: () => {}, exit: async () => {}, ended: null };
 function Probe() {
 	const { isAuthenticated, isLoading, enterRoleView, exitRoleView, narrowedSessionEnd } = useAuth();
-	useEffect(() => {
+	// A layout effect, so the handles change in the same commit as the text a
+	// test waits on. A passive effect runs after the commit is observable: a
+	// `waitFor` that saw "ended" in the DOM could resume before `handles.ended`
+	// was written and read the previous render's null.
+	useLayoutEffect(() => {
 		Object.assign(handles, { enter: enterRoleView, exit: exitRoleView, ended: narrowedSessionEnd });
 	});
 	return (

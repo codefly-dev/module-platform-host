@@ -123,6 +123,12 @@ func TestStory_HOST_MCP_001(t *testing.T) {
 	require.NotEmpty(t, identity.SessionID, "a session id is what lets the SDK mint a Work Context")
 	require.Equal(t, mcpHostOrigin+"/api/solutions/example/proxy/mcp", identity.Resource)
 
+	resourceID, orgID, payload := auditLoginRow(t, hostSession.User.Uuid)
+	require.Equal(t, identity.SessionID.String(), resourceID, "redemption must record the client session in the login audit")
+	require.NotNil(t, orgID)
+	require.Equal(t, identity.OrgID.String(), *orgID)
+	require.Equal(t, map[string]any{"client_id": mcpClientID}, payload)
+
 	// Rotation keeps the audience. A rotation that re-read it from the request
 	// would let the client move its own binding by asking.
 	rotated, err := testService.ExchangeOAuthToken(testCtx, business.OAuthTokenRequest{

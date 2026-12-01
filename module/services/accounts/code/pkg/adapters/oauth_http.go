@@ -244,8 +244,7 @@ func serveOAuthAuthorizeGrant(svc *business.Service, w http.ResponseWriter, r *h
 		return
 	}
 	// The caller is the signed-in person's own host session, verified the one
-	// way every non-proto route here verifies: forwarded identity beside a
-	// valid gateway credential, or the bearer checked locally.
+	// way every non-proto route here verifies: the bearer, checked here.
 	//
 	// Without the tenant requirement, matching IssueClientAuthorizationCode's
 	// TENANT_REQUIREMENT_NONE: the code names the person and redemption resolves

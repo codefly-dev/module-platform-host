@@ -31,6 +31,15 @@ import (
 // with itself because it built the message with the same struct, and
 // `GetDeclared()` returned nil on every real response from accounts. A list a
 // human must remember to extend is blind to exactly the file nobody remembered.
+//
+// One path is never a copy: codeflyDependencyContract. Codefly advertises each
+// service's own dependency contract from that one conventional path, so two
+// services carrying it are publishing two different APIs (accounts its
+// dependency-client facade, object-storage the gateway API its agent writes on
+// `codefly sync`), and a service holding another's file there would be
+// advertising an API it does not serve. Every other path is still derived.
+const codeflyDependencyContract = "codefly/api.proto"
+
 func TestSharedProtoCopiesMatchTheirSource(t *testing.T) {
 	moduleDir := findModuleDir(t)
 	servicesDir := filepath.Join(moduleDir, "services")
@@ -63,6 +72,9 @@ func TestSharedProtoCopiesMatchTheirSource(t *testing.T) {
 				return err
 			}
 			key := filepath.ToSlash(rel)
+			if key == codeflyDependencyContract {
+				return nil
+			}
 			owners[key] = append(owners[key], entry.Name())
 			return nil
 		})

@@ -17,9 +17,9 @@ PROD                                   DEV / TEST
 ─────────────────────────────────────  ─────────────────────────────────────
 browser → auth-gateway → api           browser → api
           (validates JWT,                       (in-process Connect+gRPC
-           strips Authorization,                 auth interceptors validate
-           injects X-User-Id,                    the bearer token directly)
-           X-Org-Id headers)
+           forwards it; the api                  auth interceptors validate
+           validates it again and                the bearer token directly)
+           reads no identity header)
 ```
 
 Defense-in-depth: the api validates the bearer JWT itself even when the
@@ -367,7 +367,6 @@ their next owning change.
 | Feature                             | Status | Notes                                                            |
 |-------------------------------------|--------|------------------------------------------------------------------|
 | OAuth code-grant (WorkOS/Auth0/Google) | ✅  | Generic Codefly `identity` capability with provider-specific exchange adapters |
-| Magic link                          | 🟡    | Token gen/verify in `business/magic_links.go`; needs email-send wiring |
 | Password login                       | ❌    | Intentional — provider-only; account recovery routed via OAuth    |
 | Fixture login (dev)                 | ✅    | Click-to-login in dev mode; not exposed in prod build            |
 | MFA (passkeys + TOTP + recovery)    | ✅    | WebAuthn with exact RP/origin policy and encrypted credential state; durable one-use login challenges and recent AAL2 step-up |
@@ -459,7 +458,7 @@ separate, unimplemented high-assurance operation.
 | Custom roles           | ✅    | `CreateRole` / `AssignRole` with arbitrary permission strings                        |
 | Permission matrix      | ✅    | `CheckPermission(subject, action, resource)`                                         |
 | Bootstrap super_admin  | ✅    | First login matching `BOOTSTRAP_ADMIN_EMAIL` becomes super_admin; self-disarms forever |
-| Fine-grained scopes    | 🟡    | API keys carry scope strings (`x-scopes` header); not enforced at handler level (gap) |
+| Fine-grained scopes    | 🟡    | API keys carry scope strings (read from the key's own record when accounts validates it); not enforced at handler level (gap) |
 | ABAC / row-level rules | ❌    | Not modeled                                                                          |
 
 ### Background work
@@ -510,7 +509,7 @@ see `JOBS.md` for the exact boundary and sequencing.
 | In-app notifications   | ✅    | DB-backed, actionable, list / mark-read / unread-count; optional writes honor the user opt-out |
 | In-app banner          | ✅    | Active-tenant unread selection, current-action authorization, shared kit Banner; see [NOTIFICATIONS.md](NOTIFICATIONS.md) |
 | SSE notification stream| ✅    | `/api/notifications/stream` Server-Sent-Events                      |
-| Email transactional    | ✅    | Invitation, magic-link, and billing emails use a generated transactional outbox and isolated worker |
+| Email transactional    | ✅    | Invitation and billing emails use a generated transactional outbox and isolated worker |
 | Email templates        | ✅    | Versioned DB catalog; strict variable resolution, HTML escaping, and immutable rendered job payloads |
 | Resend delivery events | ✅    | Exact-body Svix verification, stale/tamper rejection, durable `svix-id` dedup, PII-minimized history, monotonic invitation projection |
 | User notification prefs| 🟡    | Optional in-app and product/marketing/digest email policy is enforced; per-workflow overrides and unsubscribe are not yet available |
@@ -540,7 +539,6 @@ see `JOBS.md` for the exact boundary and sequencing.
 | User search & CRUD     | ✅    | Platform-admin can suspend / unsuspend / delete                    |
 | Impersonation          | ✅    | Mints session with `acting` claim; banner shown to impersonator    |
 | Sessions list          | ✅    | Active device families with description, activity, and both expiries |
-| Feature flags          | 🟡    | Unleash is the designated runtime owner; the DB/API/UI are a read-only migration inventory with no runtime evaluator and are removed after cutover |
 | Entitlements           | ✅    | Per-org plan → feature mapping with overrides                      |
 | Webhooks (system view) | ✅    | List + delete from admin                                           |
 | Time-bound impersonation | ✅  | Access tokens are capped at five minutes by default                 |
@@ -585,12 +583,12 @@ implementations without rewriting the route handlers.
 
 | Surface                | Pages                                                                          |
 |------------------------|--------------------------------------------------------------------------------|
-| Auth & acquisition     | `/auth/login`, `/auth/callback`, `/auth/magic-link`, `/invitations/accept`, `/waitlist`, `/waitlist/verify` |
+| Auth & acquisition     | `/auth/login`, `/auth/callback`, `/invitations/accept`, `/waitlist`, `/waitlist/verify` |
 | Legal                  | `/legal/terms`, `/legal/privacy`                                                 |
 | Dashboard (every user) | `/`, `/notifications`, `/onboarding`, `/settings/{mfa,notifications,data,privacy}` |
 | Subscription           | `/admin/billing`, `/admin/billing/success`                                     |
 | Org admin (`/admin/*`) | `users`, `organizations`, `teams`, `roles`, `invitations`, `api-keys`, `audit-log`, `webhooks`, `entitlements`, `billing` |
-| Platform admin         | `/admin/platform/{admins,feature-flags,waitlist}`, `/admin/sessions`           |
+| Platform admin         | `/admin/platform/{admins,waitlist}`, `/admin/sessions`           |
 | Docs                   | `/docs/sdks`, `/docs/compliance`                                               |
 
 ### Marketing (Next.js, separate deployable)
@@ -650,7 +648,6 @@ starters, and large-scale enterprise SaaS expectations.
 |--------------------------------------------|-------------|--------------------|
 | OAuth login (multiple providers)           | ✅          | Same               |
 | Email/password login                       | ❌          | ✅ (most starters keep both) |
-| Magic-link login                           | 🟡          | ✅ (one-click)     |
 | MFA enforced on sensitive ops              | ✅          | 🟡 `requireMFA` gates billing, GDPR delete, impersonation, organization deletion, waitlist review, the role/scope/principal grants (creation and revocation) and the platform-admin mutations (suspend, unsuspend, session revoke, entitlement override). Fail-closed for a privileged actor — any platform role, or ownership of the request's organization — where not being enrolled is a refusal, not a pass; opt-in per user for every other member, which an ENROLLED organization admin now meets on the grant paths (see below). **The method policy still declares `MFA_REQUIREMENT_NONE` for the newly gated methods, so the policy/handler lockstep gate does not yet demand it** — see the note below |
 | Multi-org tenancy                          | ✅          | Same               |
 | Org invitations                            | ✅          | Same               |
@@ -708,7 +705,6 @@ arrives at the least convenient moment by design.
 
 | Feature                                        | This module | World-class       |
 |------------------------------------------------|-------------|-------------------|
-| Feature flags (per-org)                        | ✅          | Same — usually external (LaunchDarkly) |
 | Entitlements (plan → feature gates)            | ✅          | 🟡 (many use Stripe metadata — ours is first-class) |
 | In-app notifications                           | ✅          | Same              |
 | SSE / real-time                                | ✅          | 🟡 (often WebSocket; SSE is simpler & sufficient) |
@@ -790,7 +786,7 @@ _All previously-open gaps closed 2026-04-25._
 - ✅ **OAuth `state` not validated server-side** — added `auth.OAuthStateSigner` (HMAC-SHA256, key derived from the JWT private key with a domain label, 10-min TTL). `BeginOAuth(provider, redirect_uri) → state` mints a server-signed token bound to provider + redirect URI. `Authenticate` requires and re-verifies it; mismatch returns the canonical `ErrInvalidOAuthState` without an oracle. The frontend fails closed if state cannot be minted. At ingress, frontend derives the exact callback origin from the real request and authenticates it to auth-gateway with Codefly's internal service credential; auth-gateway carries it across the gateway-token boundary. `IDENTITY_ALLOWED_REDIRECT_URIS` is only an optional fallback for intentional direct access.
 - ✅ **PKCE for OAuth code flow** — FE now generates a 64-byte `code_verifier` per sign-in, computes SHA-256 `code_challenge`, and includes both in the authorize URL. `code_verifier` rides through `Authenticate` to `Exchanger.Exchange`, which forwards it as the standard `code_verifier` form parameter to the provider's token endpoint. Belt-and-suspenders alongside the existing `client_secret` flow — recommended even for confidential clients per OAuth 2.1.
 - ✅ **Every refusal names its reason, in the response and the log** — handlers return `status.Error(codes.X, ...)` (gRPC); `translateGRPCError` in the Connect adapter maps the code to its Connect equivalent and carries the status's own message and details, so the wire message is the reason (`mfa_required`, "seats quota exhausted: used 5 of 5"), never grpc-go's `rpc error: code = … desc = …` rendering. An error that is not a status goes through one seam (`refusalStatus`, `pkg/adapters/refusals.go`): a known business refusal travels under its code with its own sentence — a duplicate pending invitation or an existing member as `AlreadyExists`, an insufficient platform role as `PermissionDenied`, a missing justification as `InvalidArgument`, a precondition (administrator continuity, an inactive impersonation target, no email delivery, no verified public origin to build a link from) as `FailedPrecondition`, a quota as `ResourceExhausted` — and anything else is `Internal` with a fixed sentence, its chain (a constraint name, a query, a call path) withheld from the caller. One interceptor on the Connect chain and on each gRPC server logs every refused call — procedure, code, the reason sent and, for a fault, the withheld cause; DEBUG for an unauthenticated or rate-limited call and the auth interceptor's own revocation-list outage (so an anonymous flood is no WARN stream), WARN for any other refusal by the caller, ERROR for the host's fault; the trace id stamped from the request's span; no request body. The portal's `refusalMessage` shows the host's sentence for `InvalidArgument`, `NotFound`, `AlreadyExists`, `PermissionDenied`, `FailedPrecondition`, `ResourceExhausted` and `Unauthenticated`, answers `mfa_required` with the passkey step-up, and keeps the screen's own fallback for every other code; `refusalToast` uses it.
-- ✅ **Rate limiting per org / API key** — `cache.RateLimiter` (Redis-backed fixed-window) + Connect/gRPC interceptors. Key derivation: API-key id > org id > user id. Default 1000 req/min, configurable. Returns `ResourceExhausted` (gRPC 8 / HTTP 429) with `Retry-After` and `X-RateLimit-*` headers; nil-receiver / nil-cache / zero-limit all degrade to allow-all so an unconfigured Redis can't mass-reject. 5 unit tests cover budget exhaustion, per-key isolation, and graceful degradation.
+- ✅ **Rate limiting per org / API key** — `cache.RateLimiter` (Redis-backed fixed-window) + Connect/gRPC interceptors. Key derivation: API-key id > org id > user id. Default 1000 req/min, configurable. Returns `ResourceExhausted` (gRPC 8 / HTTP 429) with `Retry-After` and `X-RateLimit-*` headers; a hit the counter cannot record (a Redis error, or no counter wired) is refused with `Unavailable` (gRPC 14 / HTTP 503) and `Retry-After`, and logged once as `rate limit counter unavailable, refusing (fail-closed)`; only a zero limit means no budget. Unit tests cover budget exhaustion, per-key isolation, and the refusal when the counter fails.
 - ✅ **Cmd-K command palette** — global cmd/ctrl+K dialog at the dashboard root. Its generated navigation projection is shared with the sidebar/plugin registry and role-gated (admin / super_admin / personal); async user search uses Connect-ES (200ms debounce, super_admin only — server-gated, not just UI). E2E specs cover hotkey, role visibility, and navigation. Built on the existing cmdk + shadcn primitives (zero new deps).
 
 ---

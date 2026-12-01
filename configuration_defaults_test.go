@@ -406,10 +406,13 @@ func TestSecretDefaultProblems(t *testing.T) {
 	}
 }
 
-// gatewayTokenKey is the credential that makes accounts believe the identity
-// headers auth-gateway stamps. Whoever holds it can tell accounts it is any
-// user, so only the process that stamps those headers and the one that reads
-// them may receive it — never the frontend, which shares the internal token.
+// gatewayTokenKey is the credential that makes accounts believe what
+// auth-gateway vouches for: the public origin, the installation a
+// resource-bound token was admitted under, the workload that presented a module
+// mint. It is no longer a login (accounts verifies the caller's own bearer),
+// but its holder can still choose those three, so only the process that stamps
+// them and the one that reads them may receive it — never the frontend, which
+// shares the internal token.
 const gatewayTokenKey = "CODEFLY_GATEWAY_TOKEN"
 
 var gatewayTokenHolders = map[string]bool{"accounts": true, "auth-gateway": true}

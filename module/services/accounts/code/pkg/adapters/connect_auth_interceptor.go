@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"google.golang.org/grpc/status"
 
 	"accounts/pkg/auth"
 	"accounts/pkg/business"
@@ -15,9 +16,13 @@ import (
 	"github.com/codefly-dev/core/wool"
 )
 
-// forwardedIdentityHeaders are caller-controlled identity headers. Unless the
-// API is explicitly configured behind the trusted auth sidecar, remove them
-// before policy admission and handler execution.
+// forwardedIdentityHeaders are the identity headers a forwarder may write
+// beside a request. None is ever read as identity: every transport removes
+// them before policy admission and handler execution, with or without the
+// gateway credential, and establishes the caller from the credential the
+// request presented (authenticatePresentedCredential). The two entries the
+// gateway credential still vouches for are named where they are read: the
+// workload presenter and the admitted installation.
 var forwardedIdentityHeaders = []string{
 	"X-User-Id", "X-Org-Id", "X-Org-Role", "X-Platform-Role", "X-Roles",
 	"X-Scoped-Roles", "X-Scoped-Roles-Truncated", "X-Auth-Id", "X-User-Email", "X-User-Name", "X-Session-Id",
@@ -27,23 +32,23 @@ var forwardedIdentityHeaders = []string{
 	"X-Codefly-Workload-Presenter",
 	// Which registered solution a Work Context mint is for, and the publisher
 	// its credential named (issue #1015). Neither names a person, but together
-	// they select the runtime boundary the capability is sealed under, so they
-	// are identity in every sense that matters here: left caller-settable, one
-	// solution could mint under another's boundary and read its runs. They
-	// belong in this list for the same reason X-Org-Id does — stripped unless
-	// the gateway token is valid, refused if either arrives twice.
+	// they select the runtime boundary the capability is sealed under. Nothing
+	// on this host can prove either, so a request asserting one under the
+	// gateway credential is refused (errSolutionAttestationNotDelivered) and
+	// any other has it removed.
 	"X-Codefly-Solution-Id",
 	"X-Codefly-Solution-Publisher",
 	// The resource a credential is confined to, and the installation the
 	// perimeter admitted the request under. Together they are the ceiling a
 	// resource-confined Work Context mint is held to (pkg/auth's
-	// resource_confinement.go carries the whole argument), so a caller able to
-	// set either would pick its own: a confinement naming a consumer whose
-	// installation grants more, or no confinement at all.
+	// resource_confinement.go carries the whole argument).
 	//
-	// They belong on this list for the same reason X-Org-Id does — stripped
-	// unless the gateway token is valid, refused if either arrives twice —
-	// which is also what forwards them across the REST transcoding hop.
+	// The resource is never read from this header: it is the audience the
+	// presented token itself names, verified with its signature. The
+	// installation is in no credential, so it is the one value here still
+	// taken from the gateway, under the gateway credential, and only beside a
+	// credential that verified. Both names stay on this list so they are
+	// removed from every request and refused when sent twice.
 	resourceConfinementHeader,
 	installationHeader,
 }
@@ -79,26 +84,24 @@ func solutionIdentityAsserted(headers http.Header) bool {
 	return headers.Get(solutionIdentityHeader) != "" || headers.Get(solutionPublisherHeader) != ""
 }
 
-// restIdentityHeaderMatcher forwards the caller's bearer credential and the
-// canonical identity headers across the REST transcoding hop into gRPC
-// metadata, so a request that arrives over REST reaches this interceptor
-// carrying the same fields a direct Connect or gRPC request carries. Without it
-// the hop keeps only the six wool header mappings, which drops the acting-as
-// subject, the session and the assurance evidence — REST would authorize a
-// support session as the actor instead of as the target.
+// restIdentityHeaderMatcher forwards the caller's bearer credential across the
+// REST transcoding hop into gRPC metadata, so a request that arrives over REST
+// is verified by this interceptor exactly as a direct Connect or gRPC request
+// is: the acting-as subject, the session and the assurance evidence are all
+// claims of that one credential.
 //
-// Forwarding is not trust: everything named here is still stripped before
-// admission unless the request also carried a valid gateway token, exactly as on
-// the direct transports.
+// No identity header crosses: none is read on the other side. The one
+// forwarder-written value that does cross is the installation the gateway
+// admitted a resource-confined credential under, which the interceptor accepts
+// only beside the gateway credential.
 //
-// Identity crosses only under its own name. grpc-gateway's default matcher also
-// forwards any Grpc-Metadata-<name> header as metadata <name>, which would let a
-// caller add a second x-user-id (or x-org-id, x-codefly-public-origin, ...)
-// beside the one the gateway stamped, on a request that genuinely carries the
-// gateway token — and the value the interceptor reads first would then be
-// whichever the transcoder happened to place first. Nothing on this REST
-// surface is meant to receive caller-chosen metadata, so every prefixed
-// spelling is declined, not only the identity names.
+// grpc-gateway's default matcher also forwards any Grpc-Metadata-<name> header
+// as metadata <name>, which would let a caller add a second
+// x-codefly-installation-id (or x-codefly-public-origin, ...) beside the one
+// the gateway stamped, on a request that genuinely carries the gateway token —
+// and the value the interceptor reads first would then be whichever the
+// transcoder happened to place first. Nothing on this REST surface is meant to
+// receive caller-chosen metadata, so every prefixed spelling is declined.
 func restIdentityHeaderMatcher(header string) (string, bool) {
 	if hasGRPCMetadataPrefix(header) {
 		return "", false
@@ -109,9 +112,12 @@ func restIdentityHeaderMatcher(header string) (string, bool) {
 	if strings.EqualFold(header, "Authorization") {
 		return "authorization", true
 	}
+	if strings.EqualFold(header, installationHeader) {
+		return strings.ToLower(installationHeader), true
+	}
 	for _, forwarded := range forwardedIdentityHeaders {
 		if strings.EqualFold(header, forwarded) {
-			return strings.ToLower(forwarded), true
+			return "", false
 		}
 	}
 	return runtime.DefaultHeaderMatcher(header)
@@ -122,11 +128,11 @@ func hasGRPCMetadataPrefix(header string) bool {
 	return len(header) >= len(prefix) && strings.EqualFold(header[:len(prefix)], prefix)
 }
 
-// forwardedIdentityAmbiguous reports whether a trusted forwarder's assertion
-// names an identity field, or the verified public origin, more than once. The
+// forwardedIdentityAmbiguous reports whether a request the gateway forwarded
+// names a forwarder-written field, or the public origin, more than once. The
 // gateway stamps exactly one value per field; a second one reached the request
 // some other way, and reading either index would let that path choose the
-// identity. values looks a field up by its header name on either transport.
+// value. values looks a field up by its header name on either transport.
 func forwardedIdentityAmbiguous(values func(name string) []string) bool {
 	for _, header := range forwardedIdentityHeaders {
 		if len(values(header)) > 1 {
@@ -136,31 +142,10 @@ func forwardedIdentityAmbiguous(values func(name string) []string) bool {
 	return len(values(publicOriginHeader)) > 1
 }
 
-// forwardedCredentialIncomplete reports whether a trusted forwarder's
-// assertion lacks the credential kind or the scope list. The gateway stamps
-// both on every request it admits: X-Credential-Kind as `session` or
-// `api_key`, and X-Scopes as the key's scope list — empty for a session and for
-// a key created without scopes. An assertion without either lost part of itself
-// on the way (a caller's `Connection: X-Scopes` once did exactly that at the
-// gateway): with no kind, accounts cannot tell a key from a session and so
-// cannot hold the key to its scopes; with no scope list, it cannot bound the key
-// at all. A kind the gateway never stamps is refused for the same reason.
-// forwardedIdentityAmbiguous has already refused a second value of either.
-// values looks a field up by its header name on any transport.
-func forwardedCredentialIncomplete(values func(name string) []string) bool {
-	kinds := values("X-Credential-Kind")
-	if len(kinds) != 1 || (kinds[0] != credentialKindSession && kinds[0] != credentialKindAPIKey) {
-		return true
-	}
-	return len(values("X-Scopes")) != 1
-}
-
-// errForwardedCredentialIncomplete is returned by the forwarded-identity
-// projections when forwardedCredentialIncomplete holds.
-var errForwardedCredentialIncomplete = errors.New("forwarded identity carries no credential kind or no scopes header")
-
-// singleValidGatewayToken is the trust test both transports share: exactly one
-// gateway credential, and it matches. Two are not one trusted assertion.
+// singleValidGatewayToken is the test every transport shares for the gateway
+// credential: exactly one, and it matches. Two are not one assertion. It proves
+// the gateway forwarded the request, which admits the gateway's own facts
+// (public origin, admitted installation, workload presenter) and no identity.
 func singleValidGatewayToken(values []string) bool {
 	return len(values) == 1 && validGatewayToken(values[0])
 }
@@ -229,15 +214,17 @@ func (i *connectPolicyInterceptor) WrapStreamingHandler(next connect.StreamingHa
 }
 
 func (i *connectPolicyInterceptor) authorize(ctx context.Context, procedure string, headers http.Header) (context.Context, error) {
+	// The gateway credential vouches for three things the gateway alone knows
+	// and no credential of the caller's carries: the browser origin, the
+	// installation its entitlement check admitted a resource-confined
+	// credential under, and (on gRPC) the workload that presented a module
+	// mint. It vouches for no identity: who is calling is read only from the
+	// credential the caller presented (authenticatePresentedCredential).
 	trustedForwarded := singleValidGatewayToken(headers.Values("X-Codefly-Gateway-Token"))
 	if trustedForwarded && forwardedIdentityAmbiguous(headers.Values) {
 		return ctx, connect.NewError(connect.CodePermissionDenied, errors.New("forwarded identity is ambiguous"))
 	}
-	// Refused here, and not inside stampForwardedHTTPIdentity, for two reasons:
-	// that function's caller rewrites every error into "forwarded identity is
-	// malformed", which would bury the one thing a miswired runtime needs to
-	// read; and it only runs when X-User-Id is also present, while this claim
-	// must be refused however little else arrives with it.
+	// Refused here by name, so a miswired runtime reads why it cannot mint.
 	//
 	// Scoped to a trusted forward because that is the only way it can arrive
 	// and be believed: without a valid gateway token these headers are deleted
@@ -246,10 +233,14 @@ func (i *connectPolicyInterceptor) authorize(ctx context.Context, procedure stri
 		return ctx, connect.NewError(connect.CodePermissionDenied, errSolutionAttestationNotDelivered)
 	}
 	forwardedPublicOrigin := headers.Get(publicOriginHeader)
-	if !trustedForwarded {
-		for _, header := range forwardedIdentityHeaders {
-			headers.Del(header)
-		}
+	admittedInstallation := ""
+	if trustedForwarded {
+		admittedInstallation = headers.Get(installationHeader)
+	}
+	// Every identity header goes, whoever sent it: none is read below, and a
+	// handler must not find one either (connectCtx copies headers to metadata).
+	for _, header := range forwardedIdentityHeaders {
+		headers.Del(header)
 	}
 	headers.Del("X-Codefly-Gateway-Token")
 	headers.Del(publicOriginHeader)
@@ -281,85 +272,26 @@ func (i *connectPolicyInterceptor) authorize(ctx context.Context, procedure stri
 	if directoryProcedure(procedure) && len(headers.Values(workContextHeader)) != 0 {
 		return authenticateOwnerWorkContext(ctx, headers, business.DirectoryAudience, "directory")
 	}
-	if business.ShapeAuthenticated(procedure) && headers.Get("Authorization") == "" && !trustedForwarded {
+	if business.ShapeAuthenticated(procedure) && headers.Get("Authorization") == "" {
 		// A call carrying no credential at all: the request's shape
-		// authenticates (business.ShapeAuthenticated). A forwarded identity or a
-		// bearer is admitted as on every other method.
+		// authenticates (business.ShapeAuthenticated). A bearer is verified as
+		// on every other method.
 		return ctx, nil
-	}
-	if trustedForwarded && headers.Get("X-User-Id") != "" {
-		forwarded, err := stampForwardedHTTPIdentity(ctx, headers)
-		if err != nil {
-			return ctx, connect.NewError(connect.CodePermissionDenied, errors.New("forwarded identity is malformed"))
-		}
-		return forwarded, nil
 	}
 	var minter auth.JWTMinter
 	if i.getMinter != nil {
 		minter = i.getMinter()
 	}
-	if minter == nil {
-		return ctx, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	token, ok := strings.CutPrefix(headers.Get("Authorization"), "Bearer ")
+	if !ok {
+		token = ""
 	}
-	authz := headers.Get("Authorization")
-	token, ok := strings.CutPrefix(authz, "Bearer ")
-	if !ok || token == "" {
-		return ctx, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
-	}
-	identity, err := minter.VerifyAccess(token)
+	ctx, err := authenticatePresentedCredential(ctx, minter, token, procedure, "connectPolicyInterceptor")
 	if err != nil {
-		if errors.Is(err, auth.ErrRevocationUnavailable) {
-			wool.Get(ctx).In("connectPolicyInterceptor").Warn("revocation list unavailable, denying (fail-closed)", wool.ErrField(err))
-			return ctx, connect.NewError(connect.CodeUnavailable, errors.New(authorizationUnavailableMessage))
-		}
-		wool.Get(ctx).In("connectPolicyInterceptor").Debug("VerifyAccess failed", wool.ErrField(err))
-		return ctx, connect.NewError(connect.CodeUnauthenticated, errors.New("invalid or expired access token"))
+		st := status.Convert(err)
+		return ctx, connect.NewError(connect.Code(st.Code()), errors.New(st.Message()))
 	}
-
-	ctx = stampRequestIdentity(ctx, auth.RequestIdentityOf(identity), identity.Assurance())
-	ctx = withScopedRoles(ctx, identity.ScopedRoles)
-	ctx = withScopedRolesTruncated(ctx, identity.ScopedRolesTruncated)
-	// Locally verified access token: an interactive session by construction.
-	// API keys are exchanged at the perimeter through ValidateAPIKey and never
-	// reach VerifyAccess, so this branch cannot be a machine credential.
-	ctx = withCredentialKind(ctx, credentialKindSession)
-	return ctx, nil
-}
-
-func stampForwardedHTTPIdentity(ctx context.Context, headers http.Header) (context.Context, error) {
-	if forwardedCredentialIncomplete(headers.Values) {
-		return ctx, errForwardedCredentialIncomplete
-	}
-	identity, err := auth.ParseRequestIdentity(
-		headers.Get("X-User-Id"),
-		headers.Get("X-Acting-As-User-Id"),
-		headers.Get("X-Org-Id"),
-		headers.Get("X-Session-Id"),
-	)
-	if err != nil {
-		return ctx, err
-	}
-	identity.Delegation = auth.ParseActor(headers.Get("X-Act"))
-	identity.ClientID, err = auth.ParseClientID(headers.Get("X-Client-Id"))
-	if err != nil {
-		return ctx, err
-	}
-	ctx = stampRequestIdentity(ctx, identity, assuranceFromTransport(
-		headers.Get("X-Authentication-Methods"),
-		headers.Get("X-Auth-Time"),
-		headers.Get("X-Assurance-Level"),
-		headers.Get("X-MFA-Verified-At"),
-	))
-	if scopes := headers.Get("X-Scopes"); scopes != "" {
-		ctx = withScopes(ctx, parseScopes(scopes))
-	}
-	ctx = withCredentialKind(ctx, headers.Get("X-Credential-Kind"))
-	if scopedRoles := headers.Get("X-Scoped-Roles"); scopedRoles != "" {
-		ctx = withScopedRoles(ctx, parseScopedRoles(scopedRoles))
-	}
-	ctx = auth.WithVerifiedResourceConfinement(ctx, headers.Get(resourceConfinementHeader))
-	ctx = auth.WithVerifiedInstallation(ctx, headers.Get(installationHeader))
-	return withScopedRolesTruncated(ctx, headers.Get("X-Scoped-Roles-Truncated") == "true"), nil
+	return auth.WithVerifiedInstallation(ctx, admittedInstallation), nil
 }
 
 // solutionIdentityHeader and solutionPublisherHeader are the registered

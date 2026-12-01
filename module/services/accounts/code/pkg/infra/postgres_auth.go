@@ -17,8 +17,8 @@ type postgresPrincipal struct {
 func (principal postgresPrincipal) DatabaseTenantID() string { return principal.tenantID }
 func (principal postgresPrincipal) DatabaseUserID() string   { return principal.userID }
 
-// postgresAuthenticator accepts only the private identity installed after JWT
-// verification or a trusted gateway assertion. Wool values and transport
+// postgresAuthenticator accepts only the private identity installed after a
+// presented credential verified. Wool values and transport
 // metadata are presentation context, never database authority.
 type postgresAuthenticator struct{}
 

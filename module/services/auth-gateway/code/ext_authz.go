@@ -69,7 +69,8 @@ type actorClaim struct {
 // gateway from the route config — the ext_authz check no longer maintains its own
 // public-path allowlist.
 //
-// On success, the ext_authz check forwards canonical internal identity headers:
+// On success, the ext_authz check forwards canonical internal identity headers
+// (accounts reads none of them: it verifies the forwarded bearer itself):
 //
 //	x-user-id, x-org-id, x-org-role, x-platform-role, x-session-id,
 //	x-scoped-roles (JSON scope->roles, only when the caller has scoped grants),
@@ -112,13 +113,18 @@ type ExtAuthz struct {
 	// internalToken; only inbound checks honour the previous one.
 	previousInternalToken string
 	// gatewayToken is what Gateway.proxyTo stamps on accounts routes, read from
-	// the gateway-trust group that only accounts and this service declare. The
-	// gateway sends only the current value: accounts, which verifies it, holds
-	// the previous one while a rotation rolls this service.
+	// the gateway-trust group that only accounts and this service declare. It
+	// vouches for what only this gateway knows (the public origin, the
+	// installation it admitted a resource-bound token under, the workload that
+	// presented a module mint) and for no identity: accounts verifies the
+	// caller's own bearer. The gateway sends only the current value: accounts,
+	// which verifies it, holds the previous one while a rotation rolls this
+	// service.
 	gatewayToken string
-	// revoker enforces access-token revocation on the gateway hot path — the
-	// path where accounts trusts the ext_authz-stamped identity headers and so
-	// never runs its own VerifyAccess revocation check. Always non-nil.
+	// revoker enforces access-token revocation at the perimeter, so a revoked
+	// token is refused before it reaches any upstream. Accounts runs its own
+	// VerifyAccess revocation check on the bearer as well; the other upstreams
+	// have only this one. Always non-nil.
 	revoker revoker
 	// revocationFailOpen selects the behaviour when the revocation store errors:
 	// false (default) denies (fail-closed), true admits (fail-open).
@@ -201,8 +207,8 @@ func (s *ExtAuthz) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3
 				// rather than reading "forbidden" and stopping.
 				if isSolutionToolRequestPath(httpReq.GetPath()) {
 					recordJWTRejection(ctx, jwtRejectionGenericAudience)
-					return deny(401, "this endpoint requires a token issued for its own "+
-						"resource; an API key names no resource. Authorize for this "+
+					return unauthenticated("this endpoint requires a token issued for its own " +
+						"resource; an API key names no resource. Authorize for this " +
 						"resource and retry"), nil
 				}
 				return s.checkAPIKey(ctx, token)
@@ -221,10 +227,10 @@ func (s *ExtAuthz) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3
 	// Stated only when a cookie was actually sent, so the ordinary
 	// no-credential answer is unchanged for every caller that sent nothing.
 	if headers["cookie"] != "" {
-		return deny(401, "a session cookie is not a credential at this surface; "+
+		return unauthenticated("a session cookie is not a credential at this surface; " +
 			"present an access token as `Authorization: Bearer`"), nil
 	}
-	return deny(401, "authentication required"), nil
+	return unauthenticated("authentication required"), nil
 }
 
 // logoutPaths are the gateway routes that trigger accounts-side token
@@ -292,23 +298,22 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 		return unavailable(ctx, keyErr, "JWT validation not configured"), nil
 	case errors.Is(keyErr, errUnknownKeyID):
 		recordJWTRejection(ctx, jwtRejectionUnknownKeyID)
-		return deny(401, "invalid or expired token"), nil
+		return unauthenticated("invalid or expired token"), nil
 	case errors.Is(keyErr, errAmbiguousKeyID):
 		recordJWTRejection(ctx, jwtRejectionAmbiguousKeyID)
-		return deny(401, "invalid or expired token"), nil
+		return unauthenticated("invalid or expired token"), nil
 	case err != nil || !token.Valid:
 		recordJWTRejection(ctx, jwtRejectionInvalidToken)
-		return deny(401, "invalid or expired token"), nil
+		return unauthenticated("invalid or expired token"), nil
 	}
 	if !s.acceptsIssuer(claims.Issuer) {
 		recordJWTRejection(ctx, jwtRejectionInvalidToken)
-		return deny(401, "invalid or expired token"), nil
+		return unauthenticated("invalid or expired token"), nil
 	}
 
 	// Revocation is checked AFTER signature/claim validation so a forged or
-	// expired token never reaches the store. This closes the gateway-path gap:
-	// accounts only runs its own revocation check on the direct fallback path,
-	// trusting the ext_authz-stamped identity headers here.
+	// expired token never reaches the store. Accounts checks revocation again
+	// when it verifies the bearer; every other upstream relies on this check.
 	if claims.ID != "" {
 		revoked, err := s.revoker.Revoked(ctx, claims.ID)
 		switch {
@@ -324,7 +329,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 			log.Printf("revocation check failed, admitting (fail-open): %v", err)
 		case revoked:
 			recordJWTRejection(ctx, jwtRejectionRevoked)
-			return deny(401, "token revoked"), nil
+			return unauthenticated("token revoked"), nil
 		}
 		// Forget AFTER the check: the check above may have (re)cached
 		// "not revoked" for this jti, and on a logout route that entry
@@ -358,7 +363,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 			log.Printf("session revocation check failed, admitting (fail-open): %v", err)
 		case revoked:
 			recordJWTRejection(ctx, jwtRejectionSessionRevoked)
-			return deny(401, "session revoked"), nil
+			return unauthenticated("session revoked"), nil
 		}
 	}
 
@@ -381,7 +386,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 		// widely. No issuance path produces this; a token carrying it did not
 		// come from this host's authorization endpoint.
 		recordJWTRejection(ctx, jwtRejectionInvalidAudience)
-		return deny(401, "the token's audience does not name a single valid resource"), nil
+		return unauthenticated("the token's audience does not name a single valid resource"), nil
 	}
 	// CONFINEMENT, decided on every path and not only a solution's.
 	//
@@ -411,7 +416,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 		// path's own arm below words this for the endpoint that publishes
 		// metadata; this is the same refusal for every other path.
 		recordJWTRejection(ctx, jwtRejectionWrongResource)
-		return deny(401, "this host has no configured public address, so it cannot "+
+		return unauthenticated("this host has no configured public address, so it cannot " +
 			"state the resource a token must name"), nil
 	}
 	resourceConfined := ""
@@ -438,7 +443,7 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 			resourceConfined = resource
 		default:
 			recordJWTRejection(ctx, jwtRejectionWrongResource)
-			return deny(401, "the token presented was issued for a different "+
+			return unauthenticated("the token presented was issued for a different " +
 				"resource than this endpoint"), nil
 		}
 	}
@@ -464,13 +469,13 @@ func (s *ExtAuthz) checkJWT(ctx context.Context, tokenString, path string) (*aut
 				// judge a token against it — and the challenge it would emit
 				// would carry no absolute URL for a client to follow.
 				recordJWTRejection(ctx, jwtRejectionWrongResource)
-				return deny(401, "this host has no configured public address, "+
+				return unauthenticated("this host has no configured public address, " +
 					"so it cannot state the resource this endpoint requires"), nil
 			}
 			if binding == resourceUnbound {
 				recordJWTRejection(ctx, jwtRejectionGenericAudience)
-				return deny(401, "this endpoint requires a token issued for its own "+
-					"resource; the token presented names only the host. Authorize for "+
+				return unauthenticated("this endpoint requires a token issued for its own " +
+					"resource; the token presented names only the host. Authorize for " +
 					"this resource and retry"), nil
 			}
 			// Which resource it must be is already settled: the confinement
@@ -647,11 +652,11 @@ func isLoopbackResourceHost(host string) bool {
 
 // checkAPIKey delegates to the backend for api-key validation.
 // We send the plaintext key over TLS; the backend hashes (Vault transit HMAC)
-// and verifies, and we just thread the result.
+// and verifies, and we just thread the result. What is threaded decides this
+// perimeter's own admission, rate limit and routing, and names the caller to
+// the upstreams that take the gateway's word; accounts does not, and validates
+// the forwarded key again itself.
 func (s *ExtAuthz) checkAPIKey(ctx context.Context, key string) (*authv3.CheckResponse, error) {
-	if s.gatewayToken == "" {
-		return unavailable(ctx, nil, "gateway identity signing is not configured"), nil
-	}
 	if s.internalToken != "" {
 		ctx = metadata.AppendToOutgoingContext(ctx, "x-codefly-internal-token", s.internalToken)
 	}
@@ -661,7 +666,7 @@ func (s *ExtAuthz) checkAPIKey(ctx context.Context, key string) (*authv3.CheckRe
 		return unavailable(ctx, err, "api key validation failed"), nil
 	}
 	if !resp.Valid {
-		return deny(401, "invalid api key"), nil
+		return unauthenticated("invalid api key"), nil
 	}
 	// This hop joins the key's scopes into one header and every service splits
 	// it on the same comma, so a scope holding one would reach them as scopes
@@ -671,7 +676,7 @@ func (s *ExtAuthz) checkAPIKey(ctx context.Context, key string) (*authv3.CheckRe
 	for _, scope := range resp.Scopes {
 		if strings.Contains(scope, ",") {
 			log.Printf("api key refused: accounts returned a scope holding the x-scopes separator")
-			return deny(401, "invalid api key"), nil
+			return unauthenticated("invalid api key"), nil
 		}
 	}
 	return s.allow([]*corev3.HeaderValueOption{
@@ -767,12 +772,12 @@ const (
 	credentialKindAPIKey  = "api_key"
 )
 
-func deny(httpCode int, body string) *authv3.CheckResponse {
+func unauthenticated(body string) *authv3.CheckResponse {
 	return &authv3.CheckResponse{
-		Status: &status.Status{Code: int32(codes.PermissionDenied)},
+		Status: &status.Status{Code: int32(codes.Unauthenticated)},
 		HttpResponse: &authv3.CheckResponse_DeniedResponse{
 			DeniedResponse: &authv3.DeniedHttpResponse{
-				Status: &typev3.HttpStatus{Code: typev3.StatusCode(httpCode)},
+				Status: &typev3.HttpStatus{Code: typev3.StatusCode_Unauthorized},
 				Body:   body,
 			},
 		},

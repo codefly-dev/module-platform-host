@@ -30,12 +30,9 @@
   "postgres": {
     "source": "https://github.com/codefly-dev/service-postgres/blob/main/bootstrap-image.json",
     "images": [
-      "alpine:3.21.10@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab",
-      "golang:1.27.4-alpine3.23@sha256:146e3b9c7c1e2ec3d3f5348c8a686151a75e1976e50efac9fc022ebe446a9a82"
+      "golang:1.27.4-alpine3.23@sha256:f70850ef6ce341e8b6427f677049145d63c0b7ce002d4d7e3d464828b1b96dcd"
     ],
     "watch": [
-      "alpine:3.21",
-      "alpine:latest",
       "golang:1.27-alpine3.23",
       "golang:alpine"
     ]

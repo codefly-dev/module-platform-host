@@ -98,7 +98,7 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	// admitted on its own installation while the bearer went to its
 	// predecessor's address.
 	surface := solutionSurface
-	if publicPath, public := solutionPublicUpstreamPath(r.Method, path); public {
+	if publicPath, public := solutionPublicUpstreamPath(r.Method, path); public && publicPath != protectedResourceMetadataPath {
 		surface = frontendSurface
 		if r.Header.Get(frontendVersionHeader) != "" && strings.HasPrefix(publicPath, "/assets/") {
 			surface = retainedFrontendSurface
@@ -227,6 +227,12 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 			Service:        "solution:" + id,
 			UpstreamPath:   publicPath,
 			RateLimitClass: edgeRateLimitClassPublic,
+		}
+		if publicPath == protectedResourceMetadataPath {
+			g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				serveProtectedResourceMetadata(w, r, g.authz.publicBase, id)
+			}))
+			return true
 		}
 		g.rateLimitThenProxy(w, r, routing.Upstream, entry)
 		return true
@@ -400,15 +406,20 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 // path already uses for a module, held the same way, so a caller's requests do
 // not each cost an Issue.
 //
-// One mint, three credentials, and the authority decides each:
-//   - a person's session is presented to the authority as itself, and the
-//     Work Context carries what the person holds at the solution;
-//   - an API key is validated here and nowhere else, so the gateway states
-//     who the key acts as and the scopes it carries (statedIdentity), and the
-//     Work Context carries the key's scopes within what its owner holds;
-//   - a resource-bound token is stated the same way with the resource it is
-//     confined to, and the authority issues only at the solution that
+// One mint, three credentials, each presented to the authority as itself,
+// which verifies it and decides:
+//   - a person's session, and the Work Context carries what the person holds
+//     at the solution;
+//   - an API key, which the authority validates as its issuer, and the Work
+//     Context carries the key's scopes within what its owner holds;
+//   - a resource-bound token, whose confinement the authority reads from the
+//     token's own signed audience, and it issues only at the solution that
 //     resource names.
+//
+// The gateway states nothing about who the caller is. The one thing it adds,
+// under its own credential, is the installation its entitlement check admitted
+// a resource-bound token under (attestedAdmission): that is this perimeter's
+// decision and is in no credential.
 //
 // Two requests carry something else, and in neither does the caller's
 // credential travel:
@@ -434,14 +445,14 @@ func (g *Gateway) forwardUpstreamCredential(w http.ResponseWriter, r *http.Reque
 		httpError(w, http.StatusServiceUnavailable, "no credential can be issued for this solution")
 		return false
 	}
-	var stated metadata.MD
-	if r.Header.Get("x-credential-kind") == credentialKindAPIKey || r.Header.Get(resourceConfinementHeader) != "" {
-		if stated = g.statedIdentity(r); stated == nil {
+	var attested metadata.MD
+	if r.Header.Get(resourceConfinementHeader) != "" {
+		if attested = g.attestedAdmission(r); attested == nil {
 			httpError(w, http.StatusServiceUnavailable, "no credential can be issued for this solution")
 			return false
 		}
 	}
-	token, err := g.personContexts.workContextStated(r.Context(), bearer, routing.Principal, "", stated)
+	token, err := g.personContexts.workContextAttested(r.Context(), bearer, routing.Principal, "", attested)
 	if err != nil {
 		httpStatus, _, reason := personContextRefusal(r.Context(), err, routing.Alias)
 		httpError(w, httpStatus, reason)
@@ -451,27 +462,22 @@ func (g *Gateway) forwardUpstreamCredential(w http.ResponseWriter, r *http.Reque
 	return true
 }
 
-// statedIdentity is what ext_authz verified about this request's credential,
-// as the gateway states it to accounts under its own credential: every
-// identity header ext_authz stamped (who, which organization, the credential
-// kind, an API key's scopes, the resource a token is confined to) and the
-// installation that admitted the request. It is the assertion proxyTo makes on
-// an accounts route, made here on the authority's Issue. Every name on it was
-// stripped from the caller's own headers before ext_authz stamped it, so none
-// of it is the caller's to say. nil when this gateway holds no credential of
-// its own to state anything under.
-func (g *Gateway) statedIdentity(r *http.Request) metadata.MD {
+// attestedAdmission is the one fact about a resource-bound token's request
+// that no credential carries and only this perimeter decided: the installation
+// its entitlement check admitted the request under. It travels to the
+// authority's Issue under the gateway's own credential, beside the token
+// itself. It names nobody: accounts reads who is calling, the organization and
+// the resource from the token it verifies. nil when this gateway holds no
+// credential of its own to attest anything under.
+func (g *Gateway) attestedAdmission(r *http.Request) metadata.MD {
 	if g.authz == nil || g.authz.gatewayToken == "" {
 		return nil
 	}
-	stated := metadata.Pairs("x-codefly-gateway-token", g.authz.gatewayToken)
-	for _, name := range canonicalUpstreamAuthHeaders {
-		stated.Set(name, r.Header.Get(name))
-	}
+	attested := metadata.Pairs("x-codefly-gateway-token", g.authz.gatewayToken)
 	if installation := r.Header.Get(installationConfinementHeader); installation != "" {
-		stated.Set(installationConfinementHeader, installation)
+		attested.Set(installationConfinementHeader, installation)
 	}
-	return stated
+	return attested
 }
 
 // solutionPublicPrefixes are the path segments a solution serves openly: its

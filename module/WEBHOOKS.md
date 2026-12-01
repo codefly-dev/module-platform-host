@@ -154,11 +154,11 @@ transaction. The event names the caller who ran it:
 - `actor_id` is the verified initiator resolved from the authenticated request,
   never the organization the change was made in.
 - `actor_type` is the credential the caller presented — `user` for an
-  interactive session, `api_key` for a key — as the auth perimeter reports it in
-  `X-Credential-Kind`. It is not inferred from the caller's scopes: scopes are a
+  interactive session, `api_key` for a key — as accounts established it when it
+  verified that credential. It is not inferred from the caller's scopes: scopes are a
   key's authorization ceiling, and a key created without any carries none, so a
   scope set answers "was this constrained", never "was this a machine
-  credential". A request whose credential kind the perimeter did not report is
+  credential". A request with no established credential kind is
   refused, not attributed to a guessed kind. `system` is reserved for genuinely
   automated work; no caller of these four operations claims it today.
 - `delegated_by` (payload) lists every party that called on the initiator's

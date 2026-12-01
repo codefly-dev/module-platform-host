@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"connectrpc.com/connect"
+
 	"github.com/codefly-dev/core/wool"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -215,8 +217,9 @@ func TestNestedImpersonationIsDenied(t *testing.T) {
 	require.Empty(t, store.platformRoleLookups)
 }
 
-// A caller-supplied acting-as header is spoofable and must be stripped unless
-// the request also carries the gateway credential.
+// An acting-as header is never an impersonation, whoever wrote it: the caller's
+// own, or a forwarder's under the gateway credential. Only the access token
+// says a session is acting as someone.
 func TestForgedActingAsHeaderIsNotTrusted(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
@@ -229,108 +232,148 @@ func TestForgedActingAsHeaderIsNotTrusted(t *testing.T) {
 		}}
 	}
 
-	connectHeaders := http.Header{
-		"Authorization":       []string{"Bearer any"},
-		"X-User-Id":           []string{supportActorID},
-		"X-Acting-As-User-Id": []string{targetMemberID},
-	}
-	ctx, err := (&connectPolicyInterceptor{getMinter: minter}).authorize(
-		context.Background(), "/saas.accounts.v1.UserService/GetSelf", connectHeaders)
-	require.NoError(t, err)
-	require.False(t, auth.ImpersonatedRequest(ctx), "a caller-injected acting-as must not impersonate")
+	for name, gatewayCredential := range map[string][]string{
+		"a caller's own":               nil,
+		"under the gateway credential": {"test-gateway-token"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			connectHeaders := http.Header{
+				"Authorization":       []string{"Bearer any"},
+				"X-User-Id":           []string{supportActorID},
+				"X-Acting-As-User-Id": []string{targetMemberID},
+				"X-Credential-Kind":   []string{credentialKindSession},
+				"X-Scopes":            []string{""},
+			}
+			grpcMD := metadata.Pairs(
+				"authorization", "Bearer any",
+				"x-user-id", supportActorID,
+				"x-acting-as-user-id", targetMemberID,
+				"x-credential-kind", credentialKindSession,
+				"x-scopes", "",
+			)
+			if gatewayCredential != nil {
+				connectHeaders["X-Codefly-Gateway-Token"] = gatewayCredential
+				grpcMD.Set("x-codefly-gateway-token", gatewayCredential...)
+			}
+			ctx, err := (&connectPolicyInterceptor{getMinter: minter}).authorize(
+				context.Background(), "/saas.accounts.v1.UserService/GetSelf", connectHeaders)
+			require.NoError(t, err)
+			require.False(t, auth.ImpersonatedRequest(ctx), "an acting-as header must not impersonate")
+			subject, err := requireAuth(ctx)
+			require.NoError(t, err)
+			require.Equal(t, supportActorID, subject)
 
-	grpcMD := metadata.Pairs(
-		"authorization", "Bearer any",
-		"x-user-id", supportActorID,
-		"x-acting-as-user-id", targetMemberID,
-	)
-	ctx, err = (&grpcPolicyAuthorizer{getMinter: minter, exposure: rpcExposureTenant}).authorize(
-		metadata.NewIncomingContext(context.Background(), grpcMD), "/saas.accounts.v1.UserService/GetSelf")
-	require.NoError(t, err)
-	require.False(t, auth.ImpersonatedRequest(ctx))
+			ctx, err = (&grpcPolicyAuthorizer{getMinter: minter, exposure: rpcExposureTenant}).authorize(
+				metadata.NewIncomingContext(context.Background(), grpcMD), "/saas.accounts.v1.UserService/GetSelf")
+			require.NoError(t, err)
+			require.False(t, auth.ImpersonatedRequest(ctx))
+			subject, err = requireAuth(ctx)
+			require.NoError(t, err)
+			require.Equal(t, supportActorID, subject)
+		})
+	}
 }
 
-// A trusted-but-unparseable acting-as value is refused rather than admitted as
-// "not impersonating", which would run the request with the actor's authority.
-func TestMalformedForwardedActingAsIsRefused(t *testing.T) {
+// A forwarded acting-as assertion with no credential of the caller's is
+// unauthenticated, whatever it names: an unparseable target, or a real target
+// beside an unusable actor. It once had to be refused by shape, because a
+// misread one ran the request with the actor's authority or installed the
+// target as an ordinary session; it is now never read.
+func TestForwardedActingAsAssertionIsUnauthenticated(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
 	t.Cleanup(func() { SetGatewayToken(previousGateway) })
 
-	connectHeaders := http.Header{
-		"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
-		"X-Credential-Kind":       []string{credentialKindSession},
-		"X-Scopes":                []string{""},
-		"X-User-Id":               []string{supportActorID},
-		"X-Acting-As-User-Id":     []string{"not-a-uuid"},
-	}
-	_, err := (&connectPolicyInterceptor{getMinter: nil}).authorize(
-		context.Background(), "/saas.accounts.v1.UserService/GetSelf", connectHeaders)
-	require.Error(t, err)
+	for name, asserted := range map[string][2]string{
+		"an unparseable target":             {supportActorID, "not-a-uuid"},
+		"a target beside an unusable actor": {"not-a-uuid", targetMemberID},
+		"a well-formed pair":                {supportActorID, targetMemberID},
+	} {
+		t.Run(name, func(t *testing.T) {
+			connectHeaders := http.Header{
+				"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
+				"X-Credential-Kind":       []string{credentialKindSession},
+				"X-Scopes":                []string{""},
+				"X-User-Id":               []string{asserted[0]},
+				"X-Acting-As-User-Id":     []string{asserted[1]},
+				"X-Org-Id":                []string{targetOrgID},
+			}
+			ctx, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(
+				context.Background(), "/saas.accounts.v1.UserService/GetSelf", connectHeaders)
+			require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+			require.False(t, auth.ImpersonatedRequest(ctx))
 
-	grpcMD := metadata.Pairs(
-		"x-codefly-gateway-token", "test-gateway-token",
-		"x-credential-kind", credentialKindSession,
-		"x-scopes", "",
-		"x-user-id", supportActorID,
-		"x-acting-as-user-id", "not-a-uuid",
-	)
-	_, err = (&grpcPolicyAuthorizer{getMinter: nil, exposure: rpcExposureTenant}).authorize(
-		metadata.NewIncomingContext(context.Background(), grpcMD), "/saas.accounts.v1.UserService/GetSelf")
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
+			grpcMD := metadata.Pairs(
+				"x-codefly-gateway-token", "test-gateway-token",
+				"x-credential-kind", credentialKindSession,
+				"x-scopes", "",
+				"x-user-id", asserted[0],
+				"x-acting-as-user-id", asserted[1],
+				"x-org-id", targetOrgID,
+			)
+			ctx, err = (&grpcPolicyAuthorizer{getMinter: testMinter, exposure: rpcExposureTenant}).authorize(
+				metadata.NewIncomingContext(context.Background(), grpcMD), "/saas.accounts.v1.UserService/GetSelf")
+			require.Equal(t, codes.Unauthenticated, status.Code(err))
+			require.False(t, auth.ImpersonatedRequest(ctx))
+		})
+	}
 }
 
-// One identity contract across transports: a locally verified token, a
-// gateway-forwarded Connect request and a gateway-forwarded gRPC request all
-// project the same actor, subject and database scope.
+// One identity contract across transports: the same access token presented to
+// Connect, to gRPC, to a plain-HTTP route, and through the gateway (which adds
+// its credential and identity headers of its own) projects the same actor,
+// subject and database scope.
 func TestImpersonationProjectionIsIdenticalAcrossTransports(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
 	t.Cleanup(func() { SetGatewayToken(previousGateway) })
 
 	sessionID := uuid.Must(uuid.NewV7())
-	directMinter := func() auth.JWTMinter {
-		return &fixedAccessMinter{identity: &auth.Identity{
-			UserID:         uuid.MustParse(supportActorID),
-			ActingAsUserID: uuid.MustParse(targetMemberID),
-			OrgID:          uuid.MustParse(targetOrgID),
-			SessionID:      sessionID,
-		}}
-	}
+	bearer := sessionBearer(&auth.Identity{
+		UserID:         uuid.MustParse(supportActorID),
+		ActingAsUserID: uuid.MustParse(targetMemberID),
+		OrgID:          uuid.MustParse(targetOrgID),
+		SessionID:      sessionID,
+	})
 
-	directCtx, err := (&connectPolicyInterceptor{getMinter: directMinter}).authorize(
-		context.Background(), "/saas.accounts.v1.UserService/GetSelf",
-		http.Header{"Authorization": []string{"Bearer any"}})
+	directCtx, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(
+		context.Background(), "/saas.accounts.v1.UserService/GetSelf", bearing(bearer))
 	require.NoError(t, err)
 
-	forwardedConnectCtx, err := (&connectPolicyInterceptor{getMinter: nil}).authorize(
+	// What the gateway stamps for its other upstreams names the token's `sub`,
+	// the real actor; a forwarder holding its credential could name anyone.
+	forwardedConnectCtx, err := (&connectPolicyInterceptor{getMinter: testMinter}).authorize(
 		context.Background(), "/saas.accounts.v1.UserService/GetSelf", http.Header{
+			"Authorization":           []string{"Bearer " + bearer},
 			"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
 			"X-Credential-Kind":       []string{credentialKindSession},
 			"X-Scopes":                []string{""},
-			"X-User-Id":               []string{supportActorID},
-			"X-Acting-As-User-Id":     []string{targetMemberID},
-			"X-Org-Id":                []string{targetOrgID},
-			"X-Session-Id":            []string{sessionID.String()},
+			"X-User-Id":               []string{platformTargetI},
+			"X-Org-Id":                []string{foreignOrgID},
+			"X-Session-Id":            []string{uuid.Must(uuid.NewV7()).String()},
 		})
 	require.NoError(t, err)
 
-	forwardedGRPCCtx, err := (&grpcPolicyAuthorizer{getMinter: nil, exposure: rpcExposureTenant}).authorize(
+	grpcCtx, err := (&grpcPolicyAuthorizer{getMinter: testMinter, exposure: rpcExposureTenant}).authorize(
 		metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+			"authorization", "Bearer "+bearer,
 			"x-codefly-gateway-token", "test-gateway-token",
 			"x-credential-kind", credentialKindSession,
 			"x-scopes", "",
-			"x-user-id", supportActorID,
-			"x-acting-as-user-id", targetMemberID,
-			"x-org-id", targetOrgID,
-			"x-session-id", sessionID.String(),
+			"x-user-id", platformTargetI,
+			"x-org-id", foreignOrgID,
+			"x-session-id", uuid.Must(uuid.NewV7()).String(),
 		)), "/saas.accounts.v1.UserService/GetSelf")
+	require.NoError(t, err)
+
+	httpCtx, _, _, err := authenticateHTTPRequest(testCredentialService(), &http.Request{Header: bearing(bearer)})
 	require.NoError(t, err)
 
 	for name, ctx := range map[string]context.Context{
 		"direct token":       directCtx,
 		"gateway to Connect": forwardedConnectCtx,
-		"gateway to gRPC":    forwardedGRPCCtx,
+		"gateway to gRPC":    grpcCtx,
+		"plain HTTP":         httpCtx,
 	} {
 		identity, ok := auth.VerifiedRequestIdentity(ctx)
 		require.True(t, ok, name)
@@ -354,20 +397,26 @@ func TestImpersonationProjectionIsIdenticalAcrossTransports(t *testing.T) {
 }
 
 // REST reaches the same interceptor over a transcoding hop, so the hop has to
-// carry the bearer and every identity header the interceptor trusts. Anything
-// it forwards is still stripped without the gateway credential, which is why
-// forwarding the whole trusted set is safe.
-func TestRESTTranscodingCarriesTheTrustedIdentitySet(t *testing.T) {
-	forwarded := append([]string{"Authorization"}, forwardedIdentityHeaders...)
-	for _, header := range forwarded {
+// carry the bearer, which is where the interceptor reads the whole identity
+// from. No identity header rides with it: none is read on the other side. The
+// admitted installation is the one forwarder-written value that crosses.
+func TestRESTTranscodingCarriesTheBearerAndNoIdentityHeader(t *testing.T) {
+	for _, header := range []string{"Authorization", installationHeader} {
 		key, ok := restIdentityHeaderMatcher(header)
 		require.True(t, ok, header)
 		require.Equal(t, strings.ToLower(header), key, header)
 	}
+	for _, header := range forwardedIdentityHeaders {
+		if header == installationHeader {
+			continue
+		}
+		key, ok := restIdentityHeaderMatcher(header)
+		require.False(t, ok, "%s is identity a forwarder wrote and must not cross, got %q", header, key)
+	}
 
-	// The trust-control credential is not forwarded by this matcher: the REST
-	// server annotates it explicitly, and the matcher must not become a second
-	// way to assert gateway provenance.
+	// The gateway credential is not forwarded by this matcher: the REST server
+	// annotates it explicitly, and the matcher must not become a second way to
+	// assert gateway provenance.
 	key, ok := restIdentityHeaderMatcher("X-Codefly-Gateway-Token")
 	require.False(t, ok, "gateway credential must not ride the identity matcher, got %q", key)
 }
@@ -401,39 +450,6 @@ func TestImpersonatedSessionSatisfiesMFAAsTheTarget(t *testing.T) {
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 	require.Equal(t, []string{targetMemberID}, store.mfaProbedFor,
 		"the enrolment probed must be the effective subject's")
-}
-
-// The transport half of the same defect: a trusted gateway assertion naming an
-// unusable actor alongside a real acting-as target must be denied on every
-// transport. Before this was refused, the request installed the target as its
-// sole principal, which reads as an ordinary session — so the target's platform
-// role resolved and audit recorded the action as un-impersonated.
-func TestForwardedActingAsWithoutUsableActorIsRefused(t *testing.T) {
-	previousGateway := gatewayToken
-	SetGatewayToken("test-gateway-token")
-	t.Cleanup(func() { SetGatewayToken(previousGateway) })
-
-	connectHeaders := http.Header{
-		"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
-		"X-Credential-Kind":       []string{credentialKindSession},
-		"X-Scopes":                []string{""},
-		"X-User-Id":               []string{"not-a-uuid"},
-		"X-Acting-As-User-Id":     []string{targetMemberID},
-	}
-	_, err := (&connectPolicyInterceptor{getMinter: nil}).authorize(
-		context.Background(), "/saas.accounts.v1.UserService/GetSelf", connectHeaders)
-	require.Error(t, err)
-
-	grpcMD := metadata.Pairs(
-		"x-codefly-gateway-token", "test-gateway-token",
-		"x-credential-kind", credentialKindSession,
-		"x-scopes", "",
-		"x-user-id", "not-a-uuid",
-		"x-acting-as-user-id", targetMemberID,
-	)
-	_, err = (&grpcPolicyAuthorizer{getMinter: nil, exposure: rpcExposureTenant}).authorize(
-		metadata.NewIncomingContext(context.Background(), grpcMD), "/saas.accounts.v1.UserService/GetSelf")
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
 // The justification is a transport-level requirement, so a request without a

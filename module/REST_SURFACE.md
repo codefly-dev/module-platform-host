@@ -17,14 +17,14 @@ module ceiling. The complete regeneration includes these additions and the calla
 
 ## Current surface
 
-The accounts projection contains 176 descriptor routes across 30 services,
+The accounts projection contains 175 descriptor routes across 30 services,
 counted from `generated/rest-surface.json`:
 
-- 19 public routes and 157 authenticated routes;
-- 149 OpenAPI paths and 176 operations;
+- 19 public routes and 156 authenticated routes;
+- 148 OpenAPI paths and 175 operations;
 - zero internal RPCs;
-- the explicit non-protobuf extensions loaded by auth-gateway: magic-link
-  request/verification, the billing and Resend email webhooks, the two GitHub
+- the explicit non-protobuf extensions loaded by auth-gateway: the billing
+  and Resend email webhooks, the two GitHub
   delivery receivers, the public status surface, the subscriptions stream,
   checkout, free-plan, portal, the four OAuth 2 authorization-server routes
   (metadata, authorize validation, authorize grant, token), and the OpenID
@@ -73,7 +73,7 @@ it trust. See [CALLABLE_SOURCES.md](./CALLABLE_SOURCES.md) for the wire contract
 | `services/accounts/code/pkg/adapters/rest_registration_catalog_gen.go` | Accounts registration and exact/template allowlist. |
 | `services/auth-gateway/code/routing_rest_catalog_gen.go` | Auth-gateway descriptor REST inventory. |
 | `services/auth-gateway/routing/rest/saas-starter/accounts/non-protobuf-extensions.rest.codefly.yaml` | The explicit routes without protobuf ownership. |
-| `services/accounts/openapi/api.swagger.json` | Checked-in public OpenAPI document. |
+| `services/accounts/openapi/api.swagger.json` | Checked-in public OpenAPI document. The same generator writes the frontend copy at `services/frontend/code/src/gen/openapi/api.swagger.json` for its standalone documentation route. |
 
 The strict binding file covers every surface service exactly once. Twenty-six
 services use generated grpc-gateway registration; `PrincipalService`,

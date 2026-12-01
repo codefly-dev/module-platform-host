@@ -5,6 +5,7 @@ package infra_test
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -293,7 +294,9 @@ func TestPostgresEmailOutboxEnforcesTenantAndPreAuthTransactionScopes(t *testing
 	require.Zero(t, rolledBack)
 }
 
-func TestMagicLinkRunsThroughTransactionalGenericEmailWorker(t *testing.T) {
+func TestInvitationEmailRunsThroughTransactionalGenericEmailWorker(t *testing.T) {
+	ownerID := seedUser(t)
+	orgID := seedOrg(t, ownerID)
 	workerPool, err := infra.NewJobWorkerPool(testCtx)
 	require.NoError(t, err)
 	t.Cleanup(workerPool.Close)
@@ -307,25 +310,28 @@ func TestMagicLinkRunsThroughTransactionalGenericEmailWorker(t *testing.T) {
 	require.NoError(t, err)
 	service, err := business.NewService(testStore)
 	require.NoError(t, err)
+	service.SetEntitlementChecker(business.NewDefaultEntitlementChecker(testStore, business.PlansSold))
 	service.SetEmailOutbox(outbox, "https://app.example.com")
-	require.NoError(t, service.SendMagicLink(testCtx, "magic@example.com", ""))
+	response, err := service.CreateInvitation(testCtx, ownerID, &accountsv1.CreateInvitationRequest{
+		OrgId: orgID, Email: "worker-invite@example.com", Role: accountsv1.InvitationRole_INVITATION_ROLE_MEMBER,
+	})
+	require.NoError(t, err)
 
 	var jobID, state, orderingKey string
 	var encoded []byte
 	require.NoError(t, workerPool.QueryRow(testCtx, `
 		SELECT id::text, state, ordering_key, payload
 		FROM job_messages
-		WHERE queue = $1 AND source = 'saas.accounts.authentication'
-		ORDER BY created_at DESC
-		LIMIT 1`, email.DeliveryQueue,
+		WHERE queue = $1 AND idempotency_key = $2`,
+		email.DeliveryQueue, response.GetInvitation().GetId(),
 	).Scan(&jobID, &state, &orderingKey, &encoded))
 	require.Equal(t, "pending", state)
-	require.NotContains(t, orderingKey, "magic@example.com")
+	require.NotContains(t, orderingKey, "worker-invite@example.com")
 	payload := &notificationsv1.EmailDeliveryJob{}
 	require.NoError(t, proto.Unmarshal(encoded, payload))
-	require.Equal(t, []string{"magic@example.com"}, payload.GetTo())
+	require.Equal(t, []string{"worker-invite@example.com"}, payload.GetTo())
 	require.True(t, strings.Contains(payload.GetHtmlBody(),
-		"https://app.example.com/auth/magic-link?token="))
+		"https://app.example.com/invitations/accept?token="))
 
 	sender := email.NewFakeSender()
 	handler, err := email.NewJobHandler(sender)
@@ -338,12 +344,61 @@ func TestMagicLinkRunsThroughTransactionalGenericEmailWorker(t *testing.T) {
 	processed, err := worker.RunOnce(testCtx)
 	require.NoError(t, err)
 	require.Positive(t, processed)
-	require.Contains(t, sender.ToAddresses(), "magic@example.com")
+	require.Contains(t, sender.ToAddresses(), "worker-invite@example.com")
 
 	require.NoError(t, workerPool.QueryRow(testCtx,
 		`SELECT state FROM job_messages WHERE id = $1`, jobID,
 	).Scan(&state))
 	require.Equal(t, "succeeded", state)
+}
+
+// The link is consumed exactly as delivered to the recipient. No test token is
+// substituted into the waitlist row and no external mail provider is used.
+func TestWaitlistLinkFromTheTransactionalEmailVerifiesItsRecipient(t *testing.T) {
+	const origin = "https://app.example.com"
+	address := uuid.NewString() + "@example.com"
+	service, err := business.NewService(testStore)
+	require.NoError(t, err)
+	require.NoError(t, service.SetAcquisitionMode("approval_required"))
+	outbox, err := email.NewOutbox(testStore, infra.NewPostgresTemplateStore(testStore), "no-reply@example.com")
+	require.NoError(t, err)
+	service.SetEmailOutbox(outbox, origin)
+	_, err = service.JoinWaitlist(testCtx, &accountsv1.JoinWaitlistRequest{
+		Email: address, PolicyVersion: business.CurrentConsentPolicyVersion,
+	})
+	require.NoError(t, err)
+
+	pool, err := infra.NewJobWorkerPool(testCtx)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	sink := email.NewFakeSender()
+	handler, err := email.NewJobHandler(sink)
+	require.NoError(t, err)
+	worker, err := jobs.NewWorker(jobs.WorkerConfig{
+		Store: infra.NewPostgresJobStore(pool), Queue: email.DeliveryQueue,
+		Handler: handler, WorkerID: "waitlist-email-test", BatchSize: 100,
+	})
+	require.NoError(t, err)
+	_, err = worker.RunOnce(testCtx)
+	require.NoError(t, err)
+	var verification *url.URL
+	for _, message := range sink.Sent {
+		if len(message.To) != 1 || message.To[0] != address {
+			continue
+		}
+		for _, word := range strings.Fields(message.TextBody) {
+			link, err := url.Parse(word)
+			if err == nil && link.Scheme+"://"+link.Host == origin && link.Path == "/waitlist/verify" {
+				verification = link
+			}
+		}
+	}
+	require.NotNil(t, verification, "delivered mail must include the host's verification link")
+	token := verification.Query().Get("token")
+	require.NotEmpty(t, token)
+	verified, err := service.VerifyWaitlist(testCtx, &accountsv1.VerifyWaitlistRequest{Token: token})
+	require.NoError(t, err)
+	require.Equal(t, accountsv1.WaitlistState_WAITLIST_STATE_VERIFIED, verified.GetState())
 }
 
 func TestInvitationAndEmailJobCommitOrRollBackTogether(t *testing.T) {

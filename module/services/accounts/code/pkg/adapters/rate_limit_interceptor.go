@@ -2,17 +2,21 @@ package adapters
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/durationpb"
 
+	"accounts/pkg/business"
 	"accounts/pkg/redisstate"
 
 	"github.com/codefly-dev/core/wool"
@@ -38,20 +42,43 @@ import (
 // On reject, surfaces connect.CodeResourceExhausted with a Retry-After
 // hint computed from the window reset — Connect propagates this to
 // gRPC clients as code 8 and to HTTP clients as 429.
+//
+// A hit the limiter cannot count is refused, not admitted: Unavailable
+// (HTTP 503) with a Retry-After of rateLimitUnavailableRetry, and one WARN
+// line naming the cause. Admitting it would lift every budget, sign-in and
+// registration included, for as long as the counter's store is down.
+//
+// A workload's call that carries its proof in the request (the authority's
+// Check, Keys and the workload-credential procedures) names no session, so
+// it has none of the identifiers above. It is budgeted per source address
+// in a bucket of its own, at machineLimit: one person's action costs one
+// such call per hop it crosses, every workload of a cell shares an address
+// behind a mesh or on loopback, and charging them to the anonymous
+// visitor's budget refused every module's reads once a busy minute spent it.
 type rateLimitConfig struct {
 	defaultLimit  int
+	machineLimit  int
 	defaultWindow time.Duration
 }
 
 func defaultRateLimitConfig() rateLimitConfig {
 	return rateLimitConfig{
 		defaultLimit:  1000,
+		machineLimit:  60000,
 		defaultWindow: time.Minute,
 	}
 }
 
-// rateLimitInterceptor builds the Connect interceptor. limiter may be
-// nil (no Redis wired) — interceptor falls through to allow-all.
+// rateLimitBudget is the bucket a call is counted in and its size.
+type rateLimitBudget struct {
+	key   string
+	limit int
+}
+
+// rateLimitInterceptor builds the Connect interceptor. A nil limiter is a
+// chain built without one, which only tests do: the service's start-up wires
+// the limiter unconditionally or fails. A limiter that is wired and cannot
+// count refuses.
 func rateLimitInterceptor(limiter *redisstate.RateLimiter) connect.UnaryInterceptorFunc {
 	cfg := defaultRateLimitConfig()
 	return func(next connect.UnaryFunc) connect.UnaryFunc {
@@ -59,20 +86,26 @@ func rateLimitInterceptor(limiter *redisstate.RateLimiter) connect.UnaryIntercep
 			if limiter == nil {
 				return next(ctx, req)
 			}
-			key := rateLimitKey(ctx, req)
-			if key == "" {
+			budget := rateLimitBudgetFor(cfg, rateLimitKeyFromCtx(ctx), req.Spec().Procedure,
+				clientIP(req.Peer().Addr, req.Header().Get("X-Forwarded-For")))
+			if budget.key == "" {
 				// Only when even the peer address is unparseable — the
 				// budget needs a key to bucket on. Anonymous callers
 				// otherwise fall through to a per-IP key below.
 				return next(ctx, req)
 			}
 			allowed, remaining, resetAt, err := limiter.Allow(
-				ctx, key, cfg.defaultLimit, cfg.defaultWindow,
+				ctx, budget.key, budget.limit, cfg.defaultWindow,
 			)
 			if err != nil {
 				wool.Get(ctx).In("rateLimitInterceptor").
-					Debug("limiter error (allowing)", wool.ErrField(err))
-				return next(ctx, req)
+					Warn(rateLimitUnavailableLog, wool.ErrField(err), wool.Field("procedure", req.Spec().Procedure))
+				cerr := connect.NewError(connect.CodeUnavailable, errors.New(rateLimitUnavailableMessage))
+				if detail, err := connect.NewErrorDetail(&errdetails.RetryInfo{RetryDelay: durationpb.New(rateLimitUnavailableRetry)}); err == nil {
+					cerr.AddDetail(detail)
+				}
+				cerr.Meta().Set("Retry-After", strconv.Itoa(int(rateLimitUnavailableRetry.Seconds())))
+				return nil, cerr
 			}
 			if !allowed {
 				retryAfter := time.Until(resetAt)
@@ -83,6 +116,10 @@ func rateLimitInterceptor(limiter *redisstate.RateLimiter) connect.UnaryIntercep
 					connect.CodeResourceExhausted,
 					ErrRateLimited,
 				)
+				// gRPC clients of this Connect listener receive status details.
+				if detail, err := connect.NewErrorDetail(&errdetails.RetryInfo{RetryDelay: durationpb.New(retryAfter)}); err == nil {
+					cerr.AddDetail(detail)
+				}
 				cerr.Meta().Set("Retry-After",
 					strconv.Itoa(int(retryAfter.Seconds())+1))
 				cerr.Meta().Set("X-RateLimit-Reset",
@@ -94,7 +131,7 @@ func rateLimitInterceptor(limiter *redisstate.RateLimiter) connect.UnaryIntercep
 			resp, err := next(ctx, req)
 			if err == nil && resp != nil {
 				resp.Header().Set("X-RateLimit-Limit",
-					strconv.Itoa(cfg.defaultLimit))
+					strconv.Itoa(budget.limit))
 				resp.Header().Set("X-RateLimit-Remaining",
 					strconv.Itoa(remaining))
 				resp.Header().Set("X-RateLimit-Reset",
@@ -106,7 +143,7 @@ func rateLimitInterceptor(limiter *redisstate.RateLimiter) connect.UnaryIntercep
 }
 
 // grpcRateLimitInterceptor is the gRPC twin of rateLimitInterceptor.
-// Same key derivation, same fall-through semantics; the package-level
+// Same key derivation, same refusals; the package-level
 // `rateLimiter` is shared so a single org budget covers Connect AND
 // gRPC traffic together rather than per-protocol.
 func grpcRateLimitInterceptor() grpc.UnaryServerInterceptor {
@@ -115,45 +152,57 @@ func grpcRateLimitInterceptor() grpc.UnaryServerInterceptor {
 		if rateLimiter == nil {
 			return handler(ctx, req)
 		}
-		key := grpcRateLimitKey(ctx)
-		if key == "" {
+		procedure := ""
+		if info != nil {
+			procedure = info.FullMethod
+		}
+		budget := rateLimitBudgetFor(cfg, rateLimitKeyFromCtx(ctx), procedure,
+			clientIP(grpcPeerAddr(ctx), grpcForwardedFor(ctx)))
+		if budget.key == "" {
 			return handler(ctx, req)
 		}
-		allowed, _, _, err := rateLimiter.Allow(
-			ctx, key, cfg.defaultLimit, cfg.defaultWindow,
+		allowed, _, resetAt, err := rateLimiter.Allow(
+			ctx, budget.key, budget.limit, cfg.defaultWindow,
 		)
 		if err != nil {
 			wool.Get(ctx).In("grpcRateLimitInterceptor").
-				Debug("limiter error (allowing)", wool.ErrField(err))
-			return handler(ctx, req)
+				Warn(rateLimitUnavailableLog, wool.ErrField(err), wool.Field("procedure", procedure))
+			refusal := status.New(codes.Unavailable, rateLimitUnavailableMessage)
+			hint := &errdetails.RetryInfo{RetryDelay: durationpb.New(rateLimitUnavailableRetry)}
+			if detailed, err := refusal.WithDetails(hint); err == nil {
+				refusal = detailed
+			}
+			return nil, refusal.Err()
 		}
 		if !allowed {
-			return nil, status.Errorf(codes.ResourceExhausted, "rate_limited")
+			refusal := status.New(codes.ResourceExhausted, ErrRateLimited.Error())
+			hint := &errdetails.RetryInfo{RetryDelay: durationpb.New(max(0, time.Until(resetAt)))}
+			if detailed, err := refusal.WithDetails(hint); err == nil {
+				refusal = detailed
+			}
+			return nil, refusal.Err()
 		}
 		return handler(ctx, req)
 	}
 }
 
-// rateLimitKey picks the most specific identifier available on the
-// context and, for anonymous callers (Authenticate / BeginOAuth /
-// RegisterUser / JoinWaitlist / magic-link), falls back to a per-IP key
-// so pre-auth traffic still gets an app-layer budget rather than being
-// skipped. Returns "" only when the peer address can't be parsed either.
-func rateLimitKey(ctx context.Context, req connect.AnyRequest) string {
-	if key := rateLimitKeyFromCtx(ctx); key != "" {
-		return key
+// rateLimitBudgetFor picks the bucket for one call: the caller's verified
+// identity when it has one; otherwise its source address, in the machine
+// bucket for a procedure a workload proves itself to in the request and in
+// the anonymous bucket for everything else (Authenticate, BeginOAuth,
+// RegisterUser, JoinWaitlist). The key is "" only when the peer address
+// cannot be parsed either.
+func rateLimitBudgetFor(cfg rateLimitConfig, identity, procedure, ip string) rateLimitBudget {
+	if identity != "" {
+		return rateLimitBudget{key: identity, limit: cfg.defaultLimit}
 	}
-	return ipRateLimitKey(clientIP(req.Peer().Addr, req.Header().Get("X-Forwarded-For")))
-}
-
-// grpcRateLimitKey is the gRPC twin of rateLimitKey: identity first, then
-// a per-IP fallback derived from the transport peer and forwarded-for
-// metadata.
-func grpcRateLimitKey(ctx context.Context) string {
-	if key := rateLimitKeyFromCtx(ctx); key != "" {
-		return key
+	if ip == "" {
+		return rateLimitBudget{}
 	}
-	return ipRateLimitKey(clientIP(grpcPeerAddr(ctx), grpcForwardedFor(ctx)))
+	if business.CredentialInRequest(procedure) {
+		return rateLimitBudget{key: "machine:" + ip, limit: cfg.machineLimit}
+	}
+	return rateLimitBudget{key: ipRateLimitKey(ip), limit: cfg.defaultLimit}
 }
 
 func ipRateLimitKey(ip string) string {
@@ -198,6 +247,17 @@ func rateLimitKeyFromCtx(ctx context.Context) string {
 	}
 	return ""
 }
+
+// rateLimitUnavailableMessage is what a caller is told when its hit could not
+// be counted. It names no store and no cause; the cause is in the log line.
+const rateLimitUnavailableMessage = "rate limiting temporarily unavailable"
+
+// rateLimitUnavailableLog is the one line each such refusal leaves.
+const rateLimitUnavailableLog = "rate limit counter unavailable, refusing (fail-closed)"
+
+// rateLimitUnavailableRetry is the delay a refused caller is asked to wait.
+// The counter has no window to report, so this is a fixed, short pause.
+const rateLimitUnavailableRetry = 5 * time.Second
 
 // ErrRateLimited is the sentinel error returned to clients hit by
 // the rate limiter. The string is intentionally short — Connect

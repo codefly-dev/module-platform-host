@@ -13,10 +13,10 @@ disposable projection.
 ## Contribution document
 
 The frontend document is strictly decoded against
-`contracts/frontend/v2/frontend-contribution.schema.json`:
+`contracts/frontend/v1/frontend-contribution.schema.json`:
 
 ```yaml
-schema: codefly/saas/frontend-contribution/v2
+schema: codefly/saas/frontend-contribution/v1
 package: "@example/console-frontend"
 version: 1.4.0
 export: consoleFrontendPlugin
@@ -83,3 +83,14 @@ Starter root dependency can make that proof pass.
 The neutral reference under `contracts/reference` exercises navigation, a
 route, a widget, a model/controller/view boundary, a service requirement, the
 protobuf capability contract, settings, permissions, fixtures, and topology.
+
+### Building with local package sources
+
+When Codefly runs with `--source-root` and `--source-branch`, the composer
+builds first-party npm packages from the selected checkouts, including working
+tree edits. The generated projection contains the selected package sources,
+build outputs and npm lockfile. The generator verifies the installed workspace
+links, then removes temporary dependency trees before Core archives the
+projection. Running `npm ci` in a runtime copy restores the links.
+A missing or ambiguous package owner stops the build and identifies the package.
+The normal published install continues to use the contribution's declared version.

@@ -43,7 +43,6 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"email_templates":             {selectRows: true},
 	"data_retention_policies":     {selectRows: true},
 	"bootstrap_state":             {selectRows: true}, // the bootstrap claim runs on the control plane
-	"feature_flags":               {selectRows: true},
 	"audit_event_types":           {selectRows: true},
 	"platform_admins":             {selectRows: true}, // granting and revoking run on the control plane
 	"analytics_deliveries":        {},
@@ -144,7 +143,6 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	// A privacy request is accepted and read by request traffic; only the leased
 	// worker transitions it, under the control plane.
 	"gdpr_requests":              {selectRows: true, insertRows: true},
-	"magic_links":                {},
 	"mfa_backup_codes":           {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"mfa_devices":                {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"client_authorization_codes": {insertRows: true},
@@ -392,8 +390,13 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 				"datasource_object_manifests":
 				want = relationPrivileges{}
 			}
-			if relation == "feature_flags" {
-				want = relationPrivileges{selectRows: true}
+			// email_delivery_events is the one worker relation the control plane
+			// holds anything on: record_delivery_event runs as that role
+			// (migration 80), so it appends to the ledger. It holds no table-wide
+			// SELECT, only the two columns of the replay key its ON CONFLICT
+			// reads, and never updates or deletes an event.
+			if relation == "email_delivery_events" {
+				want = relationPrivileges{insertRows: true}
 			}
 			// audit_events is append-only: the control plane reads and inserts
 			// (system NULL-org events) but never updates or deletes rows.

@@ -13,6 +13,7 @@ import (
 	"accounts/pkg/business/executiontest"
 	"accounts/pkg/business/installationtest"
 	"accounts/pkg/business/moduleregistrytest"
+	"accounts/pkg/infra"
 
 	"github.com/stretchr/testify/require"
 )
@@ -540,6 +541,39 @@ func TestRequireLocalForDevFixtureProvider(t *testing.T) {
 		require.NoError(t, requireLocalForDevFixtureProvider(provider, false),
 			"%q must be allowed regardless of environment", provider)
 	}
+}
+
+// A header-jwt sign-in that skips the signature check accepts a token anyone
+// can write, so it must fail closed at startup wherever the process is
+// deployed, and the refusal names the key to remove. Outside a cluster the
+// opt-in stays available, and a verifying sign-in is never refused for it.
+func TestRefusePerimeterTrustDecodeInCluster(t *testing.T) {
+	err := refusePerimeterTrustDecodeInCluster(true, true)
+	require.Error(t, err, "decode-only must be refused in a cluster")
+	require.Contains(t, err.Error(), "IDENTITY_PERIMETER_TRUST_DECODE")
+	require.NoError(t, refusePerimeterTrustDecodeInCluster(true, false), "decode-only stays available outside a cluster")
+	require.NoError(t, refusePerimeterTrustDecodeInCluster(false, true), "a verifying sign-in is allowed in a cluster")
+	require.NoError(t, refusePerimeterTrustDecodeInCluster(false, false))
+}
+
+// The builder applies the refusal on the kubelet's own fact: with the service
+// host set, a decode-only header-jwt configuration builds no validator.
+func TestHeaderJWTValidatorRefusesDecodeOnlyInCluster(t *testing.T) {
+	setIdentityConfiguration(t, "IDENTITY_AUDIENCE", "codefly-app")
+	setIdentityConfiguration(t, "IDENTITY_PERIMETER_TRUST_DECODE", "true")
+
+	t.Setenv("KUBERNETES_SERVICE_HOST", "")
+	if !infra.InCluster() {
+		v, err := buildHeaderJWTValidator()
+		require.NoError(t, err, "outside a cluster the opt-in still builds")
+		require.NotNil(t, v)
+	}
+
+	t.Setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
+	v, err := buildHeaderJWTValidator()
+	require.Error(t, err)
+	require.Nil(t, v)
+	require.Contains(t, err.Error(), "IDENTITY_PERIMETER_TRUST_DECODE")
 }
 
 // TestNoModuleSecretAuthenticatesAMint is the deletion, held behaviourally

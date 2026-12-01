@@ -39,14 +39,13 @@ const (
 	// the client's last event id.
 	subscriptionStreamHeartbeat = 15 * time.Second
 
-	// subscriptionStreamMaxLifetime bounds one connection. A forwarded gateway
-	// identity carries no expiry this process can re-check, so the only thing that
-	// stops such a stream outliving the credential that opened it is this bound —
-	// which therefore has to be SHORTER than an access token's own life (three
+	// subscriptionStreamMaxLifetime bounds one connection. The bearer that
+	// opened the stream is re-verified on every poll, which stops an expired
+	// or revoked session within the poll interval; this bound is the backstop
+	// behind that, so it stays SHORTER than an access token's own life (three
 	// minutes, ed25519.Config.AccessTokenTTL), not longer. The client reconnects
 	// with its last event id, and the re-read window means the bound costs no
-	// entries. A bearer is additionally re-verified on every poll, which stops a
-	// revoked session within the poll interval rather than at this bound.
+	// entries.
 	subscriptionStreamMaxLifetime = 2 * time.Minute
 )
 

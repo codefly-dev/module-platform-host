@@ -15,7 +15,8 @@ import (
 //
 // This gateway holds two credentials that decide perimeter membership — the
 // cluster-internal token it accepts on its own internal endpoints, and the
-// gateway-provenance token accounts believes forwarded identity on — and nothing
+// gateway-provenance token accounts believes the forwarded public origin, admitted
+// installation and workload presenter on — and nothing
 // rejected a shipped placeholder in either outside local development.
 //
 // The list and the floor are duplicated from accounts deliberately: the two are

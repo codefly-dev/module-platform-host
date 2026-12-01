@@ -14,7 +14,7 @@ import (
 	coredelivered "github.com/codefly-dev/authority/libraries/authority-core/go/delivered"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/codefly-dev/core/wool"
 	"google.golang.org/protobuf/proto"
 
@@ -68,6 +68,12 @@ func documentOf(in *compositionv1.AuthorityManifestV1) *coredelivered.Document {
 	}
 	for _, r := range in.GetRoles() {
 		role := coredelivered.Role{Name: r.GetName(), Scopes: wireScopes(r.GetScopes()), InstallationOwned: wireScopes(r.GetInstallationOwnedScopes())}
+		for _, entry := range r.GetAudiences() {
+			if role.Audiences == nil {
+				role.Audiences = map[string]coredelivered.Scopes{}
+			}
+			role.Audiences[entry.GetAudience()] = append(role.Audiences[entry.GetAudience()], wireScopes(entry.GetScopes())...)
+		}
 		for _, through := range r.GetThrough() {
 			if role.Through == nil {
 				role.Through = map[string]coredelivered.Scopes{}
@@ -80,11 +86,11 @@ func documentOf(in *compositionv1.AuthorityManifestV1) *coredelivered.Document {
 }
 
 // wireScopes converts the interface's scopes to core's, byte for byte.
-func wireScopes(in []*authorityv1.WorkScopeV1) []*basev0.WorkScopeV1 {
-	out := make([]*basev0.WorkScopeV1, 0, len(in))
+func wireScopes(in []*authorityv1.WorkScopeV1) []*basev1.WorkScopeV1 {
+	out := make([]*basev1.WorkScopeV1, 0, len(in))
 	for _, sc := range in {
 		raw, _ := proto.Marshal(sc)
-		c := &basev0.WorkScopeV1{}
+		c := &basev1.WorkScopeV1{}
 		_ = proto.Unmarshal(raw, c)
 		out = append(out, c)
 	}

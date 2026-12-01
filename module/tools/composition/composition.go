@@ -274,7 +274,7 @@ func generateCoreComposition(options Options) error {
 	if err := requireJSONEOF(decoder); err != nil {
 		return fmt.Errorf("decode Core composition input: %w", err)
 	}
-	if input.Schema != "codefly/composition-input/v2" || input.Descriptor == nil || input.ConsumerRoot == "" || input.Projection == "" {
+	if input.Schema != "codefly/composition-input/v1" || input.Descriptor == nil || input.ConsumerRoot == "" || input.Projection == "" {
 		return fmt.Errorf("core composition input is incomplete")
 	}
 	moduleRoot := options.ModuleRoot
@@ -328,7 +328,7 @@ func generateCoreComposition(options Options) error {
 		return err
 	}
 	catalog := corecomposition.Catalog{
-		Schema:       "codefly/composition-catalog/v2",
+		Schema:       "codefly/composition-catalog/v1",
 		Inputs:       catalogInputs,
 		Claims:       contributionClaims(frontends, settings, permissions, fixtures),
 		Dependencies: frontendDependencies(frontends),
@@ -436,7 +436,7 @@ func coreFrontendContributions(root string, descriptors []corecomposition.Fronte
 			return nil, fmt.Errorf("decode frontend contribution %q package.json: %w", descriptor.Path, err)
 		}
 		contributions = append(contributions, FrontendContribution{
-			Schema:  "codefly/saas/frontend-contribution/v2",
+			Schema:  "codefly/saas/frontend-contribution/v1",
 			Package: document.Name,
 			Version: document.Version,
 			Export:  descriptor.Export,
@@ -717,6 +717,17 @@ func updateFrontendInstallGraph(projection string, contributions []FrontendContr
 	if err := os.WriteFile(packagePath, append(encoded, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write frontend package.json: %w", err)
 	}
+	if os.Getenv("CODEFLY_LOCAL_SOURCE_ROOT") != "" || os.Getenv("CODEFLY_LOCAL_SOURCE_BRANCH") != "" {
+		binary := os.Getenv("CODEFLY_BINARY")
+		if binary == "" {
+			binary = "codefly"
+		}
+		command := exec.Command(binary, "local-npm-install")
+		if output, err := command.CombinedOutput(); err != nil {
+			return fmt.Errorf("install frontend from local sources: %w: %s", err, strings.TrimSpace(string(output)))
+		}
+		return removeFrontendInstallTrees(filepath.Dir(packagePath))
+	}
 	if len(contributions) == 0 && len(previous.Dependencies) == 0 {
 		return nil
 	}
@@ -732,7 +743,26 @@ func updateFrontendInstallGraph(projection string, contributions []FrontendContr
 			return fmt.Errorf("build frontend contribution %q: %w: %s", contribution.Package, err, strings.TrimSpace(string(output)))
 		}
 	}
-	return nil
+	return removeFrontendInstallTrees(filepath.Dir(packagePath))
+}
+
+// A generated projection contains portable package sources, build outputs and
+// the lockfile. npm creates machine-local workspace symlinks in node_modules
+// at the root and, for conflicting versions, under individual workspaces.
+// The consumer recreates those links from the lockfile in its runtime copy.
+func removeFrontendInstallTrees(project string) error {
+	return filepath.WalkDir(project, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && entry.Name() == "node_modules" {
+			if err := os.RemoveAll(path); err != nil {
+				return fmt.Errorf("remove frontend install tree %s: %w", path, err)
+			}
+			return filepath.SkipDir
+		}
+		return nil
+	})
 }
 
 func readFrontendInstallCatalog(projection string) (frontendInstallCatalog, error) {
@@ -883,8 +913,8 @@ func validate(frontends []FrontendContribution, settings []SettingsContribution,
 		}
 	}
 	for _, contribution := range frontends {
-		if contribution.Schema != "codefly/saas/frontend-contribution/v2" {
-			return fmt.Errorf("frontend contribution schema must be codefly/saas/frontend-contribution/v2")
+		if contribution.Schema != "codefly/saas/frontend-contribution/v1" {
+			return fmt.Errorf("frontend contribution schema must be codefly/saas/frontend-contribution/v1")
 		}
 		if !packagePattern.MatchString(contribution.Package) || isReserved(manifest.ReservedNamespaces, contribution.Package) {
 			return fmt.Errorf("frontend package %q is invalid or reserved", contribution.Package)

@@ -1,8 +1,8 @@
-schema: codefly/module-package/v2
+schema: codefly/module-package/v1
 kind: module-package
 id: codefly/saas-starter
 version: 0.2.0
-minimum-codefly-version: ">=0.3.32 <1.0.0"
+minimum-codefly-version: ">=0.1.261-0 <1.0.0"
 artifact-roots:
   - contracts
   - deployment
@@ -18,12 +18,12 @@ services:
         kind: protobuf
         package: saas.accounts.v1
         path: contracts/api/accounts/authority/contract.binpb
-        digest: sha256:6e379b84a56ba1dbcaf3093e95d37182d21dd00ff3432460f93af2f7d9c6e24d
+        digest: sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e
       - endpoint: connect
         kind: protobuf
         package: ""
         path: contracts/api/accounts/connect/contract.binpb
-        digest: sha256:6e379b84a56ba1dbcaf3093e95d37182d21dd00ff3432460f93af2f7d9c6e24d
+        digest: sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e
   - name: auth-gateway
     endpoints: [grpc, rest]
     api-contracts:
@@ -68,7 +68,7 @@ fixtures:
         role: super_admin
         token: local-admin
 contracts:
-  composition: ">=2.0.0 <3.0.0"
+  composition: ">=1.0.0 <2.0.0"
   frontendPlugin: ">=1.0.0 <2.0.0"
   settings: ">=1.0.0 <2.0.0"
   permissions: ">=1.0.0 <2.0.0"

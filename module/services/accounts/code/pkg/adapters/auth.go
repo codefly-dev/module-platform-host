@@ -24,10 +24,7 @@ package adapters
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"strconv"
-	"strings"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -141,10 +138,10 @@ func requireAuth(ctx context.Context) (string, error) {
 	}
 	w := wool.Get(ctx)
 	w.GRPC().Inject()
-	// The authenticated gateway identity is carried as X-User-Id/user.id.
-	// Direct JWT adapters also stamp user.auth.id for compatibility. Accept
-	// either verified representation, preferring the canonical user id, and
-	// never treat an empty context value as authenticated.
+	// The interceptors stamp the verified subject on the context as user.id
+	// and user.auth.id (stampRequestIdentity) and remove every identity field
+	// from the request metadata, so what wool finds here is the verified
+	// subject or nothing. Never treat an empty context value as authenticated.
 	actorID, found := w.UserID()
 	if !found || actorID == "" {
 		actorID, found = w.UserAuthID()
@@ -490,7 +487,9 @@ func requirePlatformRole(ctx context.Context, actorID, minRole string) error {
 // internalToken is the shared secret the auth-gateway (and other
 // trusted internal callers) carry to hit privileged-internal RPCs
 // like CheckPermission. Set at startup from CODEFLY_INTERNAL_TOKEN.
-// Empty = unset, and internal calls fail closed.
+// Empty = unset, and internal calls fail closed. It admits a service to
+// the internal tier and names no user: those procedures are told their
+// subject in the request, never by a header.
 //
 // Why a shared secret rather than mTLS: the codefly mesh today
 // terminates network identity at the host level; per-process certs
@@ -506,8 +505,8 @@ var (
 	rotationInternalTokens []string
 	gatewayToken           string
 	// previousGatewayToken is accepted alongside gatewayToken while a rotation
-	// rolls the gateway onto a new credential, so forwarded identity is not
-	// refused for the pods still stamping the old one. It is accepted only
+	// rolls the gateway onto a new credential, so what the pods still stamping
+	// the old one vouch for is not dropped. It is accepted only
 	// before previousGatewayTokenExpiresAt. The zero time never accepts it, so a
 	// previous credential installed without an expiry proves nothing.
 	previousGatewayToken          string
@@ -532,10 +531,12 @@ func SetInternalTokenRotation(tokens ...string) {
 	rotationInternalTokens = filtered
 }
 
-// SetGatewayToken installs the credential used to authenticate identity
-// headers stamped by auth-gateway. Unlike the internal token, this credential
-// never grants access to internal-only RPCs; it only proves the provenance of
-// X-User-Id/X-Org-Id/etc. on tenant-facing transports.
+// SetGatewayToken installs the credential auth-gateway stamps on the requests
+// it forwards. It proves the provenance of what only the gateway knows: the
+// public origin, the installation it admitted a resource-confined credential
+// under, and the workload that presented a module mint. It never grants access
+// to internal-only RPCs and never establishes who is calling: no identity
+// header is believed beside it (authenticatePresentedCredential).
 func SetGatewayToken(token string) { gatewayToken = token }
 
 // SetPreviousGatewayToken installs the outgoing gateway credential for the
@@ -572,16 +573,16 @@ func requireInternalCredential(ctx context.Context) error {
 	return status.Error(codes.Unauthenticated, "internal service credential required")
 }
 
-// scopesCtxKey holds the comma-separated scope list forwarded by the
-// auth-gateway (`X-Scopes`) when the caller authenticated with an API
-// key. Empty when the caller used a JWT (interactive session) — JWT
-// auth is gated by RBAC helpers (requireOrgAdmin etc.), not scopes.
+// scopesCtxKey holds the scope list of the API key the caller presented,
+// read from the key's own record when this service validated it. Empty
+// when the caller presented an access token (interactive session), whose
+// authority is gated by RBAC helpers (requireOrgAdmin etc.), not scopes.
 type scopesCtxKeyType struct{}
 
 var scopesCtxKey = scopesCtxKeyType{}
 
-// withScopes stamps the parsed scope set on the context. Called by the
-// Connect/gRPC interceptors when an X-Scopes header is present.
+// withScopes stamps a validated API key's scope set on the context
+// (authenticatePresentedAPIKey).
 func withScopes(ctx context.Context, scopes []string) context.Context {
 	if len(scopes) == 0 {
 		return ctx
@@ -596,20 +597,17 @@ func scopesFromContext(ctx context.Context) []string {
 	return v
 }
 
-// Credential kinds the perimeter reports in X-Credential-Kind. They name the
-// credential a request actually presented, which is knowledge only the
-// authenticating perimeter has: a handler sees the resulting identity, never
-// the credential behind it.
+// Credential kinds. They name the credential a request actually presented,
+// which only the code that verified it knows (authenticatePresentedCredential):
+// a handler sees the resulting identity, never the credential behind it.
 const (
 	credentialKindSession = "session"
 	credentialKindAPIKey  = "api_key"
 )
 
-// credentialKindCtxKey holds the credential kind the auth perimeter
-// authenticated this request with — the gateway-forwarded `X-Credential-Kind`
-// header, or `session` stamped locally when this service verified an access
-// token itself (an API key never reaches VerifyAccess; the gateway exchanges it
-// through ValidateAPIKey).
+// credentialKindCtxKey holds the kind of credential this service verified for
+// the request: `session` for an access token, `api_key` for an API key it
+// looked up. It is never read from a header.
 //
 // It is deliberately NOT derived from the scope set: scopes are an API key's
 // authorization ceiling, and a key created with none — which CreateAPIKey
@@ -706,20 +704,6 @@ func HasScopedRole(ctx context.Context, scope, role string) (granted, conclusive
 		}
 	}
 	return false, !ScopedRolesTruncatedFromContext(ctx)
-}
-
-// parseScopedRoles decodes the JSON `X-Scoped-Roles` header payload. A malformed
-// payload yields nil rather than an error: the header is advisory transport
-// metadata, and a caller that needs an authoritative answer uses CheckPermission.
-func parseScopedRoles(raw string) map[string][]string {
-	if raw == "" {
-		return nil
-	}
-	var scoped map[string][]string
-	if err := json.Unmarshal([]byte(raw), &scoped); err != nil {
-		return nil
-	}
-	return scoped
 }
 
 // requireScope enforces that an API-key caller has the required scope.
@@ -864,60 +848,6 @@ func splitScope(s string) []string {
 		}
 	}
 	return []string{s}
-}
-
-// parseScopes splits a comma-separated scope list (X-Scopes header
-// payload) into a trimmed slice. Empty / whitespace-only entries are
-// dropped. Stable order preserved so wildcard scopes evaluated first
-// in api keys still take precedence on first match.
-func parseScopes(raw string) []string {
-	if raw == "" {
-		return nil
-	}
-	out := []string{}
-	start := 0
-	for i := 0; i <= len(raw); i++ {
-		if i == len(raw) || raw[i] == ',' {
-			tok := trimSpace(raw[start:i])
-			if tok != "" {
-				out = append(out, tok)
-			}
-			start = i + 1
-		}
-	}
-	return out
-}
-
-// trimSpace is a tiny inline alternative to strings.TrimSpace to avoid
-// pulling the strings import into auth.go just for one call.
-func trimSpace(s string) string {
-	for len(s) > 0 && (s[0] == ' ' || s[0] == '\t') {
-		s = s[1:]
-	}
-	for len(s) > 0 && (s[len(s)-1] == ' ' || s[len(s)-1] == '\t') {
-		s = s[:len(s)-1]
-	}
-	return s
-}
-
-func assuranceFromTransport(methods, authenticatedAt, level, mfaVerifiedAt string) auth.Assurance {
-	assurance := auth.Assurance{Level: level}
-	for _, method := range strings.Split(methods, ",") {
-		if method = strings.TrimSpace(method); method != "" {
-			assurance.AuthenticationMethods = append(assurance.AuthenticationMethods, method)
-		}
-	}
-	assurance.AuthenticatedAt = parseUnixTimestamp(authenticatedAt)
-	assurance.MFAVerifiedAt = parseUnixTimestamp(mfaVerifiedAt)
-	return assurance
-}
-
-func parseUnixTimestamp(raw string) time.Time {
-	seconds, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || seconds <= 0 {
-		return time.Time{}
-	}
-	return time.Unix(seconds, 0)
 }
 
 // requireMFA gates sensitive operations behind a satisfied MFA challenge.

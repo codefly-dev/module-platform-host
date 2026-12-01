@@ -253,7 +253,9 @@ wire sets it**: a request carrying `X-Codefly-Solution-Id` or
 `X-Codefly-Solution-Publisher` behind a valid gateway token is **refused by
 name** (`errSolutionAttestationNotDelivered`) rather than believed, because this
 host has no delivered attestation to check such a claim against; without a
-gateway token the headers are stripped. Either header alone is a claim.
+gateway token the headers are stripped. Either header alone is a claim. No
+other header names a caller either: a request is a signed-in user only through
+the bearer accounts verifies ([TRUST_BOUNDARY.md](./TRUST_BOUNDARY.md#who-is-calling)).
 `WithVerifiedSolution` is kept as that attestation's landing site and has no
 non-test caller, which `TestNoProductionCodeSetsAVerifiedSolution` holds. So
 solution-scoped minting does not work on this host until the attestation lands —
@@ -607,6 +609,43 @@ its operation or read binding, and `StartChildSession` (whose core `Child` keeps
 the parent's seal) refuses a person's child for an audience sealed elsewhere. It
 holds a child of a service principal's capability as it is, and refuses a child
 of any other owner kind.
+
+The revision of that seal is the installation's own, moved on by the authority
+core's grant epoch for the person there and by the core's owner-aware revision
+of the installed module (`WorkContextHeldInstallation`), as the core seals what
+it issues: a role granted or revoked on the installation, or on one whose
+bindings reach it, ends every capability this host minted the person at that
+audience before it, at its next use, exchange, child or renewal, and so does a
+delivery of the module that stops checking the owners its scopes select.
+
+A mint that names its scopes (`StartTask`) is held to the person's role on the
+audience's installation whoever acts, the person or an agent named as its actor
+(`holdMint`): an organisation role decides administration only. At a module
+that declares no roles it is refused by the core's name for it
+(`decide.NoRoles`), for an agent as for the person, and such a module is
+reached only through the binding of an installation whose role the person
+holds. At a role-gated module it carries the kinds that module serves, as the
+role holds them, and no kind of another module the caller names outright: that
+kind arrives only as the projection of a binding the mint names
+(`operation_bindings`, a person's own mint), held at the binding's target, and
+an agent comes to carry it as a child of that session (`StartChildSession`).
+`StartInstallationTask` is the legacy headless mint of this host's own
+installation records; a solution's workload asks the host `Issue` as its
+installation, which the core decides.
+
+What a role-gated module's binding carries for a person is decided by the
+person's role on the module's installation, as the core issues it over the
+binding (`heldThroughBinding`), for the person's own session and for a
+capability an agent acts on alike; a read binding carries what the module's
+operation bindings to the same module do (`heldThroughReadBinding`).
+
+Re-issuing a capability is held the same way whoever acts on it
+(`personsCapability`: owned by a person, nobody but their agents acting): a
+root session opened from it (`StartRootSession`) and the owner's own exchange
+of it (`ExchangeAudience` with no module exercising a binding) reach an
+audience only as the person's own session would, so a capability an agent
+carries from a page's binding is not re-issued at the binding's target, or at
+its sibling, by naming it. No path keeps an exception for an agent.
 
 Several person-owned kinds are sealed elsewhere by design, each behind its own
 gate:

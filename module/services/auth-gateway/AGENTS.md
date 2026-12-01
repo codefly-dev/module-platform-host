@@ -31,6 +31,22 @@ Each refuses at boot outside local development, naming what to provision. Local
 development keeps all three fallbacks: one replica, no ingress hop, no cache
 service, and the alternative is a gateway that cannot start.
 
+## Whose budget a request spends
+
+The general budget is a caller's, not an organization's: a signed-in person has
+their own within their organization (`gateway/RATE_LIMIT_PER_PERSON_PER_MINUTE`,
+1,000 when unset), and everyone in an organization also counts under its ceiling
+(`gateway/RATE_LIMIT_PER_ORGANIZATION_PER_MINUTE`, 20,000 when unset), each with
+a 20% burst. A request the person's budget refuses is not counted against the
+ceiling. A caller with no organization is counted by client address, and the
+webhook and authentication-factor budgets are their own, as before. The refusal's
+log line names the limit that was hit: `key=… (person)` or `key=… (org)`.
+
+The limiter reads who is asking from `X-Org-Id` and `X-User-Id`, and those are
+this gateway's: every path that reaches the limiter strips them from the caller's
+request and stamps them from the check of the verified credential. A new path to
+the limiter must do the same before it, or its callers choose their own bucket.
+
 ## Reading declared solution upstreams
 
 An installation delivery may race withdrawal or an unavailable registry. Failed
@@ -104,7 +120,9 @@ instance reloads; the owner's prepublication overlap requirement still applies.
   `Check`), never this gateway's. Browser authentication and Issue refusals use
   Connect's error writer
   for protocol callers, preserving the authority's code and reason; ordinary
-  HTTP callers keep the HTTP error response.
+  HTTP callers keep the HTTP error response. An expired bearer returns
+  Connect `Unauthenticated` (HTTP 401), allowing the host to refresh the
+  session and retry once. An authenticated permission denial returns 403.
 
 The frontend's separate module binding reaches `/_browser/<Connect procedure>`.
 This dispatch is terminal: POST with a canonical package/service/method path only,
@@ -185,21 +203,21 @@ access token at the host's API
 (`TestWhatASolutionReceivesIsRefusedAtTheHostAPIAndAtAnotherSolution` replays
 everything a solution received at both).
 
-It is one mint for every credential, and the authority decides each:
+It is one mint for every credential. Each is presented to the authority as
+itself (the bearer), and the authority verifies it and decides. The gateway
+states nothing about who the caller is:
 
-- **A person's session** is presented to the authority as itself (the bearer).
-  The Work Context carries what the person holds at the solution through their
-  role on its installation.
-- **An API key** is validated at this perimeter and nowhere else, so the
-  gateway does not present it: it states what `ext_authz` verified (the key's
-  owner and organization, `x-credential-kind: api_key`, the key's scopes) under
-  the gateway credential, the assertion `proxyTo` makes on an accounts route
-  (`statedIdentity`). The Work Context carries the key's scopes within what its
-  owner holds at the solution, and a key whose scopes hold nothing there is
-  refused. The key reaches neither the solution nor the authority.
-- **A resource-bound token** is stated the same way, with the resource it is
-  confined to (`x-codefly-resource`) and the installation that admitted the
-  request. The authority issues only at the solution that resource names.
+- **A person's session.** The Work Context carries what the person holds at
+  the solution through their role on its installation.
+- **An API key.** The authority issued the key and validates it. The Work
+  Context carries the key's scopes within what its owner holds at the solution,
+  and a key whose scopes hold nothing there is refused. The key never reaches
+  the solution.
+- **A resource-bound token.** The authority reads the resource from the
+  token's own signed audience and issues only at the solution that resource
+  names. Beside the token the gateway attests one thing under the gateway
+  credential (`attestedAdmission`): the installation its entitlement check
+  admitted the request under, which no credential carries.
 
 What travels in each case:
 
@@ -217,8 +235,8 @@ solution's installation is refused (403, the authority's reason) even though
 the entitlement check admitted them; so is an impersonated session, which is
 issued nothing for the person it views as; a session that is no longer open is
 401; an authority that gave no answer is 503 with no transport detail. A
-gateway that cannot mint, or holds no gateway credential to state a key under,
-refuses (503). The caller's credential is never the fallback.
+gateway that cannot mint, or holds no gateway credential to attest a
+resource-bound token's installation under, refuses (503). The caller's credential is never the fallback.
 
 **The cookie never travels, whatever else does.** Nothing upstream can
 authenticate with it (this perimeter refuses a cookie AS a credential by name,

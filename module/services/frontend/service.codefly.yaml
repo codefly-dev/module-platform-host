@@ -21,11 +21,12 @@ agent:
     # (service-nextjs#177), and with it Go 1.27.3 for GO-2026-6809 (#178) and
     # typescript back to ^5, the only major typescript-eslint@8 admits (#179).
     #
-    # 0.0.171 is the release pinned here: its builder materialises traced
-    # packages during standalone relocation and builds on node 24.22.1
+    # 0.0.172 is the release pinned here, built on Core v0.19.40. Since 0.0.171
+    # the builder materialises traced packages during standalone relocation and
+    # builds on node 24.22.1
     # (`scripts/ci/build-images.json` records the image). This service's own
     # framework is next 16.4.6, set in `code/package.json`.
-    version: 0.0.171
+    version: 0.0.172
     publisher: codefly.dev
 service-dependencies:
     - name: auth-gateway
@@ -51,8 +52,16 @@ endpoints:
       # ../../deployment/AGENTS.md under "`exposure` on a public endpoint".
       exposure: public
 spec:
+    # The agent's startup probe asks for `/`, and a development server compiles
+    # that page on the first request. The agent allows two minutes by default
+    # and takes no allowance from the CLI's own `--readiness-timeout`, so on a
+    # loaded machine a cold compile can outlast it and fail the whole
+    # composition. 10m is the most the agent accepts.
+    readiness-timeout: 10m
     build-args:
         FRONTEND_SKIN_RUNTIME: "1"
+    local-module-directories:
+        FIXTURES_DIR: fixtures
     config-mounts:
         - config-map: frontend-skin
           mount-path: /etc/codefly/skin

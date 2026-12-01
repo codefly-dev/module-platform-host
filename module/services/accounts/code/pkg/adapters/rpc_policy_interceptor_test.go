@@ -59,43 +59,40 @@ func TestDirectJWTStampsVerifiedActorOnContext(t *testing.T) {
 	require.Equal(t, chain, got)
 }
 
-func TestForwardedIdentityStampsVerifiedActorOnlyWhenGatewayTrusted(t *testing.T) {
+// A forwarded x-act is never a verified actor: the delegation chain is a claim
+// of the access token and is read from nowhere else, with or without the
+// gateway credential beside the header.
+func TestForwardedActIsNeverAVerifiedActor(t *testing.T) {
 	previousGateway := gatewayToken
 	SetGatewayToken("test-gateway-token")
 	t.Cleanup(func() { SetGatewayToken(previousGateway) })
 
-	actor := metadata.Pairs(
-		"x-codefly-gateway-token", "test-gateway-token",
-		"x-credential-kind", credentialKindSession,
-		"x-scopes", "",
-		"x-user-id", uuid.Must(uuid.NewV7()).String(),
-		"x-act", `{"sub":"svc:billing-worker","act":{"sub":"svc:gateway"}}`,
-	)
-	policy := &grpcPolicyAuthorizer{getMinter: nil, exposure: rpcExposureTenant}
-	ctx, err := policy.authorize(metadata.NewIncomingContext(context.Background(), actor), "/saas.accounts.v1.UserService/GetSelf")
-	require.NoError(t, err)
-	got, ok := auth.VerifiedActorFromContext(ctx)
-	require.True(t, ok)
-	require.Equal(t, "svc:billing-worker", got.Subject)
-	require.Equal(t, "svc:gateway", got.Act.Subject)
-
-	// Without the gateway credential, x-act is stripped as spoofable and never
-	// becomes a verified actor.
-	spoof := metadata.Pairs(
-		"x-user-id", uuid.Must(uuid.NewV7()).String(),
-		"x-act", `{"sub":"svc:attacker"}`,
-		"authorization", "Bearer any",
-	)
-	spoofPolicy := &grpcPolicyAuthorizer{
-		getMinter: func() auth.JWTMinter {
-			return &fixedAccessMinter{identity: &auth.Identity{UserID: uuid.Must(uuid.NewV7()), SessionID: uuid.Must(uuid.NewV7())}}
-		},
-		exposure: rpcExposureTenant,
+	plain := &fixedAccessMinter{identity: &auth.Identity{UserID: uuid.Must(uuid.NewV7()), SessionID: uuid.Must(uuid.NewV7())}}
+	policy := &grpcPolicyAuthorizer{getMinter: func() auth.JWTMinter { return plain }, exposure: rpcExposureTenant}
+	for name, forwarded := range map[string]metadata.MD{
+		"under the gateway credential": metadata.Pairs(
+			"x-codefly-gateway-token", "test-gateway-token",
+			"x-credential-kind", credentialKindSession,
+			"x-scopes", "",
+			"x-user-id", uuid.Must(uuid.NewV7()).String(),
+			"x-act", `{"sub":"svc:billing-worker","act":{"sub":"svc:gateway"}}`,
+			"authorization", "Bearer any",
+		),
+		"without it": metadata.Pairs(
+			"x-user-id", uuid.Must(uuid.NewV7()).String(),
+			"x-act", `{"sub":"svc:attacker"}`,
+			"authorization", "Bearer any",
+		),
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, err := policy.authorize(metadata.NewIncomingContext(context.Background(), forwarded), "/saas.accounts.v1.UserService/GetSelf")
+			require.NoError(t, err)
+			_, ok := auth.VerifiedActorFromContext(ctx)
+			require.False(t, ok, "a forwarded x-act must not be trusted")
+			md, _ := metadata.FromIncomingContext(ctx)
+			require.Empty(t, md.Get("x-act"))
+		})
 	}
-	ctx, err = spoofPolicy.authorize(metadata.NewIncomingContext(context.Background(), spoof), "/saas.accounts.v1.UserService/GetSelf")
-	require.NoError(t, err)
-	_, ok = auth.VerifiedActorFromContext(ctx)
-	require.False(t, ok, "a caller-injected x-act must not be trusted")
 }
 
 func TestPolicyAdmissionFailsClosedWhenRevocationUnavailable(t *testing.T) {
@@ -293,7 +290,11 @@ func TestInternalListenerAcceptsRotationTokenDuringOverlap(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
-func TestForwardedIdentityRequiresGatewayCredential(t *testing.T) {
+// The retired sign-in: identity headers vouched for by the gateway credential.
+// A request carrying them and no credential of its own is unauthenticated on
+// every transport, and beside a real bearer they change nothing: the caller is
+// who the token names.
+func TestForwardedIdentityIsNotALoginEvenUnderTheGatewayCredential(t *testing.T) {
 	previousToken := gatewayToken
 	SetGatewayToken("test-gateway-token")
 	t.Cleanup(func() { SetGatewayToken(previousToken) })
@@ -302,35 +303,78 @@ func TestForwardedIdentityRequiresGatewayCredential(t *testing.T) {
 		forwardedUser = "019f6bf7-5b1c-730d-9687-fe6d4aff31ee"
 		forwardedOrg  = "019f6bf7-5b4b-74e5-8c17-092259bb1663"
 	)
-
-	connectPolicy := &connectPolicyInterceptor{getMinter: nil}
-	headers := http.Header{
-		"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
-		"X-Credential-Kind":       []string{credentialKindSession},
-		"X-Scopes":                []string{""},
-		"X-User-Id":               []string{forwardedUser},
-		"X-Org-Id":                []string{forwardedOrg},
+	signedIn := &auth.Identity{UserID: uuid.Must(uuid.NewV7()), OrgID: uuid.Must(uuid.NewV7()), SessionID: uuid.Must(uuid.NewV7())}
+	getMinter := func() auth.JWTMinter { return &fixedAccessMinter{identity: signedIn} }
+	forwardedHeaders := func() http.Header {
+		return http.Header{
+			"X-Codefly-Gateway-Token": []string{"test-gateway-token"},
+			"X-Credential-Kind":       []string{credentialKindAPIKey},
+			"X-Scopes":                []string{"*:*"},
+			"X-User-Id":               []string{forwardedUser},
+			"X-Org-Id":                []string{forwardedOrg},
+		}
 	}
-	ctx, err := connectPolicy.authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", headers)
-	require.NoError(t, err)
-	userID, ok := wool.Get(ctx).UserID()
-	require.True(t, ok)
-	require.Equal(t, forwardedUser, userID)
-	require.Empty(t, headers.Get("X-Codefly-Gateway-Token"))
+	forwardedMetadata := func(extra ...string) metadata.MD {
+		return metadata.Pairs(append([]string{
+			"x-codefly-gateway-token", "test-gateway-token",
+			"x-credential-kind", credentialKindAPIKey,
+			"x-scopes", "*:*",
+			"x-user-id", forwardedUser,
+			"x-org-id", forwardedOrg,
+			string(wool.UserIDKey), forwardedUser,
+		}, extra...)...)
+	}
 
-	grpcPolicy := &grpcPolicyAuthorizer{getMinter: nil, exposure: rpcExposureTenant}
-	grpcCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
-		"x-codefly-gateway-token", "test-gateway-token",
-		"x-credential-kind", credentialKindSession,
-		"x-scopes", "",
-		"x-user-id", forwardedUser,
-		"x-org-id", forwardedOrg,
-	))
-	grpcCtx, err = grpcPolicy.authorize(grpcCtx, "/saas.accounts.v1.UserService/GetSelf")
-	require.NoError(t, err)
-	userID, ok = wool.Get(grpcCtx).UserID()
-	require.True(t, ok)
-	require.Equal(t, forwardedUser, userID)
+	t.Run("connect without a bearer is unauthenticated", func(t *testing.T) {
+		headers := forwardedHeaders()
+		ctx, err := (&connectPolicyInterceptor{getMinter: getMinter}).authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", headers)
+		require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+		_, ok := auth.VerifiedRequestIdentity(ctx)
+		require.False(t, ok)
+		require.Empty(t, headers.Get("X-User-Id"))
+		require.Empty(t, headers.Get("X-Codefly-Gateway-Token"))
+	})
+	t.Run("grpc without a bearer is unauthenticated", func(t *testing.T) {
+		ctx := metadata.NewIncomingContext(context.Background(), forwardedMetadata())
+		ctx, err := (&grpcPolicyAuthorizer{getMinter: getMinter, exposure: rpcExposureTenant}).authorize(ctx, "/saas.accounts.v1.UserService/GetSelf")
+		require.Equal(t, codes.Unauthenticated, status.Code(err))
+		_, ok := auth.VerifiedRequestIdentity(ctx)
+		require.False(t, ok)
+		md, _ := metadata.FromIncomingContext(ctx)
+		require.Empty(t, md.Get("x-user-id"))
+		require.Empty(t, md.Get(string(wool.UserIDKey)))
+	})
+	t.Run("connect beside a bearer is the token's person", func(t *testing.T) {
+		headers := forwardedHeaders()
+		headers.Set("Authorization", "Bearer any")
+		ctx, err := (&connectPolicyInterceptor{getMinter: getMinter}).authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", headers)
+		require.NoError(t, err)
+		userID, ok := wool.Get(ctx).UserID()
+		require.True(t, ok)
+		require.Equal(t, signedIn.UserID.String(), userID)
+		require.Equal(t, credentialKindSession, credentialKindFromContext(ctx))
+		require.Empty(t, scopesFromContext(ctx))
+	})
+	t.Run("grpc beside a bearer is the token's person", func(t *testing.T) {
+		ctx := metadata.NewIncomingContext(context.Background(), forwardedMetadata("authorization", "Bearer any"))
+		ctx, err := (&grpcPolicyAuthorizer{getMinter: getMinter, exposure: rpcExposureTenant}).authorize(ctx, "/saas.accounts.v1.UserService/GetSelf")
+		require.NoError(t, err)
+		userID, ok := wool.Get(ctx).UserID()
+		require.True(t, ok)
+		require.Equal(t, signedIn.UserID.String(), userID)
+		require.Equal(t, credentialKindSession, credentialKindFromContext(ctx))
+		require.Empty(t, scopesFromContext(ctx))
+	})
+	t.Run("the internal listener names nobody from them", func(t *testing.T) {
+		previousInternal := internalToken
+		SetInternalToken("test-internal-token")
+		t.Cleanup(func() { SetInternalToken(previousInternal) })
+		ctx := metadata.NewIncomingContext(context.Background(), forwardedMetadata("x-codefly-internal-token", "test-internal-token"))
+		ctx, err := (&grpcPolicyAuthorizer{getMinter: getMinter, exposure: rpcExposureInternal}).authorize(ctx, "/saas.accounts.v1.PermissionService/CheckPermission")
+		require.NoError(t, err, "the internal credential admits the service")
+		_, err = requireAuth(ctx)
+		require.Equal(t, codes.Unauthenticated, status.Code(err), "and no user")
+	})
 }
 
 func TestPublicOriginRequiresGatewayCredential(t *testing.T) {
@@ -391,36 +435,29 @@ func withGatewayRotation(t *testing.T, current, previous string, previousExpires
 	SetPreviousGatewayTokenExpiresAt(previousExpiresAt)
 }
 
-// forwardedIdentityTrusted reports whether a Connect request stamped with token
-// and a forwarded user id reaches the handler as that user.
-func forwardedIdentityTrusted(t *testing.T, token string) (bool, error) {
+// gatewayFactTrusted reports whether a Connect request stamped with token has
+// what that credential vouches for believed: the public origin beside it.
+func gatewayFactTrusted(t *testing.T, token string) bool {
 	t.Helper()
-	const forwardedUser = "019f6bf7-5b1c-730d-9687-fe6d4aff31ee"
-	ctx, err := (&connectPolicyInterceptor{}).authorize(context.Background(), "/saas.accounts.v1.UserService/GetSelf", http.Header{
+	const origin = "http://localhost:54321"
+	ctx, err := (&connectPolicyInterceptor{}).authorize(context.Background(), "/saas.accounts.v1.AuthService/BeginOAuth", http.Header{
 		"X-Codefly-Gateway-Token": {token},
-		"X-Credential-Kind":       {credentialKindSession},
-		"X-Scopes":                {""},
-		"X-User-Id":               {forwardedUser},
+		publicOriginHeader:        {origin},
 	})
-	if err != nil {
-		return false, err
-	}
-	userID, ok := wool.Get(ctx).UserID()
-	return ok && userID == forwardedUser, nil
+	require.NoError(t, err)
+	verified, ok := auth.VerifiedPublicOrigin(ctx)
+	return ok && verified == origin
 }
 
 // Rotating the gateway credential rolls auth-gateway onto a new value while
-// accounts already holds it as current and the old one as previous; forwarded
-// identity from a gateway pod still stamping the old value is trusted until the
+// accounts already holds it as current and the old one as previous; what a
+// gateway pod still stamping the old value vouches for is believed until the
 // previous slot is emptied, and never after.
 func TestPreviousGatewayTokenIsTrustedOnlyDuringRotation(t *testing.T) {
 	withGatewayRotation(t, "incoming-gateway-token", "outgoing-gateway-token", time.Now().Add(time.Hour))
-	forwarded := func(token string) (bool, error) { return forwardedIdentityTrusted(t, token) }
 
 	for _, token := range []string{"incoming-gateway-token", "outgoing-gateway-token"} {
-		trusted, err := forwarded(token)
-		require.NoError(t, err)
-		require.True(t, trusted, "%s must be trusted mid-rotation", token)
+		require.True(t, gatewayFactTrusted(t, token), "%s must be trusted mid-rotation", token)
 	}
 	require.False(t, validGatewayToken("some-other-token"))
 	require.False(t, validGatewayToken(""))
@@ -428,8 +465,7 @@ func TestPreviousGatewayTokenIsTrustedOnlyDuringRotation(t *testing.T) {
 	SetPreviousGatewayToken("")
 	require.True(t, validGatewayToken("incoming-gateway-token"))
 	require.False(t, validGatewayToken("outgoing-gateway-token"), "a retired credential proves nothing")
-	_, err := forwarded("outgoing-gateway-token")
-	require.Error(t, err, "without trust the forwarded identity is stripped and no bearer was presented")
+	require.False(t, gatewayFactTrusted(t, "outgoing-gateway-token"), "without the credential the origin beside it is removed")
 }
 
 // A rotated-out gateway credential loses its authority at its expiry even when
@@ -451,14 +487,11 @@ func TestPreviousGatewayTokenStopsMatchingAtItsExpiry(t *testing.T) {
 }
 
 // The request path reads the real clock: a previous credential whose expiry has
-// passed no longer carries forwarded identity through the interceptor.
-func TestExpiredPreviousGatewayTokenCarriesNoForwardedIdentity(t *testing.T) {
+// passed no longer vouches for anything through the interceptor.
+func TestExpiredPreviousGatewayTokenVouchesForNothing(t *testing.T) {
 	withGatewayRotation(t, "incoming-gateway-token", "outgoing-gateway-token", time.Now().Add(-time.Second))
 
-	trusted, err := forwardedIdentityTrusted(t, "incoming-gateway-token")
-	require.NoError(t, err)
-	require.True(t, trusted)
+	require.True(t, gatewayFactTrusted(t, "incoming-gateway-token"))
 	require.False(t, validGatewayToken("outgoing-gateway-token"))
-	_, err = forwardedIdentityTrusted(t, "outgoing-gateway-token")
-	require.Error(t, err, "without trust the forwarded identity is stripped and no bearer was presented")
+	require.False(t, gatewayFactTrusted(t, "outgoing-gateway-token"), "without the credential the origin beside it is removed")
 }

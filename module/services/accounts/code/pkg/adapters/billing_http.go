@@ -8,9 +8,9 @@ package adapters
 //   POST /v1/billing/portal    {}
 //     → { url }        // Stripe-hosted self-service billing portal
 //
-// Both are AUTHENTICATED. Forwarded identity is accepted only with the
-// gateway credential; otherwise a signed access token is verified locally.
-// Raw X-User-ID / X-Org-ID headers are never authority.
+// Both are AUTHENTICATED by the signed access token the request presents,
+// verified here. X-User-ID / X-Org-ID headers are never authority, whoever
+// wrote them and whatever credential arrives beside them.
 
 import (
 	"context"
@@ -211,42 +211,25 @@ func authenticateHTTPSession(svc *business.Service, r *http.Request) (context.Co
 		return nil, errors.New("authentication is unavailable")
 	}
 	ctx := r.Context()
-	// The same trust test as the Connect and gRPC interceptors: exactly one
-	// gateway credential, and a trusted assertion that names an identity field
-	// twice is refused rather than read by index.
-	trustedForwarded := singleValidGatewayToken(r.Header.Values("X-Codefly-Gateway-Token"))
-	if trustedForwarded && forwardedIdentityAmbiguous(r.Header.Values) {
-		return ctx, errors.New("forwarded identity is ambiguous")
+	// The same rule as the Connect and gRPC interceptors: the caller is who the
+	// presented bearer proves, and no forwarder-written identity header is read,
+	// whatever credential arrives beside it.
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || token == "" {
+		return ctx, errors.New("bearer token is required")
 	}
-	if trustedForwarded && r.Header.Get("X-User-Id") != "" {
-		forwarded, err := stampForwardedHTTPIdentity(ctx, r.Header)
-		if err != nil {
-			return ctx, err
+	if !strings.HasPrefix(token, apiKeyPrefix) && svc.JWTMinter() == nil {
+		return ctx, errors.New("access-token verifier is unavailable")
+	}
+	ctx, err := authenticatePresentedCredential(ctx, svc.JWTMinter(), token, "", "httpSession")
+	if err != nil {
+		// Preserve an outage (the revocation list, the key store) so the caller
+		// can answer 503 (retryable) instead of collapsing it into a 401; every
+		// other failure stays a generic invalid-credentials answer.
+		if status.Code(err) == codes.Unavailable {
+			return ctx, auth.ErrRevocationUnavailable
 		}
-		ctx = forwarded
-	} else {
-		minter := svc.JWTMinter()
-		if minter == nil {
-			return ctx, errors.New("access-token verifier is unavailable")
-		}
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || token == "" {
-			return ctx, errors.New("bearer token is required")
-		}
-		identity, err := minter.VerifyAccess(token)
-		if err != nil {
-			// Preserve the revocation-store-outage sentinel so the caller can
-			// answer 503 (retryable) instead of collapsing it into a 401; every
-			// other verify failure stays a generic invalid-credentials answer.
-			if errors.Is(err, auth.ErrRevocationUnavailable) {
-				return ctx, err
-			}
-			return ctx, errors.New("access token is invalid")
-		}
-		if identity == nil {
-			return ctx, errors.New("access token is invalid")
-		}
-		ctx = stampRequestIdentity(ctx, auth.RequestIdentityOf(identity), identity.Assurance())
+		return ctx, errors.New("access token is invalid")
 	}
 	if credentialKindFromContext(ctx) == credentialKindAPIKey {
 		return ctx, errAPIKeyNotAccepted

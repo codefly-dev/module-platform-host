@@ -174,15 +174,21 @@ func newStreamHandler(t *testing.T, store *streamStore) http.Handler {
 	service.SetFollowables([]business.FollowableResource{
 		{ResourceType: streamedResourceType, Events: []string{streamedChangeType}},
 	})
+	service.SetJWTMinter(testMinter())
 	return NewSubscriptionStreamHandler(service)
 }
 
-// streamRequest builds a gateway-forwarded request: the identity headers are
-// authority only beside the gateway credential, which the caller installs.
+// streamRequest builds a request as the gateway forwards it: the person's own
+// bearer, which is what authenticates it, beside the gateway credential and the
+// identity headers the gateway stamps, which name someone else here and are
+// not read.
 func streamRequest(t *testing.T, headers map[string]string) (*http.Request, context.CancelFunc) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	req := httptest.NewRequest(http.MethodGet, SubscriptionStreamPath, nil).WithContext(ctx)
+	req.Header.Set("Authorization", "Bearer "+sessionBearer(&auth.Identity{
+		UserID: uuid.Must(uuid.NewV7()), OrgID: uuid.Must(uuid.NewV7()), SessionID: uuid.Must(uuid.NewV7()),
+	}))
 	req.Header.Set("X-Codefly-Gateway-Token", "test-gateway-token")
 	req.Header.Set("X-Credential-Kind", credentialKindSession)
 	req.Header.Set("X-Scopes", "")
@@ -348,8 +354,12 @@ func TestSubscriptionStreamRefusesAnUnauthenticatedOrMisroutedRequest(t *testing
 		headers map[string]string
 		want    int
 	}{
-		"no credential":       {http.MethodGet, SubscriptionStreamPath, nil, http.StatusUnauthorized},
-		"forged identity":     {http.MethodGet, SubscriptionStreamPath, map[string]string{"X-User-Id": uuid.NewString(), "X-Org-Id": uuid.NewString()}, http.StatusUnauthorized},
+		"no credential":   {http.MethodGet, SubscriptionStreamPath, nil, http.StatusUnauthorized},
+		"forged identity": {http.MethodGet, SubscriptionStreamPath, map[string]string{"X-User-Id": uuid.NewString(), "X-Org-Id": uuid.NewString()}, http.StatusUnauthorized},
+		"an identity the gateway credential vouches for": {http.MethodGet, SubscriptionStreamPath, map[string]string{
+			"X-Codefly-Gateway-Token": "test-gateway-token", "X-Credential-Kind": credentialKindSession, "X-Scopes": "",
+			"X-User-Id": uuid.NewString(), "X-Org-Id": uuid.NewString(),
+		}, http.StatusUnauthorized},
 		"wrong method":        {http.MethodPost, SubscriptionStreamPath, nil, http.StatusMethodNotAllowed},
 		"sibling of the path": {http.MethodGet, SubscriptionStreamPath + "/anything", nil, http.StatusNotFound},
 	} {

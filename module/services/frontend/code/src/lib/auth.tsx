@@ -17,6 +17,7 @@ import {
 import { completePendingClientAuthorization } from "@/features/auth/model/client-authorization";
 import {
 	type RoleViewEntry,
+	type Session,
 	SessionService,
 } from "@/gen/host/session/v1/session_pb";
 import { AuthService } from "@/gen/saas/accounts/v1/authentication_pb";
@@ -223,9 +224,9 @@ async function performRefreshExchange(): Promise<RefreshOutcome> {
 	const res = await fetch("/v1/auth/refresh", {
 		method: "POST",
 		credentials: "include",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({}),
+		headers: { "Content-Type": "application/json", "X-Codefly-Cookie-Session": "optional" },
 	}).catch(() => null);
+	if (res?.status === 204) return { status: "expired" };
 	const status = classifyRefreshStatus(res);
 	if (status !== "ok") return { status };
 	const data = await res!.json().catch(() => null);
@@ -237,6 +238,57 @@ async function performRefreshExchange(): Promise<RefreshOutcome> {
 		accessToken: data.accessToken,
 		refreshToken: data.refreshToken,
 	};
+}
+
+// Whether the provider restores the person's session as a page loads. Every
+// page does but the sign-out page, which exists to end it: restoring it first
+// made the tab signed in for the moment before the sign-out, which started the
+// signed-in reads of the whole shell and then refused them (401) as the
+// session ended under them, and rebuilt the page around each change so that it
+// signed out a second time with nothing left to present. The sign-out there
+// needs no restored session: it presents the refresh cookie, and the server
+// ends the session that cookie names with everything opened from it.
+// Exported for tests.
+export function restoresSessionAtBoot(pathname: string): boolean {
+	return pathname !== "/auth/logout";
+}
+
+// The authority a session acts with, as one comparable value: whether anyone
+// is signed in, who, in which organization, holding what, impersonating whom,
+// and for a narrowed session (a role view or a team cast) what narrows it:
+// the bearer itself, because each of those is an authority of its own from the
+// moment it is installed, or what the host says of a bearer this tab did not
+// know to be narrowed. It is a key, never something to show or decide from.
+//
+// The roles are the installed token's own, not the ones the context shows. The
+// context hides them until the host confirms the session (sessionRead), and a
+// key built from the shown roles changed when that confirmation arrived: the
+// same authority, read as a new one, so everything beneath the boundary was
+// discarded and every read of the shell made a second time on each page load.
+// Exported for tests.
+export function sessionAuthority(
+	session: Pick<
+		AuthState,
+		| "isAuthenticated"
+		| "user"
+		| "organizationId"
+		| "orgRole"
+		| "platformRole"
+		| "impersonation"
+	>,
+	narrowed: string,
+): string {
+	return JSON.stringify([
+		session.isAuthenticated,
+		session.user?.id,
+		session.organizationId,
+		session.orgRole,
+		session.platformRole,
+		session.impersonation.isImpersonating,
+		session.impersonation.impersonatorId,
+		session.impersonation.subjectId,
+		narrowed,
+	]);
 }
 
 // Where an expired-session redirect sends the browser: back to login, with the
@@ -392,9 +444,10 @@ export async function deriveOAuthNonce(state: string): Promise<string> {
  * so a retry still has the credential it needs.
  *
  * It is also `false` when the host could not end the session itself
- * (SessionService.End): the logout revokes the refresh family and the presented
- * session's access tokens, never the role views and casts opened from the
- * session, which only End ends.
+ * (SessionService.End), which is asked first and as the person's own session:
+ * a narrowed session's bearer ends only itself. The logout ends the session its
+ * refresh cookie names too, with the role views and casts opened from it, so a
+ * sign-out that reaches the server without a bearer still ends them.
  */
 export interface SignOutResult {
 	complete: boolean;
@@ -555,6 +608,23 @@ interface AuthContextType extends AuthState {
 	 * rest of this block is the host's answer.
 	 */
 	sessionRead: "reading" | "failed" | "confirmed";
+	/**
+	 * The authority this session acts with, as one comparable value
+	 * (sessionAuthority). It changes when the authority does, and not when the
+	 * host confirms the session it already is. A key for what must not outlive
+	 * an authority; never read for what the session holds.
+	 */
+	authority: string;
+	/**
+	 * What the host says the installed session is (`Session.Current`), asked
+	 * once per installed token and shared by everything on the page that needs
+	 * the answer: the provider reads it to confirm the session, and a second
+	 * reader that asked the host itself made the same call again on every page
+	 * load. `again` asks the host anew when the answer it gave is no longer one
+	 * to rely on (the session reached its stated end); it still joins a read in
+	 * flight. A read that failed is not kept.
+	 */
+	hostSession: (again?: boolean) => Promise<Session>;
 	/** The team a confirmed session is cast onto (`cast_team_id`), else empty. A cast holds none of the person's roles: they read as undefined. */
 	castTeamId: string;
 	/** The role view a confirmed session was opened with, else empty. */
@@ -1137,11 +1207,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			const response = await fetch("/v1/auth/logout", {
 				method: "POST",
 				credentials: "include",
+				// No body, as the refresh sends none: the server reads the
+				// credential from the cookie. A sign-out that presents nothing
+				// at all (no cookie, no bearer: nobody is signed in on this
+				// browser) is said to be optional, and is answered as done
+				// rather than refused as a request missing its credential.
 				headers: {
 					"Content-Type": "application/json",
+					"X-Codefly-Cookie-Session": "optional",
 					...(present ? { Authorization: `Bearer ${present}` } : {}),
 				},
-				body: JSON.stringify({}),
 			});
 			complete = response.ok && ended;
 		} catch {
@@ -1471,6 +1546,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		// only suppresses this effect's state writes after unmount — it does not
 		// cancel the shared exchange, which a still-mounted caller may be awaiting.
 		let cancelled = false;
+		if (!restoresSessionAtBoot(window.location.pathname)) {
+			// Nothing is restored, so nothing is loading: the page says what it
+			// does next. What this tab kept is left for the sign-out to forget.
+			void Promise.resolve().then(() => {
+				if (!cancelled) setState((s) => ({ ...s, isLoading: false }));
+			});
+			return () => {
+				cancelled = true;
+			};
+		}
 		// The narrowed session this tab has open, if any, comes first: while its
 		// bearer is live it is what the person chose to act as, and the refresh
 		// cookie — their own session — is NOT exchanged, which would widen them
@@ -1613,6 +1698,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		};
 	}, [setTokens, landSignedOut, sayNarrowedEnded]);
 
+	// One read of the host's answer per installed token (see `hostSession` on
+	// the context). Held by this provider, so it goes when the provider does.
+	const hostSessionRead = useRef<{
+		token: string | null;
+		answer: Promise<Session>;
+		settled: boolean;
+	} | null>(null);
+	const hostSession = useCallback((again = false): Promise<Session> => {
+		const token = getConnectToken();
+		const held = hostSessionRead.current;
+		if (held?.token === token && !(again && held.settled)) return held.answer;
+		const read = { token, settled: false, answer: sessionClient.current({}) };
+		hostSessionRead.current = read;
+		read.answer.then(
+			() => {
+				read.settled = true;
+			},
+			() => {
+				if (hostSessionRead.current === read) hostSessionRead.current = null;
+			},
+		);
+		return read.answer;
+	}, []);
+
 	// What the host says this session is, keyed by the token it was read for
 	// so a token swap never shows the previous token's answer. Until the read
 	// for THIS token succeeds the session is unconfirmed, never the token's
@@ -1622,8 +1731,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		const token = state.accessToken;
 		if (!token) return;
 		let current = true;
-		sessionClient
-			.current({})
+		hostSession()
 			.then(
 				(s) =>
 					current &&
@@ -1638,7 +1746,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		return () => {
 			current = false;
 		};
-	}, [state.accessToken]);
+	}, [state.accessToken, hostSession]);
 	const answered = read.token === state.accessToken ? read : null;
 	const sessionRead: AuthContextType["sessionRead"] = !state.accessToken
 		? "confirmed"
@@ -1701,10 +1809,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	const rolesHidden =
 		!!state.accessToken && (sessionRead !== "confirmed" || !!castTeamId);
 
+	const authority = sessionAuthority(
+		state,
+		state.accessToken && isNarrowed(state.accessToken)
+			? state.accessToken
+			: castTeamId || roleView.length
+				? JSON.stringify([castTeamId, roleView])
+				: "",
+	);
+
 	const value = useMemo<AuthContextType>(
 		() => ({
 			...state,
+			authority,
 			sessionRead,
+			hostSession,
 			castTeamId,
 			roleView,
 			...(rolesHidden ? { platformRole: undefined, orgRole: undefined } : {}),
@@ -1726,7 +1845,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			state,
+			authority,
 			sessionRead,
+			hostSession,
 			castTeamId,
 			roleView,
 			rolesHidden,

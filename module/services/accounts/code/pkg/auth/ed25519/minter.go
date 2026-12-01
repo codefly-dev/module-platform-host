@@ -88,8 +88,9 @@ type Config struct {
 	// cannot be consulted (backing store unreachable). The zero value is
 	// fail-CLOSED: a possibly-revoked token is denied (ErrRevocationUnavailable).
 	// Set true to admit it instead — the operator accepting a revoked token's
-	// remaining-TTL exposure to keep the direct verify path serving through a
-	// store outage. Mirrors the sidecar's SIDECAR_REVOCATION_FAIL_OPEN knob.
+	// remaining-TTL exposure to keep serving through a store outage. Every
+	// request's bearer is verified here, so this governs all of them. Mirrors
+	// the sidecar's SIDECAR_REVOCATION_FAIL_OPEN knob.
 	RevocationFailOpen bool
 }
 
@@ -630,6 +631,19 @@ func familyAccessClaim(familyID uuid.UUID) string {
 		return ""
 	}
 	return familyID.String()
+}
+
+// RefreshSession implements auth.JWTMinter.RefreshSession: the row the token's
+// hash is stored on, read and nothing else.
+func (m *Minter) RefreshSession(ctx context.Context, refreshToken string) (auth.RefreshSession, error) {
+	rec, err := m.store.FindByRefreshHash(ctx, hashRefresh(refreshToken))
+	if err != nil {
+		if errors.Is(err, auth.ErrRefreshRevoked) {
+			return auth.RefreshSession{}, err
+		}
+		return auth.RefreshSession{}, fmt.Errorf("ed25519minter: refresh session lookup: %w", err)
+	}
+	return auth.RefreshSession{ID: rec.ID, UserID: rec.UserID, OrgID: rec.OrgID}, nil
 }
 
 // Revoke implements auth.JWTMinter.Revoke by revoking the family backing the

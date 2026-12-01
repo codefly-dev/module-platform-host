@@ -30,7 +30,10 @@ const auth = vi.hoisted(() => ({
 	exitRoleView: vi.fn(async () => undefined),
 	switchOrganization: vi.fn(async () => undefined),
 }));
-vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/auth", async () => {
+	const { askHostForSession } = await import("@/test/host-session");
+	return { useAuth: () => ({ ...auth, hostSession: askHostForSession }) };
+});
 
 import { HostCasting } from "@/features/role-view/team-casting";
 import { TeamsPage } from "./teams-page";
@@ -103,8 +106,10 @@ describe("viewing as a team from the list", () => {
 			</HostCasting>,
 		);
 		expect(await screen.findByText("records · user")).toBeTruthy();
-		expect(screen.getByText("Holds nothing installed")).toBeTruthy();
-		// A team granted nothing has nothing to view as.
+		expect(screen.getByRole("columnheader", { name: "Access you can preview" })).toBeTruthy();
+		expect(screen.getByText("No preview available")).toBeTruthy();
+		expect(screen.queryByText("Holds nothing installed")).toBeNull();
+		// The host omitted Finance from the teams this viewer can preview.
 		expect(
 			screen.queryByRole("button", { name: "View as Finance" }),
 		).toBeNull();

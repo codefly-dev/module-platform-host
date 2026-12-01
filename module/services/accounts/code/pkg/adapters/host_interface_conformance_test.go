@@ -32,7 +32,7 @@ import (
 	delivery "github.com/codefly-dev/authority/libraries/delivery/go"
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 	modulecontract "github.com/codefly-dev/core/contracts/module"
-	basev0 "github.com/codefly-dev/core/generated/go/codefly/base/v0"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/codefly-dev/core/sdk"
 	codefly "github.com/codefly-dev/sdk-go"
 	"github.com/google/uuid"
@@ -503,7 +503,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		// The installed proposals solution and its own workload. Its roles name
 		// its own kind alone, so records (Audience) is unrelated to it.
 		InstalledSolution: proposals, InstalledAudience: "conformance-proposals", InstalledCredential: credential("conformance-proposals"),
-		// An Acme member with no installation role and no team.
+		// A member with no installation role and no team.
 		UnentitledToken: "fixture-no-roles",
 		// Globex's administrator, and the hop's own workload credential (service
 		// account hop in the authority module's namespace).
@@ -649,7 +649,8 @@ func runHostInterfaceFixture(t *testing.T) {
 		LegacyStore: "principal-legacy-store", LegacyStoreCredential: credential("principal-legacy-store"), LegacyKind: "principal.legacy",
 		Admin: "fixture-alex", UserHolder: "fixture-maya", Author: "fixture-remi", Member: "fixture-no-roles", AdminHolder: "fixture-principal-admin",
 		Team: teamNamed(t, ctx, svc, fixtureOrganization, "Principal team"), TeamMember: "fixture-principal-team-member", TeamLeaver: "fixture-principal-team-leaver",
-		EmptyTeam: teamNamed(t, ctx, svc, fixtureOrganization, "Principal empty team"),
+		EmptyTeam:  teamNamed(t, ctx, svc, fixtureOrganization, "Principal empty team"),
+		SecondTeam: teamNamed(t, ctx, svc, fixtureOrganization, "Principal second team"), TwoTeamMember: "fixture-principal-two-teams",
 		OrgLeaver: "fixture-principal-org-leaver", Administrator: "fixture-store-administrator", Reader: "fixture-store-reader", NoteReader: "fixture-principal-note-reader",
 		OtherAdmin: "fixture-zoe", OtherMember: "fixture-omar", OtherTeam: teamNamed(t, ctx, svc, globexOrganization, "Ops"),
 		Existing:  "store-x",
@@ -661,6 +662,11 @@ func runHostInterfaceFixture(t *testing.T) {
 		RemoveFromOrganization: func(ctx context.Context, person string) error {
 			removedFromOrganization[person] = true
 			return svc.RemoveOrgMember(ctx, conformanceAlex, &gen.RemoveOrgMemberRequest{OrgId: fixtureOrganization, UserId: person})
+		},
+		// Deleting a team is accounts' own production path too, as the same
+		// administrator.
+		DeleteTeam: func(ctx context.Context, team string) error {
+			return svc.DeleteTeam(ctx, conformanceAlex, &gen.DeleteTeamRequest{TeamId: team})
 		},
 		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
 		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
@@ -1723,6 +1729,54 @@ installations:
 			func(target, role string) { seat(target, role, conformanceAlex) })
 	})
 
+	// Beyond the suite: a role's grant addressed to one module is that
+	// module's alone on accounts' own mints too, which the suite never drives.
+	t.Run("a role's grant addressed to one module reaches no sibling on this host's own mints", func(t *testing.T) {
+		testAudienceGrantOwnSession(t, conn, signIn("fixture-alex"), conformanceAlex, credential, func(m conformanceModule) {
+			deliverModule(t, ctx, conn, signer, m)
+			require.NoError(t, installModule(ctx, m.alias))
+		}, &solutionhost.Frontend{Title: "Grant page", ExposedModule: "./Page", HostContract: 1, Payload: pagePayload},
+			func(target, role string) { seat(target, role, conformanceAlex) })
+		const dev = "00000000-0000-7000-8000-0000000000b4"
+		seat("conformance-grant-page", domain.UserRole, dev)
+		testAudienceGrantNeedsItsRole(t, conn, signIn("fixture-alex"), signIn("fixture-dev"), dev)
+	})
+
+	// Beyond the suite: what the case above left open on this host's own
+	// mints. A capability an agent acts on, a child and a renewal of one
+	// minted before a role was revoked or narrowed, the installation's agent,
+	// and the callee's kind named outright.
+	residue := residueHarness{conn: conn, admin: signIn("fixture-alex"), user: signIn("fixture-dev"), adminID: conformanceAlex, userID: "00000000-0000-7000-8000-0000000000b4",
+		credential: credential,
+		deliver: func(m conformanceModule) {
+			deliverModule(t, ctx, conn, signer, m)
+			require.NoError(t, installModule(ctx, m.alias))
+		},
+		page: &solutionhost.Frontend{Title: "Residue page", ExposedModule: "./Page", HostContract: 1, Payload: pagePayload},
+		seat: func(target, role, person string) { seat(target, role, person) },
+		unseat: func(target, role, person string) {
+			_, err := core.RevokeRole(ctx, alex, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installedModule(t, ctx, core, alex, target), Role: role, PersonID: person})
+			require.NoError(t, err)
+		},
+		agent: func(identifier string) string {
+			registered, err := svc.CreateAgentPrincipal(ctx, business.CreateAgentRequest{OrgID: fixtureOrganization, AgentIdentifier: identifier, CreatedBy: conformanceAlex})
+			require.NoError(t, err)
+			return registered.ID
+		},
+		solution: func(s conformanceSolution, role string) string {
+			deliverSolution(t, ctx, conn, signer, s)
+			inst, err := installConformanceSolution(ctx, svc, core, s.alias, role, conformanceAlex)
+			require.NoError(t, err)
+			return inst.ID
+		},
+		reconsent: func(module string) {
+			require.NoError(t, reconsentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, module))
+		},
+	}
+	t.Run("a role's addressed grant on this host's own mints: agents, revocation, narrowing, the installation's agent", func(t *testing.T) {
+		testAudienceGrantResidue(t, residue)
+	})
+
 	// An organisation role administers and reaches no module on this host's
 	// own mints either: an administrator is refused at a module page until a
 	// role on its installation is granted, whatever organisation role they hold.
@@ -1825,33 +1879,37 @@ installations:
 		require.Error(t, err, "and the capability issued before stays refused")
 	})
 
+	// writeEnvelope writes the next envelope revision with principals (a JSON
+	// object body keyed by module) and derives the registry from it: every
+	// module it does not name is omitted from the registry.
+	writeEnvelope := func(principals string) {
+		var latest uint64
+		require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
+			var err error
+			latest, err = store.LatestModuleEnvelopeRevision(ctx)
+			return err
+		}))
+		doc := []byte(fmt.Sprintf(`{"revision":%d,"principals":{%s}}`, latest+1, principals))
+		_, err := business.ParseModuleEnvelope(doc)
+		require.NoError(t, err)
+		require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
+			return store.AppendModuleEnvelopeRecord(ctx, &business.ModuleEnvelopeRecord{Revision: latest + 1, Document: doc, WrittenBy: conformanceAlex}, latest)
+		}))
+		pass, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
+			Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host", Envelopes: svc,
+		})
+		require.NoError(t, err)
+		// The envelope names two modules: every other is omitted from the registry.
+		if err := pass.RunOnce(ctx); err != nil {
+			require.ErrorContains(t, err, "omitted from the registry")
+		}
+	}
 	// After the envelope narrowing, for the same reason: this case writes the
 	// envelope every module's ceiling is derived from.
 	t.Run("a module with an installed actor binding and no roles holds nothing for a person's own session", func(t *testing.T) {
 		testInstalledActorOwnSession(t, installedActorHarness{
 			admin: signIn("fixture-alex"), contexts: gen.NewWorkContextServiceClient(conn), credential: credential,
-			grant: func(principals string) {
-				var latest uint64
-				require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
-					var err error
-					latest, err = store.LatestModuleEnvelopeRevision(ctx)
-					return err
-				}))
-				doc := []byte(fmt.Sprintf(`{"revision":%d,"principals":{%s}}`, latest+1, principals))
-				_, err := business.ParseModuleEnvelope(doc)
-				require.NoError(t, err)
-				require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
-					return store.AppendModuleEnvelopeRecord(ctx, &business.ModuleEnvelopeRecord{Revision: latest + 1, Document: doc, WrittenBy: conformanceAlex}, latest)
-				}))
-				pass, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
-					Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host", Envelopes: svc,
-				})
-				require.NoError(t, err)
-				// The envelope names two modules: every other is omitted from the registry.
-				if err := pass.RunOnce(ctx); err != nil {
-					require.ErrorContains(t, err, "omitted from the registry")
-				}
-			},
+			grant:    writeEnvelope,
 			withdraw: func(module string) error { return core.WithdrawModule(ctx, module) },
 			registered: func(module string) bool {
 				_, carried := svc.ModulePrincipals()[business.ModulePrincipalID(module)]
@@ -1859,6 +1917,28 @@ installations:
 			},
 		})
 	})
+
+	// Last, for the same reason: a read binding is an envelope's to declare.
+	t.Run("a role-gated module's read binding carries what the person's role holds at its target", func(t *testing.T) {
+		residue.grant = writeEnvelope
+		testReadBindingHeldToTheRole(t, residue)
+	})
+	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
+		t.Setenv("DEV_FIXTURE_PATH", "")
+		require.NoError(t, fixtures.Seed(ctx, svc, "dev-admin"))
+		require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
+			for email, want := range map[string]string{"admin@acme.com": "super_admin", "alice@acme.com": "", "dana@example.com": "", "carol@acme.com": "", "bob@acme.com": ""} {
+				user, err := store.GetUserByEmail(ctx, email)
+				require.NoError(t, err)
+				require.NotNil(t, user)
+				got, err := store.GetPlatformRole(ctx, user.GetUuid())
+				require.NoError(t, err)
+				require.Equal(t, want, got, email)
+			}
+			return nil
+		}))
+	})
+
 }
 
 // installedModule is the id of target's active installation at Acme.
@@ -1967,7 +2047,7 @@ func strandWithoutThrough(ctx context.Context, store *infra.PostgresStore, modul
 					reached[sc.GetResourceKind()] = true
 				}
 			}
-			m.Roles[role] = slices.DeleteFunc(m.Roles[role], func(sc *basev0.WorkScopeV1) bool { return reached[sc.GetResourceKind()] })
+			m.Roles[role] = slices.DeleteFunc(m.Roles[role], func(sc *basev1.WorkScopeV1) bool { return reached[sc.GetResourceKind()] })
 		}
 		m.Through, m.Source = nil, ""
 		return tx.PutModule(m)

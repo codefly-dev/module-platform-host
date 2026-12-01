@@ -775,12 +775,9 @@ func (s *Service) redeemAuthorizationCode(
 	if err != nil {
 		return nil, w.Wrapf(err, "verify freshly minted client access token")
 	}
-	payload := map[string]any{"client_id": client.ClientID}
-	if redeemed.Resource != "" {
-		payload["resource"] = redeemed.Resource
-	}
+	// The authorization event records the consented resource. Login records the client.
 	s.emit(ctx, redeemed.UserID, "user", EventAuthLogin,
-		"session", minted.SessionID.String(), renderOrgID(minted.OrgID), payload)
+		"session", minted.SessionID.String(), renderOrgID(minted.OrgID), map[string]any{"client_id": client.ClientID})
 
 	scope := redeemed.Scope
 	if scope == "" {

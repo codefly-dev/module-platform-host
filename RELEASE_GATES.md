@@ -251,9 +251,11 @@ other workspaces cannot supply a service's materials.
 The `effective-build-images` artifact retains Codefly reports, build logs, recipe
 text, agent pins and per-build material digests. A floating tag retains the digest
 BuildKit actually used, never a later registry lookup. Every expected image is
-currently digest-pinned; the migration builder pins without a tag, and BuildKit
-reports such a material without one, so it is matched on repository and digest
-while a tagged material must still agree exactly. CI pins Buildx v0.33.0 with the
+currently digest-pinned. BuildKit reports a material pinned without a tag
+without one, so such a material is matched on repository and digest while a
+tagged material must still agree exactly; the migration builder, whose image is
+`FROM scratch` since postgres 0.0.155, has its Go toolchain as its one
+material. CI pins Buildx v0.33.0 with the
 Docker driver to obtain this executor evidence without changing Codefly's build
 path.
 

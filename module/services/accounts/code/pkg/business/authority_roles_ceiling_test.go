@@ -44,3 +44,43 @@ func TestDeliveredRolesCannotExceedManifestAuthority(t *testing.T) {
 		})
 	}
 }
+
+func TestDeliveredRoleAddressedToBindingAudience(t *testing.T) {
+	manifest := &solutionhost.ModuleManifest{
+		Alias: "builder", Kind: solutionhost.KindSolution, Generation: 1,
+		Authority: &solutionhost.Authority{Principal: "builder", ResourceKinds: []string{"pages"}, Bindings: []solutionhost.AuthorityBinding{
+			{ID: "tools", Audience: "catalog", Operations: map[string][]string{"invoke": {"tools:read"}}},
+			{ID: "other", Audience: "other", Operations: map[string][]string{"invoke": {"tools:write"}}},
+		}},
+	}
+	for _, tc := range []struct {
+		name, audience, action string
+		accepted               bool
+	}{
+		{"addressed only", "catalog", "read", true},
+		{"another audience's action", "catalog", "write", false},
+		{"undeclared audience", "missing", "read", false},
+		{"binding id is not its audience", "tools", "read", false},
+		{"empty audience", "", "read", false},
+		{"wildcard action", "catalog", "*", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := &compositionv1.RoleAudienceV1{Audience: tc.audience, Scopes: []*authorityv1.WorkScopeV1{{ResourceKind: "tools", Actions: []string{tc.action}}}}
+			doc := &compositionv1.AuthorityManifestV1{Roles: []*compositionv1.RoleV1{{Name: "admin", Audiences: []*compositionv1.RoleAudienceV1{entry}}}}
+			err := validateAuthorityRoles(manifest, doc)
+			if tc.accepted {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, ErrSolutionDeliveryRefused)
+			}
+			// A valid direct scope cannot mask an invalid addressed grant.
+			doc.Roles[0].Scopes = []*authorityv1.WorkScopeV1{{ResourceKind: "pages", Actions: []string{"read"}}}
+			err = validateAuthorityRoles(manifest, doc)
+			if tc.accepted {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, ErrSolutionDeliveryRefused)
+			}
+		})
+	}
+}

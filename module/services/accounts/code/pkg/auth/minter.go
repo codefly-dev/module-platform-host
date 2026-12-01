@@ -46,10 +46,9 @@ type JWTMinter interface {
 
 	// VerifyAccess parses and validates a previously-minted access token,
 	// returning the embedded Identity (UserID, OrgID, OrgRole, PlatformRole,
-	// SessionID, ActingAsUserID). Used by the in-process Connect auth
-	// interceptor when there is no upstream sidecar to translate the
-	// `Authorization: Bearer …` header into the X-User-Id / X-Org-Id /
-	// X-Roles headers that callerID() reads.
+	// SessionID, ActingAsUserID). Every transport's admission calls it on the
+	// `Authorization: Bearer …` a request presents: it is the only way a
+	// session becomes a signed-in caller, with or without a gateway in front.
 	VerifyAccess(tokenString string) (*Identity, error)
 
 	// VerifyRefresh accepts an opaque refresh token, looks it up in sessions
@@ -98,6 +97,13 @@ type JWTMinter interface {
 	// the `exp` that token was signed with.
 	SwitchOrganization(ctx context.Context, userID, sessionID, organizationID uuid.UUID) (string, time.Time, error)
 
+	// RefreshSession names the session a refresh token was issued to, whether
+	// or not that session still stands, and consumes nothing: the token is not
+	// rotated and no reuse is recorded. It is how a sign-out that presents only
+	// its refresh credential names the session to end. ErrRefreshRevoked when
+	// the token belongs to no session, exactly as an unknown token refreshes.
+	RefreshSession(ctx context.Context, refreshToken string) (RefreshSession, error)
+
 	// Revoke marks all sessions in a family as revoked. Called by /auth/logout.
 	Revoke(ctx context.Context, refreshToken string) error
 
@@ -127,4 +133,12 @@ type JWTMinter interface {
 	// Set for external tooling. The sidecar loads its key from Vault
 	// directly; this endpoint is non-authoritative.
 	JWKS() (string, error)
+}
+
+// RefreshSession is the session a refresh token was issued to: its row, the
+// person it is of, and the organization it selected (zero when it named none).
+type RefreshSession struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	OrgID  uuid.UUID
 }

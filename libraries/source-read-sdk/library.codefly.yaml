@@ -12,10 +12,9 @@ sources:
       module: saas-starter
       service: accounts
       endpoint: authority
-      contract-digest: sha256:6e379b84a56ba1dbcaf3093e95d37182d21dd00ff3432460f93af2f7d9c6e24d
+      contract-digest: sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e
       services:
         - ModuleCapabilitiesService
 generated-by:
-    codefly: 0.1.221
-    companion: ghcr.io/codefly-dev/proto:0.0.18
+    companion: ghcr.io/codefly-dev/proto:0.0.30@sha256:2734bc42db9d76eb17e4125306964ba493a053a470705ac351920ff4194a665a
     facade: true

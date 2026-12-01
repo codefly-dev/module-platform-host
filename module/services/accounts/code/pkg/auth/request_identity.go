@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// ErrRequestIdentityMalformed means a trusted transport carried an identity
-// field that does not parse. The projection refuses it rather than dropping the
-// field, because a dropped acting-as value silently downgrades an impersonated
-// request to the actor's own authority.
+// ErrRequestIdentityMalformed means an identity field does not parse. The
+// projection refuses it rather than dropping the field, because a dropped
+// acting-as value silently downgrades an impersonated request to the actor's
+// own authority.
 var ErrRequestIdentityMalformed = errors.New("verified request identity is malformed")
 
 // RequestIdentity is the one typed identity every transport projects onto a
@@ -94,7 +94,9 @@ func OrdinaryRequestIdentity(userID, orgID string) RequestIdentity {
 	}
 }
 
-// ParseRequestIdentity projects the identity fields a trusted gateway forwarded.
+// ParseRequestIdentity projects identity fields held as strings. No transport
+// calls it on anything a request carries: a request's identity is the verified
+// credential's (RequestIdentityOf), never a header's.
 // An unparseable actor, org or session id degrades to the zero value the way
 // WithVerifiedDatabaseIdentity does — the request simply carries no verified
 // principal — but an unparseable acting-as id is an error: admitting it as "not
@@ -123,9 +125,8 @@ func ParseRequestIdentity(userID, actingAsUserID, orgID, sessionID string) (Requ
 // registry admits and the `azp` claim carries.
 var clientIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,63}$`)
 
-// ParseClientID projects the registered client a trusted gateway named on the
-// request. Empty is the ordinary case — the host's own web session names no
-// client — and never an error.
+// ParseClientID checks a registered client's id. Empty is the ordinary case —
+// the host's own web session names no client — and never an error.
 //
 // A value that is not a client id is refused rather than dropped the way a
 // malformed delegation chain is. The chain is an annotation on a request that
@@ -152,9 +153,9 @@ func parseIDOrNil(raw string) uuid.UUID {
 }
 
 // verifiedRequestIdentityKey is private for the same reason the database-scope
-// key is: only an interceptor that verified a token or a trusted gateway
-// assertion may install a request identity. Caller-controlled headers and wool
-// context values cannot.
+// key is: only an interceptor that verified a presented credential may install
+// a request identity. Headers, whoever wrote them, and wool context values
+// cannot.
 type verifiedRequestIdentityKey struct{}
 
 // WithVerifiedRequestIdentity binds the projected identity to ctx. An identity

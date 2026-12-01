@@ -33,11 +33,12 @@ refreshed — bounded by the access-token TTL (~15 min), never longer. Gate anyt
 that must be revoked instantly on the DB-backed path, not the claim. *(Backs B13;
 see [B13's freshness question](../0-product/behaviors.md).)*
 
-## I5 — Identity headers are earned, not trusted
-Identity forwarded between services is trusted only when stamped by the gateway
-credential only the trusted sidecar holds; otherwise the bearer is
-cryptographically re-verified. A tenant caller can never forge identity or become
-an oracle about other principals.
+## I5 — Identity headers are never a login
+Accounts takes a caller's identity only from a credential the request presents
+and it verifies itself: this host's signed access token, or an API key it
+issued. An identity header is not believed, whoever stamped it and whatever
+shared credential arrives beside it. A tenant caller can never forge identity or
+become an oracle about other principals.
 
 ## I6 — Capability vocabulary is single-sourced
 "What a role can do" has exactly one definition (`roles` → `role_permissions`).

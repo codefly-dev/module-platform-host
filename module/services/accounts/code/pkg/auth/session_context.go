@@ -11,8 +11,7 @@ type verifiedSessionIDKey struct{}
 type verifiedActorKey struct{}
 
 // WithVerifiedActor records the on-behalf-of delegation chain (RFC 8693 `act`)
-// obtained from a locally verified access token or a trusted gateway-forwarded
-// X-Act header. A nil chain leaves the context untouched, so a direct
+// obtained from a verified access token. A nil chain leaves the context untouched, so a direct
 // interactive session records no actor. Public handlers must never populate it
 // from caller-controlled headers — only the trusted-forwarded path may.
 func WithVerifiedActor(ctx context.Context, actor *Actor) context.Context {
@@ -45,7 +44,7 @@ func HasAtomicSessionTransaction(ctx context.Context) bool {
 }
 
 // WithVerifiedSessionID records a session id that was obtained from a locally
-// verified access token or a trusted gateway assertion. Public handlers must
+// verified access token. Public handlers must
 // never populate it directly from caller-controlled headers.
 func WithVerifiedSessionID(ctx context.Context, sessionID uuid.UUID) context.Context {
 	if sessionID == uuid.Nil {

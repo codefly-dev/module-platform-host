@@ -125,7 +125,7 @@ from the audited platform, so read the mapping carefully.
 | Capability | Status | Notes |
 |---|---|---|
 | Tenant directory + members | ✅ | `organizations`, `organization_members`, `teams`/`team_members`, all RLS-scoped; `OrganizationService`/`TeamService` CRUD; `/admin/organizations`, `/admin/teams`. Postgres-first — the audit explicitly regrets Firestore-first, so this is the recommended shape. |
-| Per-product enablement flags (`provisioned`/`visible`) | 🟡 | Entitlement/plan gates (`entitlement_overrides`, `plans`, `plan_entitlements`) answer "is this org allowed this capability"; runtime rollout moved to Unleash (`feature-flags@1`), and the DB `feature_flags` table is retired/read-only ([MODULE.md](./MODULE.md)). No generic per-product provisioned/visible matrix beyond entitlements. |
+| Per-product enablement flags (`provisioned`/`visible`) | 🟡 | Entitlement/plan gates (`entitlement_overrides`, `plans`, `plan_entitlements`) answer "is this org allowed this capability"; runtime rollout belongs to Unleash (`feature-flags@1`); the DB `feature_flags` table and its API are deleted ([MODULE.md](./MODULE.md)). No generic per-product provisioned/visible matrix beyond entitlements. |
 | Tenant-lifecycle admin UI | 🟡 | Org settings + member management ship; ownership transfer / suspension / deletion are not built ([docs/PLAN.md](./docs/PLAN.md)). The audit calls the *absence* of any lifecycle UI untenable past ~5 tenants — the starter is ahead here but not complete. |
 
 ### 1.5 The admin console
@@ -178,8 +178,11 @@ Gated by tenant-admin or platform role (`src/components/auth/role-gate.tsx`).
   private `auth-gateway`; accounts is never publicly reachable. The gateway
   strips all client-supplied identity/org/role/scope/MFA headers before
   auth, then emits canonical `X-User-ID` / `X-Org-ID` / `X-Org-Role` /
-  `X-Platform-Role` / `X-Session-ID` (+ signed `amr`/`auth_time`/`acr`) plus a
-  gateway token that accounts validates constant-time.
+  `X-Platform-Role` / `X-Session-ID` (+ `amr`/`auth_time`/`acr`) for the
+  upstreams that take its word. Accounts does not: it verifies the forwarded
+  bearer itself and reads no identity header. The gateway token it validates
+  constant-time vouches only for the public origin, the admitted installation
+  and the workload presenter.
   [module/services/accounts/TRUST_BOUNDARY.md](./module/services/accounts/TRUST_BOUNDARY.md),
   [PRODUCTION_READY.md](./PRODUCTION_READY.md). This is exactly the audit's
   "portal owns identity, services trust only attested headers" split.

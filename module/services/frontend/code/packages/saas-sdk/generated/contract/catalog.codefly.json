@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contract.binpb",
-      "digest": "sha256:3d94c67d7d697acb77993e0fc2215fbd81c370b1efafc691f21619e985be89e1",
+      "digest": "sha256:cf25e384dc4016f602e6eeb1f07bfe9cc781c3c4a600eeb53f0b89a8945642a5",
       "services": [
         {
           "name": "AccessibleScopeService",

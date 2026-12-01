@@ -46,7 +46,7 @@ import (
 	"github.com/codefly-dev/core/wool"
 	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
 	codefly "github.com/codefly-dev/sdk-go"
-	storagev0 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v0"
+	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
 	otelmetric "go.opentelemetry.io/otel/metric"
@@ -155,7 +155,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	service.SetAbuseVerifier(abuseVerifier)
 	_, abuseDisabled := abuseVerifier.(abuse.DisabledVerifier)
 	if abuseDisabled {
-		w.Warn("ABUSE PROTECTION DISABLED — anonymous endpoints (Authenticate, RegisterUser, JoinWaitlist, SendMagicLink) are guarded by rate limiting alone; set ABUSE_PROTECTION_MODE=turnstile before serving production traffic")
+		w.Warn("ABUSE PROTECTION DISABLED — anonymous endpoints (Authenticate, RegisterUser, JoinWaitlist) are guarded by rate limiting alone; set ABUSE_PROTECTION_MODE=turnstile before serving production traffic")
 	}
 
 	// Per-IP rate limiting attributes anonymous traffic to a source address.
@@ -366,7 +366,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, err
 	}
 	if objectStorage != nil {
-		if err := service.SetObjectStorage(ctx, storagev0.NewObjectStorageClient(objectStorage)); err != nil {
+		if err := service.SetObjectStorage(ctx, storagev1.NewObjectStorageClient(objectStorage)); err != nil {
 			// Not a start failure: the host runs, and object storage is refused
 			// by name in the catalog, at AddSource and at sync.
 			wool.Get(ctx).Warn("the composed object-storage service cannot read a tenant's bucket; object-storage datasources are unavailable", wool.ErrField(err))
@@ -397,7 +397,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	default:
 		service.SetAuditArchive(business.AuditArchive{
 			Prefix: auditArchivePrefix,
-			Store:  objectstore.NewHostStore(storagev0.NewObjectStorageClient(objectStorage)),
+			Store:  objectstore.NewHostStore(storagev1.NewObjectStorageClient(objectStorage)),
 		})
 		w.Info("daily audit archive enabled", wool.Field("prefix", auditArchivePrefix))
 	}
@@ -499,13 +499,17 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, err
 	}
 	// Default fail-closed: a token whose revocation status can't be read is
-	// denied. Operators fronting accounts directly (no auth-gateway) can opt into
-	// fail-open to keep the direct verify path serving through a revocation-store
-	// outage, trading a revoked token's remaining-TTL exposure for availability —
-	// the same choice the auth-gateway ext_authz check exposes via SIDECAR_REVOCATION_FAIL_OPEN.
+	// denied. Accounts verifies the bearer of every request itself, behind the
+	// auth-gateway as much as without it, so this decides what a
+	// revocation-store outage does to all of them. An operator can opt into
+	// fail-open to keep serving through one, trading a revoked token's
+	// remaining-TTL exposure for availability — the same choice the
+	// auth-gateway ext_authz check exposes via SIDECAR_REVOCATION_FAIL_OPEN.
+	// The two are separate keys: a deployment that sets only the gateway's
+	// still refuses here during an outage.
 	revocationFailOpen := strings.EqualFold(strings.TrimSpace(workspaceEnv("security", "ACCOUNTS_REVOCATION_FAIL_OPEN")), "true")
 	if revocationFailOpen {
-		wool.Get(ctx).Warn("ACCOUNTS_REVOCATION_FAIL_OPEN enabled: a revocation-store outage will admit possibly-revoked access tokens on the direct verify path until they expire")
+		wool.Get(ctx).Warn("ACCOUNTS_REVOCATION_FAIL_OPEN enabled: a revocation-store outage will admit possibly-revoked access tokens until they expire")
 	}
 	// One issuer, resolved once, for the published RFC 8414 metadata AND for the
 	// `iss` of every token minted — the only way the two can be proved equal. A
@@ -878,8 +882,8 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	// replayed within its TTL across replicas (the in-memory default only
 	// covers a single process).
 	stateSigner.SetNonceConsumer(redisstate.NewOAuthNonceConsumer(state))
-	// Per-org / per-API-key rate limiting. Falls back to
-	// allow-all if the Redis call fails.
+	// Per-identity rate limiting. A hit Redis cannot count is refused
+	// (fail-closed), like the revocation list above.
 	adapters.WithRateLimiter(redisstate.NewRateLimiter(state))
 	rateLimiterWired = true
 	closeCache = func() error {
@@ -887,7 +891,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return redisClient.Close()
 	}
 	if anonymousEndpointsUnprotected(abuseDisabled, rateLimiterWired) {
-		w.Warn("ANONYMOUS ENDPOINTS UNPROTECTED — abuse protection is disabled AND no Redis rate limiter is wired, so Authenticate/RegisterUser/JoinWaitlist/SendMagicLink have NO app-layer throttle; enable ABUSE_PROTECTION_MODE=turnstile or wire the cache dependency before serving production traffic")
+		w.Warn("ANONYMOUS ENDPOINTS UNPROTECTED — abuse protection is disabled AND no Redis rate limiter is wired, so Authenticate/RegisterUser/JoinWaitlist have NO app-layer throttle; enable ABUSE_PROTECTION_MODE=turnstile or wire the cache dependency before serving production traffic")
 	}
 
 	adapters.WithService(service)
@@ -1000,7 +1004,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		// No outbox, but links handed to an administrator still need the
 		// canonical origin.
 		service.SetEmailOutbox(nil, appBase)
-		w.Warn("EMAIL DELIVERY DISABLED — EMAIL_PROVIDER=disabled: invitations, magic links and notifications send no email; an invitation's accept link is returned to the administrator who issues it")
+		w.Warn("EMAIL DELIVERY DISABLED — EMAIL_PROVIDER=disabled: invitations and notifications send no email; an invitation's accept link is returned to the administrator who issues it")
 	} else {
 		templateStore := infra.NewPostgresTemplateStore(store)
 		requestEmailOutbox, err := email.NewOutbox(store, templateStore, emailConfig.from)
@@ -1039,8 +1043,8 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 
 	// Billing: when Stripe is configured, wire its webhook plus the
 	// authenticated checkout and portal endpoints. The auth-gateway's public-path
-	// allowlist covers the webhook; user-facing actions are authenticated via
-	// forwarded identity headers.
+	// allowlist covers the webhook; user-facing actions are authenticated by the
+	// person's own bearer, verified here.
 	var stripeWebhookWorker *jobs.Worker
 	var billingWorkerPool interface{ Close() }
 	switch billingProvider {
@@ -2604,6 +2608,10 @@ func buildProviderStack(provider, selectedFixture string) (auth.TokenValidator, 
 // mandatory unless the operator has deliberately opted into perimeter-trust
 // decode via IDENTITY_PERIMETER_TRUST_DECODE.
 func buildHeaderJWTValidator() (auth.TokenValidator, error) {
+	trustDecode := identityEnv("IDENTITY_PERIMETER_TRUST_DECODE") == "true"
+	if err := refusePerimeterTrustDecodeInCluster(trustDecode, infra.InCluster()); err != nil {
+		return nil, err
+	}
 	v, err := headerjwt.New(headerjwt.Config{
 		ProviderName:         identityEnvOrDefault("IDENTITY_PROVIDER_NAME", "header-jwt"),
 		JWKSURL:              identityEnv("IDENTITY_JWKS_URL"),
@@ -2615,7 +2623,7 @@ func buildHeaderJWTValidator() (auth.TokenValidator, error) {
 		NameClaims:           identityEnvList("IDENTITY_NAME_CLAIMS"),
 		GroupClaim:           identityEnv("IDENTITY_GROUP_CLAIM"),
 		AllowedGroups:        identityEnvList("IDENTITY_ALLOWED_GROUPS"),
-		PerimeterTrustDecode: identityEnv("IDENTITY_PERIMETER_TRUST_DECODE") == "true",
+		PerimeterTrustDecode: trustDecode,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("initialize header-jwt validator: %w", err)
@@ -2774,6 +2782,20 @@ func decodeEd25519PublicKey(encoded string) (ed25519core.PublicKey, error) {
 // with any real identity provider the key must load from Vault.
 func devFixtureAuthProvider(authProvider string) bool {
 	return authProvider == "fixture" || authProvider == "dev"
+}
+
+// refusePerimeterTrustDecodeInCluster refuses to start a header-jwt sign-in
+// that skips the signature check (IDENTITY_PERIMETER_TRUST_DECODE=true) when
+// this process runs in a Kubernetes pod. Decode-only reads what a token says
+// without checking who signed it, so anyone who reaches the login route can
+// write one. The refusal keys on the in-cluster fact (the kubelet's service
+// host and projected credential), which no configuration sets or clears, never
+// on the environment's name.
+func refusePerimeterTrustDecodeInCluster(trustDecode, inCluster bool) error {
+	if trustDecode && inCluster {
+		return fmt.Errorf("IDENTITY_PERIMETER_TRUST_DECODE=true disables the signature check of the header-jwt sign-in, and this process runs in a Kubernetes cluster: a deployed sign-in verifies every token against IDENTITY_JWKS_URL, so it does not start — remove the key from this environment's identity configuration")
+	}
+	return nil
 }
 
 // requireLocalForDevFixtureProvider refuses to start with the dev or fixture

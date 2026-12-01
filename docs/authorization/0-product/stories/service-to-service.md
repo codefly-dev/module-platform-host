@@ -1,7 +1,8 @@
 # User stories — service-to-service (`SVC`)
 
 > One backend service calling another, sometimes on an end user's behalf.
-> Today: shared internal token + gateway token. Rule: [I5](../../1-spec/invariants.md).
+> Today: shared internal token (reach to the internal tier, no user identity) +
+> gateway token (the gateway's own facts, no user identity). Rule: [I5](../../1-spec/invariants.md).
 
 ### SVC-1 · Authenticate a service call
 **As a** platform engineer, **I want** internal calls to be authenticated, **so that** only trusted services reach internal APIs.

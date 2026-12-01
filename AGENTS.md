@@ -192,12 +192,17 @@ Skills in `.claude/skills/`, loaded when the task calls for them:
 
 ## Building, testing, and CI
 
-- CI and local runtime qualification use released Codefly CLI **v0.1.221**,
-  pinned in `scripts/ci/install-codefly.sh`. It resolves the Codefly-owned
-  `egress` dependency, exports the multi-package host-interface contract, and
-  hands a service that declares `hop-routes` the group with an empty `ROUTES`
-  when the composition names no module behind the hop — which this workspace
-  does not, so an earlier release refused `auth-gateway` outright.
+- CI and local runtime qualification use released Codefly CLI **v0.1.261**, pinned with its archive digest in `scripts/ci/install-codefly.sh`. The service jobs build native v1 agents from the owner commits in `scripts/ci/agent-sources.tsv`. A release tag requires a qualified released CLI.
+- On this machine first: `make verify` (the [Makefile](./Makefile)) runs what
+  needs no host — the Go and frontend unit suites, the tree gates, the role
+  plan (`make role-plan`: every accounts procedure against an administrator, a
+  member, a person with no role, the platform administrator and a signed-out
+  visitor), the permission scenarios on a Codefly-started store (`make
+  scenarios`) and accounts as a host of the authority interface on that store
+  (`make verify-host`: the host-interface conformance suite at the pinned
+  authority and the authority core's store contract, which `-tags pure`
+  excludes from the unit lane). The Makefile's `verify` comment lists what
+  stays CI's.
 - Canonical **service** gate: `codefly ci run`. It owns lint, compile/typecheck,
   tests, dependency/vuln audit, SBOM, and container build for every service in
   the graph. See [RELEASE_GATES.md](./RELEASE_GATES.md).

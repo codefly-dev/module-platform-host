@@ -152,12 +152,14 @@ func TestRateLimitBudgetIsSharedAcrossInstances(t *testing.T) {
 	require.EqualValues(t, limit, allowed.Load(), "the budget is one counter, not one per instance")
 }
 
-func TestRateLimitSoftFailsOpenOnARedisError(t *testing.T) {
+// A hit the real server cannot count is refused, every time: a budget whose
+// counter is down is not a budget that is off.
+func TestRateLimitFailsClosedOnARedisError(t *testing.T) {
 	rl := redisstate.NewRateLimiter(redisstate.NewRedis(closedClient(t)))
 	for range 3 {
 		ok, remaining, _, err := rl.Allow(testCtx, business.NewIDString(), 1, time.Minute)
-		require.NoError(t, err)
-		require.True(t, ok, "rate limiting is overload protection, not authorization")
-		require.Equal(t, 1, remaining)
+		require.ErrorIs(t, err, redisstate.ErrCounterUnavailable)
+		require.False(t, ok, "a hit that could not be counted is not an allowed one")
+		require.Zero(t, remaining)
 	}
 }

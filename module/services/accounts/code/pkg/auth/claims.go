@@ -5,7 +5,8 @@
 //  1. Login / signup / refresh / logout — the only endpoints that ever touch
 //     provider tokens, run JIT provisioning, or mint our own JWTs.
 //  2. Nothing else. Business code stays auth-dumb and receives canonical
-//     internal ids via sidecar-forwarded headers.
+//     internal ids from the context the transport stamped after verifying the
+//     request's own credential.
 //
 // Dependencies of this package:
 //
