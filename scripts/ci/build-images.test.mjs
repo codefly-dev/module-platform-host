@@ -20,7 +20,8 @@ test('executor materials preserve all effective dependencies and platform digest
 
 test('a recipe pinned by digest alone is still attributed to the release line it locks', () => {
   // BuildKit's own shape for `FROM alpine@sha256:…`: no version in the path, the
-  // pin in a `digest` parameter. The Postgres migration builder pins this way.
+  // pin in a `digest` parameter. The Postgres migration builder pinned its base
+  // this way until its image became `FROM scratch` at postgres 0.0.155.
   const pin = `sha256:${'c'.repeat(64)}`;
   const untagged = [{ URI: `pkg:docker/alpine?digest=${pin}&platform=linux%2Famd64`, Digests: [pin] }];
   assert.deepEqual(materialImages(untagged), [`alpine@${pin}`]);
