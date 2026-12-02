@@ -8,8 +8,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE = 'github.com/codefly-dev/service-postgres@v0.0.133-0.20260911141250-af749da8e81c'
-SUM = 'h1:vEvMvg7JW452jlIVPLjRuqjLgqK+TkRXeeFnc+RDI6s='
+ENGINE = 'github.com/codefly-dev/service-postgres@v0.0.133-0.20260911142431-36617dec81c3'
+SUM = 'h1:IizSIpxX0rOeH7B9Fz5713uvdH2dAH0RhKsKUI61Peo='
 
 
 def main():
