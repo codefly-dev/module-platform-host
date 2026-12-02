@@ -84,10 +84,18 @@ export function LoginPage({ identity }: { identity: IdentityConfig }) {
 	const [fixtureUsers, setFixtureUsers] = useState<(FixtureUser & { roleLabel: string })[]>([]);
 	const [loading, setLoading] = useState<string | null>(null);
 	const pending = useRef(false);
-	const [fixtureState, setFixtureState] = useState<
-		"loading" | "ready" | "failed"
-	>("loading");
 	const [fixtureAttempt, setFixtureAttempt] = useState(0);
+	// How an attempt to load the sign-in choices ended, with the attempt it
+	// belongs to. An attempt is loading until its own outcome is here, so "Try
+	// again" shows the wait without anything clearing the last answer first.
+	const [fixtureOutcome, setFixtureOutcome] = useState<{
+		attempt: number;
+		state: "ready" | "failed";
+	}>();
+	const fixtureState =
+		fixtureOutcome?.attempt === fixtureAttempt
+			? fixtureOutcome.state
+			: "loading";
 
 	// A registered client sent the person here to sign in on its behalf. The
 	// host decides whether that request is allowed before anything else renders:
@@ -141,7 +149,6 @@ export function LoginPage({ identity }: { identity: IdentityConfig }) {
 	useEffect(() => {
 		if (!devMode || clientRefusal) return;
 		const controller = new AbortController();
-		setFixtureState("loading");
 		fetch("/api/fixtures", { signal: controller.signal })
 			.then(async (res) => {
 				if (!res.ok) throw new Error("Fixture list unavailable");
@@ -155,10 +162,11 @@ export function LoginPage({ identity }: { identity: IdentityConfig }) {
 					? choices.flatMap((id) => data.users.filter((u) => u.provider_id === id))
 					: data.users.length <= 3 ? data.users : [];
 				setFixtureUsers(offered.map((user) => ({ ...user, roleLabel: fixtureRoleLabel(user, data.installations) })));
-				setFixtureState("ready");
+				setFixtureOutcome({ attempt: fixtureAttempt, state: "ready" });
 			})
 			.catch(() => {
-				if (!controller.signal.aborted) setFixtureState("failed");
+				if (!controller.signal.aborted)
+					setFixtureOutcome({ attempt: fixtureAttempt, state: "failed" });
 			});
 		return () => controller.abort();
 	}, [devMode, clientRefusal, fixtureAttempt]);

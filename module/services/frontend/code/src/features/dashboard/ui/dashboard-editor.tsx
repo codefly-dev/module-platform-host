@@ -154,9 +154,23 @@ export function DashboardEditor({
 	const { authoring, draft } = useDashboardAuthoring(scopedKey, initial, store);
 	const spec = draft.spec;
 
-	const [vocabularyError, setVocabularyError] = useState<unknown>();
-	const [vocabularyLoading, setVocabularyLoading] = useState(true);
 	const [reload, setReload] = useState(0);
+	// How a read of the vocabulary ended, with the read it belongs to: this
+	// authoring contract, this reload. A read is loading until its own outcome
+	// is here, so a reload or another contract shows the wait without anything
+	// clearing the previous answer first.
+	const [vocabularyOutcome, setVocabularyOutcome] = useState<{
+		authoring: typeof authoring;
+		reload: number;
+		error: unknown;
+	}>();
+	const vocabularyRead =
+		vocabularyOutcome?.authoring === authoring &&
+		vocabularyOutcome.reload === reload
+			? vocabularyOutcome
+			: undefined;
+	const vocabularyLoading = vocabularyRead === undefined;
+	const vocabularyError = vocabularyRead?.error;
 	const [working, setWorking] = useState(false);
 	const busy = useRef(false);
 	const [actionError, setActionError] = useState<string>();
@@ -172,21 +186,16 @@ export function DashboardEditor({
 
 	useEffect(() => {
 		let active = true;
-		setVocabularyLoading(true);
-		setVocabularyError(undefined);
 		authoring
 			.listEventTypes()
 			.then((vocab) => {
 				if (active) {
 					setEvents(vocab.events);
-					setVocabularyLoading(false);
+					setVocabularyOutcome({ authoring, reload, error: undefined });
 				}
 			})
 			.catch((error) => {
-				if (active) {
-					setVocabularyError(error);
-					setVocabularyLoading(false);
-				}
+				if (active) setVocabularyOutcome({ authoring, reload, error });
 			});
 		return () => {
 			active = false;
