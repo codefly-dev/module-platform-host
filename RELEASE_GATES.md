@@ -747,6 +747,10 @@ though the lockfile never changed (browserslist did exactly this before #400).
 `.github/workflows/dep-audit.yml` keeps main ahead of that. On a daily schedule
 (and on demand via `workflow_dispatch`) it runs `npm audit fix
 --package-lock-only --omit=dev` across the frontend and marketing lockfiles,
+keeps a rewritten lockfile only when it carries fewer advisories than the one
+it replaces (`scripts/ci/remediate-advisories.sh`: where an advisory has no fix
+inside the declared ranges, `audit fix` alternates between two trees, so taking
+every rewrite never reaches an unchanged lockfile),
 rolls whatever it can safely remediate into a single standing pull request
 (`chore/dep-audit-remediation`), explicitly dispatches `ci.yml` on that branch
 after each push, and then re-runs the gate's own
