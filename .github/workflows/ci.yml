@@ -495,7 +495,14 @@ jobs:
   sdk-boundary:
     name: Codefly SDK boundary
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # Sized for the run where nothing is cached, which is every first run on
+    # `main` and in the merge queue after an agent pin moves: the native agent
+    # cache is keyed by those pins, and a pull request's copy of it is not
+    # readable from either. There the Go suites ahead of the provisioning step
+    # take six minutes and building the agents another six, so twelve minutes
+    # cancelled this job — and with it the release gate — on exactly the commits
+    # that moved a pin, while every warm rerun of the same tree passed in four.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0

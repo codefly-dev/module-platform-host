@@ -34,7 +34,32 @@ interface MFASetupProps {
 
 type SetupStep = "qr" | "verify" | "backup";
 
+/**
+ * One enrolment per opening. `open` becoming true IS the start of a session,
+ * and a session starts with nothing of the one before it: no code, no secret,
+ * no one-time backup codes, no half-typed verification, no settled request.
+ *
+ * So each opening mounts a new `MFASetupSession` — the key below — rather than
+ * one long-lived component clearing its own fields. A reset written as a list
+ * of fields is only as complete as the list, and it used to live in an effect
+ * that set them one render after the dialog had already opened on the previous
+ * session's state.
+ *
+ * The session is counted on the opening edge and not on the closing one, so a
+ * dialog closed by its parent keeps its content while it animates out. The
+ * count moves during render, from the `open` it last saw: Base UI reports only
+ * a close the reader performed, so a parent that reopens this by flipping the
+ * prop is visible nowhere but here.
+ */
 export function MFASetup({ open, onClose }: MFASetupProps) {
+	const [session, setSession] = useState({ open, id: 0 });
+	if (session.open !== open) {
+		setSession({ open, id: open ? session.id + 1 : session.id });
+	}
+	return <MFASetupSession key={session.id} open={open} onClose={onClose} />;
+}
+
+function MFASetupSession({ open, onClose }: MFASetupProps) {
 	const queryClient = useQueryClient();
 	const [step, setStep] = useState<SetupStep>("qr");
 	const [provisioningUri, setProvisioningUri] = useState<string | null>(null);
@@ -42,8 +67,8 @@ export function MFASetup({ open, onClose }: MFASetupProps) {
 	const [backupCodes, setBackupCodes] = useState<string[]>([]);
 	const verifying = useRef(false);
 	// SetupTOTP is not idempotent: each call writes another unverified device
-	// row with another secret. So the session effect below runs its body once per
-	// opening, and this is the latch that holds it to once.
+	// row with another secret. So the effect below asks once per session, and
+	// this is the latch that holds it to once.
 	const requested = useRef(false);
 
 	const form = useForm<VerifyTOTPValues>({
@@ -62,7 +87,6 @@ export function MFASetup({ open, onClose }: MFASetupProps) {
 		// twice, and it is the copy that disappears before the reader acts on it.
 	});
 	const startSetup = setupMutation.mutate;
-	const resetSetup = setupMutation.reset;
 
 	const backupMutation = useMutation({
 		mutationFn: () => mfaMutations.generateBackupCodes(),
@@ -80,28 +104,24 @@ export function MFASetup({ open, onClose }: MFASetupProps) {
 			verifying.current = false;
 		},
 	});
-	const resetVerification = verifyMutation.reset;
-	const resetBackup = backupMutation.reset;
 	const { quiet, indicator } = useLoadingPhase(setupMutation.isPending);
 	const pending =
 		setupMutation.isPending ||
 		verifyMutation.isPending ||
 		backupMutation.isPending;
+	// Called from the submit event, never while rendering: the latch is read
+	// when the reader submits, which is the only moment a second submission can
+	// arrive before `isPending` has rendered.
+	const submitCode = (vals: VerifyTOTPValues) => {
+		if (verifying.current || pending) return;
+		verifying.current = true;
+		verifyMutation.mutate(vals.code);
+	};
 	const handleOpen = (isOpen: boolean) => {
 		if (!isOpen && !pending && !verifying.current) onClose();
 	};
 
-	// `open` becoming true IS the start of a session, and this is the only place
-	// that decides what a session starts with.
-	//
-	// The resets used to live in `handleOpen`, which Base UI calls only for a
-	// close the reader performed — so a parent that honours the `open` prop by
-	// flipping it never reached them, and reopening showed the previous session's
-	// QR code, or its one-time backup codes, with no new request made. Resetting
-	// on close instead of on open would also wipe the dialog's content out from
-	// under its closing animation.
-	//
-	// The request itself used to be made *during render*, guarded by
+	// The request used to be made *during render*, guarded by
 	// `!provisioningUri && !setupMutation.isPending`. That guard holds while a
 	// request is in flight and then stops holding: a failure left both of them
 	// false, so the next render asked again, and the re-render that answer caused
@@ -110,22 +130,10 @@ export function MFASetup({ open, onClose }: MFASetupProps) {
 	// that showed the reader nothing but a wait. An effect cannot spin like that,
 	// and the failure below now has a retry the reader presses instead.
 	useEffect(() => {
-		if (!open) {
-			requested.current = false;
-			return;
-		}
-		if (requested.current) return;
+		if (!open || requested.current) return;
 		requested.current = true;
-		setStep("qr");
-		setProvisioningUri(null);
-		setSecret(null);
-		setBackupCodes([]);
-		form.reset();
-		resetVerification();
-		resetBackup();
-		resetSetup();
 		startSetup();
-	}, [open, startSetup, resetSetup, resetVerification, resetBackup, form]);
+	}, [open, startSetup]);
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpen}>
@@ -216,11 +224,7 @@ export function MFASetup({ open, onClose }: MFASetupProps) {
 						</DialogHeader>
 						<form
 							noValidate
-							onSubmit={form.handleSubmit((vals) => {
-								if (verifying.current || pending) return;
-								verifying.current = true;
-								verifyMutation.mutate(vals.code);
-							})}
+							onSubmit={(event) => void form.handleSubmit(submitCode)(event)}
 							className="space-y-4"
 						>
 							<Field

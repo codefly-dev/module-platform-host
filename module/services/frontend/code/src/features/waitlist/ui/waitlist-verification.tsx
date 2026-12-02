@@ -15,16 +15,26 @@ import {
 	Spinner,
 } from "@/shared/ui";
 
+interface Outcome {
+	attempt: number;
+	succeeded: boolean;
+	retryable: boolean;
+	message: string;
+}
+
 export function WaitlistVerification() {
-	const [message, setMessage] = useState("");
-	const [loading, setLoading] = useState(true);
-	const [succeeded, setSucceeded] = useState(false);
-	const [retryable, setRetryable] = useState(false);
 	const [attempt, setAttempt] = useState(0);
+	// What an attempt came to, with the attempt it belongs to. An attempt is
+	// loading until its own outcome is here, so asking again shows the wait
+	// without anything having to clear the previous answer first.
+	const [outcome, setOutcome] = useState<Outcome>();
+	const settled = outcome?.attempt === attempt ? outcome : undefined;
+	const loading = settled === undefined;
+	const succeeded = settled?.succeeded ?? false;
+	const retryable = settled?.retryable ?? false;
+	const message = settled?.message ?? "";
 
 	useEffect(() => {
-		setLoading(true);
-		setRetryable(false);
 		let live = true;
 		fetch("/waitlist/verify/api", { method: "POST", cache: "no-store" })
 			.then(async (response) => {
@@ -41,25 +51,27 @@ export function WaitlistVerification() {
 						"WAITLIST_STATE_INVITED",
 						"WAITLIST_STATE_CONVERTED",
 					].includes(body.state ?? "");
-				setSucceeded(verified);
-				setRetryable(response.status >= 500 || response.status === 429);
-				setMessage(
-					verified
+				const transient = response.status >= 500 || response.status === 429;
+				setOutcome({
+					attempt,
+					succeeded: verified,
+					retryable: transient,
+					message: verified
 						? "Your email is verified."
-						: response.status >= 500 || response.status === 429
+						: transient
 							? "We couldn’t verify your email right now. Please try again shortly."
 							: "This verification link is invalid or no longer available. Request a new link to continue.",
-				);
+				});
 			})
 			.catch(() => {
 				if (!live) return;
-				setSucceeded(false);
-				setMessage(
-					"We couldn’t confirm whether your email was verified. Open the link from your email again, or contact your administrator.",
-				);
-			})
-			.finally(() => {
-				if (live) setLoading(false);
+				setOutcome({
+					attempt,
+					succeeded: false,
+					retryable: false,
+					message:
+						"We couldn’t confirm whether your email was verified. Open the link from your email again, or contact your administrator.",
+				});
 			});
 		return () => {
 			live = false;

@@ -127,4 +127,39 @@ describe("useDashboardLibrary", () => {
 			expect(result.current.error?.message).toBe("record gone"),
 		);
 	});
+
+	it("shows another library as unread, never as the previous library's records", async () => {
+		// The view is of one library. Swapping the library used to reset the
+		// fields one render late, so the first render after the swap handed the
+		// caller the previous library's records as the new one's.
+		const first = createMemoryDashboardLibrary([], fixtures());
+		await first.create({ name: "First library", spec: specA });
+		const second = createMemoryDashboardLibrary([], fixtures());
+		const created = await second.create({
+			name: "Second library",
+			spec: specA,
+		});
+
+		const seen: string[][] = [];
+		const { result, rerender } = renderHook(
+			({ library }: { library: DashboardLibrary }) => {
+				const state = useDashboardLibrary("dashboard:hook-test", library);
+				seen.push(state.records.map((record) => record.name));
+				return state;
+			},
+			{ initialProps: { library: first } },
+		);
+		await waitFor(() => expect(result.current.records).toHaveLength(1));
+
+		seen.length = 0;
+		rerender({ library: second });
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.records).toEqual([]);
+
+		await waitFor(() =>
+			expect(result.current.records.map((r) => r.id)).toEqual([created.id]),
+		);
+		expect(result.current.isLoading).toBe(false);
+		expect(seen.flat()).not.toContain("First library");
+	});
 });

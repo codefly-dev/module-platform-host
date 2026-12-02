@@ -39,8 +39,11 @@ export function WaitlistPage() {
 	const [mode, setMode] = useState<AcquisitionMode>();
 	const [submitting, setSubmitting] = useState(false);
 	const [received, setReceived] = useState(false);
-	const [statusError, setStatusError] = useState(false);
 	const [statusAttempt, setStatusAttempt] = useState(0);
+	// The attempt that failed, not a flag: asking again is then a new attempt
+	// that has not failed, with nothing to clear before it starts.
+	const [failedAttempt, setFailedAttempt] = useState<number>();
+	const statusError = failedAttempt === statusAttempt;
 	const [emailError, setEmailError] = useState("");
 	const pending = useRef(false);
 	const statusLoading = useLoadingPhase(mode === undefined && !statusError);
@@ -59,7 +62,6 @@ export function WaitlistPage() {
 
 	useEffect(() => {
 		let active = true;
-		setStatusError(false);
 		client
 			.getAcquisitionStatus({})
 			.then((status) => {
@@ -75,14 +77,14 @@ export function WaitlistPage() {
 						status.mode === AcquisitionMode.APPROVAL_REQUIRED) &&
 						!status.consentPolicyVersion)
 				) {
-					setStatusError(true);
+					setFailedAttempt(statusAttempt);
 					return;
 				}
 				setMode(status.mode);
 				setPolicyVersion(status.consentPolicyVersion);
 			})
 			.catch(() => {
-				if (active) setStatusError(true);
+				if (active) setFailedAttempt(statusAttempt);
 			});
 		return () => {
 			active = false;
