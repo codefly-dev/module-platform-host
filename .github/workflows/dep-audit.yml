@@ -59,15 +59,14 @@ jobs:
           node-version: 24
       - name: Remediate transitive advisories in the lockfiles
         shell: bash
+        # The script keeps a rewritten lockfile only when it carries fewer
+        # advisories: `audit fix` alternates between two trees where an advisory
+        # has no in-range fix, and taking every rewrite asked for a pull request
+        # every day, the day after one merged included.
         run: |
-          for dir in \
+          bash scripts/ci/remediate-advisories.sh \
             module/services/frontend/code \
-            module/services/marketing/code; do
-            # `audit fix` exits non-zero when advisories remain after the safe
-            # fixes; the residual gate below is the authoritative check, so a
-            # partial fix here must not abort the run before the PR is opened.
-            npm --prefix "$dir" audit fix --package-lock-only --omit=dev || true
-          done
+            module/services/marketing/code
       - name: Open or update the remediation pull request
         shell: bash
         run: |

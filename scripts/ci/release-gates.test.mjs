@@ -101,6 +101,64 @@ test("dependency remediation dispatches CI after new and updated PRs, and propag
   }
 });
 
+test("dependency remediation keeps a rewritten lockfile only when it carries fewer advisories", () => {
+  const audit = parseWorkflowYaml(readFileSync(join(REPOSITORY_ROOT, ".github/workflows/dep-audit.yml"), "utf8"));
+  const remediate = audit.jobs.remediate.steps.find(step => step.name === "Remediate transitive advisories in the lockfiles").run;
+  assert.match(remediate, /bash scripts\/ci\/remediate-advisories\.sh/);
+  // The step the workflow runs is the script under test, and nothing else rewrites a lockfile.
+  assert.doesNotMatch(remediate, /npm /);
+
+  // A stand-in for npm over a lockfile that is one word. `audit --json` reports the advisory
+  // counts ADVISORIES assigns that word; `audit fix` rewrites the word as FIXES says and exits
+  // non-zero, as the real one does whenever an advisory remains.
+  const root = mkdtempSync(join(tmpdir(), "remediate-advisories-"));
+  const bin = join(root, "bin");
+  mkdirSync(bin);
+  writeFileSync(join(bin, "npm"), `#!/usr/bin/env bash
+set -euo pipefail
+lock="$2/package-lock.json"
+state="$(cat "$lock")"
+if [[ "$4" == fix ]]; then
+  next="$(jq -r --arg state "$state" '.[$state] // $state' <<< "$FIXES")"
+  printf '%s' "$next" > "$lock"
+  exit 1
+fi
+jq -c --arg state "$state" '{metadata: {vulnerabilities: .[$state]}}' <<< "$ADVISORIES"
+exit 1
+`, { mode: 0o755 });
+  const counts = (high, moderate) => ({ critical: 0, high, moderate, low: 0, info: 0 });
+  const run = (start, fixes, advisories) => {
+    const directory = mkdtempSync(join(root, "service-"));
+    writeFileSync(join(directory, "package-lock.json"), start);
+    const result = spawnSync("bash", [join(REPOSITORY_ROOT, "scripts/ci/remediate-advisories.sh"), directory], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FIXES: JSON.stringify(fixes), ADVISORIES: JSON.stringify(advisories) },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return { lock: readFileSync(join(directory, "package-lock.json"), "utf8"), out: result.stdout };
+  };
+
+  // The measured case: two trees `audit fix` alternates between, five advisories and six.
+  const alternating = { six: "five", five: "six" };
+  const measured = { six: counts(0, 6), five: counts(0, 5) };
+  const improved = run("six", alternating, measured);
+  assert.equal(improved.lock, "five");
+  assert.match(improved.out, /remediated/);
+  // From the better tree the rewrite adds an advisory: it is discarded, so the tree is a fixed
+  // point and the caller sees an unchanged lockfile instead of a new remediation every day.
+  const worse = run("five", alternating, measured);
+  assert.equal(worse.lock, "five");
+  assert.match(worse.out, /discarded/);
+  // The same number of advisories is not fewer.
+  assert.equal(run("a", { a: "b" }, { a: counts(0, 3), b: counts(0, 3) }).lock, "a");
+  // Severity is compared before count: one high fewer is a remediation even with more moderates,
+  // and one high more is not, however many moderates it removes.
+  assert.equal(run("a", { a: "b" }, { a: counts(1, 0), b: counts(0, 4) }).lock, "b");
+  assert.equal(run("a", { a: "b" }, { a: counts(0, 4), b: counts(1, 0) }).lock, "a");
+  // A lockfile `audit fix` leaves alone is reported as such.
+  assert.match(run("a", {}, { a: counts(0, 2) }).out, /nothing to remediate/);
+});
+
 const MODULE_TAG = "refs/tags/module-package/v1.2.3";
 const DEPLOY_TAG = "refs/tags/v0.0.99";
 const BRANCH = "refs/heads/main";
