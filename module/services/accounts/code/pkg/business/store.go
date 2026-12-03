@@ -604,8 +604,7 @@ type Store interface {
 	// orgID (system-scoped emit) maps to a sentinel org so system events still
 	// dedup. See audit_event_idempotency (migration 118).
 	ReserveAuditIdempotency(ctx context.Context, orgID, eventType, idempotencyKey string) (bool, error)
-	QueryAuditLog(ctx context.Context, q AuditQuery) ([]AuditEntry, string, int32, error)
-	AggregateAuditLog(ctx context.Context, q AuditQuery, spec AuditAggregationSpec) ([]AuditAggregateBucket, error)
+	AuditLogReader
 	SyncAuditEventTypes(ctx context.Context, defs []AuditEventDefinition) error
 	ListAuditEventTypes(ctx context.Context) ([]AuditEventTypeRow, error)
 	EnsureAuditPartitions(ctx context.Context, months int) error

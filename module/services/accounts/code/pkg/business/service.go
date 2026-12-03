@@ -51,6 +51,7 @@ type Service struct {
 	billingURLs               BillingRedirects // server-owned Stripe return destinations
 	appBaseURL                string           // public URL of the frontend, used in email bodies
 	orgCreationPolicy         OrganizationCreationPolicy
+	auditLogReader            AuditLogReader
 	audit                     AuditEmitter
 	auditTx                   TxAuditEmitter // set when audit also writes on the caller's tx; required in production
 	entitlements              EntitlementChecker
