@@ -3,7 +3,7 @@ version: 0.0.0
 agent:
     kind: codefly:service
     name: vault
-    version: 0.0.46
+    version: 0.0.47
     publisher: codefly.dev
 secret-service-configurations:
     - name: vault

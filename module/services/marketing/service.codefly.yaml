@@ -12,8 +12,8 @@ agent:
     # scaffolded with; this service's framework version is the one its own
     # `code/package.json` declares and its lockfile resolves, moved with
     # `codefly upgrade service`. See frontend's manifest for the three
-    # advisories 16.3.6 carries (service-nextjs#177) and for why 0.0.172.
-    version: 0.0.172
+    # advisories 16.3.6 carries (service-nextjs#177) and for why 0.0.173.
+    version: 0.0.173
     publisher: codefly.dev
 endpoints:
     - name: http
