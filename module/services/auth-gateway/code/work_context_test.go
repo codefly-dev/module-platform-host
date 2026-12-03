@@ -454,7 +454,7 @@ func TestGatewayForwardsMLDSAWorkContexts(t *testing.T) {
 			http.Error(w, "invalid work context", http.StatusUnauthorized)
 			return
 		}
-		fmt.Fprintf(w, "%s/%s", signed.Context().GetOwnerPrincipalKind(), signed.Context().GetOwnerPrincipalId())
+		_, _ = fmt.Fprintf(w, "%s/%s", signed.Context().GetOwnerPrincipalKind(), signed.Context().GetOwnerPrincipalId())
 	}))
 	t.Cleanup(backend.Close)
 	gw.upstreams["accounts"], err = url.Parse(backend.URL)
@@ -470,7 +470,7 @@ func TestGatewayForwardsMLDSAWorkContexts(t *testing.T) {
 			req.Header.Set(carrier.HeaderName, token)
 			resp, err := server.Client().Do(req)
 			require.NoError(t, err)
-			defer resp.Body.Close()
+			defer func() { require.NoError(t, resp.Body.Close()) }()
 			require.Equal(t, http.StatusOK, resp.StatusCode)
 			body, err := io.ReadAll(resp.Body)
 			require.NoError(t, err)
