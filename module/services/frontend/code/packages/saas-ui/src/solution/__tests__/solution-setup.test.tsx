@@ -370,6 +370,30 @@ describe("Who has each role", () => {
 		},
 	];
 
+	it("shows the machine role's reach without person or team grants", async () => {
+		const offer = reviewedOffer({ tools: true });
+		const machine = { ...offer.roles[1], name: "solution" };
+		await mounted(
+			setupFixture({
+				offer: {
+					...offer,
+					roles: [...offer.roles, machine],
+					installationRole: "solution",
+				},
+			}),
+			{ subjects },
+		);
+		expect(role("solution").getByText(/when it acts on its own/)).toBeTruthy();
+		expect(
+			role("solution").getByRole("heading", { name: /solution can do/ }),
+		).toBeTruthy();
+		expect(role("solution").queryByText("Who has it")).toBeNull();
+		expect(role("solution").queryByRole("button")).toBeNull();
+		expect(
+			role("user").getByRole("button", { name: "Give user access" }),
+		).toBeTruthy();
+	});
+
 	it("names each role's holders beside it, a team with its people and link", async () => {
 		await mounted(setupFixture(), {
 			subjects,

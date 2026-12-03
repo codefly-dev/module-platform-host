@@ -41,6 +41,8 @@ host says `upgradeAvailable` shows "Update available" and an Update action: the
 same review dialog, installing the reviewed release on the existing installation,
 which stays active with its team grants. Its empty state directs an administrator
 to the platform operator when nothing is available.
+The full offer keeps the installation's machine role for review. Install and
+setup give only declared `admin` and `user` roles to people and teams.
 Each installed row links to `/admin/solutions/<installation id>`, that
 installation's setup page: what it is and whether it is READY (the host's
 `InstallationReadiness`, which is not the record's health), the unmet conditions
