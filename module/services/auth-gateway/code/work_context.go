@@ -2,27 +2,21 @@ package main
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
+	authorityv1 "github.com/codefly-dev/authority/libraries/authority-client/go/gen/host/authority/v1"
+	"github.com/codefly-dev/authority/libraries/authority-client/go/keyset"
+	"github.com/codefly-dev/authority/libraries/hop/go"
 	"github.com/codefly-dev/core/workcontext"
+	"google.golang.org/grpc"
 )
 
-// accountsJWKSPath is the standards-named endpoint accounts publishes its
-// Ed25519 public keys on. It serves one document for both edge verification
-// paths: the Work Context signing key is the access-token signing key.
-const accountsJWKSPath = "/v1/auth/.well-known/jwks.json"
+const workContextKeyCacheTTL = 5 * time.Minute
 
-const workContextJWKSCacheTTL = 5 * time.Minute
-
-// workContextVerifier inspects presented Work Contexts at the edge against the
-// access-token JWKS published by accounts. The Work Context signing key is the
-// access-token key, so the public gateway route serves both and the edge never
-// needs Vault.
-//
+// workContextVerifier inspects capabilities with the keys and issuer published
+// by the authority reached over the host's configured service connection.
 // It is core/workcontext's Inspector — the forwarding hop's entrypoint, and the
 // one implementation of the capability's checks. The edge holds a trust root and
 // a routing table and nothing more: it checks the encoding, the issuer, the
@@ -32,7 +26,7 @@ const workContextJWKSCacheTTL = 5 * time.Minute
 // nonce exactly once.
 //
 // Every failure — a foreign encoding, a forged signature, an expired or widened
-// context, an unknown key id, or an accounts outage that makes the key set
+// context, an unknown key id, or an authority outage that makes the key set
 // unreachable — collapses to errInvalidWorkContext. The edge answers 401 without
 // leaking which check failed or that a dependency is down.
 //
@@ -44,25 +38,29 @@ type workContextVerifier struct {
 	cache *jwksCache[*workcontext.Inspector]
 }
 
-// workContextIssuer is the issuer accounts signs every Work Context as — the
-// literal its permissions plugin is configured with (`WithWorkContextAuthority`
-// in accounts' work.go). It is NOT the access-token `iss`, which follows the
-// public origin; the capability's issuer is the authority's stable name.
-const workContextIssuer = legacyTokenIssuer
-
 // errInvalidWorkContext is the one error class this edge answers with.
 var errInvalidWorkContext = errors.New("work context: invalid at this edge")
 
-func newWorkContextVerifier(accountsBaseURL string) *workContextVerifier {
-	cache := newJWKSCache(
-		strings.TrimSuffix(accountsBaseURL, "/")+accountsJWKSPath,
-		workContextJWKSCacheTTL,
-		0,
-		func(keys map[string]ed25519.PublicKey) (*workcontext.Inspector, error) {
-			return &workcontext.Inspector{Issuer: workContextIssuer, Keys: keys}, nil
-		},
-		invalidWorkContext,
-	)
+func newWorkContextVerifier(source hop.KeySource) *workContextVerifier {
+	cache := newJWKSCache(workContextKeyCacheTTL, 0,
+		func(ctx context.Context) (*workcontext.Inspector, map[string]struct{}, error) {
+			reply, err := source.Keys(ctx, &authorityv1.KeysRequest{}, grpc.MaxCallRecvMsgSize(jwksMaxBytes))
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(reply.GetKeys()) > jwksMaxKeys {
+				return nil, nil, fmt.Errorf("authority published more than %d Work Context keys", jwksMaxKeys)
+			}
+			trust, err := keyset.TrustFromKeys(reply)
+			if err != nil {
+				return nil, nil, err
+			}
+			ids := make(map[string]struct{}, len(trust.VerificationKeys))
+			for id := range trust.VerificationKeys {
+				ids[id] = struct{}{}
+			}
+			return &workcontext.Inspector{Issuer: trust.Issuer, VerificationKeys: trust.VerificationKeys}, ids, nil
+		}, invalidWorkContext)
 	cache.observe = func(err error) { recordJWKSRefresh(jwksKeySetWorkContext, err) }
 	return &workContextVerifier{cache: cache}
 }

@@ -6,9 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 )
+
+// accountsJWKSPath serves access-token verification keys.
+const accountsJWKSPath = "/v1/auth/.well-known/jwks.json"
 
 const (
 	// accessJWKSCacheTTL bounds how long a published key set answers before the
@@ -64,11 +68,20 @@ type accessJWKS struct {
 }
 
 func newAccessJWKS(accountsBaseURL string) *accessJWKS {
-	cache := newJWKSCache(
-		strings.TrimSuffix(accountsBaseURL, "/")+accountsJWKSPath,
-		accessJWKSCacheTTL,
-		accessJWKSStaleGrace,
-		func(keys map[string]ed25519.PublicKey) (map[string]ed25519.PublicKey, error) { return keys, nil },
+	url := strings.TrimSuffix(accountsBaseURL, "/") + accountsJWKSPath
+	client := &http.Client{CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}
+	cache := newJWKSCache(accessJWKSCacheTTL, accessJWKSStaleGrace,
+		func(ctx context.Context) (map[string]ed25519.PublicKey, map[string]struct{}, error) {
+			keys, err := fetchJWKS(ctx, client, url)
+			if err != nil {
+				return nil, nil, err
+			}
+			ids := make(map[string]struct{}, len(keys))
+			for id := range keys {
+				ids[id] = struct{}{}
+			}
+			return keys, ids, nil
+		},
 		func(err error) error { return fmt.Errorf("%w: %v", errNoVerificationKeys, err) },
 	)
 	cache.observe = func(err error) { recordJWKSRefresh(jwksKeySetAccessToken, err) }

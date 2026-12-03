@@ -35,8 +35,8 @@ func edgeHarness(t *testing.T) (*Gateway, *fakeUpstream, ed25519.PrivateKey, ed2
 	gw, apiFake, _, accessPriv := newGatewayHarness(t)
 	pub, wcPriv := mustEd25519(t)
 	const kid = "key-1"
-	server := jwksServer(t, jwksDocument(map[string]ed25519.PublicKey{kid: pub}), nil)
-	gw.workContext = newWorkContextVerifier(server.URL)
+	server := publishedKeysServer(t, workContextKeysDocument(map[string]ed25519.PublicKey{kid: pub}), nil)
+	gw.workContext = newWorkContextVerifier(edgeKeysClient{server.URL})
 	return gw, apiFake, accessPriv, wcPriv, kid
 }
 
@@ -82,15 +82,15 @@ func TestGatewayEdge_ACapabilityForOneSolutionIsRefusedOnAnothers(t *testing.T) 
 // Rule 2: a path that resolves to NO route is answered as the unexposed path it
 // is, and the verifier is never called.
 //
-// Asserted on the JWKS server's hit count, not on the status code: a 404 proves
+// Asserted on the key server's hit count, not on the status code: a 404 proves
 // the answer, but only "the key set was never fetched" proves the ordering — that
 // the route was resolved first and the token never judged.
 func TestGatewayEdge_AnUnresolvedRouteNeverReachesTheVerifier(t *testing.T) {
 	gw, _, accessPriv, wcPriv, kid := edgeHarness(t)
 	var hits int64
 	pub, _ := mustEd25519(t)
-	server := jwksServer(t, jwksDocument(map[string]ed25519.PublicKey{kid: pub}), &hits)
-	gw.workContext = newWorkContextVerifier(server.URL)
+	server := publishedKeysServer(t, workContextKeysDocument(map[string]ed25519.PublicKey{kid: pub}), &hits)
+	gw.workContext = newWorkContextVerifier(edgeKeysClient{server.URL})
 
 	token := mintWorkContextAudience(t, kid, wcPriv, "solution:anything")
 	req := httptest.NewRequest(http.MethodGet, "/nothing/this/host/exposes", nil)

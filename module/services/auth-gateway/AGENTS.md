@@ -283,6 +283,12 @@ callee verifies at full strength. A catalog route resolves no audience of its ow
 so there the audience is left to the callee — exactly the strength that route had
 before — and the code says so rather than hiding it behind an empty sentinel.
 
+Work Context verification keys come from the configured Authority `Keys` RPC.
+The gateway uses the issuer, key ID and signature algorithm published there.
+During rotation it accepts the Work Context keys the authority retains. Its
+separate access-token verifier continues to read Accounts' HTTP JWKS.
+An access-token verification key alone confers no Work Context signing authority.
+
 **The ceiling itself is accounts', not this gateway's.** `ext_authz` stamps
 `x-codefly-resource`; the gateway resolves the solution that resource names, requires
 the organization to have installed it and the viewer to hold a grant reaching it —
