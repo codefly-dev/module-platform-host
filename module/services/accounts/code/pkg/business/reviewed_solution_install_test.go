@@ -179,6 +179,23 @@ func TestReviewedSolutionAPIRefusesTamperingOrStaleDeliveryBeforeAnyStep(t *test
 	}
 }
 
+func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T) {
+	s, _, owner, caller, target := reviewedInstallFixture(t, false)
+	ctx := context.Background()
+	_, err := s.reviewSolutionInstall(ctx, caller, caller.Organization, target, "", domain.UserRole)
+	require.ErrorContains(t, err, "cannot override")
+	require.NoError(t, owner.Write(ctx, func(tx authority.Tx) error {
+		m, err := tx.ModuleNamed("example")
+		if err != nil {
+			return err
+		}
+		m.InstallationRole = ""
+		return tx.PutModule(m)
+	}))
+	_, err = s.reviewSolutionInstall(ctx, caller, caller.Organization, target, "", domain.UserRole)
+	require.ErrorContains(t, err, "must declare and select")
+}
+
 func TestReviewedSolutionAPIRequiresDeclaredAuthorityWithoutChoosingRole(t *testing.T) {
 	// A supporting module whose installation_role names a standing role
 	// leaves the host a grant it never makes on a solution's review.

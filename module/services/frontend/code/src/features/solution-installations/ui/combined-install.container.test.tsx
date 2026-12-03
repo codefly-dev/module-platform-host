@@ -294,7 +294,7 @@ describe("combined reviewed installation", () => {
 		expect(requests).toEqual([]);
 	});
 	it('the install dialog shows "You will get" with every role ticked and untickable', async () => {
-		roles = [{ name: "admin" }, { name: "user" }];
+		roles = [{ name: "admin" }, { name: "user" }, { name: "solution" }];
 		teams = [{ id: "team-users", name: "Example-Solution-User" }];
 		renderInApp(<Page />);
 		const dialog = await open();
@@ -302,6 +302,7 @@ describe("combined reviewed installation", () => {
 			name: "Roles",
 		});
 		await within(access).findByText(/existing team Example-Solution-User/);
+		expect(within(access).queryByRole("region", { name: "Role solution" })).toBeNull();
 		// It opens at its top: focus is on the dialog, not a control below.
 		expect(document.activeElement).toBe(dialog);
 		const me = (role: string) =>
@@ -332,7 +333,7 @@ describe("combined reviewed installation", () => {
 		).toBe(false);
 	});
 	it("Install is one click", async () => {
-		roles = [{ name: "admin" }, { name: "user" }];
+		roles = [{ name: "admin" }, { name: "user" }, { name: "solution" }];
 		teams = [{ id: "team-users", name: "Example-Solution-User" }];
 		renderInApp(<Page />);
 		const dialog = await open();

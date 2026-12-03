@@ -115,7 +115,10 @@ export function InstallSolutionDialog({
 		enabled: !upgrade && Boolean(orgId),
 	});
 	const teamList = teams.data?.teams ?? [];
-	const roles = data?.offer.roles.map((role) => role.name).filter((name) => name === "admin" || name === "user") ?? [];
+	const roles =
+		data?.offer.roles
+			.map((role) => role.name)
+			.filter((name) => name === "admin" || name === "user") ?? [];
 	const target = data?.offer.target ?? "";
 	const assignment = teamAssignment(target, roles, teamList, chosen);
 	const access: InstallAccess = upgrade
