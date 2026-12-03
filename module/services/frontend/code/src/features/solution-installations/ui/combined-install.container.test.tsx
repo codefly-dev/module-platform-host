@@ -302,7 +302,9 @@ describe("combined reviewed installation", () => {
 			name: "Roles",
 		});
 		await within(access).findByText(/existing team Example-Solution-User/);
-		expect(within(access).queryByRole("region", { name: "Role solution" })).toBeNull();
+		expect(
+			within(access).queryByRole("region", { name: "Role solution" }),
+		).toBeNull();
 		// It opens at its top: focus is on the dialog, not a control below.
 		expect(document.activeElement).toBe(dialog);
 		const me = (role: string) =>
