@@ -137,9 +137,9 @@ func TestEveryHostAuthorityQuestionIsOneSnapshot(t *testing.T) {
 	held := []*basev1.WorkScopeV1{{ResourceKind: solution + ".note", Actions: []string{"read"}}, items[0]}
 	for _, m := range []domain.Module{
 		{Name: records, Principal: records, Kind: domain.KindModule, Generation: 1, OwnerAware: true, ResourceKinds: items},
-		{Name: solution, Principal: solution, Kind: domain.KindSolution, Generation: 1, OwnerAware: true, ResourceKinds: held[:1],
+		{Name: solution, Principal: solution, Kind: domain.KindSolution, InstallationRole: domain.SolutionRole, Generation: 1, OwnerAware: true, ResourceKinds: held[:1],
 			Bindings: map[string]domain.Binding{"records": {ID: "records", Audience: records, InvokeScopes: items}},
-			Roles:    map[string][]*basev1.WorkScopeV1{domain.AdminRole: held, domain.UserRole: held}},
+			Roles:    map[string][]*basev1.WorkScopeV1{domain.SolutionRole: held, domain.AdminRole: held, domain.UserRole: held}},
 	} {
 		_, err := setup.ApplyModule(ctx, m)
 		require.NoError(t, err)
@@ -148,7 +148,7 @@ func TestEveryHostAuthorityQuestionIsOneSnapshot(t *testing.T) {
 	approval, err := setup.Review(ctx, installer, org, solution)
 	require.NoError(t, err)
 	approval.OperationID = uuid.NewString()
-	installation, err := setup.Install(ctx, installer, org, solution, domain.AdminRole, admin, &approval, nil)
+	installation, err := setup.Install(ctx, installer, org, solution, "", admin, &approval, nil)
 	require.NoError(t, err)
 	_, err = setup.GrantRole(ctx, installer, authority.RoleRequest{Organization: org, InstallationID: installation.ID, Role: domain.UserRole, PersonID: member})
 	require.NoError(t, err)
