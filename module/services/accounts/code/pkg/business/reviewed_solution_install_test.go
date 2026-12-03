@@ -182,7 +182,7 @@ func TestReviewedSolutionAPIRefusesTamperingOrStaleDeliveryBeforeAnyStep(t *test
 func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T) {
 	s, _, owner, caller, target := reviewedInstallFixture(t, false)
 	ctx := context.Background()
-	_, err := s.reviewSolutionInstall(ctx, caller, caller.Organization, target, "", domain.UserRole)
+	_, err := s.reviewSolutionInstall(ctx, caller, caller.Organization, target, NewIDString(), domain.UserRole)
 	require.ErrorContains(t, err, "cannot override")
 	require.NoError(t, owner.Write(ctx, func(tx authority.Tx) error {
 		m, err := tx.ModuleNamed("example")
@@ -192,7 +192,7 @@ func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T
 		m.InstallationRole = ""
 		return tx.PutModule(m)
 	}))
-	_, err = s.reviewSolutionInstall(ctx, caller, caller.Organization, target, "", domain.UserRole)
+	_, err = s.reviewSolutionInstall(ctx, caller, caller.Organization, target, NewIDString(), domain.UserRole)
 	require.ErrorContains(t, err, "must declare and select")
 }
 
