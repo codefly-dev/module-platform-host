@@ -107,14 +107,14 @@ func deliverRoleGatedSolution(t *testing.T, signer *solutionhost.InMemorySigner,
 	m := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: alias, Alias: alias, Kind: solutionhost.KindSolution, Generation: generation,
 		Host: solutionhost.HostTarget{Coordinate: legacyDeliveryCoordinate, Domain: "acme"}, Release: solutionhost.Release{Publisher: "acme", Name: alias, Version: "1.0.0"},
 		Workloads: []solutionhost.Workload{{Service: "api", Container: "app"}},
-		Authority: &solutionhost.Authority{Principal: alias, ResourceKinds: []string{"doc"}, InstallationRole: domain.NoInstallationRole}}
+		Authority: &solutionhost.Authority{Principal: alias, ResourceKinds: []string{"doc"}, InstallationRole: domain.SolutionRole}}
 	raw, err := solutionhost.SignedPayload(m)
 	require.NoError(t, err)
 	read := []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read"}}}
 	write := []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read", "write"}}}
 	doc, err := proto.Marshal(&compositionv1.AuthorityManifestV1{Module: alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw),
-		InstallationRole: domain.NoInstallationRole, OwnerAware: true, ScopeCeilings: write,
-		Roles: []*compositionv1.RoleV1{{Name: domain.AdminRole, Scopes: write}, {Name: domain.UserRole, Scopes: read}}})
+		InstallationRole: domain.SolutionRole, OwnerAware: true, ScopeCeilings: write,
+		Roles: []*compositionv1.RoleV1{{Name: domain.SolutionRole}, {Name: domain.AdminRole, Scopes: write}, {Name: domain.UserRole, Scopes: read}}})
 	require.NoError(t, err)
 	envelope, err := delivery.Sign(doc, signer.KeyID(), signer.Sign)
 	require.NoError(t, err)
