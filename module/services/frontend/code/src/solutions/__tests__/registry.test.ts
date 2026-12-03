@@ -728,6 +728,18 @@ describe("registry snapshot", () => {
     getWorkspaceSecret.mockReset();
   });
 
+  it("resolves an active headless solution for MCP without publishing a page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => snapshotResponse([
+      { id: "notes", status: "active", kind: "solution" },
+      { id: "module", status: "active", kind: "module" },
+      { id: "removed", status: "retired", kind: "solution" },
+    ])));
+    expect(await findSolution("notes")).toBeNull();
+    expect(await findSolution("notes", true)).toEqual({ backend: { serviceAlias: "notes" } });
+    expect(await findSolution("module", true)).toBeNull();
+    expect(await findSolution("removed", true)).toBeNull();
+  });
+
   it("loads either kind and trusts only the host declaration for routing and consent", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => snapshotResponse([
       {id: "audit", kind: "module", targetId: targetFor("audit"), status: "active", manifest: JSON.stringify(baseManifest({kind: "solution"}))},

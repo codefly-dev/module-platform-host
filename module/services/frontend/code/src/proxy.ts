@@ -74,18 +74,9 @@ const OAUTH_SURFACE_REWRITES: ReadonlyArray<readonly [string, string]> = [
  * The gateway path a public OAuth path is served from, or undefined when the
  * path is not part of that surface.
  *
- * Deliberately only the two authorization-server paths. An MCP client reaches a
- * solution's backend — and the protected-resource metadata its runtime serves —
- * through `/api/solutions/<id>/proxy/*`, which is a route of this app and needs
- * no rewrite.
- *
- * An earlier revision also forwarded `/solutions/<id>/mcp` and a constructed
- * `/.well-known/oauth-protected-resource/...`. Both were public paths that do
- * not exist on a deployed cell, where `/solutions/*` on the public origin is a
- * page of this app that redirects to login — so a client following the
- * advertised metadata URL reached a login page instead of a JSON document.
- * Adding a second public route to a solution's backend would also mean two
- * paths to keep identical forever.
+ * Resource metadata has two public read paths: the challenge URL on the
+ * solution proxy and the RFC 9728 well-known path for that exact resource.
+ * The app routes both to the same gateway document.
  */
 export function oauthSurfaceUpstreamPath(pathname: string): string | undefined {
 	for (const [publicPath, upstreamPath] of OAUTH_SURFACE_REWRITES) {
