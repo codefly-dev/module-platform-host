@@ -599,6 +599,13 @@ type loginBoundary struct {
 	// owner of a relation, schema or database, and the login itself the owner
 	// of nothing.
 	RolesOwnFunctions bool
+	// ReadOnly marks the scoped reader's boundary. Its Privileges come from
+	// readOnlyLoginPrivilegesQuery, which judges them against what a read-only
+	// capability may hold and already says how the login holds each one, rather
+	// than from loginPrivilegesQuery's comparison against the declared roles; and
+	// the login is admitted whether or not it holds the declared read role,
+	// because the Postgres agent grants it only once the store declares it.
+	ReadOnly bool
 }
 
 // requestLoginBoundary holds the request login to app_tenant alone.
@@ -669,10 +676,10 @@ func inspectReachableRoles(ctx context.Context, q authorityQuerier) (loginAuthor
 // selects.
 func (a loginAuthority) beyond(boundary loginBoundary) []string {
 	declared := strings.Join(boundary.Roles, ", ")
-	if len(boundary.Roles) == 0 {
-		// The scoped reader declares no application role, so the only role it
-		// may reach is itself.
-		declared = "the login itself"
+	if boundary.ReadOnly {
+		// The scoped reader may reach itself, and the read role it is delegated
+		// once the store declares one.
+		declared = strings.Join(append([]string{"the login itself"}, boundary.Roles...), " or ")
 	}
 	var excess []string
 	for _, role := range a.Reachable {
@@ -704,7 +711,7 @@ func (a loginAuthority) beyond(boundary loginBoundary) []string {
 		}
 	}
 	for _, privilege := range a.Privileges {
-		if len(boundary.Roles) == 0 {
+		if boundary.ReadOnly {
 			// The reader's findings already say how the login came to hold it.
 			excess = append(excess, privilege)
 			continue
@@ -838,8 +845,8 @@ func openScopedBoundaryAs(ctx context.Context, readOnlyConnection, readWriteConn
 		// grants, sequence and parameter privileges, default ACLs — are judged
 		// per connection and per checkout rather than once at startup. Each
 		// capability gets the policy its login is actually held to: the reader
-		// declares no application role and is judged against what a read-only
-		// login may hold, while the scoped writer authenticates as the request
+		// may hold at most its one read role and is judged against what a
+		// read-only login may hold, while the scoped writer authenticates as the request
 		// login and is judged exactly as the request pool's own connections
 		// are. Both run after the library's checks and before the connection
 		// serves; a refusal destroys it and fails the acquisition with this
@@ -1196,8 +1203,45 @@ func (s *PostgresStore) readAs(ctx context.Context, tenantID, userID string, fn 
 		return err
 	}
 	return reader.InTransaction(ctx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		if err := assumeTenantReadRole(ctx, tx); err != nil {
+			return err
+		}
 		return fn(ctx, tx)
 	})
+}
+
+// assumeTenantReadRoleQuery assumes tenantReadDatabaseRole for the rest of the
+// transaction when the session's login is a member of it, and does nothing
+// otherwise. set_config('role', ..., true) is SET LOCAL ROLE with the name as
+// a parameter — the mechanism service-postgres's own Store binds a read role
+// with — so the role ends with the transaction, before the library's per-
+// checkout policy judges the connection again, and nothing is left on the
+// pooled session. A role that does not exist yields no row in pg_roles, so the
+// membership test never names a missing role. It returns the role assumed, or
+// NULL.
+const assumeTenantReadRoleQuery = `
+	SELECT CASE WHEN EXISTS (
+		SELECT 1 FROM pg_catalog.pg_roles role
+		WHERE role.rolname = $1
+		  AND pg_catalog.pg_has_role(session_user, role.oid, 'MEMBER')
+	) THEN pg_catalog.set_config('role', $1, true) END`
+
+// assumeTenantReadRole makes a scoped read correct on either side of the
+// Postgres agent's switch to exclusive reader delegation. Before it, the
+// reader's login holds SELECT of its own and no role, so the read runs as the
+// login, exactly as it always has. After it, the login holds no SELECT and is a
+// member of tenantReadDatabaseRole (NOINHERIT, so membership alone grants
+// nothing), so the read must assume that role or be refused. Either way the
+// transaction stays READ ONLY and the scope settings the library installed stay
+// bound, so row-level security filters the read the same way: no store policy
+// names the login or the role, so the ones that apply to either are exactly the
+// PUBLIC ones.
+func assumeTenantReadRole(ctx context.Context, tx ReadQueryExecutor) error {
+	var assumed *string
+	if err := tx.QueryRow(ctx, assumeTenantReadRoleQuery, tenantReadDatabaseRole).Scan(&assumed); err != nil {
+		return fmt.Errorf("assume the scoped reader's read role %s: %w", tenantReadDatabaseRole, err)
+	}
+	return nil
 }
 
 // getQueryExecutor returns the store transaction ctx carries, whatever pool it

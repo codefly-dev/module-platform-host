@@ -198,7 +198,7 @@ func TestScopedReaderAuthorityRefusesEachWidening(t *testing.T) {
 		"reaches the control-plane role": {
 			"GRANT app_control_plane TO ra_reader",
 			"REVOKE app_control_plane FROM ra_reader",
-			"app_control_plane (a role other than the login itself)",
+			"app_control_plane (a role other than the login itself or app_tenant_read)",
 		},
 		"reaches the tenant role": {
 			"GRANT app_tenant TO ra_reader",
