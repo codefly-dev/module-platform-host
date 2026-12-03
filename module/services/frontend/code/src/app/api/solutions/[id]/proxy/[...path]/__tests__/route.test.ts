@@ -725,6 +725,34 @@ describe("solution proxy passthrough", () => {
 		expect(res.headers.get("set-cookie")).toBeNull();
 	});
 
+	// The transport's own request metadata. A current server refuses a call whose
+	// body and Mcp-Method/Mcp-Name headers disagree, so dropping them here makes
+	// every call from a client that sends them fail.
+	it("forwards the MCP transport's headers to the MCP endpoint only", async () => {
+		withGateway();
+		registerAudit();
+		const mcp = {
+			"mcp-protocol-version": "2026-07-28",
+			"mcp-method": "tools/call",
+			"mcp-name": "solution_overview",
+		};
+		for (const [path, forwarded] of [["mcp", true], ["records", false]] as const) {
+			fetchMock.mockClear();
+			await POST(
+				proxyRequest(`http://frontend/api/solutions/audit/proxy/${path}`, {
+					method: "POST",
+					headers: { authorization: "Bearer caller-token", ...mcp },
+					body: "{}",
+				}),
+				context("audit", [path]),
+			);
+			const sent = fetchMock.mock.calls[0][1].headers as Headers;
+			for (const [name, value] of Object.entries(mcp)) {
+				expect(sent.get(name)).toBe(forwarded ? value : null);
+			}
+		}
+	});
+
 	// And nothing invents one: a response the gateway sent without a challenge
 	// must not acquire one here, or a client would chase metadata for a refusal
 	// that was never about its credential.
@@ -1048,6 +1076,13 @@ describe("module and solution data routes", () => {
    ["GET", ".well-known/capabilities", "solutions"],
    // Only a read of a public path is public: a write under it is data.
    ["POST", "assets/upload", "v1"],
+   // The MCP endpoint is an OAuth protected resource. The gateway challenges,
+   // admits its resource-bound token and checks the installation on this
+   // surface alone; /v1/<alias>/mcp would refuse the token with no challenge.
+   ["POST", "mcp", "solutions"],
+   ["GET", "mcp", "solutions"],
+   // A route that only begins with the word is the solution's own data.
+   ["POST", "mcp-settings", "v1"],
   ] as const) {
    withGateway();
    registerAudit("shared-example", kind);

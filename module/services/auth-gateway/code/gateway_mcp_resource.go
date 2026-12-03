@@ -66,6 +66,21 @@ func isSolutionMCPPath(subPath string) bool {
 		strings.HasPrefix(subPath, solutionMCPSegment+"/")
 }
 
+// solutionUpstreamPath is where a solution's runtime serves the sub-path a
+// request named under `/solutions/<id>/`.
+//
+// The MCP endpoint is under `/v1/<id>`, with every route the runtime serves of
+// its own, and that is also the route the runtime asks the authority about. It
+// is addressed here rather than through the `/v1/<id>` data route because the
+// OAuth half of it is enforced on this surface alone: the challenge, the
+// resource-bound admission and the installation check.
+func solutionUpstreamPath(id, subPath string) string {
+	if isSolutionMCPPath(subPath) {
+		return "/v1/" + id + "/" + subPath
+	}
+	return "/" + subPath
+}
+
 // isSolutionToolRequestPath reports whether a FULL request path addresses a
 // solution's MCP endpoint — the surface the security posture treats as an OAuth
 // protected resource in its own right (SP-SOL-07).

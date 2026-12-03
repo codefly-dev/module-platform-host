@@ -253,8 +253,8 @@ one registry, one authorization-code table, one minter and one session kind.
 | Authorization endpoint | `GET /oauth2/authorize` | frontend (`src/app/(auth)/oauth2/authorize/route.ts`) → the login page → the consent page |
 | Token endpoint (RFC 6749 form-encoded) | `POST /oauth2/token` | accounts (`pkg/adapters/oauth_http.go`) |
 | The first registered client's own RPCs | `/v1/auth/clients/validate`, `/v1/auth/clients/authorize`, `/v1/auth/token` | accounts (`pkg/business/client_authorization.go`) |
-| RFC 9728 protected-resource metadata for a solution's MCP endpoint | `GET /api/solutions/<id>/proxy/.well-known/oauth-protected-resource` | the solution's **runtime**, reached through the frontend's solution proxy (the gateway serves a solution's `.well-known` GET unauthenticated) |
-| The MCP endpoint itself | `POST /api/solutions/<id>/proxy/mcp` | the solution's runtime, same route |
+| RFC 9728 protected-resource metadata for a solution's MCP endpoint | `GET /api/solutions/<id>/proxy/.well-known/oauth-protected-resource` | the gateway (`gateway_mcp_resource.go`), reached through the frontend's solution proxy, unauthenticated |
+| The MCP endpoint itself | `POST /api/solutions/<id>/proxy/mcp` | the solution's runtime, at `/v1/<id>/mcp`. The proxy sends it to the gateway's `/solutions/<id>/mcp`, which challenges, admits the resource-bound token and forwards the person's Work Context |
 
 **The issuer is `APP_BASE_URL`.** RFC 8414 §2 requires an authorization
 server's issuer to be an https URL, and a client that discovers the metadata

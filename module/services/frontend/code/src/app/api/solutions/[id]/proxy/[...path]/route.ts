@@ -156,7 +156,13 @@ async function handler(
 	const publicAsset =
 		(request.method === "GET" || request.method === "HEAD") &&
 		/^(?:assets|\.well-known)(?:\/|$)/.test(suffix);
-	const routePrefix = publicAsset ? "solutions" : "v1";
+	// The MCP endpoint is the one data route that stays on /solutions/<alias>/.
+	// It is an OAuth protected resource, and the gateway holds all of that on
+	// this surface: the discovery challenge on a 401, the admission of a token
+	// issued for this resource, and the installation check. It forwards the call
+	// to the runtime's own /v1/<alias>/mcp with the person's Work Context.
+	const mcpEndpoint = /^mcp(?:\/|$)/.test(suffix);
+	const routePrefix = publicAsset || mcpEndpoint ? "solutions" : "v1";
 	// Preserve the marker: only the gateway's terminal public-only dispatch
 	// may remove it. Sending an arbitrary suffix to the root would expose its
 	// internal exchanges under this proxy's trust context.
@@ -201,6 +207,14 @@ async function handler(
 		// module when the target declares one (the gateway honours it beside
 		// the internal token above, never from a browser).
 		headers.set("X-Codefly-Page", id);
+	}
+	if (mcpEndpoint) {
+		// The MCP transport's request metadata: the protocol version, and from
+		// 2026-07-28 the method, name and parameters a server checks against the
+		// body and refuses the call without.
+		for (const [name, value] of request.headers) {
+			if (name.startsWith("mcp-")) headers.set(name, value);
+		}
 	}
 	headers.set("accept", request.headers.get("accept") ?? "application/json");
 
