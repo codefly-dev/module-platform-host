@@ -766,10 +766,7 @@ func installationWire(i domain.Installation, approved domain.Module, upgrade boo
 	out := &installationv1.Installation{Id: i.ID, OrganizationId: i.Organization, Target: i.Target, Status: st, Revision: i.Revision,
 		Role: i.AgentRole, PrincipalId: i.PrincipalID, Namespace: i.Organization + "." + i.Target,
 		ApprovedGeneration: i.Consent.Generation, UpgradeAvailable: upgrade}
-	for name := range approved.Roles {
-		out.Roles = append(out.Roles, name)
-	}
-	slices.Sort(out.Roles)
+	out.Roles = approved.HumanRoleNames()
 	return out
 }
 

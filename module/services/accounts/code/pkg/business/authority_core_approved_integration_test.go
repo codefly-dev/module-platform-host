@@ -92,10 +92,10 @@ func (line approvedLine) deliver(t *testing.T, generation uint64, roles []*compo
 	t.Helper()
 	m := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: line.alias, Alias: line.alias, Kind: solutionhost.KindSolution, Generation: generation,
 		Host: solutionhost.HostTarget{Coordinate: legacyDeliveryCoordinate, Domain: "acme"}, Release: solutionhost.Release{Publisher: "acme", Name: line.alias, Version: fmt.Sprintf("1.%d.0", generation)},
-		Workloads: []solutionhost.Workload{{Service: "api", Container: "app"}}, Authority: &solutionhost.Authority{Principal: line.alias, ResourceKinds: []string{"doc"}}}
+		Workloads: []solutionhost.Workload{{Service: "api", Container: "app"}}, Authority: &solutionhost.Authority{Principal: line.alias, InstallationRole: domain.SolutionRole, ResourceKinds: []string{"doc"}}}
 	raw, err := solutionhost.SignedPayload(m)
 	require.NoError(t, err)
-	document := &compositionv1.AuthorityManifestV1{Module: line.alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), Roles: roles, OwnerAware: true,
+	document := &compositionv1.AuthorityManifestV1{Module: line.alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), Roles: append(slices.Clone(roles), &compositionv1.RoleV1{Name: domain.SolutionRole}), InstallationRole: domain.SolutionRole, OwnerAware: true,
 		ScopeCeilings: []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read", "write"}}}}
 	for _, f := range also {
 		f(document)

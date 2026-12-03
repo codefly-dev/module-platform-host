@@ -80,6 +80,7 @@ export function reviewedOffer({
 		tools ? [{ name, binding, write }] : [];
 	return {
 		target: exampleTarget,
+		installationRole: "none",
 		toolsComposed: tools,
 		edgeDependencies,
 		approval: administrator

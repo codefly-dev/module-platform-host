@@ -16,6 +16,15 @@ import (
 const (
 	// tenantDatabaseRole is the only role a request connection may hold.
 	tenantDatabaseRole = "app_tenant"
+	// tenantReadDatabaseRole is the one role the scoped reader's login may be a
+	// member of: the read role the store will declare as its
+	// runtime-read-only-roles, at which point the Postgres agent revokes the
+	// login's own SELECT grants and grants it this role instead (exclusive
+	// reader delegation). Until then the login holds no role at all. readAs
+	// assumes it for the transaction whenever the login holds it, and
+	// readOnlyLoginBoundary admits it and nothing else, so the reader serves
+	// on either side of that switch.
+	tenantReadDatabaseRole = "app_tenant_read"
 	// controlPlaneDatabaseRole is the audited cross-tenant role WithControlPlane
 	// assumes, on the control-plane pool only.
 	controlPlaneDatabaseRole = "app_control_plane"

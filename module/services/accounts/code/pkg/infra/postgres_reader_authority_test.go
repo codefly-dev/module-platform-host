@@ -60,7 +60,7 @@ func TestProvisionedReaderHoldsNothingBeyondAReadOnlyCapability(t *testing.T) {
 	require.Empty(t, infra.BeyondReadOnly(authority),
 		"the provisioned read-only login %q must hold nothing beyond a read-only capability", authority.Login)
 	require.Equal(t, authority.Login, authority.CurrentRole,
-		"the scoped reader selects no role: the store declares none for it")
+		"the scoped reader starts as the bare login and assumes its read role per transaction")
 	require.Len(t, authority.Reachable, 1, "the reader reaches only itself")
 	require.Equal(t, authority.Login, authority.Reachable[0].Name)
 	for _, held := range []struct {

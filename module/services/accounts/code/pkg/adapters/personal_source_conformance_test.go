@@ -38,7 +38,7 @@ func testAMemberConnectsAPersonalSourceOfTheirOwn(t *testing.T, h reviewedClosur
 		ceilings: []*authorityv1.WorkScopeV1{wireScope(page, "read")},
 		roles:    map[string][]*authorityv1.WorkScopeV1{"admin": {wireScope(page, "read")}, "user": {wireScope(page, "read")}},
 	})
-	inst, err := installConformanceSolution(h.ctx, h.svc, h.core, target, "user", conformanceAlex)
+	inst, err := installConformanceSolution(h.ctx, h.svc, h.core, target, "", conformanceAlex)
 	require.NoError(t, err)
 
 	h.svc.SetDatasourceConnector(staticCipher{}, nil, "")

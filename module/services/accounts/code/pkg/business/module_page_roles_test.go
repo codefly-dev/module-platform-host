@@ -150,3 +150,16 @@ func actionsOf(scopes []*basev1.WorkScopeV1, kind string) []string {
 	}
 	return out
 }
+
+func TestSolutionInstallationRoleIsExcludedFromPersonRoles(t *testing.T) {
+	manifest, req, _, svc := signedModulePage(t, true)
+	doc := &compositionv1.AuthorityManifestV1{}
+	require.NoError(t, proto.Unmarshal(req.Authority.Document, doc))
+	manifest.Kind = solutionhost.KindSolution
+	manifest.Authority.InstallationRole = domain.SolutionRole
+	doc.InstallationRole = domain.SolutionRole
+	doc.Roles = append(doc.Roles, &compositionv1.RoleV1{Name: domain.SolutionRole})
+	authority := svc.solutionAuthorityOf(doc, manifest)
+	require.NotNil(t, authority)
+	require.Equal(t, []string{domain.AdminRole, domain.UserRole}, authority.RoleNames())
+}

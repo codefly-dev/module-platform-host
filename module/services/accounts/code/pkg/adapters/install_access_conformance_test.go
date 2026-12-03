@@ -28,7 +28,7 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 	alex := authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}
 	solution := func(alias string, edges ...string) {
 		note := wireScope(alias+".note", "read")
-		s := conformanceSolution{alias: alias, generation: 1, installationRole: domain.NoInstallationRole, ceilings: []*authorityv1.WorkScopeV1{note},
+		s := conformanceSolution{alias: alias, generation: 1, ceilings: []*authorityv1.WorkScopeV1{note},
 			roles: map[string][]*authorityv1.WorkScopeV1{"admin": {note}, "user": {note}}}
 		for _, edge := range edges {
 			s.edges = append(s.edges, modulecontract.EdgeDependency{Module: edge, Presence: "required"})

@@ -140,7 +140,7 @@ func declaredBinding(t *testing.T, solutionID string, generation uint64) *soluti
 		Workloads:  []solutionhost.Workload{{Service: "api", Container: "api"}},
 		Endpoints:  []solutionhost.Endpoint{{Name: "rest", Service: "api", API: "rest", Address: "http://api." + solutionID + ".svc.cluster.local:8080"}},
 		// What it serves, which its admin role grants (adminDocument).
-		Authority: &solutionhost.Authority{Principal: solutionID, ResourceKinds: []string{"doc"}},
+		Authority: &solutionhost.Authority{Principal: solutionID, InstallationRole: domain.SolutionRole, ResourceKinds: []string{"doc"}},
 	}
 	if err := document.Validate(); err != nil {
 		t.Fatalf("test document is not a valid manifest: %v", err)
@@ -220,7 +220,7 @@ func isolateBindingFixture(t *testing.T) {
 func adminDocument(manifest *solutionhost.ModuleManifest, payload []byte) (document, envelope []byte, err error) {
 	reads := []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read"}}}
 	document, err = proto.Marshal(&compositionv1.AuthorityManifestV1{Module: manifest.Alias, Generation: manifest.Generation,
-		CoreManifestDigest: delivery.Digest(payload), Roles: []*compositionv1.RoleV1{{Name: domain.AdminRole, Scopes: reads}, {Name: domain.UserRole, Scopes: reads}}})
+		CoreManifestDigest: delivery.Digest(payload), InstallationRole: domain.SolutionRole, Roles: []*compositionv1.RoleV1{{Name: domain.SolutionRole}, {Name: domain.AdminRole, Scopes: reads}, {Name: domain.UserRole, Scopes: reads}}})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -888,7 +888,7 @@ func TestSolutionTarget_ARenameKeepsTheIdentityAndMovesTheAlias(t *testing.T) {
 	renamed.Alias = second
 	// A module's principal is its name (solutionhost.Authority): the rename
 	// moves it with the alias.
-	renamed.Authority = &solutionhost.Authority{Principal: second, ResourceKinds: []string{"doc"}}
+	renamed.Authority.Principal = second
 	// The module's namespace is its alias by the rule, so a rename moves its
 	// endpoints' Service with it.
 	renamed.Endpoints[0].Address = "http://api." + second + ".svc.cluster.local:8080"

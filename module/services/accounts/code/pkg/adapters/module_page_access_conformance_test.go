@@ -67,7 +67,7 @@ func testModulePagesAndReach(t *testing.T, h reviewedClosureHarness) {
 		if len(bindings) > 0 {
 			roles["user"] = append(roles["user"], wireScope("conformance-reach-host-store.item", "read", "write"))
 		}
-		deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: alias, generation: 1, installationRole: domain.NoInstallationRole,
+		deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: alias, generation: 1,
 			ceilings: []*authorityv1.WorkScopeV1{note}, roles: roles, bindings: bindings})
 	}
 
@@ -917,7 +917,7 @@ func testPagesReachThroughTheAgent(t *testing.T, h reviewedClosureHarness) {
 		for name, scopes := range through {
 			reach[name] = map[string][]*authorityv1.WorkScopeV1{"agent": scopes}
 		}
-		deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: alias, generation: 1, installationRole: domain.NoInstallationRole,
+		deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: alias, generation: 1,
 			ceilings: []*authorityv1.WorkScopeV1{note}, roles: roles, through: reach,
 			bindings: []solutionhost.AuthorityBinding{{ID: "agent", Audience: agent, Operations: invoke(binding...)}}})
 	}
@@ -1065,7 +1065,7 @@ func testAnAdminSavesAndIsOfferedTheRunnablesTheirRoleAllows(t *testing.T, h rev
 			{ID: "AGENT__READ_INTENT", Audience: agent, Operations: invoke(intents + ":read")},
 		}})
 	note := wireScope(studio+".note", "read")
-	deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: studio, generation: 1, installationRole: domain.NoInstallationRole,
+	deliverSolution(t, h.ctx, h.conn, h.signer, conformanceSolution{alias: studio, generation: 1,
 		ceilings: []*authorityv1.WorkScopeV1{note},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			"admin": {note, wireScope(intents, "read", "configure", "activate", "run"), wireScope(tasks, "execute")},

@@ -59,8 +59,9 @@ func TestRedeliveryKeepsSolutionEntitled(t *testing.T) {
 	deliver := func(generation uint64, roles map[string][]*basev1.WorkScopeV1) {
 		t.Helper()
 		roles[domain.AdminRole] = all
+		roles[domain.SolutionRole] = nil
 		m := domain.Module{Name: alias, Principal: "solution:" + alias, Kind: domain.KindSolution, Generation: generation,
-			ResourceKinds: all, InstallationRole: domain.NoInstallationRole, Roles: roles, OwnerAware: true}
+			ResourceKinds: all, InstallationRole: domain.SolutionRole, Roles: roles, OwnerAware: true}
 		_, err := core.ApplyModule(testCtx, m)
 		require.NoError(t, err)
 		require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
@@ -69,7 +70,7 @@ func TestRedeliveryKeepsSolutionEntitled(t *testing.T) {
 	}
 	// plan is the host's review of the delivered release, as installReviewedSolution carries it.
 	plan := func(approval domain.ConsentApproval) context.Context {
-		p := business.SolutionInstallationPlan{Organization: org, Target: alias, MachineRole: domain.NoInstallationRole, Approval: approval, HostTargetID: target, BindingID: binding}
+		p := business.SolutionInstallationPlan{Organization: org, Target: alias, MachineRole: domain.SolutionRole, Approval: approval, HostTargetID: target, BindingID: binding}
 		require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
 			return storetx.Tx(ctx).QueryRow(ctx, `SELECT applied_release,applied_digest FROM public.solution_host_bindings WHERE binding_id=$1`, binding).Scan(&p.Release, &p.DeliveryDigest)
 		}))

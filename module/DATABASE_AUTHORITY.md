@@ -68,7 +68,7 @@ bootstrap Job.
 
 | Capability | Login reaches | Used by |
 |---|---|---|
-| `read-only-connection` | its own `SELECT` grants, read-only by default, as the Postgres agent provisions it; judged by [the read-only capability](#the-read-only-capability) | the scoped reader |
+| `read-only-connection` | its own `SELECT` grants, read-only by default, as the Postgres agent provisions it — or, once the store declares it a runtime read-only role, `app_tenant_read` alone; judged by [the read-only capability](#the-read-only-capability) | the scoped reader |
 | `read-write-connection` | `app_tenant` only | request traffic: `WithOrgTx`, `WithUserTx`, `As(identity)`, un-wrapped Store calls |
 | `control-plane-connection` | `app_control_plane` and the three worker roles | `WithControlPlane`, registration, identity resolution, and the billing, webhook-projection and job worker pools |
 
@@ -224,7 +224,8 @@ control-plane authority.
 
 ## The read-only capability
 
-The scoped reader is the one served pool whose login holds no application role.
+The scoped reader is the one served pool whose login holds no application role
+— until the store declares it one (exclusive reader delegation, below).
 The Postgres agent provisions it with `SELECT` grants of its own rather than
 membership in `app_tenant`, so the comparison the request and control-plane
 logins are judged by — a privilege the login holds that no role the store
@@ -241,10 +242,24 @@ catalog, and `UPDATE` on `pg_catalog.pg_settings`, which is how any session
 issues `SET`. None of that is authority the reader has over another role, and
 refusing it would refuse a correctly provisioned reader at startup.
 
+**Exclusive reader delegation.** When the store declares a role in
+`runtime-read-only-roles`, the Postgres agent switches the read-only login to
+it: it revokes the login's own `SELECT` and grants it membership of the
+declared role, which the `NOINHERIT` login must assume to read anything. The
+one role this module admits there is `app_tenant_read`
+(`tenantReadDatabaseRole`). A scoped read assumes it for its transaction
+whenever the login is a member — `set_config('role', …, true)`, the
+transaction-local form the service-postgres Store binds a read role with — and
+reads as the bare login otherwise, so the same release serves on either side of
+the switch. The read role is judged with the login: every privilege below is
+asked of the login **and** every role it reaches, because a `NOINHERIT` login's
+own privilege checks never count what assuming a role would give it.
+
 A reader capability is refused if it:
 
-- reaches **any role other than itself** — through any chain of memberships,
-  whatever their `INHERIT` or `SET` option — or starts as a role other than the
+- reaches **any role other than itself and `app_tenant_read`** — through any
+  chain of memberships, whatever their `INHERIT` or `SET` option, including a
+  role `app_tenant_read` itself reaches — or starts as a role other than the
   bare login;
 - reaches a `SUPERUSER`, `BYPASSRLS`, `CREATEROLE`, `CREATEDB` or `REPLICATION`
   role. A `BYPASSRLS` reader reads every tenant's rows whatever scope is bound,
@@ -387,9 +402,9 @@ boundaries as the library's:
   ownership or membership in `app_control_plane`, `app_billing_worker`,
   `app_webhook_worker` or `app_job_worker`, and failing closed on a denied role
   it cannot find — and then this module's own policy for that capability,
-  installed through `WithConnectionPolicies`. The reader declares no
-  application role and is judged against what a read-only login may legitimately
-  hold; the scoped writer authenticates as the request login and is judged
+  installed through `WithConnectionPolicies`. The reader may hold at most
+  the one read role `app_tenant_read` and is judged against what a read-only
+  login may legitimately hold; the scoped writer authenticates as the request login and is judged
   against the request login's boundary, exactly as the request pool's own
   connections are. A refusal destroys that connection before it serves and
   fails the acquisition with the policy's error.

@@ -174,6 +174,7 @@ export {
 	COLLECTION_ACCESS_PATH,
 	injectTraceContext,
 	installBrowserTracing,
+	isHumanInstallationRole,
 	listText,
 	moduleTransport,
 	type NameOf,
