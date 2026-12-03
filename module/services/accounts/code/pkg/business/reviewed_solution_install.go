@@ -34,11 +34,8 @@ func (s *Service) ReviewSolutionInstall(ctx context.Context, caller authority.Pe
 	return s.reviewSolutionInstall(ctx, caller, org, targetID, NewIDString(), "")
 }
 
-// ReviewSolutionInstallAs is ReviewSolutionInstall for a caller that selects
-// the target's installation role where its declaration selects none (a
-// declaration that names one is never overridden); InstallReviewedSolutionAs
-// installs that review with the same role. The workspace fixture installs its
-// declared rows this way.
+// ReviewSolutionInstallAs binds an explicit machine-role request to the consent
+// operation. A solution's signed declaration selects its installation role.
 func (s *Service) ReviewSolutionInstallAs(ctx context.Context, caller authority.Person, org, targetID, role string) (*gen.ReviewedSolutionInstall, error) {
 	return s.reviewSolutionInstall(ctx, caller, org, targetID, NewIDString(), role)
 }
@@ -73,11 +70,18 @@ func (s *Service) reviewSolutionInstall(ctx context.Context, caller authority.Pe
 	if offer.Approval.TargetID == "" {
 		return nil, reviewRefused(targetID)
 	}
-	if offer.Module.InstallationRole == "" {
+	if offer.Module.Kind == domain.KindSolution {
+		if _, declared := offer.Module.Roles[domain.SolutionRole]; !declared || offer.Module.InstallationRole != domain.SolutionRole {
+			return nil, domain.NotNow("%q must declare and select the solution installation role before installation", offer.Module.Principal)
+		}
+		if requestedRole != "" && requestedRole != domain.SolutionRole {
+			return nil, domain.Refuse("role %q cannot override the declared installation role %q", requestedRole, domain.SolutionRole)
+		}
+	} else if offer.Module.InstallationRole == "" {
+		if requestedRole == "" {
+			return nil, domain.NotNow("%q declares no installation authority; its owner must declare it before installation", offer.Module.Principal)
+		}
 		offer.Module.InstallationRole = requestedRole
-	}
-	if offer.Module.InstallationRole == "" {
-		return nil, domain.NotNow("%q declares no installation authority; its owner must declare it before installation", offer.Module.Principal)
 	}
 	target, err := s.ResolveInstallationPrincipal(ctx, org, offer.Module.Principal)
 	if err != nil {
