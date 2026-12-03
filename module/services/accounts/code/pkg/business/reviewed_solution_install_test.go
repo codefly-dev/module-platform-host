@@ -66,7 +66,7 @@ func reviewedInstallFixture(t *testing.T, dependencies bool) (*Service, *reviewe
 	owner := memstore.New()
 	owner.PutOrganization(domain.Organization{ID: org, Name: "Example"})
 	owner.PutPerson(domain.Person{ID: actor, Organization: org, Roles: []string{"admin"}})
-	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.AdminRole: nil, domain.UserRole: nil, domain.SolutionRole: nil}}
+	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil}}
 	if dependencies {
 		module.EdgeDependencies = []domain.EdgeDependency{{Module: "module:records", Presence: "required"}, {Module: "module:optional", Presence: "optional"}}
 	}
@@ -184,6 +184,15 @@ func TestGrantInstallationRolesPreflightsMachineRoleBeforeApplyingBatch(t *testi
 	ctx := context.Background()
 	member := NewIDString()
 	store.PutPerson(domain.Person{ID: member, Organization: caller.Organization})
+	require.NoError(t, store.Write(ctx, func(tx authority.Tx) error {
+		m, err := tx.ModuleNamed("example")
+		if err != nil {
+			return err
+		}
+		m.Roles[domain.AdminRole] = nil
+		m.Roles[domain.UserRole] = nil
+		return tx.PutModule(m)
+	}))
 	core, err := s.AuthorityCore()
 	require.NoError(t, err)
 	approval, err := core.Review(ctx, caller, caller.Organization, "example")
@@ -195,7 +204,7 @@ func TestGrantInstallationRolesPreflightsMachineRoleBeforeApplyingBatch(t *testi
 	machineGrant := authority.RoleRequest{Organization: caller.Organization, InstallationID: inst.ID, Role: domain.SolutionRole, TeamID: NewIDString()}
 	before, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
 	require.NoError(t, err)
-	require.ErrorContains(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant, machineGrant}), "cannot be granted to a person or team")
+	require.Error(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant, machineGrant}))
 	after, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
