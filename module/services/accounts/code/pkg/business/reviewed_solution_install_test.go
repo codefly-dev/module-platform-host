@@ -102,7 +102,7 @@ func TestReviewedSolutionAPIKeepsOriginalApprovalAcrossPendingAndActiveReplay(t 
 	ctx := context.Background()
 	review, err := s.ReviewSolutionInstall(ctx, caller, caller.Organization, target)
 	require.NoError(t, err)
-	require.Equal(t, "none", review.InstallationRole)
+	require.Equal(t, domain.SolutionRole, review.InstallationRole)
 	require.NotEqual(t, review.TargetId, review.Approval.TargetId)
 	acknowledged := false
 	s.SetAuthorityInstallStep(func(ctx context.Context, inst domain.Installation) error {
