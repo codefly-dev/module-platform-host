@@ -111,7 +111,14 @@ async function handler(
 	// headless. The gateway owns target liveness and retained admission.
 	const retainedAsset = version !== undefined &&
 		(request.method === "GET" || request.method === "HEAD") && path?.[0] === "assets";
-	const solution = retainedAsset ? null : await findSolution(id);
+	const suffix = (path ?? []).map(encodeURIComponent).join("/");
+	const headlessMCP = version === undefined && (
+		suffix === "mcp" || (
+			(request.method === "GET" || request.method === "HEAD") &&
+			suffix === ".well-known/oauth-protected-resource"
+		)
+	);
+	const solution = retainedAsset ? null : await findSolution(id, headlessMCP);
 	// Distinguish a solution that is not registered from a registry this
 	// replica cannot read: the first is permanent for the caller, the second is
 	// worth retrying.
@@ -135,7 +142,6 @@ async function handler(
 		return new Response("gateway unavailable", { status: 502 });
 	}
 
-	const suffix = (path ?? []).map(encodeURIComponent).join("/");
 	const search = new URL(request.url).search;
 	// The host's own Connect procedures, at the gateway root: its saas.*
 	// services, and the Setup tab's host installation procedures a solution

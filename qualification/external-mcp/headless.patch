@@ -1,0 +1,16 @@
+--- main.go
++++ main.go
+@@ -15 +14,0 @@
+-	_ "embed"
+@@ -21,9 +19,0 @@
+-// The runtime and the CLI read ONE declared frontend block: the runtime serves
+-// it at /.well-known/solution.json and the CLI delivers it in the presence
+-// document it signs. Keeping it beside this service — and embedding it rather
+-// than restating it — is what keeps the served manifest and the signed
+-// presence from becoming two files that disagree.
+-//
+-//go:embed solution.frontend.codefly.yaml
+-var frontendDeclaration []byte
+-
+@@ -45 +34,0 @@
+-	Frontend: frontendDeclaration,

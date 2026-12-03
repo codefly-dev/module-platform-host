@@ -63,7 +63,9 @@ unchanged. Public GET/HEAD reads of `assets` and `.well-known` use the common
 `mcp`, whatever the method: it is an OAuth protected resource, and the gateway
 challenges, admits a resource-bound token and checks the installation on that
 surface alone, then forwards to the runtime's `/v1/<alias>/mcp`. Platform
-Connect procedures still reach the gateway root.
+Connect procedures still reach the gateway root. An active headless solution
+can serve MCP and its resource metadata. The RFC 9728 path derived from the
+public resource URL delegates to the same metadata handler as the challenge.
 
 Direct generated module clients use the optional `moduleApiBase` page binding
 and the kit's `moduleTransport`. The base is a same-origin `/_browser` suffix on

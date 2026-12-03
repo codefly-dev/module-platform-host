@@ -330,6 +330,7 @@ interface RegistrySnapshot {
 	solutions: SolutionManifest[];
 	byId: Map<string, SolutionManifest>;
 	moduleTargets: ReadonlyMap<string, string>;
+	headlessSolutions: ReadonlySet<string>;
 	expiresAt: number;
 }
 
@@ -400,6 +401,7 @@ function manifestsFromSnapshot(payload: unknown): {
 	revision: number;
 	solutions: SolutionManifest[];
 	moduleTargets: ReadonlyMap<string, string>;
+	headlessSolutions: ReadonlySet<string>;
 } | null {
 	if (typeof payload !== "object" || payload === null) return null;
 	const { revision, solutions } = payload as {
@@ -409,7 +411,13 @@ function manifestsFromSnapshot(payload: unknown): {
 	if (!Array.isArray(solutions)) return null;
 	const manifests: SolutionManifest[] = [];
 	const moduleTargets = new Map<string, string>();
+	const headlessSolutions = new Set<string>();
 	for (const entry of solutions as GatewayRegistryEntry[]) {
+		if (entry?.status === "active" && entry.kind === "solution" &&
+			entry.manifest === undefined && typeof entry.id === "string") {
+			headlessSolutions.add(entry.id);
+			continue;
+		}
 		if (
 			entry?.status === "active" &&
 			entry.kind === "module" &&
@@ -475,6 +483,7 @@ function manifestsFromSnapshot(payload: unknown): {
 		revision: typeof revision === "number" ? revision : 0,
 		solutions: manifests,
 		moduleTargets,
+		headlessSolutions,
 	};
 }
 
@@ -553,6 +562,7 @@ async function fetchSnapshot(): Promise<RegistrySnapshot | null> {
 		solutions: parsed.solutions,
 		byId: new Map(parsed.solutions.map((solution) => [solution.id, solution])),
 		moduleTargets: parsed.moduleTargets,
+		headlessSolutions: parsed.headlessSolutions,
 		expiresAt: Date.now() + SNAPSHOT_TTL_MS,
 	};
 }
@@ -615,13 +625,18 @@ export async function loadSolutionsWithRevision(): Promise<
 	};
 }
 
-/** One solution by id, or why it could not be resolved. */
-export async function findSolution(
-	id: string,
-): Promise<SolutionManifest | null | SolutionRegistryFailure> {
+type SolutionBackend = Pick<SolutionManifest, "backend" | "assetVersion">;
+
+/** Pages require a compatible frontend. MCP also serves active headless solutions. */
+export function findSolution(id: string): Promise<SolutionManifest | null | SolutionRegistryFailure>;
+export function findSolution(id: string, includeHeadless: boolean): Promise<SolutionBackend | null | SolutionRegistryFailure>;
+export async function findSolution(id: string, includeHeadless = false) {
 	const current = await snapshot();
 	if (current === null) return "unavailable";
-	return current.byId.get(id) ?? null;
+	const page = current.byId.get(id);
+	if (page) return page;
+	if (includeHeadless && current.headlessSolutions.has(id)) return { backend: { serviceAlias: id } };
+	return null;
 }
 
 /**

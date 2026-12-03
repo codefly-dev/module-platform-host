@@ -43,10 +43,11 @@ vi.mock("codefly", async () => ({
 // process, so the fixtures stub the one read the route makes instead of
 // performing a real registration over the mocked fetch.
 const { findSolution } = vi.hoisted(() => ({
-	findSolution: vi.fn<(id: string) => Promise<unknown>>(),
+	findSolution: vi.fn<(id: string, includeHeadless?: boolean) => Promise<unknown>>(),
 }));
 vi.mock("@/solutions/registry", () => ({ findSolution }));
 
+import { GET as discoverResource } from "@/app/.well-known/oauth-protected-resource/api/solutions/[id]/proxy/mcp/route";
 import { GET, POST } from "@/app/api/solutions/[id]/proxy/[...path]/route";
 
 const GATEWAY = "http://gateway.internal:8080";
@@ -1107,6 +1108,27 @@ describe("module and solution data routes", () => {
   expect(await res.text()).toBe("installation revoked");
   expect(fetchMock.mock.calls[0][0]).toBe(`${GATEWAY_BASE}/v1/shared-example/records`);
  });
+});
+
+describe("headless solution discovery", () => {
+	it("resolves both metadata URLs to the same gateway document for the active backend", async () => {
+		withGateway();
+		findSolution.mockImplementation(async (id, includeHeadless) =>
+			id === "audit" && includeHeadless ? { backend: { serviceAlias: id } } : null);
+		const path = [".well-known", "oauth-protected-resource"];
+		const direct = proxyRequest("http://frontend/api/solutions/audit/proxy/" + path.join("/"));
+		const discovery = proxyRequest("http://frontend/.well-known/oauth-protected-resource/api/solutions/audit/proxy/mcp");
+		expect((await GET(direct, context("audit", path))).status).toBe(200);
+		expect((await discoverResource(discovery, context("audit"))).status).toBe(200);
+		expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
+			GATEWAY_BASE + "/solutions/audit/" + path.join("/"),
+			GATEWAY_BASE + "/solutions/audit/" + path.join("/"),
+		]);
+		expect((await POST(proxyRequest("http://frontend/api/solutions/audit/proxy/mcp", { method: "POST" }),
+			context("audit", ["mcp"]))).status).toBe(200);
+		expect((await GET(proxyRequest("http://frontend/api/solutions/audit/proxy/records"),
+			context("audit", ["records"]))).status).toBe(404);
+	});
 });
 
 describe("versioned frontend assets", () => {

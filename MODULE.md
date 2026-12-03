@@ -254,6 +254,7 @@ one registry, one authorization-code table, one minter and one session kind.
 | Token endpoint (RFC 6749 form-encoded) | `POST /oauth2/token` | accounts (`pkg/adapters/oauth_http.go`) |
 | The first registered client's own RPCs | `/v1/auth/clients/validate`, `/v1/auth/clients/authorize`, `/v1/auth/token` | accounts (`pkg/business/client_authorization.go`) |
 | RFC 9728 protected-resource metadata for a solution's MCP endpoint | `GET /api/solutions/<id>/proxy/.well-known/oauth-protected-resource` | the gateway (`gateway_mcp_resource.go`), reached through the frontend's solution proxy, unauthenticated |
+| Resource discovery from the solution URL (RFC 9728) | `GET /.well-known/oauth-protected-resource/api/solutions/<id>/proxy/mcp` | the same gateway document as the challenge URL |
 | The MCP endpoint itself | `POST /api/solutions/<id>/proxy/mcp` | the solution's runtime, at `/v1/<id>/mcp`. The proxy sends it to the gateway's `/solutions/<id>/mcp`, which challenges, admits the resource-bound token and forwards the person's Work Context |
 
 **The issuer is `APP_BASE_URL`.** RFC 8414 §2 requires an authorization
@@ -282,6 +283,11 @@ internal surface — on the public origin that prefix is a page of the frontend
 that redirects to login — so the RFC 8707 resource is
 `<base>/api/solutions/<id>/proxy/mcp` and nothing else. An audience naming the
 internal path is one no client could ever present at the resource it describes.
+
+An active solution can serve these tools without a federated page. The
+[local qualification](qualification/external-mcp/README.md) runs a scaffolded
+backend through discovery, the host's browser sign-in and consent, refresh,
+tool listing, a tool call and the installation and audience refusals.
 
 **A denied solution request carries the discovery challenge.** The gateway is
 where it is refused — it strips identity, runs ext_authz and answers itself,

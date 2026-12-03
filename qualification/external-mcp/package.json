@@ -1,0 +1,12 @@
+{
+  "name": "external-mcp-qualification",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test scenario.test.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "playwright": "1.62.1"
+  }
+}
