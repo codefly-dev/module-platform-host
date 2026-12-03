@@ -5,11 +5,11 @@ go 1.27.4
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	connectrpc.com/connect v1.21.1
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.1-0.20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.4.0
 	github.com/codefly-dev/authority/libraries/authority-core/go v0.1.2-0.20261129221927-5b22badfc724
-	github.com/codefly-dev/authority/libraries/hop/go v0.2.1-0.20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/hop/go v0.4.0
 	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
-	github.com/codefly-dev/core v0.19.40
+	github.com/codefly-dev/core v0.19.42
 	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16

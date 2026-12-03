@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	authorityv1 "github.com/codefly-dev/authority/libraries/authority-client/go/gen/host/authority/v1"
 	"github.com/codefly-dev/authority/libraries/authority-client/go/host"
 	"github.com/codefly-dev/core/standards"
 	wooltel "github.com/codefly-dev/core/wool/otel"
@@ -301,14 +302,8 @@ func main() {
 		gateway.solutionEntitlements = &accountsSolutionEntitlements{conn: internalAPIConn, internalToken: authz.internalToken}
 		go gateway.solutions.reconcile(ctx)
 		go gateway.clients.reconcile(ctx)
-		if apiHTTPURL != "" {
-			gateway.workContext = newWorkContextVerifier(apiHTTPURL)
-			// Warm in the background: per-request verification lazily refreshes
-			// and fails closed regardless, so key warming must not gate the HTTP
-			// listener or the gRPC ext_authz server on accounts being reachable
-			// at boot.
-			go warmWorkContextKeys(ctx, gateway.workContext)
-		}
+		gateway.workContext = newWorkContextVerifier(authorityv1.NewAuthorityServiceClient(authorityConn))
+		go warmWorkContextKeys(ctx, gateway.workContext)
 		httpServer = &http.Server{
 			Addr:    fmt.Sprintf(":%d", httpPort),
 			Handler: newGatewayHTTPHandler(gateway, otelMetricProvider),
@@ -505,7 +500,7 @@ func warmWorkContextKeys(ctx context.Context, verifier *workContextVerifier) {
 	var err error
 	for i := 0; i < 30; i++ {
 		if err = verifier.Refresh(ctx); err == nil {
-			log.Printf("Work Context verification keys warmed from published JWKS")
+			log.Printf("Work Context verification keys warmed from Authority.Keys")
 			return
 		}
 		select {

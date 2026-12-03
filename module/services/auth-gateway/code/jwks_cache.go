@@ -50,17 +50,15 @@ var errJWKSBackingOff = errors.New("JWKS refresh is backing off after a recent f
 // T is whatever a caller builds from a fetched key set (a key map, or a
 // verifier constructed over one). It is built once per fetch, not per request.
 type jwksCache[T any] struct {
-	url        string
-	httpClient *http.Client
-	cacheTTL   time.Duration
+	cacheTTL time.Duration
 	// staleGrace is how long past cacheTTL a previously fetched key set may
 	// still answer while the publisher is unreachable. Zero fails closed the
 	// moment the cache expires.
 	staleGrace time.Duration
 	timeout    time.Duration
 	now        func() time.Time
-	// build derives the cached artifact from a freshly parsed key set.
-	build func(map[string]ed25519.PublicKey) (T, error)
+	// load obtains the verification material from its trusted publisher.
+	load func(context.Context) (T, map[string]struct{}, error)
 	// wrap folds a transport, parse, or build failure into the caller's error
 	// class, so callers never have to reason about this package's errors.
 	wrap func(error) error
@@ -100,25 +98,12 @@ type jwksFetch[T any] struct {
 // newJWKSCache builds a cache over url. The caller supplies the artifact
 // builder and its error class; everything else is the shared bounded policy.
 func newJWKSCache[T any](
-	url string,
 	cacheTTL, staleGrace time.Duration,
-	build func(map[string]ed25519.PublicKey) (T, error),
+	load func(context.Context) (T, map[string]struct{}, error),
 	wrap func(error) error,
 ) *jwksCache[T] {
-	return &jwksCache[T]{
-		url:        url,
-		cacheTTL:   cacheTTL,
-		staleGrace: staleGrace,
-		timeout:    jwksRequestTimeout,
-		now:        time.Now,
-		build:      build,
-		wrap:       wrap,
-		httpClient: &http.Client{
-			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
-	}
+	return &jwksCache[T]{cacheTTL: cacheTTL, staleGrace: staleGrace, timeout: jwksRequestTimeout,
+		now: time.Now, load: load, wrap: wrap}
 }
 
 // refresh installs the current key set. Callers use it to warm the cache at
@@ -253,49 +238,37 @@ func (c *jwksCache[T]) coalescedFetch(ctx context.Context) (*jwksEntry[T], error
 }
 
 func (c *jwksCache[T]) fetchEntry(ctx context.Context) (*jwksEntry[T], error) {
-	keys, err := c.fetch(ctx)
+	requestCtx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	value, ids, err := c.load(requestCtx)
+	if err != nil {
+		return nil, c.wrap(err)
+	}
+	return &jwksEntry[T]{value: value, keyIDs: ids}, nil
+}
+
+func fetchJWKS(ctx context.Context, client *http.Client, url string) (map[string]ed25519.PublicKey, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	value, err := c.build(keys)
-	if err != nil {
-		return nil, c.wrap(err)
-	}
-	keyIDs := make(map[string]struct{}, len(keys))
-	for keyID := range keys {
-		keyIDs[keyID] = struct{}{}
-	}
-	return &jwksEntry[T]{value: value, keyIDs: keyIDs}, nil
-}
-
-func (c *jwksCache[T]) fetch(ctx context.Context) (map[string]ed25519.PublicKey, error) {
-	requestCtx, cancel := context.WithTimeout(ctx, c.timeout)
-	defer cancel()
-	request, err := http.NewRequestWithContext(requestCtx, http.MethodGet, c.url, nil)
-	if err != nil {
-		return nil, c.wrap(err)
-	}
 	request.Header.Set("Accept", "application/json")
-	response, err := c.httpClient.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
-		return nil, c.wrap(err)
+		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
-		return nil, c.wrap(fmt.Errorf("JWKS returned HTTP %d", response.StatusCode))
+		return nil, fmt.Errorf("JWKS returned HTTP %d", response.StatusCode)
 	}
 	payload, err := io.ReadAll(io.LimitReader(response.Body, jwksMaxBytes+1))
 	if err != nil {
-		return nil, c.wrap(err)
+		return nil, err
 	}
 	if len(payload) > jwksMaxBytes {
-		return nil, c.wrap(fmt.Errorf("JWKS exceeds %d bytes", jwksMaxBytes))
+		return nil, fmt.Errorf("JWKS exceeds %d bytes", jwksMaxBytes)
 	}
-	keys, err := parseJWKS(payload)
-	if err != nil {
-		return nil, c.wrap(err)
-	}
-	return keys, nil
+	return parseJWKS(payload)
 }
 
 // parseJWKS decodes a JWKS into kid → Ed25519 public key. Keys of another type,
