@@ -179,6 +179,16 @@ func TestReviewedSolutionAPIRefusesTamperingOrStaleDeliveryBeforeAnyStep(t *test
 	}
 }
 
+func TestGrantInstallationRolesPreflightsMachineRoleBeforeApplyingBatch(t *testing.T) {
+	s, _, _, caller, _ := reviewedInstallFixture(t, false)
+	grants := []authority.RoleRequest{
+		{Organization: caller.Organization, InstallationID: NewIDString(), Role: domain.AdminRole, PersonID: caller.ID},
+		{Organization: caller.Organization, InstallationID: NewIDString(), Role: domain.SolutionRole, TeamID: NewIDString()},
+	}
+	err := s.GrantInstallationRoles(context.Background(), caller, grants)
+	require.ErrorContains(t, err, "cannot be granted to a person or team")
+}
+
 func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T) {
 	s, _, owner, caller, target := reviewedInstallFixture(t, false)
 	ctx := context.Background()
