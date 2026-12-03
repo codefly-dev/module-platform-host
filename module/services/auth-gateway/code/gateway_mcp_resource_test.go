@@ -103,7 +103,9 @@ func TestGateway_MCPToken_IsAdmittedAtItsOwnResourceOnly(t *testing.T) {
 	w := httptest.NewRecorder()
 	gw.ServeHTTP(w, req)
 	require.Equal(t, 200, w.Code)
-	require.Equal(t, "/mcp", example.lastPath)
+	// Where the solution's runtime serves it: every route of its own is under
+	// /v1/<id>, the MCP endpoint included, and nothing answers /mcp at its root.
+	require.Equal(t, "/v1/example/mcp", example.lastPath)
 	// The challenge is not part of a served answer: a conforming client would
 	// read it as "your token was refused" on a response carrying its data.
 	require.Empty(t, w.Header().Get("WWW-Authenticate"))
@@ -389,7 +391,7 @@ func TestTheAudienceMustEqualThisEndpointsResourceExactly(t *testing.T) {
 	}
 
 	require.Equal(t, 200, call(exact), "the exact identifier must be admitted")
-	require.Equal(t, "/mcp", example.lastPath)
+	require.Equal(t, "/v1/example/mcp", example.lastPath)
 
 	for _, variant := range []string{
 		// Case-only differences, in the host and in the scheme. url.Parse and a
@@ -829,7 +831,7 @@ func TestThePublicAddressIsResolvedOnceAtConstruction(t *testing.T) {
 
 	require.Equal(t, 200, w.Code,
 		"a resource-bound token must not be refused because the environment moved under the process")
-	require.Equal(t, "/mcp", example.lastPath)
+	require.Equal(t, "/v1/example/mcp", example.lastPath)
 }
 
 // SA-F-MCPAUD, the spelling the merged resource-indicator work left open: an exact

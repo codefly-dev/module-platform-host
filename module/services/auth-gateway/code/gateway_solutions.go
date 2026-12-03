@@ -329,7 +329,7 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	}
 	entry := &RouteEntry{
 		Service:        "solution:" + id,
-		UpstreamPath:   "/" + path,
+		UpstreamPath:   solutionUpstreamPath(id, path),
 		Protected:      true,
 		RateLimitClass: class,
 	}

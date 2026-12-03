@@ -59,8 +59,11 @@ Relative data requests through the injected `apiBase` reach
 `/v1/<alias>/<suffix>` for a module page and a solution alike, through the
 gateway's hop, which carries the person's Work Context and keeps the path
 unchanged. Public GET/HEAD reads of `assets` and `.well-known` use the common
-`/solutions/<alias>/…` surface for both kinds. Platform Connect procedures
-still reach the gateway root.
+`/solutions/<alias>/…` surface for both kinds. So does the MCP endpoint,
+`mcp`, whatever the method: it is an OAuth protected resource, and the gateway
+challenges, admits a resource-bound token and checks the installation on that
+surface alone, then forwards to the runtime's `/v1/<alias>/mcp`. Platform
+Connect procedures still reach the gateway root.
 
 Direct generated module clients use the optional `moduleApiBase` page binding
 and the kit's `moduleTransport`. The base is a same-origin `/_browser` suffix on
