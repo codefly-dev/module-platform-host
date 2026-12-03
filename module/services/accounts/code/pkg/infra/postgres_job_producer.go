@@ -11,8 +11,8 @@ import (
 	"accounts/pkg/infra/storetx"
 	"accounts/pkg/jobs"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 type preparedJobEnqueue struct {
@@ -70,7 +70,7 @@ func (s *PostgresJobStore) EnqueueJob(
 		return nil, err
 	}
 	var response *jobsv1.EnqueueJobResponse
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		response, err = enqueuePreparedJob(ctx, tx, prepared)
 		return err
 	})

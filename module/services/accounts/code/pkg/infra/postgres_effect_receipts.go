@@ -7,8 +7,9 @@ import (
 
 	"accounts/pkg/infra/internal/txbind"
 
+	"accounts/pkg/infra/storetx"
+
 	"github.com/codefly-dev/sdk-go/receipts"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/stdlib"
 	"google.golang.org/protobuf/proto"
@@ -49,7 +50,7 @@ func (s *PostgresStore) RecordSourceOperationReceipt(ctx context.Context, store 
 	return receipts.Record(ctx, store, receiptTx{binding.Tx}, response)
 }
 
-type receiptTx struct{ tx pgx.Tx }
+type receiptTx struct{ tx storetx.Executor }
 
 func (t receiptTx) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
 	tag, err := t.tx.Exec(ctx, query, args...)

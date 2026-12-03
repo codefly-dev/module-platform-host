@@ -67,12 +67,12 @@ func NewSessionStore(rls RLSWrapper, configured ...auth.SessionPolicy) *SessionS
 	return &SessionStore{rls: rls, policy: policy, configErr: policy.Validate()}
 }
 
-// txFromCtx pulls the pgx.Tx that WithUserTx / WithControlPlane bound on
+// txFromCtx pulls the storetx.Executor that WithUserTx / WithControlPlane bound on
 // ctx, through the store's typed binding (pkg/infra/storetx) — the one
 // PostgresStore's getQueryExecutor reads. Returns nil if the tx isn't there
 // — should never happen inside a wrap callback, but a nil-deref
 // would be a clearer failure than a silent un-RLS'd query.
-func txFromCtx(ctx context.Context) pgx.Tx {
+func txFromCtx(ctx context.Context) storetx.Executor {
 	return storetx.Tx(ctx)
 }
 
@@ -91,7 +91,7 @@ func (s *SessionStore) Insert(ctx context.Context, rec *auth.SessionRecord) erro
 		return err
 	}
 
-	insert := func(ctx context.Context, tx pgx.Tx) error {
+	insert := func(ctx context.Context, tx storetx.Executor) error {
 		if err := s.admitSession(ctx, tx, rec); err != nil {
 			return err
 		}
@@ -116,7 +116,7 @@ func (s *SessionStore) Insert(ctx context.Context, rec *auth.SessionRecord) erro
 // An impersonation window is not a device login: it takes no device slot and
 // evicts none, so an admin's own logins survive any number of impersonations
 // and an open window never costs the admin a device of their own.
-func (s *SessionStore) admitSession(ctx context.Context, tx pgx.Tx, rec *auth.SessionRecord) error {
+func (s *SessionStore) admitSession(ctx context.Context, tx storetx.Executor, rec *auth.SessionRecord) error {
 	userID := rec.UserID
 	var status string
 	if err := tx.QueryRow(ctx, `
@@ -276,7 +276,7 @@ func prepareSessionRecord(rec *auth.SessionRecord) error {
 	return nil
 }
 
-func insertSession(ctx context.Context, tx pgx.Tx, rec *auth.SessionRecord) error {
+func insertSession(ctx context.Context, tx storetx.Executor, rec *auth.SessionRecord) error {
 	var hashArg any
 	if len(rec.RefreshHash) > 0 {
 		hashArg = hex.EncodeToString(rec.RefreshHash)
@@ -669,7 +669,7 @@ func (s *SessionStore) ExchangeOrganization(
 
 var errSelectedOrgMembershipMissing = errors.New("pgauth: selected organization membership is no longer active")
 
-func loadUserStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (string, error) {
+func loadUserStatus(ctx context.Context, tx storetx.Executor, userID uuid.UUID) (string, error) {
 	var status string
 	err := tx.QueryRow(ctx, `
 		SELECT status::text
@@ -680,7 +680,7 @@ func loadUserStatus(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (string, e
 
 func resolveRefreshAuthorization(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	current *auth.SessionRecord,
 ) (auth.RefreshAuthorization, error) {
 	var authorization auth.RefreshAuthorization
@@ -719,7 +719,7 @@ func resolveRefreshAuthorization(
 
 func resolveOrganizationAuthorization(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	userID uuid.UUID,
 	targetOrgID uuid.UUID,
 ) (auth.RefreshAuthorization, error) {
@@ -740,7 +740,7 @@ func resolveOrganizationAuthorization(
 
 func resolveGlobalAuthorization(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	userID uuid.UUID,
 	authorization auth.RefreshAuthorization,
 ) (auth.RefreshAuthorization, error) {
@@ -770,7 +770,7 @@ func resolveGlobalAuthorization(
 	return authorization, nil
 }
 
-func revokeActiveUserSessions(ctx context.Context, tx pgx.Tx, userID uuid.UUID, reason string) error {
+func revokeActiveUserSessions(ctx context.Context, tx storetx.Executor, userID uuid.UUID, reason string) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE sessions
 		   SET revoked_at = NOW(), revoked_reason = $2
@@ -780,7 +780,7 @@ func revokeActiveUserSessions(ctx context.Context, tx pgx.Tx, userID uuid.UUID, 
 
 // revokeActiveUserSessionsReturning revokes every live session of the user and
 // returns the keys their access tokens carry: each row's id and its family.
-func revokeActiveUserSessionsReturning(ctx context.Context, tx pgx.Tx, userID uuid.UUID, reason string) ([]string, error) {
+func revokeActiveUserSessionsReturning(ctx context.Context, tx storetx.Executor, userID uuid.UUID, reason string) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		UPDATE sessions
 		   SET revoked_at = NOW(), revoked_reason = $2
@@ -806,7 +806,7 @@ func revokeActiveUserSessionsReturning(ctx context.Context, tx pgx.Tx, userID uu
 	return keys, rows.Err()
 }
 
-func revokeActiveFamily(ctx context.Context, tx pgx.Tx, familyID uuid.UUID, reason string) error {
+func revokeActiveFamily(ctx context.Context, tx storetx.Executor, familyID uuid.UUID, reason string) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE sessions
 		   SET revoked_at = NOW(), revoked_reason = $2

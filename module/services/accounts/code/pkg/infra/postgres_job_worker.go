@@ -3,8 +3,6 @@ package infra
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/codefly-dev/core/wool"
 )
 
@@ -14,7 +12,7 @@ const jobWorkerDatabaseRole = "app_job_worker"
 // inbox/outbox platform. Product request handlers continue to use app_tenant;
 // every migrated workload, starting with Stripe, executes lifecycle operations
 // through this boundary.
-func NewJobWorkerPool(ctx context.Context) (*pgxpool.Pool, error) {
+func NewJobWorkerPool(ctx context.Context) (*WorkerDatabase, error) {
 	w := wool.Get(ctx).In("NewJobWorkerPool")
 	connection, err := storeConnection(ctx, controlPlaneConnectionKey)
 	if err != nil {
@@ -24,7 +22,7 @@ func NewJobWorkerPool(ctx context.Context) (*pgxpool.Pool, error) {
 }
 
 // NewJobWorkerPoolFromURL is the explicit-URL variant for integration tests.
-func NewJobWorkerPoolFromURL(ctx context.Context, connectionURL string) (*pgxpool.Pool, error) {
+func NewJobWorkerPoolFromURL(ctx context.Context, connectionURL string) (*WorkerDatabase, error) {
 	return newWorkerPoolFromURL(ctx, connectionURL, workerPoolConfig{
 		role:            jobWorkerDatabaseRole,
 		applicationName: "accounts-job-worker",

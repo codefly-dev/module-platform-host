@@ -19,9 +19,9 @@ import (
 	"accounts/pkg/jobs"
 
 	"github.com/codefly-dev/core/wool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -85,7 +85,7 @@ var replayPageSize = 500
 // while still yielding each partition's own events in order.
 type PostgresEventTransport struct {
 	store         *PostgresJobStore
-	pool          *pgxpool.Pool
+	pool          *WorkerDatabase
 	workerID      string
 	leaseDuration time.Duration
 	webhooks      WebhookRelay
@@ -100,7 +100,7 @@ type WebhookRelay interface {
 	// a replay cannot act on them interchangeably: a delivery was created, the
 	// endpoint already held history for this event, or its registration was
 	// deleted while the event was being fanned out.
-	Deliver(ctx context.Context, tx pgx.Tx, e *eventsv1.EventEnvelope, subscription events.Subscription) (WebhookDeliveryOutcome, error)
+	Deliver(ctx context.Context, tx scopedpostgres.WriteTx, e *eventsv1.EventEnvelope, subscription events.Subscription) (WebhookDeliveryOutcome, error)
 }
 
 // WebhookDeliveryOutcome distinguishes the reasons a fan-out produced no
@@ -140,7 +140,7 @@ func (p *PostgresEventTransport) RequireWebhookRelay() error {
 
 func NewPostgresEventTransport(
 	store *PostgresJobStore,
-	pool *pgxpool.Pool,
+	pool *WorkerDatabase,
 	workerID string,
 	leaseDuration time.Duration,
 	opts ...func(*PostgresEventTransport),
@@ -172,10 +172,10 @@ func (p *PostgresEventTransport) Publish(ctx context.Context, tx events.TxHandle
 	if err != nil {
 		return err
 	}
-	if pgtx, ok := tx.(pgx.Tx); ok {
+	if pgtx, ok := tx.(scopedpostgres.WriteTx); ok {
 		return p.insertDomainEvent(ctx, pgtx, e, fingerprint)
 	}
-	if err := pgx.BeginFunc(ctx, p.pool, func(pgtx pgx.Tx) error {
+	if err := p.pool.Write(ctx, func(ctx context.Context, pgtx scopedpostgres.WriteTx) error {
 		return p.insertDomainEvent(ctx, pgtx, e, fingerprint)
 	}); err != nil {
 		return err
@@ -220,7 +220,7 @@ const publishDomainEventSQL = `
 		$11, $12, $13, $14, $15, $16, $17, $18::int, $19::bytea
 	)`
 
-func (p *PostgresEventTransport) insertDomainEvent(ctx context.Context, tx pgx.Tx, e *eventsv1.EventEnvelope, fingerprint []byte) error {
+func (p *PostgresEventTransport) insertDomainEvent(ctx context.Context, tx scopedpostgres.WriteTx, e *eventsv1.EventEnvelope, fingerprint []byte) error {
 	var eventTime any
 	if e.GetTime() != nil {
 		eventTime = e.GetTime().AsTime().UTC()
@@ -346,7 +346,7 @@ const relayRecordFailureSQL = `
 // whose entire contract is that order does not matter.
 func (p *PostgresEventTransport) relayBatch(ctx context.Context, drain *relayDrain) (int, error) {
 	processed := 0
-	err := pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+	err := p.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		rows, err := tx.Query(ctx, relaySelectUnpublishedSQL, relayBatchSize, skipList(drain.failed))
 		if err != nil {
 			return fmt.Errorf("events: select unpublished: %w", err)
@@ -413,7 +413,7 @@ func (p *PostgresEventTransport) relayBatch(ctx context.Context, drain *relayDra
 // that attempt exhausted the budget and parked it. A parked event keeps its row
 // — Replay is how an operator re-delivers it once the cause is fixed — but it no
 // longer appears in the relay's scan and no longer holds its partition.
-func (p *PostgresEventTransport) recordRelayFailure(ctx context.Context, tx pgx.Tx, e *eventsv1.EventEnvelope, cause error) (bool, error) {
+func (p *PostgresEventTransport) recordRelayFailure(ctx context.Context, tx scopedpostgres.WriteTx, e *eventsv1.EventEnvelope, cause error) (bool, error) {
 	var parked bool
 	if err := tx.QueryRow(ctx, relayRecordFailureSQL,
 		e.GetId(), nackMessage(cause), eventRelayMaxAttempts,
@@ -472,7 +472,7 @@ func skipList(ids []string) []string {
 // became internal) can still match here — a TOCTOU the subscribe-time gate
 // cannot close. Re-checking visibility at fan-out time marks such an event
 // published with no delivery.
-func (p *PostgresEventTransport) relayEvent(ctx context.Context, tx pgx.Tx, e *eventsv1.EventEnvelope, subscriptions []events.Subscription) error {
+func (p *PostgresEventTransport) relayEvent(ctx context.Context, tx scopedpostgres.WriteTx, e *eventsv1.EventEnvelope, subscriptions []events.Subscription) error {
 	if eventcatalog.IsInternalPublished(e.GetType()) {
 		if _, err := tx.Exec(ctx, relayMarkPublishedSQL, e.GetId()); err != nil {
 			return fmt.Errorf("events: mark published: %w", err)
@@ -552,7 +552,7 @@ func (p *PostgresEventTransport) relayEvent(ctx context.Context, tx pgx.Tx, e *e
 // A type in neither is not deliverable: eligibility is granted by declaration,
 // never by omission. A read failure is an error, not a "no" — refusing on it
 // would silently drop a delivery that is owed, and the relay retries.
-func (p *PostgresEventTransport) externallyDeliverable(ctx context.Context, tx pgx.Tx, eventType string) (bool, error) {
+func (p *PostgresEventTransport) externallyDeliverable(ctx context.Context, tx scopedpostgres.WriteTx, eventType string) (bool, error) {
 	if eventcatalog.IsExternalPublished(eventType) {
 		return true, nil
 	}
@@ -587,7 +587,7 @@ func (p *PostgresEventTransport) externallyDeliverable(ctx context.Context, tx p
 // transaction so a failed fan-out leaves neither behind.
 func (p *PostgresEventTransport) relayToWebhook(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	e *eventsv1.EventEnvelope,
 	subscription events.Subscription,
 	external bool,
@@ -610,7 +610,7 @@ func (p *PostgresEventTransport) relayToWebhook(
 	return p.webhooks.Deliver(ctx, tx, e, subscription)
 }
 
-func enqueueOne(ctx context.Context, tx pgx.Tx, request *jobsv1.EnqueueJobRequest) error {
+func enqueueOne(ctx context.Context, tx scopedpostgres.WriteTx, request *jobsv1.EnqueueJobRequest) error {
 	prepared, err := prepareJobEnqueue(request)
 	if err != nil {
 		return err
@@ -666,7 +666,7 @@ func eventTypesOf(events []*eventsv1.EventEnvelope) []string {
 	return types
 }
 
-func liveSubscriptions(ctx context.Context, tx pgx.Tx, types []string) ([]events.Subscription, error) {
+func liveSubscriptions(ctx context.Context, tx scopedpostgres.WriteTx, types []string) ([]events.Subscription, error) {
 	rows, err := tx.Query(ctx, liveSubscriptionsSQL, types)
 	if err != nil {
 		return nil, fmt.Errorf("events: load subscriptions: %w", err)
@@ -843,7 +843,7 @@ func (p *PostgresEventTransport) Replay(ctx context.Context, sel events.ReplaySe
 
 // replayPage fans one page of replay history out inside a single transaction.
 func (p *PostgresEventTransport) replayPage(ctx context.Context, sel events.ReplaySelector, page []*eventsv1.EventEnvelope) error {
-	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
+	return p.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		subscriptions, err := liveSubscriptions(ctx, tx, eventTypesOf(page))
 		if err != nil {
 			return err

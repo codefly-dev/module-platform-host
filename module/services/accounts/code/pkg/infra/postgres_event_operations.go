@@ -11,7 +11,6 @@ import (
 	eventsv1 "accounts/pkg/gen/saas/events/v1"
 
 	"github.com/codefly-dev/core/wool"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -22,13 +21,13 @@ import (
 // reaching event payloads or cross-tenant subscriptions: only counts, timings,
 // and control-plane subscription metadata cross it.
 type PostgresEventOperations struct {
-	pool *pgxpool.Pool
+	pool *WorkerDatabase
 }
 
 // NewPostgresEventOperations wires the operations surface to the app_job_worker
 // pool, which holds BYPASSRLS and the SELECT grants on domain_events,
 // event_subscriptions, and job_messages that every query below relies on.
-func NewPostgresEventOperations(pool *pgxpool.Pool) *PostgresEventOperations {
+func NewPostgresEventOperations(pool *WorkerDatabase) *PostgresEventOperations {
 	return &PostgresEventOperations{pool: pool}
 }
 

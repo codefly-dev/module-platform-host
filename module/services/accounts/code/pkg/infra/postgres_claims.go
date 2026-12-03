@@ -1,6 +1,7 @@
 package infra
 
 import (
+	"accounts/pkg/infra/storetx"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,7 @@ import (
 func (s *PostgresStore) GetAPIKeyAuthentication(ctx context.Context, keyHash string) (*business.APIKeyAuthentication, error) {
 	w := wool.Get(ctx).In("GetAPIKeyAuthentication")
 	var authentication *business.APIKeyAuthentication
-	err := s.WithAuthLookupTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := s.WithAuthLookupTx(ctx, func(ctx context.Context, tx storetx.Executor) error {
 		key, err := s.GetAPIKeyByHash(ctx, keyHash)
 		if err != nil {
 			return err

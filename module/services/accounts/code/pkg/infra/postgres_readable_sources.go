@@ -10,7 +10,9 @@ import (
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
 
-	"github.com/jackc/pgx/v5"
+	"accounts/pkg/infra/storetx"
+
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -26,7 +28,7 @@ type sourceReadSnapshotKey struct{}
 // sourceReadSnapshot is the read-only transaction and the org it bound; it
 // binds no user.
 type sourceReadSnapshot struct {
-	tx    pgx.Tx
+	tx    scopedpostgres.ReadTx
 	orgID string
 }
 
@@ -40,19 +42,12 @@ func (s *PostgresStore) WithSourceReadSnapshot(ctx context.Context, org string, 
 	if err := auth.RequireVerifiedDatabaseScope(ctx, org, owner); err != nil {
 		return err
 	}
-	tx, err := s.beginOrgReadSnapshot(ctx, org)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // committed transactions cannot roll back
-	ctx = context.WithValue(ctx, sourceReadSnapshotKey{}, sourceReadSnapshot{tx: tx, orgID: org})
-	if err := run(ctx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return s.withRequestTx(ctx, s.requestSnapshots, org, "", true, func(bound context.Context) error {
+		return run(context.WithValue(ctx, sourceReadSnapshotKey{}, sourceReadSnapshot{tx: storetx.Tx(bound), orgID: org}))
+	})
 }
 
-func sourceReadExecutor(ctx context.Context) (pgx.Tx, error) {
+func sourceReadExecutor(ctx context.Context) (scopedpostgres.ReadTx, error) {
 	snapshot, ok := ctx.Value(sourceReadSnapshotKey{}).(sourceReadSnapshot)
 	if !ok {
 		return nil, fmt.Errorf("source read snapshot required")

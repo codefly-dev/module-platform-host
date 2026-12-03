@@ -1,13 +1,12 @@
 package pgauth
 
 import (
+	"accounts/pkg/infra/storetx"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 
 	"accounts/pkg/auth"
 )
@@ -27,7 +26,7 @@ func (r *Resolver) LookupIdentity(ctx context.Context, claims *auth.Claims) (*au
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var identity *auth.Identity
-	err := r.bootstrap.WithAuthLookupTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := r.bootstrap.WithAuthLookupTx(ctx, func(ctx context.Context, tx storetx.Executor) error {
 		userID, found, err := r.findIdentity(ctx, tx, claims)
 		if err != nil {
 			return err

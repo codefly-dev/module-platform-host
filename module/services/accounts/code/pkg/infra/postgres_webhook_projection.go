@@ -8,13 +8,13 @@ import (
 	"accounts/pkg/business"
 
 	"github.com/codefly-dev/core/wool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const webhookProjectionDatabaseRole = "app_webhook_worker"
 
-func NewWebhookProjectionPool(ctx context.Context) (*pgxpool.Pool, error) {
+func NewWebhookProjectionPool(ctx context.Context) (*WorkerDatabase, error) {
 	w := wool.Get(ctx).In("NewWebhookProjectionPool")
 	connection, err := storeConnection(ctx, controlPlaneConnectionKey)
 	if err != nil {
@@ -23,7 +23,7 @@ func NewWebhookProjectionPool(ctx context.Context) (*pgxpool.Pool, error) {
 	return NewWebhookProjectionPoolFromURL(ctx, connection)
 }
 
-func NewWebhookProjectionPoolFromURL(ctx context.Context, connectionURL string) (*pgxpool.Pool, error) {
+func NewWebhookProjectionPoolFromURL(ctx context.Context, connectionURL string) (*WorkerDatabase, error) {
 	return newWorkerPoolFromURL(ctx, connectionURL, workerPoolConfig{
 		role:            webhookProjectionDatabaseRole,
 		applicationName: "accounts-webhook-projection",
@@ -34,10 +34,10 @@ func NewWebhookProjectionPoolFromURL(ctx context.Context, connectionURL string) 
 // PostgresWebhookProjection is deliberately not a queue. It can load immutable
 // delivery input and record customer-visible attempt outcomes only.
 type PostgresWebhookProjection struct {
-	pool *pgxpool.Pool
+	pool *WorkerDatabase
 }
 
-func NewPostgresWebhookProjection(pool *pgxpool.Pool) *PostgresWebhookProjection {
+func NewPostgresWebhookProjection(pool *WorkerDatabase) *PostgresWebhookProjection {
 	return &PostgresWebhookProjection{pool: pool}
 }
 
@@ -51,7 +51,8 @@ func (s *PostgresWebhookProjection) LoadOutboundWebhookDelivery(
 	subscription := &business.WebhookSubscription{}
 	var httpStatus *int
 	var responseBody *string
-	err := s.pool.QueryRow(ctx, `
+	err := s.pool.Read(ctx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return tx.QueryRow(ctx, `
 		SELECT
 			d.id, d.subscription_id, d.event_id,
 			COALESCE(d.outbox_event_id::text, ''), d.event_type, d.payload,
@@ -64,18 +65,19 @@ func (s *PostgresWebhookProjection) LoadOutboundWebhookDelivery(
 		FROM webhook_deliveries d
 		JOIN webhook_subscriptions s ON s.id = d.subscription_id
 		WHERE d.id = $1`, deliveryID,
-	).Scan(
-		&delivery.ID, &delivery.SubscriptionID, &delivery.EventID,
-		&delivery.OutboxEventID, &delivery.EventType, &delivery.Payload,
-		&delivery.Status, &httpStatus, &responseBody, &delivery.AttemptCount,
-		&delivery.LastAttemptAt, &delivery.CreatedAt, &delivery.UpdatedAt,
-		&delivery.DeliveredAt,
-		&subscription.ID, &subscription.OrgID, &subscription.URL,
-		&subscription.SecretEncrypted, &subscription.PreviousSecretEncrypted,
-		&subscription.PreviousSecretExpiresAt, &subscription.Events,
-		&subscription.Description, &subscription.Active,
-		&subscription.CreatedAt, &subscription.UpdatedAt,
-	)
+		).Scan(
+			&delivery.ID, &delivery.SubscriptionID, &delivery.EventID,
+			&delivery.OutboxEventID, &delivery.EventType, &delivery.Payload,
+			&delivery.Status, &httpStatus, &responseBody, &delivery.AttemptCount,
+			&delivery.LastAttemptAt, &delivery.CreatedAt, &delivery.UpdatedAt,
+			&delivery.DeliveredAt,
+			&subscription.ID, &subscription.OrgID, &subscription.URL,
+			&subscription.SecretEncrypted, &subscription.PreviousSecretEncrypted,
+			&subscription.PreviousSecretExpiresAt, &subscription.Events,
+			&subscription.Description, &subscription.Active,
+			&subscription.CreatedAt, &subscription.UpdatedAt,
+		)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil, nil
 	}
@@ -98,7 +100,8 @@ func (s *PostgresWebhookProjection) RecordOutboundWebhookAttempt(
 	if attempt.DeliveryID == "" || attempt.Attempt == 0 {
 		return errors.New("webhooks: delivery id and positive attempt are required")
 	}
-	result, err := s.pool.Exec(ctx, `
+	return s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		result, err := tx.Exec(ctx, `
 		UPDATE webhook_deliveries
 		SET status = CASE WHEN $5::timestamptz IS NULL THEN 'failed' ELSE 'delivered' END,
 		    http_status = NULLIF($3, 0),
@@ -108,16 +111,17 @@ func (s *PostgresWebhookProjection) RecordOutboundWebhookAttempt(
 		    delivered_at = $5,
 		    updated_at = NOW()
 		WHERE id = $1`,
-		attempt.DeliveryID, attempt.Attempt, attempt.HTTPStatus,
-		truncateWebhookProjectionValue(attempt.ResponseBody, 4096), attempt.DeliveredAt,
-	)
-	if err != nil {
-		return err
-	}
-	if result.RowsAffected() != 1 {
-		return fmt.Errorf("webhooks: delivery projection %s is unavailable", attempt.DeliveryID)
-	}
-	return nil
+			attempt.DeliveryID, attempt.Attempt, attempt.HTTPStatus,
+			truncateWebhookProjectionValue(attempt.ResponseBody, 4096), attempt.DeliveredAt,
+		)
+		if err != nil {
+			return err
+		}
+		if result.RowsAffected() != 1 {
+			return fmt.Errorf("webhooks: delivery projection %s is unavailable", attempt.DeliveryID)
+		}
+		return nil
+	})
 }
 
 func truncateWebhookProjectionValue(value string, max int) string {

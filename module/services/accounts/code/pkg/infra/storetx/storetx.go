@@ -10,17 +10,18 @@ package storetx
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5"
-
 	"accounts/pkg/infra/internal/txbind"
 )
 
 // Tx returns the store transaction ctx carries, whatever authority it runs
 // with, or nil when ctx carries none.
-func Tx(ctx context.Context) pgx.Tx {
+func Tx(ctx context.Context) Executor {
 	b, ok := txbind.Lookup(ctx)
 	if !ok {
 		return nil
 	}
 	return b.Tx
 }
+
+// Executor exposes statements only; the library owns commit and rollback.
+type Executor = txbind.Executor

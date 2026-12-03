@@ -7,7 +7,7 @@
 //   - subscriptions              (existing entitlements migration)
 //
 // The cross-tenant projection is constructed with infra's dedicated
-// app_billing_worker pool. Durable Stripe receipt, claims, and lifecycle are
+// app_billing_worker Maintenance capability. Durable Stripe receipt, claims, and lifecycle are
 // owned by the generic jobs platform and never enter this store.
 package pgbilling
 
@@ -16,20 +16,26 @@ import (
 	"errors"
 	"time"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"accounts/pkg/billing"
 	"accounts/pkg/business"
 )
 
-// Store is the Postgres implementation of billing.Store.
-type Store struct {
-	pool *pgxpool.Pool
+// Database runs each projection operation through a service-owned capability.
+type Database interface {
+	Read(context.Context, func(context.Context, scopedpostgres.ReadTx) error) error
+	Write(context.Context, func(context.Context, scopedpostgres.WriteTx) error) error
 }
 
-// New constructs a Store around an existing pgxpool.
-func New(pool *pgxpool.Pool) *Store {
+// Store is the Postgres implementation of billing.Store.
+type Store struct {
+	pool Database
+}
+
+// New constructs a Store around a service-owned Maintenance capability.
+func New(pool Database) *Store {
 	return &Store{pool: pool}
 }
 
@@ -40,35 +46,39 @@ func New(pool *pgxpool.Pool) *Store {
 // PlanByStripePriceID resolves a local plan by the stripe price id
 // stored on plans.stripe_price_id.
 func (s *Store) PlanByStripePriceID(ctx context.Context, stripePriceID string) (*billing.PlanRef, error) {
-	var p billing.PlanRef
-	err := s.pool.QueryRow(ctx, `
+	return scopedpostgres.ReadResult(ctx, s.pool, func(ctx context.Context, tx scopedpostgres.ReadTx) (*billing.PlanRef, error) {
+		var p billing.PlanRef
+		err := tx.QueryRow(ctx, `
 		SELECT id::text, name FROM plans WHERE stripe_price_id = $1`,
-		stripePriceID,
-	).Scan(&p.ID, &p.Name)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, billing.ErrPlanNotFound
+			stripePriceID,
+		).Scan(&p.ID, &p.Name)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, billing.ErrPlanNotFound
+			}
+			return nil, err
 		}
-		return nil, err
-	}
-	return &p, nil
+		return &p, nil
+	})
 }
 
 // OrgByStripeCustomerID resolves an internal org id by the stripe
 // customer id stored on organizations.stripe_customer_id.
 func (s *Store) OrgByStripeCustomerID(ctx context.Context, stripeCustomerID string) (string, error) {
-	var id string
-	err := s.pool.QueryRow(ctx, `
+	return scopedpostgres.ReadResult(ctx, s.pool, func(ctx context.Context, tx scopedpostgres.ReadTx) (string, error) {
+		var id string
+		err := tx.QueryRow(ctx, `
 		SELECT id::text FROM organizations WHERE stripe_customer_id = $1`,
-		stripeCustomerID,
-	).Scan(&id)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", billing.ErrOrgNotFound
+			stripeCustomerID,
+		).Scan(&id)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return "", billing.ErrOrgNotFound
+			}
+			return "", err
 		}
-		return "", err
-	}
-	return id, nil
+		return id, nil
+	})
 }
 
 // BillingRecipientByStripeCustomerID resolves the organization owner who
@@ -77,21 +87,23 @@ func (s *Store) BillingRecipientByStripeCustomerID(
 	ctx context.Context,
 	stripeCustomerID string,
 ) (*billing.BillingRecipient, error) {
-	var recipient billing.BillingRecipient
-	err := s.pool.QueryRow(ctx, `
+	return scopedpostgres.ReadResult(ctx, s.pool, func(ctx context.Context, tx scopedpostgres.ReadTx) (*billing.BillingRecipient, error) {
+		var recipient billing.BillingRecipient
+		err := tx.QueryRow(ctx, `
 		SELECT o.id::text, o.owner_id::text, u.primary_email
 		FROM organizations o
 		JOIN users u ON u.uuid = o.owner_id
 		WHERE o.stripe_customer_id = $1`,
-		stripeCustomerID,
-	).Scan(&recipient.OrganizationID, &recipient.UserID, &recipient.Email)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, billing.ErrOrgNotFound
+			stripeCustomerID,
+		).Scan(&recipient.OrganizationID, &recipient.UserID, &recipient.Email)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, billing.ErrOrgNotFound
+			}
+			return nil, err
 		}
-		return nil, err
-	}
-	return &recipient, nil
+		return &recipient, nil
+	})
 }
 
 // ============================================================================
@@ -114,83 +126,80 @@ func (s *Store) UpsertSubscription(ctx context.Context, u billing.SubscriptionUp
 		observedAt = time.Now().UTC()
 	}
 
-	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // best-effort rollback
+	return s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 
-	// Serialize every projection for this organization without holding a
-	// connection while calling Stripe (the provider read happens first).
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, u.OrgID); err != nil {
-		return err
-	}
+		// Serialize every projection for this organization without holding a
+		// connection while calling Stripe (the provider read happens first).
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, u.OrgID); err != nil {
+			return err
+		}
 
-	var (
-		existingID       string
-		existingOrgID    string
-		existingObserved *time.Time
-	)
-	err = tx.QueryRow(ctx, `
+		var (
+			existingID       string
+			existingOrgID    string
+			existingObserved *time.Time
+		)
+		err := tx.QueryRow(ctx, `
 		SELECT id::text, org_id::text, stripe_state_observed_at
 		FROM subscriptions
 		WHERE stripe_subscription_id = $1
 		FOR UPDATE`,
-		u.StripeSubscriptionID,
-	).Scan(&existingID, &existingOrgID, &existingObserved)
+			u.StripeSubscriptionID,
+		).Scan(&existingID, &existingOrgID, &existingObserved)
 
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		if u.PlanID == "" {
-			return errors.New("billing: new subscription projection requires a mapped plan")
-		}
-		if isCurrentSubscriptionStatus(u.Status) {
-			newer, err := hasNewerCurrentSubscription(ctx, tx, u.OrgID, "", observedAt)
-			if err != nil {
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			if u.PlanID == "" {
+				return errors.New("billing: new subscription projection requires a mapped plan")
+			}
+			if isCurrentSubscriptionStatus(u.Status) {
+				newer, err := hasNewerCurrentSubscription(ctx, tx, u.OrgID, "", observedAt)
+				if err != nil {
+					return err
+				}
+				if newer {
+					return nil
+				}
+				if err := cancelOtherCurrentSubscriptions(ctx, tx, u.OrgID, "", observedAt); err != nil {
+					return err
+				}
+			}
+			if err := insertSubscription(ctx, tx, u, observedAt); err != nil {
 				return err
 			}
-			if newer {
-				return tx.Commit(ctx)
-			}
-			if err := cancelOtherCurrentSubscriptions(ctx, tx, u.OrgID, "", observedAt); err != nil {
-				return err
-			}
-		}
-		if err := insertSubscription(ctx, tx, u, observedAt); err != nil {
+
+		case err != nil:
 			return err
-		}
 
-	case err != nil:
-		return err
-
-	default:
-		if existingOrgID != u.OrgID {
-			return billing.ErrSubscriptionOwnershipMismatch
-		}
-		if existingObserved != nil && !existingObserved.Before(observedAt) {
-			return tx.Commit(ctx)
-		}
-		if isCurrentSubscriptionStatus(u.Status) {
-			newer, err := hasNewerCurrentSubscription(ctx, tx, u.OrgID, existingID, observedAt)
-			if err != nil {
+		default:
+			if existingOrgID != u.OrgID {
+				return billing.ErrSubscriptionOwnershipMismatch
+			}
+			if existingObserved != nil && !existingObserved.Before(observedAt) {
+				return nil
+			}
+			if isCurrentSubscriptionStatus(u.Status) {
+				newer, err := hasNewerCurrentSubscription(ctx, tx, u.OrgID, existingID, observedAt)
+				if err != nil {
+					return err
+				}
+				if newer {
+					return nil
+				}
+				if err := cancelOtherCurrentSubscriptions(ctx, tx, u.OrgID, existingID, observedAt); err != nil {
+					return err
+				}
+			}
+			if err := updateSubscription(ctx, tx, existingID, u, observedAt); err != nil {
 				return err
 			}
-			if newer {
-				return tx.Commit(ctx)
-			}
-			if err := cancelOtherCurrentSubscriptions(ctx, tx, u.OrgID, existingID, observedAt); err != nil {
-				return err
-			}
 		}
-		if err := updateSubscription(ctx, tx, existingID, u, observedAt); err != nil {
-			return err
-		}
-	}
 
-	return tx.Commit(ctx)
+		return nil
+	})
 }
 
-func insertSubscription(ctx context.Context, tx pgx.Tx, u billing.SubscriptionUpsert, observedAt time.Time) error {
+func insertSubscription(ctx context.Context, tx scopedpostgres.WriteTx, u billing.SubscriptionUpsert, observedAt time.Time) error {
 	id := business.NewID()
 	_, err := tx.Exec(ctx, `
 		INSERT INTO subscriptions (
@@ -206,7 +215,7 @@ func insertSubscription(ctx context.Context, tx pgx.Tx, u billing.SubscriptionUp
 	return err
 }
 
-func updateSubscription(ctx context.Context, tx pgx.Tx, id string, u billing.SubscriptionUpsert, observedAt time.Time) error {
+func updateSubscription(ctx context.Context, tx scopedpostgres.WriteTx, id string, u billing.SubscriptionUpsert, observedAt time.Time) error {
 	// Plan id is only updated if non-empty so invoice.payment_failed
 	// (which doesn't carry plan info) doesn't wipe it.
 	if u.PlanID != "" {
@@ -248,7 +257,7 @@ func updateSubscription(ctx context.Context, tx pgx.Tx, id string, u billing.Sub
 
 func hasNewerCurrentSubscription(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	orgID, exceptID string,
 	observedAt time.Time,
 ) (bool, error) {
@@ -269,7 +278,7 @@ func hasNewerCurrentSubscription(
 
 func cancelOtherCurrentSubscriptions(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	orgID, exceptID string,
 	observedAt time.Time,
 ) error {

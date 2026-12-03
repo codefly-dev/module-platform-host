@@ -1,6 +1,7 @@
 package pgauth
 
 import (
+	"accounts/pkg/infra/storetx"
 	"context"
 	"encoding/json"
 	"errors"
@@ -52,8 +53,8 @@ type Resolver struct {
 // transaction callback. WithAuthLookupTx is the read-only sibling used to route
 // the intent before the writing resolution transaction opens.
 type BootstrapStore interface {
-	WithAuthBootstrapTx(context.Context, func(context.Context, pgx.Tx) error) error
-	WithAuthLookupTx(context.Context, func(context.Context, pgx.Tx) error) error
+	WithAuthBootstrapTx(context.Context, func(context.Context, storetx.Executor) error) error
+	WithAuthLookupTx(context.Context, func(context.Context, storetx.Executor) error) error
 }
 
 func NewResolver(bootstrap BootstrapStore) *Resolver {
@@ -98,7 +99,7 @@ func (r *Resolver) ResolveOrgProvisioning(ctx context.Context, providerOrgID str
 
 	var orgID uuid.UUID
 	var mode *string
-	err := r.bootstrap.WithAuthLookupTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := r.bootstrap.WithAuthLookupTx(ctx, func(ctx context.Context, tx storetx.Executor) error {
 		return tx.QueryRow(ctx, `
 			SELECT id, sso_provision_mode
 			FROM organizations
@@ -135,7 +136,7 @@ func (r *Resolver) Resolve(ctx context.Context, c *auth.Claims, intent auth.Inte
 	defer cancel()
 
 	var identity *auth.Identity
-	err := r.bootstrap.WithAuthBootstrapTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	err := r.bootstrap.WithAuthBootstrapTx(ctx, func(ctx context.Context, tx storetx.Executor) error {
 		var err error
 		identity, err = r.resolveInTx(ctx, tx, c, intent)
 		return err
@@ -148,7 +149,7 @@ func (r *Resolver) Resolve(ctx context.Context, c *auth.Claims, intent auth.Inte
 
 func (r *Resolver) resolveInTx(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	intent auth.Intent,
 ) (*auth.Identity, error) {
@@ -233,7 +234,7 @@ func (r *Resolver) resolveInTx(
 // findIdentity resolves an existing user for the given provider claims without
 // writing. Returns (userID, found, error); a found identity whose user is not
 // active yields ErrAccountInactive.
-func (r *Resolver) findIdentity(ctx context.Context, tx pgx.Tx, c *auth.Claims) (uuid.UUID, bool, error) {
+func (r *Resolver) findIdentity(ctx context.Context, tx storetx.Executor, c *auth.Claims) (uuid.UUID, bool, error) {
 	var userID uuid.UUID
 	var userStatus string
 	err := tx.QueryRow(ctx, `
@@ -260,7 +261,7 @@ func (r *Resolver) findIdentity(ctx context.Context, tx pgx.Tx, c *auth.Claims) 
 // The value is operational recency, not a per-request audit log; one-minute
 // precision is sufficient, while the serializable transaction retry remains the
 // safety net at the refresh boundary.
-func (r *Resolver) touchIdentityLastUsed(ctx context.Context, tx pgx.Tx, c *auth.Claims) error {
+func (r *Resolver) touchIdentityLastUsed(ctx context.Context, tx storetx.Executor, c *auth.Claims) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE user_identities
 		   SET last_used = NOW()
@@ -275,7 +276,7 @@ func (r *Resolver) touchIdentityLastUsed(ctx context.Context, tx pgx.Tx, c *auth
 
 // provisionIdentity creates the users + user_identities rows for a first-seen
 // identity. Reachable only from Signup and Invite intents; Login never writes.
-func (r *Resolver) provisionIdentity(ctx context.Context, tx pgx.Tx, c *auth.Claims) (uuid.UUID, error) {
+func (r *Resolver) provisionIdentity(ctx context.Context, tx storetx.Executor, c *auth.Claims) (uuid.UUID, error) {
 	userID := business.NewID()
 	identityID := business.NewID()
 	email := strings.ToLower(c.Email)
@@ -329,7 +330,7 @@ func (r *Resolver) provisionIdentity(ctx context.Context, tx pgx.Tx, c *auth.Cla
 //  4. Otherwise none: (Nil, "", nil), the explicit orgless state
 //     (auth.Identity.Orgless) the frontend resolves by asking the user to pick
 //     or create an org.
-func (r *Resolver) selectOrg(ctx context.Context, tx pgx.Tx, userID uuid.UUID, providerOrgID string) (uuid.UUID, string, error) {
+func (r *Resolver) selectOrg(ctx context.Context, tx storetx.Executor, userID uuid.UUID, providerOrgID string) (uuid.UUID, string, error) {
 	if providerOrgID != "" {
 		// sso_organization_id is UNIQUE (partial index, migration 86), so this
 		// resolves to a single tenant. LEFT JOIN so an existing tenant with no
@@ -396,7 +397,7 @@ func (r *Resolver) selectOrg(ctx context.Context, tx pgx.Tx, userID uuid.UUID, p
 
 // memberRole returns the user's role in a specific org, or fallback when they
 // hold no membership row there.
-func (r *Resolver) memberRole(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UUID, fallback string) (string, error) {
+func (r *Resolver) memberRole(ctx context.Context, tx storetx.Executor, orgID, userID uuid.UUID, fallback string) (string, error) {
 	var role string
 	err := tx.QueryRow(ctx, `
 		SELECT role FROM organization_members WHERE org_id = $1 AND user_id = $2`,
@@ -418,7 +419,7 @@ func (r *Resolver) memberRole(ctx context.Context, tx pgx.Tx, orgID, userID uuid
 // normal CreateOrganization RPC.
 func (r *Resolver) ensureOrg(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	userID uuid.UUID,
 	providerOrgID string,
 	orgName string,
@@ -464,7 +465,7 @@ func (r *Resolver) ensureOrg(
 // established users. Only genuine provisioning of a new identity is gated.
 func (r *Resolver) resolveSignup(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	userID uuid.UUID,
 	found bool,
@@ -497,7 +498,7 @@ func (r *Resolver) resolveSignup(
 // invitation is rejected before any row is written.
 func (r *Resolver) provisionInvitedSignup(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 ) (uuid.UUID, uuid.UUID, string, error) {
 	// Binding an invitation authorises on email equality, so the address must be
@@ -550,7 +551,7 @@ func (r *Resolver) provisionInvitedSignup(
 // It takes the whole Claims rather than a bare email because the authorisation
 // turns on email equality: the verification fact must travel with the address,
 // so an unverified claim cannot match a waitlist entry it has not proven it owns.
-func (r *Resolver) requireApprovedWaitlist(ctx context.Context, tx pgx.Tx, c *auth.Claims) error {
+func (r *Resolver) requireApprovedWaitlist(ctx context.Context, tx storetx.Executor, c *auth.Claims) error {
 	// Fail closed before the lookup so an unverified caller cannot probe which
 	// emails hold an approved waitlist entry.
 	if !c.EmailVerified {
@@ -583,7 +584,7 @@ func (r *Resolver) requireApprovedWaitlist(ctx context.Context, tx pgx.Tx, c *au
 //
 // The advisory lock is the same one the service takes, so the two writers
 // serialize against each other rather than each against itself.
-func requireOrgAdminContinuity(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UUID, role string) error {
+func requireOrgAdminContinuity(ctx context.Context, tx storetx.Executor, orgID, userID uuid.UUID, role string) error {
 	// Same short-circuit as the service layer: a change that leaves the target
 	// administrative cannot reduce the count, so it needs neither the lock nor
 	// the read.
@@ -651,7 +652,7 @@ func requireOrgAdminContinuity(ctx context.Context, tx pgx.Tx, orgID, userID uui
 // any pre-existing membership rather than leaving a stale role behind.
 func (r *Resolver) acceptInvitation(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	invID, orgID, userID uuid.UUID,
 	role string,
 ) error {
@@ -686,7 +687,7 @@ func (r *Resolver) acceptInvitation(
 // Re-authenticating with a token this same user already redeemed is idempotent.
 func (r *Resolver) resolveInvite(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	existingUserID uuid.UUID,
 	found bool,
@@ -778,7 +779,7 @@ type ssoProvisioning struct {
 // against a still-valid IdP assertion.
 func (r *Resolver) resolveSsoJit(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	userID uuid.UUID,
 	found bool,
@@ -828,7 +829,7 @@ func (r *Resolver) resolveSsoJit(
 // instead of each user getting the generic "domain not allowed".
 func (r *Resolver) provisionSsoJit(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	userID uuid.UUID,
 	found bool,
@@ -869,7 +870,7 @@ func (r *Resolver) provisionSsoJit(
 // invitation is rejected before any row is written.
 func (r *Resolver) provisionSsoInvite(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	userID uuid.UUID,
 	found bool,
@@ -915,7 +916,7 @@ func (r *Resolver) provisionSsoInvite(
 
 // orgMembership returns the user's role in orgID and whether a membership row
 // exists there.
-func (r *Resolver) orgMembership(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UUID) (string, bool, error) {
+func (r *Resolver) orgMembership(ctx context.Context, tx storetx.Executor, orgID, userID uuid.UUID) (string, bool, error) {
 	var role string
 	err := tx.QueryRow(ctx, `
 		SELECT role FROM organization_members WHERE org_id = $1 AND user_id = $2`,
@@ -934,7 +935,7 @@ func (r *Resolver) orgMembership(ctx context.Context, tx pgx.Tx, orgID, userID u
 // that already exists (a concurrent first login won the race) is left as-is:
 // the caller only reaches this after finding no membership, so the conflict is
 // benign and its role is authoritative.
-func (r *Resolver) joinOrg(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UUID, role string) error {
+func (r *Resolver) joinOrg(ctx context.Context, tx storetx.Executor, orgID, userID uuid.UUID, role string) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO organization_members (org_id, user_id, role)
 		VALUES ($1, $2, $3)
@@ -951,7 +952,7 @@ func (r *Resolver) joinOrg(ctx context.Context, tx pgx.Tx, orgID, userID uuid.UU
 // transaction, so the audit trail commits atomically with the membership it
 // describes. The provider and org travel in the event for enterprise-tenant
 // forensics.
-func (r *Resolver) emitSsoJitAudit(ctx context.Context, tx pgx.Tx, c *auth.Claims, userID, orgID uuid.UUID) error {
+func (r *Resolver) emitSsoJitAudit(ctx context.Context, tx storetx.Executor, c *auth.Claims, userID, orgID uuid.UUID) error {
 	payload, err := json.Marshal(map[string]string{"provider": c.Provider})
 	if err != nil {
 		return fmt.Errorf("pgauth: marshal sso jit audit payload: %w", err)
@@ -984,7 +985,7 @@ func (r *Resolver) emitSsoJitAudit(ctx context.Context, tx pgx.Tx, c *auth.Claim
 // invitation is accepted.
 func (r *Resolver) emitUserRegistered(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	c *auth.Claims,
 	userID, orgID uuid.UUID,
 	signupMethod string,
@@ -1028,7 +1029,7 @@ func (r *Resolver) emitUserRegistered(
 // loadSsoProvisioning reads the org's JIT provisioning policy inside the
 // resolution transaction, so the mode a write commits under is the mode read
 // under the same serializable snapshot.
-func (r *Resolver) loadSsoProvisioning(ctx context.Context, tx pgx.Tx, orgID uuid.UUID) (ssoProvisioning, error) {
+func (r *Resolver) loadSsoProvisioning(ctx context.Context, tx storetx.Executor, orgID uuid.UUID) (ssoProvisioning, error) {
 	var p ssoProvisioning
 	var mode *string
 	err := tx.QueryRow(ctx, `
@@ -1074,7 +1075,7 @@ func emailDomainAllowed(email string, allowed []string) bool {
 // logins of the same email just load the existing platform role.
 func (r *Resolver) bootstrapOrLoadPlatformRole(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx storetx.Executor,
 	userID uuid.UUID,
 	email string,
 	emailVerified bool,
