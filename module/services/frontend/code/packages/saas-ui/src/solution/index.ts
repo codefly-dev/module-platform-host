@@ -35,6 +35,7 @@ export {
 	type AbilityRole,
 	type AbilityScope,
 	article,
+	isHumanInstallationRole,
 	listText,
 	type RoleAbilities,
 	roleAbilities,

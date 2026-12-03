@@ -55,7 +55,7 @@ func TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites(t *testing.T
 			}))
 			m := domain.Module{Name: alias, Principal: "solution:" + alias, Kind: domain.KindSolution, Generation: 1,
 				EdgeDependencies: []domain.EdgeDependency{{Module: dependencyName, Presence: "required"}},
-				InstallationRole: "none", Roles: map[string][]*basev1.WorkScopeV1{domain.AdminRole: {{ResourceKind: "roles", Actions: []string{"write"}}}}}
+				InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil, domain.AdminRole: {{ResourceKind: "roles", Actions: []string{"write"}}}}}
 			require.NoError(t, store.Write(testCtx, func(tx authority.Tx) error {
 				if err := tx.PutModule(domain.Module{Name: dependencyName, Principal: dependencyName, Kind: domain.KindModule, Generation: 1}); err != nil {
 					return err
@@ -71,7 +71,7 @@ func TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites(t *testing.T
 			approval, err := core.Review(testCtx, caller, dependency.org, alias)
 			require.NoError(t, err)
 			approval.OperationID = business.NewIDString()
-			plan := business.SolutionInstallationPlan{Organization: dependency.org, Target: alias, MachineRole: "none", Approval: approval,
+			plan := business.SolutionInstallationPlan{Organization: dependency.org, Target: alias, MachineRole: domain.SolutionRole, Approval: approval,
 				HostTargetID: target, BindingID: binding}
 			witness := business.ModuleInstallationPrerequisite{InstallationID: dependency.installation.Id, Organization: dependency.org,
 				Revision: dependency.installation.Revision, TargetID: dependency.target, BindingID: dependency.binding, PrincipalID: dependency.principal,
