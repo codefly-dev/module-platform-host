@@ -8,7 +8,7 @@ import (
 
 	authorityv1 "github.com/codefly-dev/authority/libraries/authority-client/go/gen/host/authority/v1"
 	"github.com/codefly-dev/authority/libraries/authority-client/go/keyset"
-	"github.com/codefly-dev/authority/libraries/hop/go"
+	hop "github.com/codefly-dev/authority/libraries/hop/go"
 	"github.com/codefly-dev/core/workcontext"
 	"google.golang.org/grpc"
 )
