@@ -21,12 +21,12 @@ agent:
     # (service-nextjs#177), and with it Go 1.27.3 for GO-2026-6809 (#178) and
     # typescript back to ^5, the only major typescript-eslint@8 admits (#179).
     #
-    # 0.0.172 is the release pinned here, built on Core v0.19.40. Since 0.0.171
+    # 0.0.173 is the release pinned here, built on Core v0.19.41. Since 0.0.171
     # the builder materialises traced packages during standalone relocation and
     # builds on node 24.22.1
     # (`scripts/ci/build-images.json` records the image). This service's own
     # framework is next 16.4.6, set in `code/package.json`.
-    version: 0.0.172
+    version: 0.0.173
     publisher: codefly.dev
 service-dependencies:
     - name: auth-gateway
