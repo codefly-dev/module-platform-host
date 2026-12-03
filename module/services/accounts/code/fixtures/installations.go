@@ -32,11 +32,9 @@ import (
 // person holds what the installation's roles give their teams, and nothing
 // else.
 //
-// `role` is the standing role the installer selects where the target's
-// declaration selects none (a roleless module installed by name, or a solution
-// declaring no installation role), and the role `teams` are granted. A
-// declaration that selects one (`installation_role: none` included) is never
-// overridden.
+// A solution runs under its signed machine role, solution. People and teams
+// can receive admin or user. The row's role selects a team grant and may
+// select the standing role for a module that leaves its role unspecified.
 //
 // A row whose target is EveryTarget stands for every role-gated target the
 // composition delivers to this host (a solution, a module page declaring
@@ -89,8 +87,16 @@ func validateInstallations(f *fixtureFile) error {
 		if strings.TrimSpace(installation.Role) == "" && len(installation.Teams) > 0 {
 			return fmt.Errorf("installation[%d] (%s): teams are granted the installation's role, so a row naming teams names a role", i, installation.describe())
 		}
+		if len(installation.Teams) > 0 && installation.Role == domain.SolutionRole {
+			return fmt.Errorf("installation[%d]: the solution machine role cannot be granted to teams", i)
+		}
+		for _, role := range installation.InstallerRoles {
+			if !domain.IsRole(role) {
+				return fmt.Errorf("installation[%d]: installer role %q must be a human role", i, role)
+			}
+		}
 		for role, people := range installation.Members {
-			if strings.TrimSpace(role) == "" || len(people) == 0 {
+			if !domain.IsRole(role) || len(people) == 0 {
 				return fmt.Errorf("installation[%d] (%s): members name a role and the people who take it", i, installation.describe())
 			}
 			for _, email := range people {
@@ -295,7 +301,7 @@ func everyRow(template pendingInstallation, m domain.Module) pendingInstallation
 	row.declared.Target = m.Name
 	row.memberIDs = nil
 	for role, people := range template.memberIDs {
-		if _, declared := m.Roles[role]; !declared {
+		if _, declared := m.Roles[role]; !declared || !domain.IsRole(role) {
 			continue
 		}
 		if row.memberIDs == nil {
@@ -471,12 +477,6 @@ func (i *Installations) coreInstall(ctx context.Context, row pendingInstallation
 	if err != nil {
 		return false, fmt.Errorf("the authority core: %w", err)
 	}
-	// A declaration that selects no installation role leaves it to the
-	// installer: the row's role. One that selects a role is never overridden.
-	role := ""
-	if m.InstallationRole == "" {
-		role = row.declared.Role
-	}
 	inst, held := heldInstallation(all, authority.StableInstallationID(row.orgID, row.declared.Target))
 	var problems []business.AccessProblem
 	if held && inst.Status == domain.Active {
@@ -484,11 +484,11 @@ func (i *Installations) coreInstall(ctx context.Context, row pendingInstallation
 			return false, fmt.Errorf("the authority core: %w", err)
 		}
 	} else {
-		review, err := i.reviewFor(ctx, caller, m, role, inst, held)
+		review, err := i.reviewFor(ctx, caller, m, inst, held)
 		if err != nil {
 			return false, err
 		}
-		installed, err := i.service.InstallReviewedSolutionAs(ctx, caller, row.orgID, review, role, access)
+		installed, err := i.service.InstallReviewedSolution(ctx, caller, row.orgID, review, access)
 		if err != nil {
 			return false, fmt.Errorf("the authority core: %w", err)
 		}
@@ -664,10 +664,10 @@ func (i *Installations) modulePageInstall(ctx context.Context, row pendingInstal
 // operation, idempotently), or a fresh one. A review a delivery has moved past
 // is refused on every replay, so the owner's fresh review supersedes that
 // attempt instead, as an administrator's does.
-func (i *Installations) reviewFor(ctx context.Context, caller authority.Person, m domain.Module, role string, inst domain.Installation, held bool) (*gen.ReviewedSolutionInstall, error) {
+func (i *Installations) reviewFor(ctx context.Context, caller authority.Person, m domain.Module, inst domain.Installation, held bool) (*gen.ReviewedSolutionInstall, error) {
 	if store, ok := i.service.Store().(business.CanonicalInstallationSetupStore); ok && held && inst.Status == domain.Pending {
 		plan, err := store.SolutionInstallationPlan(ctx, caller.Organization, inst.ID)
-		if err == nil && plan.Review != nil && plan.Review.ActorId == caller.ID && plan.RequestedRole == role && plan.RequestedOwner == "" {
+		if err == nil && plan.Review != nil && plan.Review.ActorId == caller.ID && plan.RequestedRole == "" && plan.RequestedOwner == "" {
 			stale := i.service.ReviewStale(ctx, plan.Review)
 			if stale == nil {
 				return plan.Review, nil
@@ -682,7 +682,7 @@ func (i *Installations) reviewFor(ctx context.Context, caller authority.Person, 
 	if err != nil {
 		return nil, err
 	}
-	return i.service.ReviewSolutionInstallAs(ctx, caller, caller.Organization, target.TargetID, role)
+	return i.service.ReviewSolutionInstall(ctx, caller, caller.Organization, target.TargetID)
 }
 
 // ConvergeAuthority performs every declared installation in the authority core

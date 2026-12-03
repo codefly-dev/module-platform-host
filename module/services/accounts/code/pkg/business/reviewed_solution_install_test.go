@@ -66,7 +66,7 @@ func reviewedInstallFixture(t *testing.T, dependencies bool) (*Service, *reviewe
 	owner := memstore.New()
 	owner.PutOrganization(domain.Organization{ID: org, Name: "Example"})
 	owner.PutPerson(domain.Person{ID: actor, Organization: org, Roles: []string{"admin"}})
-	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: "none"}
+	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil}}
 	if dependencies {
 		module.EdgeDependencies = []domain.EdgeDependency{{Module: "module:records", Presence: "required"}, {Module: "module:optional", Presence: "optional"}}
 	}
@@ -102,7 +102,7 @@ func TestReviewedSolutionAPIKeepsOriginalApprovalAcrossPendingAndActiveReplay(t 
 	ctx := context.Background()
 	review, err := s.ReviewSolutionInstall(ctx, caller, caller.Organization, target)
 	require.NoError(t, err)
-	require.Equal(t, "none", review.InstallationRole)
+	require.Equal(t, domain.SolutionRole, review.InstallationRole)
 	require.NotEqual(t, review.TargetId, review.Approval.TargetId)
 	acknowledged := false
 	s.SetAuthorityInstallStep(func(ctx context.Context, inst domain.Installation) error {
@@ -177,6 +177,55 @@ func TestReviewedSolutionAPIRefusesTamperingOrStaleDeliveryBeforeAnyStep(t *test
 			require.Zero(t, calls)
 		})
 	}
+}
+
+func TestGrantInstallationRolesPreflightsMachineRoleBeforeApplyingBatch(t *testing.T) {
+	s, _, store, caller, _ := reviewedInstallFixture(t, false)
+	ctx := context.Background()
+	member := NewIDString()
+	store.PutPerson(domain.Person{ID: member, Organization: caller.Organization})
+	require.NoError(t, store.Write(ctx, func(tx authority.Tx) error {
+		m, err := tx.ModuleNamed("example")
+		if err != nil {
+			return err
+		}
+		m.Roles[domain.AdminRole] = nil
+		m.Roles[domain.UserRole] = nil
+		return tx.PutModule(m)
+	}))
+	core, err := s.AuthorityCore()
+	require.NoError(t, err)
+	approval, err := core.Review(ctx, caller, caller.Organization, "example")
+	require.NoError(t, err)
+	approval.OperationID = NewIDString()
+	inst, err := core.Install(ctx, caller, caller.Organization, "example", "", "", &approval, nil)
+	require.NoError(t, err)
+	personGrant := authority.RoleRequest{Organization: caller.Organization, InstallationID: inst.ID, Role: domain.UserRole, PersonID: member}
+	machineGrant := authority.RoleRequest{Organization: caller.Organization, InstallationID: inst.ID, Role: domain.SolutionRole, TeamID: NewIDString()}
+	before, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
+	require.NoError(t, err)
+	require.Error(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant, machineGrant}))
+	after, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.NoError(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant}))
+}
+
+func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T) {
+	s, _, owner, caller, target := reviewedInstallFixture(t, false)
+	ctx := context.Background()
+	_, err := s.reviewSolutionInstall(ctx, caller, caller.Organization, target, NewIDString(), domain.UserRole)
+	require.ErrorContains(t, err, "cannot override")
+	require.NoError(t, owner.Write(ctx, func(tx authority.Tx) error {
+		m, err := tx.ModuleNamed("example")
+		if err != nil {
+			return err
+		}
+		m.InstallationRole = ""
+		return tx.PutModule(m)
+	}))
+	_, err = s.reviewSolutionInstall(ctx, caller, caller.Organization, target, NewIDString(), domain.UserRole)
+	require.ErrorContains(t, err, "must declare and select")
 }
 
 func TestReviewedSolutionAPIRequiresDeclaredAuthorityWithoutChoosingRole(t *testing.T) {
@@ -358,18 +407,9 @@ func TestFreshReviewedConsentSupersedesPendingWithoutReusingOldAttempt(t *testin
 	require.Error(t, err, "old approval cannot acknowledge the superseding attempt")
 }
 
-func TestSingleTargetAdapterRetainsExplicitLegacyConsent(t *testing.T) {
-	s, host, owner, caller, target := reviewedInstallFixture(t, false)
+func TestSingleTargetAdapterRetainsExplicitMachineConsent(t *testing.T) {
+	s, host, _, caller, target := reviewedInstallFixture(t, false)
 	ctx := context.Background()
-	require.NoError(t, owner.Write(ctx, func(tx authority.Tx) error {
-		m, err := tx.ModuleNamed("example")
-		if err != nil {
-			return err
-		}
-		m.InstallationRole = ""
-		m.Roles = map[string][]*basev1.WorkScopeV1{"reader": {{ResourceKind: "records", Actions: []string{"read"}}}}
-		return tx.PutModule(m)
-	}))
 	core, err := s.AuthorityCore()
 	require.NoError(t, err)
 	approval, err := core.Review(ctx, caller, caller.Organization, "example")
@@ -388,22 +428,22 @@ func TestSingleTargetAdapterRetainsExplicitLegacyConsent(t *testing.T) {
 		}
 		return nil
 	})
-	pending, err := s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", "reader", "", &approval)
+	pending, err := s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", domain.SolutionRole, "", &approval)
 	require.ErrorContains(t, err, "response lost")
 	require.Equal(t, target, host.plan.HostTargetID)
-	require.Equal(t, "reader", host.plan.RequestedRole)
+	require.Equal(t, domain.SolutionRole, host.plan.RequestedRole)
 	require.Empty(t, host.plan.RequestedOwner)
-	for _, changed := range []struct{ role, owner string }{{"", ""}, {"reader", caller.ID}, {"none", ""}} {
+	for _, changed := range []struct{ role, owner string }{{"", ""}, {domain.SolutionRole, caller.ID}, {"none", ""}} {
 		_, err = s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", changed.role, changed.owner, &approval)
 		require.Error(t, err)
 	}
 	require.Equal(t, 1, calls)
 	acknowledged = true
-	active, err := s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", "reader", "", &approval)
+	active, err := s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", domain.SolutionRole, "", &approval)
 	require.NoError(t, err)
 	require.Equal(t, pending.Consent, active.Consent)
 	require.Equal(t, pending.Revision, active.Revision)
-	_, err = s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", "reader", "", &approval)
+	_, err = s.InstallAuthoritySolution(ctx, caller, caller.Organization, "example", domain.SolutionRole, "", &approval)
 	require.NoError(t, err)
 	require.Equal(t, 2, calls)
 }
