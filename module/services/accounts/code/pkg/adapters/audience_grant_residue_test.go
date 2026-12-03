@@ -366,9 +366,9 @@ func testAudienceGrantResidue(t *testing.T, h residueHarness) {
 		const solution = "conformance-residue-solution"
 		own := wireScope(solution+".page", "read")
 		installation := h.solution(conformanceSolution{alias: solution, generation: 1, ceilings: []*authorityv1.WorkScopeV1{own},
-			roles:     map[string][]*authorityv1.WorkScopeV1{"admin": {own}, "user": {own}},
-			audiences: map[string]map[string][]*authorityv1.WorkScopeV1{"user": {residueRelay: {turn}}},
-			bindings:  residueBindings()}, domain.UserRole)
+			roles:     map[string][]*authorityv1.WorkScopeV1{"admin": {own}, "user": {own}, domain.SolutionRole: {own}},
+			audiences: map[string]map[string][]*authorityv1.WorkScopeV1{domain.SolutionRole: {residueRelay: {turn}}},
+			bindings:  residueBindings()}, "")
 
 		// Everything the agent holds at audience is asked for: the agent's
 		// scopes select the installation's own data, which no ask here names.

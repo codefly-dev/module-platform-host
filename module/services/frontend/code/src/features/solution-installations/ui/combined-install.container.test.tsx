@@ -79,6 +79,8 @@ const offer = {
 	installationRole: "none",
 	approval: { ...approval, operationId: "" },
 };
+let installationRole: string;
+let failFirstInstall: boolean;
 let roles: {
 	name: string;
 	scopes?: { resourceKind: string; actions: string[] }[];
@@ -103,6 +105,8 @@ let readOnlyRequests: string[];
 beforeEach(() => {
 	vi.clearAllMocks();
 	window.sessionStorage.clear();
+	installationRole = "none";
+	failFirstInstall = true;
 	roles = [];
 	modules = undefined;
 	teams = [];
@@ -156,7 +160,11 @@ beforeEach(() => {
 						},
 						{ status: 400 },
 					);
-				return HttpResponse.json(modules ? { ...review, modules } : review);
+				return HttpResponse.json({
+					...review,
+					modules: modules ?? review.modules,
+					installationRole,
+				});
 			},
 		),
 		http.post(
@@ -166,7 +174,7 @@ beforeEach(() => {
 				return HttpResponse.json(
 					mismatch
 						? { ...offer, roles, approval: { ...approval, digest: "changed" } }
-						: { ...offer, roles },
+						: { ...offer, roles, installationRole },
 				);
 			},
 		),
@@ -175,7 +183,7 @@ beforeEach(() => {
 			async ({ request }) => {
 				requests.push(await request.json());
 				readOnlyRequests.push(request.headers.get("Authorization") ?? "");
-				if (requests.length === 1)
+				if (failFirstInstall && requests.length === 1)
 					return HttpResponse.json(
 						{ code: "unavailable", message: "Setup has not acknowledged yet" },
 						{ status: 503 },
@@ -331,15 +339,33 @@ describe("combined reviewed installation", () => {
 			).disabled,
 		).toBe(false);
 	});
-	it("Install is one click", async () => {
-		roles = [{ name: "admin" }, { name: "user" }];
-		teams = [{ id: "team-users", name: "Example-Solution-User" }];
+	it("installs with human grants and reviews the machine role separately", async () => {
+		installationRole = "solution";
+		failFirstInstall = false;
+		roles = [
+			{ name: "admin" },
+			{ name: "user" },
+			{
+				name: "solution",
+				scopes: [{ resourceKind: "records.rows", actions: ["read"] }],
+			},
+		];
+		teams = [
+			{ id: "team-users", name: "Example-Solution-User" },
+			{ id: "team-solution", name: "Example-Solution-Solution" },
+		];
 		renderInApp(<Page />);
 		const dialog = await open();
 		const access = await within(dialog).findByRole("region", {
 			name: "Roles",
 		});
 		await within(access).findByText(/existing team Example-Solution-User/);
+		expect(
+			within(access).queryByRole("region", { name: "Role solution" }),
+		).toBeNull();
+		expect(
+			within(dialog).getByText(/acts on its own as its “solution”/),
+		).toBeTruthy();
 		fireEvent.click(
 			within(
 				within(access).getByRole("region", { name: "Role admin" }),
@@ -350,6 +376,8 @@ describe("combined reviewed installation", () => {
 		);
 		fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
 		await waitFor(() => expect(requests).toHaveLength(1));
+		expect(installed).toBe(true);
+		expect(requests[0]).not.toHaveProperty("roleTeams.solution");
 		expect(requests[0]).toMatchObject({
 			orgId: "org-1",
 			roleTeams: { user: "team-users" },

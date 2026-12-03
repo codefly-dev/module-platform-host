@@ -1,5 +1,6 @@
 "use client";
 
+import { isHumanInstallationRole } from "@codefly-dev/saas-ui/solution";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { teamQueries } from "@/features/teams/service/queries";
@@ -34,7 +35,7 @@ import { useTargetTitles } from "./target-name";
 export function SetUpModulePageDialog({
 	orgId,
 	page,
-	roles = page.roles,
+	roles: declaredRoles = page.roles,
 	onSubmit,
 	isPending,
 	error,
@@ -63,6 +64,7 @@ export function SetUpModulePageDialog({
 	});
 	const teamList = teams.data?.teams ?? [];
 	const target = page.routeAlias;
+	const roles = declaredRoles.filter(isHumanInstallationRole);
 	const assignment = teamAssignment(target, roles, teamList, chosen);
 	const access: InstallAccess = {
 		roleTeams: roleTeamsOf(assignment),

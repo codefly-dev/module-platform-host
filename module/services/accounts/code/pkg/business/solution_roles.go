@@ -82,8 +82,8 @@ func (s *Service) solutionAuthorityOf(doc *compositionv1.AuthorityManifestV1, ma
 		return nil
 	}
 	out := &SolutionAuthority{Principal: manifest.Authority.Principal, Roles: map[string][]*basev1.WorkScopeV1{}}
-	for name, scopes := range composed.Roles {
-		out.Roles[name] = slices.Clone(scopes)
+	for _, name := range composed.HumanRoleNames() {
+		out.Roles[name] = slices.Clone(composed.Roles[name])
 	}
 	return out
 }
