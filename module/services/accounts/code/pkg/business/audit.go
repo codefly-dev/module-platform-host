@@ -440,6 +440,26 @@ type AuditAggregateBucket struct {
 	Metrics map[string]float64
 }
 
+// AuditLogReader reads the audit event history. Implementations must enforce
+// the organization and resource predicates carried by each authorized query.
+type AuditLogReader interface {
+	QueryAuditLog(ctx context.Context, q AuditQuery) ([]AuditEntry, string, int32, error)
+	AggregateAuditLog(ctx context.Context, q AuditQuery, spec AuditAggregationSpec) ([]AuditAggregateBucket, error)
+}
+
+// SetAuditLogReader selects the audit event reader. Passing nil restores the
+// account store reader used by PostgreSQL deployments.
+func (s *Service) SetAuditLogReader(reader AuditLogReader) {
+	s.auditLogReader = reader
+}
+
+func (s *Service) eventReader() AuditLogReader {
+	if s.auditLogReader != nil {
+		return s.auditLogReader
+	}
+	return s.store
+}
+
 // QueryAuditLog delegates to the store, scoping the read to the
 // requested org under WithOrgTx so RLS lets the rows through. When
 // OrgID is empty the caller is platform-admin (handler authz
@@ -453,7 +473,7 @@ func (s *Service) QueryAuditLog(ctx context.Context, q AuditQuery) ([]AuditEntry
 	var nextToken string
 	var total int32
 	wrap := func(ctx context.Context) error {
-		ev, nt, tot, err := s.store.QueryAuditLog(ctx, q)
+		ev, nt, tot, err := s.eventReader().QueryAuditLog(ctx, q)
 		entries, nextToken, total = ev, nt, tot
 		return err
 	}
@@ -539,7 +559,7 @@ func (s *Service) AggregateAuditLogForReader(ctx context.Context, reader string,
 		var err error
 		compiled := q
 		compiled.CollectionID = "" // Authorized and compiled into the boundary predicate above.
-		out, err = s.store.AggregateAuditLog(ctx, compiled, spec)
+		out, err = s.eventReader().AggregateAuditLog(ctx, compiled, spec)
 		return err
 	})
 	return out, err
@@ -608,7 +628,7 @@ func (s *Service) AggregateAuditLog(ctx context.Context, q AuditQuery, spec Audi
 	var out []AuditAggregateBucket
 	wrap := func(ctx context.Context) error {
 		var err error
-		out, err = s.store.AggregateAuditLog(ctx, q, spec)
+		out, err = s.eventReader().AggregateAuditLog(ctx, q, spec)
 		return err
 	}
 	var err error
