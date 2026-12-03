@@ -50,7 +50,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 		bindings:   []solutionhost.AuthorityBinding{{ID: "documents", Audience: "documents", Operations: map[string][]string{"invoke": {"example-records:write"}}}},
 		governance: []string{page + ":write"},
 	})
-	inst, err := installConformanceSolution(h.ctx, h.svc, h.core, target, "user", conformanceAlex)
+	inst, err := installConformanceSolution(h.ctx, h.svc, h.core, target, "", conformanceAlex)
 	require.NoError(t, err)
 	// Remi is the solution's admin and administers nothing; Alex is its admin
 	// and administers; Dev administers and is its user; Maya is its user;
@@ -243,7 +243,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 			},
 			governance: []string{other + ":write"},
 		})
-		otherInst, err := installConformanceSolution(h.ctx, h.svc, h.core, elsewhere, "admin", conformanceAlex)
+		otherInst, err := installConformanceSolution(h.ctx, h.svc, h.core, elsewhere, "", conformanceAlex)
 		require.NoError(t, err)
 		_, err = h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: otherInst.ID, Role: "admin", PersonID: conformanceMaya})
 		require.NoError(t, err)
@@ -275,7 +275,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 			},
 			governance: []string{note + ":write"},
 		})
-		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, byUsersSolution, "user", conformanceAlex)
+		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, byUsersSolution, "", conformanceAlex)
 		require.NoError(t, err)
 		for person, role := range map[string]string{conformanceRemi: "user", conformanceMaya: "admin"} {
 			_, err := h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed.ID, Role: role, PersonID: person})
@@ -302,7 +302,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 				"user":  {wireScope(note, "read")},
 			},
 		})
-		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, undeclared, "user", conformanceAlex)
+		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, undeclared, "", conformanceAlex)
 		require.NoError(t, err)
 		for _, person := range []string{conformanceRemi, conformanceAlex} {
 			_, err = h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed.ID, Role: "admin", PersonID: person})
@@ -359,7 +359,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 		}
 		// Generation 1, approved, declares no governing scope.
 		deliver(1, nil)
-		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, pending, "user", conformanceAlex)
+		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, pending, "", conformanceAlex)
 		require.NoError(t, err)
 		_, err = h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed.ID, Role: "admin", PersonID: conformanceRemi})
 		require.NoError(t, err)
@@ -373,7 +373,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 		_, err = connect(remi, "Governed sources: pending, unapproved", byWriters)
 		refused(t, err, codes.PermissionDenied, "declares no scope that governs its sources")
 		// Approved, the admins govern.
-		_, err = installConformanceSolution(h.ctx, h.svc, h.core, pending, "user", conformanceAlex)
+		_, err = installConformanceSolution(h.ctx, h.svc, h.core, pending, "", conformanceAlex)
 		require.NoError(t, err)
 		approved, err := connect(remi, "Governed sources: pending, approved", byWriters)
 		require.NoError(t, err)
@@ -392,7 +392,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 				}, governance: governance})
 		}
 		deliver(1, []string{note + ":write"})
-		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, moving, "admin", conformanceAlex)
+		installed, err := installConformanceSolution(h.ctx, h.svc, h.core, moving, "", conformanceAlex)
 		require.NoError(t, err)
 		_, err = h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed.ID, Role: "admin", PersonID: conformanceRemi})
 		require.NoError(t, err)
@@ -402,7 +402,7 @@ func testSolutionSourcesAreGovernedByTheirScope(t *testing.T, h reviewedClosureH
 		// the stored tie to write names a scope no approved declaration
 		// governs by: refused for everyone, never the administrators' again.
 		deliver(2, []string{note + ":publish"})
-		_, err = installConformanceSolution(h.ctx, h.svc, h.core, moving, "admin", conformanceAlex)
+		_, err = installConformanceSolution(h.ctx, h.svc, h.core, moving, "", conformanceAlex)
 		require.NoError(t, err)
 		staleRefusal := "belongs to installation " + installed.ID
 		for name, as := range map[string]context.Context{"its admin": remi, "an administrator who installed it": alex, "an administrator holding no role": alice} {

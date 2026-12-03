@@ -65,12 +65,11 @@ func wireScope(kind string, actions ...string) *authorityv1.WorkScopeV1 {
 // conformanceSolution is one solution the harness delivers: its own kinds and
 // the actions it serves on them, its roles, its routes and its bindings.
 type conformanceSolution struct {
-	installationRole string
-	edges            []modulecontract.EdgeDependency
-	alias            string
-	generation       uint64
-	ceilings         []*authorityv1.WorkScopeV1
-	roles            map[string][]*authorityv1.WorkScopeV1
+	edges      []modulecontract.EdgeDependency
+	alias      string
+	generation uint64
+	ceilings   []*authorityv1.WorkScopeV1
+	roles      map[string][]*authorityv1.WorkScopeV1
 	// owned are the installation-owned scopes of a role, by role name.
 	owned map[string][]*authorityv1.WorkScopeV1
 	// through are the scopes a role names through each of the solution's
@@ -93,7 +92,7 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 	t.Helper()
 	m := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: s.alias, Alias: s.alias, Kind: solutionhost.KindSolution, Generation: s.generation,
 		Host: solutionhost.HostTarget{Coordinate: "conformance-host", Domain: "acme"}, Release: solutionhost.Release{Publisher: "conformance", Name: s.alias, Version: "0.1.0"},
-		Workloads: []solutionhost.Workload{{Service: s.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: s.alias, Bindings: s.bindings, InstallationRole: s.installationRole, EdgeDependencies: s.edges,
+		Workloads: []solutionhost.Workload{{Service: s.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: s.alias, Bindings: s.bindings, InstallationRole: domain.SolutionRole, EdgeDependencies: s.edges,
 			SourceGovernance: s.governance}}
 	for _, ceiling := range s.ceilings {
 		m.Authority.ResourceKinds = append(m.Authority.ResourceKinds, ceiling.GetResourceKind())
@@ -103,11 +102,16 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 	sum := sha256.Sum256(raw)
 	// A solution receives owner-selected scopes, so it declares owner-aware checking.
 	document := &compositionv1.AuthorityManifestV1{Module: s.alias, Generation: s.generation, CoreManifestDigest: "sha256:" + hex.EncodeToString(sum[:]),
-		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: s.installationRole}
+		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: domain.SolutionRole}
 	for _, edge := range s.edges {
 		document.EdgeDependencies = append(document.EdgeDependencies, &compositionv1.EdgeDependencyV1{Module: edge.Module, Presence: edge.Presence})
 	}
-	for name, scopes := range s.roles {
+	roles := maps.Clone(s.roles)
+	if _, explicit := roles[domain.SolutionRole]; !explicit {
+		roles[domain.SolutionRole] = nil
+	}
+	for _, name := range slices.Sorted(maps.Keys(roles)) {
+		scopes := roles[name]
 		role := &compositionv1.RoleV1{Name: name, Scopes: scopes, InstallationOwnedScopes: s.owned[name]}
 		for _, binding := range slices.Sorted(maps.Keys(s.through[name])) {
 			role.Through = append(role.Through, &compositionv1.RoleThroughV1{Binding: binding, Scopes: s.through[name][binding]})
