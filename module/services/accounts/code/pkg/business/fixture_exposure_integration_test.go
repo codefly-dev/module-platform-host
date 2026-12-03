@@ -93,6 +93,9 @@ func deliverSolution(t *testing.T, signer *solutionhost.InMemorySigner, alias st
 	m := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: alias, Alias: alias, Kind: solutionhost.KindSolution, Generation: generation,
 		Host: solutionhost.HostTarget{Coordinate: legacyDeliveryCoordinate, Domain: "acme"}, Release: solutionhost.Release{Publisher: "acme", Name: alias, Version: "1.0.0"},
 		Workloads: []solutionhost.Workload{{Service: "api", Container: "app"}}, Authority: &solutionhost.Authority{Principal: alias, ResourceKinds: []string{"doc"}}}
+	if roles != nil {
+		m.Authority.InstallationRole = domain.SolutionRole
+	}
 	raw, err := solutionhost.SignedPayload(m)
 	require.NoError(t, err)
 	if roles == nil {
@@ -104,7 +107,7 @@ func deliverSolution(t *testing.T, signer *solutionhost.InMemorySigner, alias st
 	}
 	req := &compositionv1.ApplyManifestRequest{Carrier: &compositionv1.SignedManifestV1{Document: raw, Envelope: deliverytest.Envelope(t, raw, signer.KeyID())}, Credential: "delivery:" + alias}
 	if roles != nil {
-		doc, err := proto.Marshal(&compositionv1.AuthorityManifestV1{Module: alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), Roles: roles,
+		doc, err := proto.Marshal(&compositionv1.AuthorityManifestV1{Module: alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), InstallationRole: domain.SolutionRole, Roles: append(roles, &compositionv1.RoleV1{Name: domain.SolutionRole}),
 			ScopeCeilings: []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read", "write"}}}})
 		require.NoError(t, err)
 		envelope, err := delivery.Sign(doc, signer.KeyID(), signer.Sign)
