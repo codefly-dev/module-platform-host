@@ -348,7 +348,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	// deliver at the next generation.
 	pagesUser := []*authorityv1.WorkScopeV1{wireScope("conformance-pages.page", "read"), wireScope("example-records", "write")}
 	for _, solution := range []conformanceSolution{{
-		alias: "conformance-pages", generation: 1,
+		alias: "conformance-pages", generation: 1, machineScopes: pagesUser[:1],
 		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-pages.page", "read", "write", "publish")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			"admin": {wireScope("conformance-pages.page", "read", "write", "publish"), wireScope("example-records", "write")},
@@ -373,7 +373,8 @@ func runHostInterfaceFixture(t *testing.T) {
 		// An installation that acts for itself down a chain of the modules
 		// that check owners: documents, then the model's datasets.
 		alias: "conformance-assistant", generation: 1,
-		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-assistant.page", "read")},
+		machineScopes: []*authorityv1.WorkScopeV1{wireScope("example-records", "read"), wireScope("modelservice.profiles", "invoke", "read"), wireScope("modelservice.datasets", "read")},
+		ceilings:      []*authorityv1.WorkScopeV1{wireScope("conformance-assistant.page", "read")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			"admin": {wireScope("conformance-assistant.page", "read")},
 			"user": {wireScope("conformance-assistant.page", "read"), wireScope("example-records", "read"),
@@ -415,7 +416,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	// holds the separately granted admin role; Maya's finance team holds A's
 	// user role and nothing of B's.
 	for _, owned := range []string{"conformance-owner-a", "conformance-owner-b"} {
-		_, err := installConformanceSolution(ctx, svc, core, owned, "user", conformanceIvy)
+		_, err := installConformanceSolution(ctx, svc, core, owned, "", conformanceIvy)
 		require.NoError(t, err)
 		_, err = core.GrantRoleAsHost(ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed(owned), Role: domain.AdminRole, PersonID: conformanceIvy})
 		require.NoError(t, err)
@@ -807,7 +808,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		declared := conformanceSolution{alias: target, generation: 1, ceilings: wider,
 			roles: map[string][]*authorityv1.WorkScopeV1{"admin": scopes, "user": scopes}}
 		deliverSolution(t, ctx, conn, signer, declared)
-		_, err := installConformanceSolution(ctx, svc, core, target, "user", conformanceAlex)
+		_, err := installConformanceSolution(ctx, svc, core, target, "", conformanceAlex)
 		require.NoError(t, err)
 		reviewed, err := core.ReviewOffer(ctx, alex, fixtureOrganization, target)
 		require.NoError(t, err)
@@ -1220,7 +1221,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		install := func(approval *installationv1.ConsentApproval) chan error {
 			done := make(chan error, 1)
 			go func() {
-				_, err := client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Role: "user", Approval: approval})
+				_, err := client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Approval: approval})
 				done <- err
 			}()
 			return done
@@ -1236,9 +1237,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		require.NoError(t, <-freshDone, "the fresh approval acknowledges")
 		err := <-firstDone
 		requireCode(t, err, codes.FailedPrecondition, "INSTALLATION_APPROVAL")
-		_, err = client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Role: "user", Approval: first})
+		_, err = client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Approval: first})
 		requireCode(t, err, codes.FailedPrecondition, "INSTALLATION_APPROVAL_REVISION_CHANGED")
-		replayed, err := client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Role: "user", Approval: fresh})
+		replayed, err := client.Install(admin, &installationv1.InstallRequest{OrganizationId: fixtureOrganization, Target: target, Approval: fresh})
 		require.NoError(t, err, "the unchanged fresh request replays")
 		require.Equal(t, installationv1.Installation_STATUS_ACTIVE, replayed.GetStatus())
 	})
@@ -1361,7 +1362,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		deliverModule(t, ctx, conn, signer, conformanceModule{alias: support, installationRole: domain.NoInstallationRole})
 		page := wireScope(target+".page", "read", "write")
 		read := wireScope(target+".page", "read")
-		solution := conformanceSolution{alias: target, generation: 1, installationRole: domain.NoInstallationRole, ceilings: []*authorityv1.WorkScopeV1{page},
+		solution := conformanceSolution{alias: target, generation: 1, ceilings: []*authorityv1.WorkScopeV1{page},
 			roles: map[string][]*authorityv1.WorkScopeV1{"admin": {page}, "user": {read}},
 			edges: []modulecontract.EdgeDependency{{Module: support, Presence: "required"}}}
 		deliverSolution(t, ctx, conn, signer, solution)
@@ -1515,7 +1516,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	t.Run("a pass with a pending fixture solution row completes at once; the row converges on a later pass", func(t *testing.T) {
 		const solution, org, owner = "conformance-fixture-pending", "00000000-0000-7000-8000-0000000001c7", "00000000-0000-7000-8000-0000000001f7"
 		note := wireScope(solution+".note", "read")
-		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: solution, generation: 1, installationRole: domain.NoInstallationRole,
+		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: solution, generation: 1,
 			ceilings: []*authorityv1.WorkScopeV1{note}, roles: map[string][]*authorityv1.WorkScopeV1{"admin": {note}, "user": {note}}})
 		path := filepath.Join(t.TempDir(), "pending-fixture.yaml")
 		require.NoError(t, os.WriteFile(path, []byte(`users:
@@ -1559,7 +1560,7 @@ installations:
 		const solution, module, org = "conformance-fixture-admin", "conformance-fixture-admin-page", "00000000-0000-7000-8000-0000000002d1"
 		const owner, member, other = "00000000-0000-7000-8000-0000000002d2", "00000000-0000-7000-8000-0000000002d3", "00000000-0000-7000-8000-0000000002d4"
 		note := wireScope(solution+".note", "read", "write")
-		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: solution, generation: 1, installationRole: domain.NoInstallationRole,
+		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: solution, generation: 1,
 			ceilings: []*authorityv1.WorkScopeV1{note}, roles: map[string][]*authorityv1.WorkScopeV1{
 				"admin": {note}, "user": {wireScope(solution+".note", "read")}}})
 		entry := wireScope(module+".entry", "read")
@@ -1763,9 +1764,9 @@ installations:
 			require.NoError(t, err)
 			return registered.ID
 		},
-		solution: func(s conformanceSolution, role string) string {
+		solution: func(s conformanceSolution) string {
 			deliverSolution(t, ctx, conn, signer, s)
-			inst, err := installConformanceSolution(ctx, svc, core, s.alias, role, conformanceAlex)
+			inst, err := installConformanceSolution(ctx, svc, core, s.alias, "", conformanceAlex)
 			require.NoError(t, err)
 			return inst.ID
 		},

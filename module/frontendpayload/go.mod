@@ -3,7 +3,7 @@ module github.com/codefly-dev/module-saas-starter/module/frontendpayload
 go 1.27.4
 
 require (
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261203183833-8a994fc15a5b
 	github.com/codefly-dev/core v0.19.40
 	github.com/stretchr/testify v1.12.1
 	oras.land/oras-go/v2 v2.6.2

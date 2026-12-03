@@ -332,6 +332,11 @@ func (s *Service) GrantInstallationRoles(ctx context.Context, caller authority.P
 	}
 	held := map[string][]domain.RoleGrant{}
 	for _, grant := range grants {
+		if !domain.IsRole(grant.Role) {
+			return domain.Malformed("role %q cannot be granted to a person or team", grant.Role)
+		}
+	}
+	for _, grant := range grants {
 		granted, read := held[grant.InstallationID]
 		if !read {
 			if granted, err = core.ListRoleGrants(ctx, caller, grant.Organization, grant.InstallationID); err != nil {

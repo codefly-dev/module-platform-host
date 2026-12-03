@@ -22,6 +22,11 @@ A composed module's REST routes belong to the gateway's generated and explicit
 catalogs. Its pod's projected ServiceAccount token authenticates the Work
 Context exchanges below; no secret does.
 
+A solution must declare and select the machine role `solution` in its signed
+installation declaration. Its scopes belong to the running installation.
+The human roles `admin` and `user` are the only roles an installer or team
+can receive. Module page setup continues to use its own declaration.
+
 The principal directory lists stored identities only. Declared module authority
 is read by the capability checks and does not create synthetic directory rows.
 

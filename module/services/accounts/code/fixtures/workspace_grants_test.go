@@ -422,3 +422,20 @@ func TestTheNoRoleSeatHoldsNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestFixtureRefusesMachineRoleForPeopleAndTeams(t *testing.T) {
+	for name, row := range map[string]fixtureInstallation{
+		"installer": {InstallerRoles: []string{domain.SolutionRole}},
+		"member":    {Members: map[string][]string{domain.SolutionRole: {"remi@acme.test"}}},
+		"team":      {Role: domain.SolutionRole, Teams: []string{"operations"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := baseFixture()
+			row.Org, row.Owner, row.Target = "Acme Corp", "remi@acme.test", "example"
+			f.Installations = []fixtureInstallation{row}
+			if err := validateInstallations(f); err == nil {
+				t.Fatal("fixture allows a person or team to receive the machine role")
+			}
+		})
+	}
+}
