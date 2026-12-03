@@ -87,8 +87,8 @@ func validateInstallations(f *fixtureFile) error {
 		if strings.TrimSpace(installation.Role) == "" && len(installation.Teams) > 0 {
 			return fmt.Errorf("installation[%d] (%s): teams are granted the installation's role, so a row naming teams names a role", i, installation.describe())
 		}
-		if len(installation.Teams) > 0 && !domain.IsRole(installation.Role) {
-			return fmt.Errorf("installation[%d]: only human roles can be granted to teams", i)
+		if len(installation.Teams) > 0 && installation.Role == domain.SolutionRole {
+			return fmt.Errorf("installation[%d]: the solution machine role cannot be granted to teams", i)
 		}
 		for _, role := range installation.InstallerRoles {
 			if !domain.IsRole(role) {
