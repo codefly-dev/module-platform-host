@@ -365,8 +365,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		alias: "conformance-proposals", generation: 1,
 		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-proposals.item", "read", "write")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
-			"admin": {wireScope("conformance-proposals.item", "read", "write")},
-			"user":  {wireScope("conformance-proposals.item", "read")},
+			"admin":             {wireScope("conformance-proposals.item", "read", "write")},
+			"user":              {wireScope("conformance-proposals.item", "read")},
+			domain.SolutionRole: {wireScope("conformance-proposals.item", "read")},
 		},
 		methods: []*compositionv1.MethodPolicyV1{{Method: "/tools.Solution/Read", Requires: []*authorityv1.WorkScopeV1{wireScope("conformance-proposals.item", "read")}}},
 	}, {
@@ -829,8 +830,12 @@ func runHostInterfaceFixture(t *testing.T) {
 		for _, role := range wire.GetRoles() {
 			roles = append(roles, role.GetName())
 		}
-		require.Equal(t, wire.GetInstallation().GetRoles(), roles)
+		require.Equal(t, []string{domain.AdminRole, domain.SolutionRole, domain.UserRole}, roles)
 		for _, role := range wire.GetRoles() {
+			if role.GetName() == domain.SolutionRole {
+				require.Empty(t, role.GetScopes())
+				continue
+			}
 			require.Equal(t, []string{"read"}, role.GetScopes()[0].GetActions(), "role %s reads as reviewed, not as redelivered", role.GetName())
 		}
 	})
