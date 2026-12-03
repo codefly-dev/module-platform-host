@@ -66,7 +66,7 @@ func reviewedInstallFixture(t *testing.T, dependencies bool) (*Service, *reviewe
 	owner := memstore.New()
 	owner.PutOrganization(domain.Organization{ID: org, Name: "Example"})
 	owner.PutPerson(domain.Person{ID: actor, Organization: org, Roles: []string{"admin"}})
-	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil}}
+	module := domain.Module{Name: "example", Principal: "solution:example", Kind: domain.KindSolution, Generation: 1, InstallationRole: domain.SolutionRole, Roles: map[string][]*basev1.WorkScopeV1{domain.AdminRole: nil, domain.UserRole: nil, domain.SolutionRole: nil}}
 	if dependencies {
 		module.EdgeDependencies = []domain.EdgeDependency{{Module: "module:records", Presence: "required"}, {Module: "module:optional", Presence: "optional"}}
 	}
@@ -180,13 +180,26 @@ func TestReviewedSolutionAPIRefusesTamperingOrStaleDeliveryBeforeAnyStep(t *test
 }
 
 func TestGrantInstallationRolesPreflightsMachineRoleBeforeApplyingBatch(t *testing.T) {
-	s, _, _, caller, _ := reviewedInstallFixture(t, false)
-	grants := []authority.RoleRequest{
-		{Organization: caller.Organization, InstallationID: NewIDString(), Role: domain.AdminRole, PersonID: caller.ID},
-		{Organization: caller.Organization, InstallationID: NewIDString(), Role: domain.SolutionRole, TeamID: NewIDString()},
-	}
-	err := s.GrantInstallationRoles(context.Background(), caller, grants)
-	require.ErrorContains(t, err, "cannot be granted to a person or team")
+	s, _, store, caller, _ := reviewedInstallFixture(t, false)
+	ctx := context.Background()
+	member := NewIDString()
+	store.PutPerson(domain.Person{ID: member, Organization: caller.Organization})
+	core, err := s.AuthorityCore()
+	require.NoError(t, err)
+	approval, err := core.Review(ctx, caller, caller.Organization, "example")
+	require.NoError(t, err)
+	approval.OperationID = NewIDString()
+	inst, err := core.Install(ctx, caller, caller.Organization, "example", "", "", &approval, nil)
+	require.NoError(t, err)
+	personGrant := authority.RoleRequest{Organization: caller.Organization, InstallationID: inst.ID, Role: domain.UserRole, PersonID: member}
+	machineGrant := authority.RoleRequest{Organization: caller.Organization, InstallationID: inst.ID, Role: domain.SolutionRole, TeamID: NewIDString()}
+	before, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
+	require.NoError(t, err)
+	require.ErrorContains(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant, machineGrant}), "cannot be granted to a person or team")
+	after, err := core.ListRoleGrants(ctx, caller, caller.Organization, inst.ID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	require.NoError(t, s.GrantInstallationRoles(ctx, caller, []authority.RoleRequest{personGrant}))
 }
 
 func TestReviewedSolutionRefusesUnsignedMachineRoleAndHumanOverride(t *testing.T) {
