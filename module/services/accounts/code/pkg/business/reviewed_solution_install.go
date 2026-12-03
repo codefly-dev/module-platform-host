@@ -70,7 +70,7 @@ func (s *Service) reviewSolutionInstall(ctx context.Context, caller authority.Pe
 	if offer.Approval.TargetID == "" {
 		return nil, reviewRefused(targetID)
 	}
-	if _, declared := offer.Module.Roles[domain.SolutionRole]; !declared || offer.Module.InstallationRole != domain.SolutionRole {
+	if _, declared := offer.Module.Roles[domain.SolutionRole]; offer.Module.Kind == domain.KindSolution && (!declared || offer.Module.InstallationRole != domain.SolutionRole) {
 		return nil, domain.NotNow("%q must declare and select the solution installation role before installation", offer.Module.Principal)
 	}
 	if requestedRole != "" && requestedRole != offer.Module.InstallationRole {
