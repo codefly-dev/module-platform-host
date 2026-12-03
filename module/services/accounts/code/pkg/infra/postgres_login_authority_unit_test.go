@@ -117,6 +117,71 @@ func TestBeyondControlPlaneReportsEveryWayOut(t *testing.T) {
 	require.Contains(t, excess[0], "not by app_control_plane or app_billing_worker or app_webhook_worker or app_job_worker")
 }
 
+// The scoped reader is judged on either side of the Postgres agent's switch to
+// exclusive reader delegation: the bare login with SELECT of its own, and the
+// login delegated exactly tenantReadDatabaseRole. Nothing else is admitted —
+// another role, a role the read role reaches, or an attribute or ownership on
+// either the login or the read role — and the reader's findings are reported as
+// the privileges query wrote them.
+func TestBeyondReadOnlyAdmitsExactlyTheDeclaredReadRole(t *testing.T) {
+	bare := loginAuthority{
+		Login:       "reader_login",
+		CurrentRole: "reader_login",
+		Reachable:   []reachableRole{{Name: "reader_login"}},
+	}
+	require.Empty(t, bare.beyondReadOnly(), "today's reader: the login alone")
+
+	delegated := bare
+	delegated.Reachable = []reachableRole{{Name: "reader_login"}, {Name: tenantReadDatabaseRole}}
+	require.Empty(t, delegated.beyondReadOnly(), "the delegated reader: the login and the declared read role")
+	require.Equal(t, "app_tenant_read", tenantReadDatabaseRole)
+
+	for name, tc := range map[string]struct {
+		index  int
+		mutate func(*reachableRole)
+		want   string
+	}{
+		"tenant role instead of the read role":  {1, func(r *reachableRole) { r.Name = tenantDatabaseRole }, "app_tenant (a role other than the login itself or app_tenant_read)"},
+		"control-plane role":                    {1, func(r *reachableRole) { r.Name = controlPlaneDatabaseRole }, "app_control_plane (a role other than the login itself or app_tenant_read)"},
+		"a role named like the read role":       {1, func(r *reachableRole) { r.Name = tenantReadDatabaseRole + "_wide" }, "a role other than the login itself or app_tenant_read"},
+		"superuser read role":                   {1, func(r *reachableRole) { r.Superuser = true }, "app_tenant_read (SUPERUSER)"},
+		"bypassrls read role":                   {1, func(r *reachableRole) { r.BypassRLS = true }, "app_tenant_read (BYPASSRLS)"},
+		"createrole read role":                  {1, func(r *reachableRole) { r.CreateRole = true }, "CREATEROLE"},
+		"createdb read role":                    {1, func(r *reachableRole) { r.CreateDB = true }, "CREATEDB"},
+		"replication read role":                 {1, func(r *reachableRole) { r.Replication = true }, "REPLICATION"},
+		"read role owns a relation":             {1, func(r *reachableRole) { r.OwnsRelation = true }, "owns a relation"},
+		"read role owns a schema":               {1, func(r *reachableRole) { r.OwnsSchema = true }, "owns a schema"},
+		"read role owns a function":             {1, func(r *reachableRole) { r.OwnsFunction = true }, "app_tenant_read (owns a function)"},
+		"read role owns the database":           {1, func(r *reachableRole) { r.OwnsDatabase = true }, "owns a database"},
+		"bypassrls login beside the read role":  {0, func(r *reachableRole) { r.BypassRLS = true }, "reader_login (BYPASSRLS)"},
+		"function-owning login beside the role": {0, func(r *reachableRole) { r.OwnsFunction = true }, "reader_login (owns a function)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			authority := loginAuthority{Login: delegated.Login, CurrentRole: delegated.CurrentRole}
+			authority.Reachable = append([]reachableRole(nil), delegated.Reachable...)
+			tc.mutate(&authority.Reachable[tc.index])
+			excess := authority.beyondReadOnly()
+			require.Len(t, excess, 1)
+			require.Contains(t, excess[0], tc.want)
+		})
+	}
+
+	// A role reached through the read role is reached all the same.
+	throughReadRole := delegated
+	throughReadRole.Reachable = append(append([]reachableRole(nil), delegated.Reachable...), reachableRole{Name: controlPlaneDatabaseRole})
+	excess := throughReadRole.beyondReadOnly()
+	require.Len(t, excess, 1)
+	require.Contains(t, excess[0], "app_control_plane")
+
+	// The reader's privileges are judged by readOnlyLoginPrivilegesQuery, which
+	// already says how each was held; they are not rephrased as "not held by"
+	// the read role.
+	withWrite := delegated
+	withWrite.Privileges = []string{"INSERT on table public.organization_members"}
+	excess = withWrite.beyondReadOnly()
+	require.Equal(t, []string{"INSERT on table public.organization_members"}, excess)
+}
+
 // The control-plane capability must be a login of its own: sharing one with the
 // reader is refused as firmly as sharing one with the request login.
 func TestControlPlaneLoginMustBeDistinctFromReaderAndRequest(t *testing.T) {

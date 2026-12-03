@@ -74,7 +74,7 @@ func newStatedCredentialFixture(t *testing.T) statedCredentialFixture {
 	for _, solution := range []string{f.audit, f.other} {
 		kinds := []*basev1.WorkScopeV1{log(solution, "read", "write")}
 		_, err := setup.ApplyModule(ctx, domain.Module{Name: solution, Principal: solution + "-principal", Kind: domain.KindSolution, InstallationRole: domain.SolutionRole, Generation: 1, OwnerAware: true,
-			ResourceKinds: kinds, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: kinds, domain.AdminRole: kinds, domain.UserRole: kinds}})
+			ResourceKinds: kinds, Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil, domain.AdminRole: kinds, domain.UserRole: kinds}})
 		require.NoError(t, err)
 		approval, err := setup.Review(ctx, installer, f.org, solution)
 		require.NoError(t, err)

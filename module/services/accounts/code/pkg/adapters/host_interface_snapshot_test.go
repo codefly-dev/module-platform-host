@@ -139,7 +139,7 @@ func TestEveryHostAuthorityQuestionIsOneSnapshot(t *testing.T) {
 		{Name: records, Principal: records, Kind: domain.KindModule, Generation: 1, OwnerAware: true, ResourceKinds: items},
 		{Name: solution, Principal: solution, Kind: domain.KindSolution, InstallationRole: domain.SolutionRole, Generation: 1, OwnerAware: true, ResourceKinds: held[:1],
 			Bindings: map[string]domain.Binding{"records": {ID: "records", Audience: records, InvokeScopes: items}},
-			Roles:    map[string][]*basev1.WorkScopeV1{domain.SolutionRole: held, domain.AdminRole: held, domain.UserRole: held}},
+			Roles:    map[string][]*basev1.WorkScopeV1{domain.SolutionRole: nil, domain.AdminRole: held, domain.UserRole: held}},
 	} {
 		_, err := setup.ApplyModule(ctx, m)
 		require.NoError(t, err)

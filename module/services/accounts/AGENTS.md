@@ -22,11 +22,6 @@ A composed module's REST routes belong to the gateway's generated and explicit
 catalogs. Its pod's projected ServiceAccount token authenticates the Work
 Context exchanges below; no secret does.
 
-A solution must declare and select the machine role `solution` in its signed
-installation declaration. Its scopes belong to the running installation.
-The human roles `admin` and `user` are the only roles an installer or team
-can receive. Module page setup continues to use its own declaration.
-
 The principal directory lists stored identities only. Declared module authority
 is read by the capability checks and does not create synthetic directory rows.
 
@@ -1523,3 +1518,10 @@ grants into person/team roles. Queue ACK is not activation: the shared final
 serializable transaction checks the exact prerequisites. Pending outcomes are
 read from the linked job; continuation is explicitly authorized as the current
 person. See `HOST_INTERFACE.md` for the API, recovery and qualification limits.
+
+A solution declares and selects its dedicated `solution` machine role, including
+when its scope list is empty. An install request uses that declaration. The
+reviewed offer describes the machine role's reach alongside the human roles.
+Installation role lists used to assign people or teams use Authority's
+`HumanRoleNames`. The installation itself records its selected machine role
+separately.

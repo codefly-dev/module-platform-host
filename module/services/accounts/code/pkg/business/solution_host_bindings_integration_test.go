@@ -888,7 +888,7 @@ func TestSolutionTarget_ARenameKeepsTheIdentityAndMovesTheAlias(t *testing.T) {
 	renamed.Alias = second
 	// A module's principal is its name (solutionhost.Authority): the rename
 	// moves it with the alias.
-	renamed.Authority = &solutionhost.Authority{Principal: second, ResourceKinds: []string{"doc"}}
+	renamed.Authority.Principal = second
 	// The module's namespace is its alias by the rule, so a rename moves its
 	// endpoints' Service with it.
 	renamed.Endpoints[0].Address = "http://api." + second + ".svc.cluster.local:8080"

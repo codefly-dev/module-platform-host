@@ -1,6 +1,9 @@
 "use client";
 
-import { roleAbilities } from "@codefly-dev/saas-ui/solution";
+import {
+	isHumanInstallationRole,
+	roleAbilities,
+} from "@codefly-dev/saas-ui/solution";
 import { createClient } from "@connectrpc/connect";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
@@ -118,7 +121,7 @@ export function InstallSolutionDialog({
 	const roles =
 		data?.offer.roles
 			.map((role) => role.name)
-			.filter((name) => name === "admin" || name === "user") ?? [];
+			.filter(isHumanInstallationRole) ?? [];
 	const target = data?.offer.target ?? "";
 	const assignment = teamAssignment(target, roles, teamList, chosen);
 	const access: InstallAccess = upgrade

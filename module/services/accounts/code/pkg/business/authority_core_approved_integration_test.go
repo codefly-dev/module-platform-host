@@ -69,7 +69,7 @@ func newApprovedLine(t *testing.T, digests ...string) approvedLine {
 		name := fmt.Sprintf("%s-%d", line.alias, i)
 		owner, org := mustUserAndOrg(t, testCtx, name+"@line.test", name, "Line "+name)
 		inst := domain.Installation{ID: business.NewIDString(), Organization: org, Target: line.alias, Status: domain.Active, Revision: 1,
-			AgentRole: domain.SolutionRole, PrincipalID: business.NewIDString(), InstalledBy: owner,
+			AgentRole: domain.NoInstallationRole, PrincipalID: business.NewIDString(), InstalledBy: owner,
 			Consent: domain.ConsentReceipt{OperationID: business.NewIDString(), Intent: "install", Revision: 1, Generation: 1, Digest: cmp.Or(digest, line.approved)}}
 		require.NoError(t, testStore.AuthorityCore().Write(testCtx, func(tx authority.Tx) error {
 			if err := tx.PutInstallation(inst); err != nil {
@@ -95,7 +95,7 @@ func (line approvedLine) deliver(t *testing.T, generation uint64, roles []*compo
 		Workloads: []solutionhost.Workload{{Service: "api", Container: "app"}}, Authority: &solutionhost.Authority{Principal: line.alias, InstallationRole: domain.SolutionRole, ResourceKinds: []string{"doc"}}}
 	raw, err := solutionhost.SignedPayload(m)
 	require.NoError(t, err)
-	document := &compositionv1.AuthorityManifestV1{Module: line.alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), InstallationRole: domain.SolutionRole, Roles: append(roles, &compositionv1.RoleV1{Name: domain.SolutionRole}), OwnerAware: true,
+	document := &compositionv1.AuthorityManifestV1{Module: line.alias, Generation: generation, CoreManifestDigest: delivery.Digest(raw), Roles: append(slices.Clone(roles), &compositionv1.RoleV1{Name: domain.SolutionRole}), InstallationRole: domain.SolutionRole, OwnerAware: true,
 		ScopeCeilings: []*authorityv1.WorkScopeV1{{ResourceKind: "doc", Actions: []string{"read", "write"}}}}
 	for _, f := range also {
 		f(document)

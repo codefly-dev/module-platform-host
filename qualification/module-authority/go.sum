@@ -12,8 +12,8 @@ github.com/antlr4-go/antlr/v4 v4.13.1 h1:SqQKkuVZ+zWkMMNkjy5FZe5mr5WURWnlpmOuzYW
 github.com/antlr4-go/antlr/v4 v4.13.1/go.mod h1:GKmUxMtwp6ZgGwZSva4eWPC5mS6vUAmOABFgjdkM7Nw=
 github.com/brianvoe/gofakeit/v6 v6.28.0 h1:Xib46XXuQfmlLS2EXRuJpqcw8St6qSZz75OUo0tgAW4=
 github.com/brianvoe/gofakeit/v6 v6.28.0/go.mod h1:Xj58BMSnFqcn/fAQeSK+/PLtC5kSb7FJIq4JyGa8vEs=
-github.com/codefly-dev/authority/libraries/authority-client/go v0.3.1-0.20261203183833-8a994fc15a5b h1:Tov5P4ojf7cWRJnbKarDVkSzSyBJlnyFDIsQuiS3RQM=
-github.com/codefly-dev/authority/libraries/authority-client/go v0.3.1-0.20261203183833-8a994fc15a5b/go.mod h1:3wVFaAV0H8t2pIwOXIruRe3AtuaJ4Rs/OMyzI80Z2OQ=
+github.com/codefly-dev/authority/libraries/authority-client/go v0.2.1-0.20261129221927-5b22badfc724 h1:aaOyjh0sPtQGSBd+KP9u/51ryWMc50o/LJue/BgYDg0=
+github.com/codefly-dev/authority/libraries/authority-client/go v0.2.1-0.20261129221927-5b22badfc724/go.mod h1:3wVFaAV0H8t2pIwOXIruRe3AtuaJ4Rs/OMyzI80Z2OQ=
 github.com/codefly-dev/core v0.19.40 h1:+jHG7ppCm1Il9Vi5GxMtcoe2koM7lwwG3FnsY4c6w7Y=
 github.com/codefly-dev/core v0.19.40/go.mod h1:o1QL2R07T7loFtNmf4LgYFVTzR5OPWKwvmTE09iob6k=
 github.com/codefly-dev/saas-sdk-go v0.1.4-0.20261129222600-d914cca44511 h1:402fFAlxrVxEzrzPnngMGIVGsTVSbr43+nFCJ2sF2Is=

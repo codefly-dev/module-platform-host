@@ -10,6 +10,11 @@
  * paths, binding ids) stay behind a surface's technical details.
  */
 
+/** Installation roles a person can hold directly or through a team. */
+export function isHumanInstallationRole(name: string): boolean {
+	return name === "admin" || name === "user";
+}
+
 /** A scope as an offer carries it. */
 export interface AbilityScope {
 	resourceKind: string;

@@ -348,7 +348,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	// deliver at the next generation.
 	pagesUser := []*authorityv1.WorkScopeV1{wireScope("conformance-pages.page", "read"), wireScope("example-records", "write")}
 	for _, solution := range []conformanceSolution{{
-		alias: "conformance-pages", generation: 1, machineScopes: pagesUser[:1],
+		alias: "conformance-pages", generation: 1,
 		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-pages.page", "read", "write", "publish")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			"admin": {wireScope("conformance-pages.page", "read", "write", "publish"), wireScope("example-records", "write")},
@@ -362,22 +362,23 @@ func runHostInterfaceFixture(t *testing.T) {
 		bindings: []solutionhost.AuthorityBinding{{ID: "documents", Audience: "documents", Operations: map[string][]string{"invoke": {"example-records:write"}}}},
 	}, {
 		// What a module's tools binding reaches: finance is entitled, engineering is not.
-		alias: "conformance-proposals", generation: 1, machineScopes: []*authorityv1.WorkScopeV1{wireScope("conformance-proposals.item", "read")},
+		alias: "conformance-proposals", generation: 1,
 		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-proposals.item", "read", "write")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
-			"admin": {wireScope("conformance-proposals.item", "read", "write")},
-			"user":  {wireScope("conformance-proposals.item", "read")},
+			"admin":             {wireScope("conformance-proposals.item", "read", "write")},
+			"user":              {wireScope("conformance-proposals.item", "read")},
+			domain.SolutionRole: {wireScope("conformance-proposals.item", "read")},
 		},
 		methods: []*compositionv1.MethodPolicyV1{{Method: "/tools.Solution/Read", Requires: []*authorityv1.WorkScopeV1{wireScope("conformance-proposals.item", "read")}}},
 	}, {
 		// An installation that acts for itself down a chain of the modules
 		// that check owners: documents, then the model's datasets.
 		alias: "conformance-assistant", generation: 1,
-		machineScopes: []*authorityv1.WorkScopeV1{wireScope("conformance-assistant.page", "read"), wireScope("example-records", "read"), wireScope("modelservice.profiles", "invoke", "read"), wireScope("modelservice.datasets", "read")},
-		ceilings:      []*authorityv1.WorkScopeV1{wireScope("conformance-assistant.page", "read")},
+		ceilings: []*authorityv1.WorkScopeV1{wireScope("conformance-assistant.page", "read")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			"admin": {wireScope("conformance-assistant.page", "read")},
-			"user": {wireScope("conformance-assistant.page", "read"), wireScope("example-records", "read"),
+			"user":  {wireScope("conformance-assistant.page", "read")},
+			domain.SolutionRole: {wireScope("conformance-assistant.page", "read"), wireScope("example-records", "read"),
 				wireScope("modelservice.profiles", "invoke", "read"), wireScope("modelservice.datasets", "read")},
 		},
 		bindings: []solutionhost.AuthorityBinding{
@@ -805,7 +806,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		const target = "conformance-review-snapshot"
 		scopes := []*authorityv1.WorkScopeV1{wireScope(target+".item", "read")}
 		wider := []*authorityv1.WorkScopeV1{wireScope(target+".item", "read", "write")}
-		declared := conformanceSolution{alias: target, generation: 1, ceilings: wider, machineScopes: scopes,
+		declared := conformanceSolution{alias: target, generation: 1, ceilings: wider,
 			roles: map[string][]*authorityv1.WorkScopeV1{"admin": scopes, "user": scopes}}
 		deliverSolution(t, ctx, conn, signer, declared)
 		_, err := installConformanceSolution(ctx, svc, core, target, "", conformanceAlex)
@@ -829,8 +830,12 @@ func runHostInterfaceFixture(t *testing.T) {
 		for _, role := range wire.GetRoles() {
 			roles = append(roles, role.GetName())
 		}
-		require.Equal(t, []string{"admin", "solution", "user"}, roles)
+		require.Equal(t, []string{domain.AdminRole, domain.SolutionRole, domain.UserRole}, roles)
 		for _, role := range wire.GetRoles() {
+			if role.GetName() == domain.SolutionRole {
+				require.Empty(t, role.GetScopes())
+				continue
+			}
 			require.Equal(t, []string{"read"}, role.GetScopes()[0].GetActions(), "role %s reads as reviewed, not as redelivered", role.GetName())
 		}
 	})
@@ -1764,9 +1769,9 @@ installations:
 			require.NoError(t, err)
 			return registered.ID
 		},
-		solution: func(s conformanceSolution) string {
+		solution: func(s conformanceSolution, role string) string {
 			deliverSolution(t, ctx, conn, signer, s)
-			inst, err := installConformanceSolution(ctx, svc, core, s.alias, "", conformanceAlex)
+			inst, err := installConformanceSolution(ctx, svc, core, s.alias, role, conformanceAlex)
 			require.NoError(t, err)
 			return inst.ID
 		},

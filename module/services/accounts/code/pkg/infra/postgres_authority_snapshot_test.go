@@ -73,11 +73,12 @@ func newSnapshotScenario(t *testing.T) *snapshotScenario {
 	note := []*basev1.WorkScopeV1{{ResourceKind: sc.solution + ".note", Actions: []string{"read", "write"}}}
 	for _, m := range []domain.Module{
 		{Name: sc.store, Principal: sc.store, Kind: domain.KindModule, Generation: 1, OwnerAware: true, ResourceKinds: items("read", "write")},
-		{Name: sc.solution, Principal: sc.solution, Kind: domain.KindSolution, Generation: 1, OwnerAware: true, ResourceKinds: note,
+		{Name: sc.solution, Principal: sc.solution, Kind: domain.KindSolution, InstallationRole: domain.SolutionRole, Generation: 1, OwnerAware: true, ResourceKinds: note,
 			Bindings: map[string]domain.Binding{"store": {ID: "store", Audience: sc.store, InvokeScopes: items("read", "write")}},
 			Roles: map[string][]*basev1.WorkScopeV1{
-				domain.AdminRole: append(append([]*basev1.WorkScopeV1{}, note...), items("read", "write")...),
-				domain.UserRole:  append(append([]*basev1.WorkScopeV1{}, note[0]), items("read")...),
+				domain.SolutionRole: nil,
+				domain.AdminRole:    append(append([]*basev1.WorkScopeV1{}, note...), items("read", "write")...),
+				domain.UserRole:     append(append([]*basev1.WorkScopeV1{}, note[0]), items("read")...),
 			}},
 	} {
 		_, err := sc.core.ApplyModule(testCtx, m)
@@ -87,7 +88,7 @@ func newSnapshotScenario(t *testing.T) *snapshotScenario {
 	approval, err := sc.core.Review(testCtx, admin, sc.org, sc.solution)
 	require.NoError(t, err)
 	approval.OperationID = uuid.NewString()
-	inst, err := sc.core.Install(testCtx, admin, sc.org, sc.solution, domain.AdminRole, admin.ID, &approval, nil)
+	inst, err := sc.core.Install(testCtx, admin, sc.org, sc.solution, "", admin.ID, &approval, nil)
 	require.NoError(t, err)
 	sc.solutionInstallation = inst.ID
 	_, err = sc.core.GrantRole(testCtx, admin, authority.RoleRequest{Organization: sc.org, InstallationID: inst.ID, Role: domain.UserRole, PersonID: sc.member})

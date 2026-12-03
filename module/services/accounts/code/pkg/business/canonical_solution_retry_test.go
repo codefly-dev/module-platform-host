@@ -39,8 +39,8 @@ func TestCanonicalRetryReauthorizesOriginalConsentBeforeReplaying(t *testing.T) 
 				store.PutPerson(domain.Person{ID: id, Organization: "org", Roles: []string{"admin"}})
 			}
 			store.PutPerson(domain.Person{ID: "member", Organization: "org"})
-			module := domain.Module{Name: "example", Principal: "example-principal", Kind: domain.KindSolution, InstallationRole: domain.SolutionRole, Generation: 1,
-				Roles: map[string][]*basev1.WorkScopeV1{domain.SolutionRole: {{ResourceKind: "records", Actions: []string{"read"}}}}}
+			module := domain.Module{Name: "example", Principal: "example-principal", Kind: domain.KindSolution, Generation: 1,
+				Roles: map[string][]*basev1.WorkScopeV1{"machine": {{ResourceKind: "records", Actions: []string{"read"}}}}}
 			require.NoError(t, store.Write(ctx, func(tx authority.Tx) error { return tx.PutModule(module) }))
 			public, private, err := ed25519.GenerateKey(rand.Reader)
 			require.NoError(t, err)
@@ -51,11 +51,11 @@ func TestCanonicalRetryReauthorizesOriginalConsentBeforeReplaying(t *testing.T) 
 			require.NoError(t, err)
 			approval.OperationID = NewIDString()
 			pending := errors.New("pending setup")
-			inst, err := core.Install(ctx, caller, "org", "example", domain.SolutionRole, "", &approval,
+			inst, err := core.Install(ctx, caller, "org", "example", "machine", "", &approval,
 				func(context.Context, domain.Installation) error { return pending })
 			require.ErrorIs(t, err, pending)
 			hostStore := &canonicalRetryStore{plan: SolutionInstallationPlan{InstallationID: inst.ID, Organization: "org", Target: "example",
-				MachineRole: domain.SolutionRole, RequestedRole: domain.SolutionRole, Approval: approval, Revision: inst.Revision, Receipt: inst.Consent}}
+				MachineRole: "machine", RequestedRole: "machine", Approval: approval, Revision: inst.Revision, Receipt: inst.Consent}}
 			s, err := NewService(hostStore)
 			require.NoError(t, err)
 			s.authorityCore = &authorityCoreState{core: core}

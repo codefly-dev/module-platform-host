@@ -37,7 +37,7 @@ type residueHarness struct {
 	agent func(identifier string) string
 	// solution delivers a solution and installs it holding role as its agent
 	// role; it answers the installation.
-	solution func(s conformanceSolution) string
+	solution func(s conformanceSolution, role string) string
 	// grant writes the next envelope revision (installedActorHarness.grant).
 	grant func(principals string)
 	// reconsent installs a module again at what it declares now.
@@ -366,10 +366,9 @@ func testAudienceGrantResidue(t *testing.T, h residueHarness) {
 		const solution = "conformance-residue-solution"
 		own := wireScope(solution+".page", "read")
 		installation := h.solution(conformanceSolution{alias: solution, generation: 1, ceilings: []*authorityv1.WorkScopeV1{own},
-			machineScopes: []*authorityv1.WorkScopeV1{own},
-			roles:         map[string][]*authorityv1.WorkScopeV1{"admin": {own}, "user": {own}},
-			audiences:     map[string]map[string][]*authorityv1.WorkScopeV1{domain.SolutionRole: {residueRelay: {turn}}},
-			bindings:      residueBindings()})
+			roles:     map[string][]*authorityv1.WorkScopeV1{"admin": {own}, "user": {own}, domain.SolutionRole: {own}},
+			audiences: map[string]map[string][]*authorityv1.WorkScopeV1{domain.SolutionRole: {residueRelay: {turn}}},
+			bindings:  residueBindings()}, "")
 
 		// Everything the agent holds at audience is asked for: the agent's
 		// scopes select the installation's own data, which no ask here names.

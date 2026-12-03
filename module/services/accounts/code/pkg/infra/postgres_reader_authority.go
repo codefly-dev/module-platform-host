@@ -36,17 +36,34 @@ import (
 // provisioned reader at startup.
 //
 // What the judgement therefore looks for is authority the reader holds that a
-// read-only login must not: a role it can become, an attribute or ownership
-// that skips row-level security, a write, or a grant made to the login itself.
+// read-only login must not: a role it can become other than its declared read
+// role, an attribute or ownership that skips row-level security, a write, or a
+// grant made to the login itself.
 
-// readOnlyLoginBoundary holds the reader to itself: it declares no application
-// role, so any reachable role at all is one too many, and — RolesOwnFunctions
-// being false — the login owning a function is refused like any other ownership.
-var readOnlyLoginBoundary = loginBoundary{}
+// readOnlyLoginBoundary holds the reader to itself and to the one read role it
+// may be delegated, tenantReadDatabaseRole. Today the agent grants the login
+// SELECT of its own and no role; once the store declares that role among its
+// runtime-read-only-roles, the agent revokes the login's own SELECT and grants
+// it membership of the role instead. Both shapes are admitted, so a release
+// running this judgement serves on either side of the switch. Any other
+// reachable role is one too many — app_tenant included, and anything the read
+// role itself reaches — and the read role is held to the same attributes and
+// ownership as the login: RolesOwnFunctions being false, it may own nothing.
+// Its privileges are judged with the login's (readOnlyLoginPrivilegesQuery).
+var readOnlyLoginBoundary = loginBoundary{Roles: []string{tenantReadDatabaseRole}, ReadOnly: true}
 
 // readOnlyLoginPrivilegesQuery returns every privilege the reader's login holds
 // that a read-only login must not, one row per finding. Empty means the login
 // can only read, and only what it was granted to read.
+//
+// "The login" here means every role the session can act as: the login itself
+// and each role it reaches (reachable). The provisioned login is NOINHERIT, so
+// has_table_privilege(session_user, ...) never counts a privilege held by a
+// role it is a member of; but a transaction that assumes that role holds it.
+// Each by-any-path branch therefore asks the question of every reachable role,
+// which on today's baseline is the login alone, and once the reader is
+// delegated tenantReadDatabaseRole is the login and that role. Any other
+// reachable role is already refused by readOnlyLoginBoundary.
 //
 // The branches, and why each is judged the way it is:
 //
@@ -133,13 +150,13 @@ const readOnlyLoginPrivilegesQuery = `
 	FROM application
 	CROSS JOIN unnest(ARRAY['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) AS privilege
 	WHERE application.relkind <> 'S'
-	  AND pg_catalog.has_table_privilege(session_user, application.oid, privilege)
+	  AND EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_table_privilege(reachable.oid, application.oid, privilege))
 	UNION ALL
 	SELECT privilege || ' on sequence ' || application.name
 	FROM application
 	CROSS JOIN unnest(ARRAY['USAGE', 'SELECT', 'UPDATE']) AS privilege
 	WHERE application.relkind = 'S'
-	  AND pg_catalog.has_sequence_privilege(session_user, application.oid, privilege)
+	  AND EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_sequence_privilege(reachable.oid, application.oid, privilege))
 	UNION ALL
 	SELECT 'EXECUTE on SECURITY DEFINER function '
 	       || format('%I.%I', namespace.nspname, proc.proname)
@@ -150,7 +167,7 @@ const readOnlyLoginPrivilegesQuery = `
 	WHERE proc.prosecdef
 	  AND namespace.nspname <> 'information_schema'
 	  AND namespace.nspname NOT LIKE 'pg\_%'
-	  AND pg_catalog.has_function_privilege(session_user, proc.oid, 'EXECUTE')
+	  AND EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_function_privilege(reachable.oid, proc.oid, 'EXECUTE'))
 	UNION ALL
 	SELECT 'EXECUTE granted to the login on function '
 	       || format('%I.%I', namespace.nspname, proc.proname)
@@ -178,18 +195,18 @@ const readOnlyLoginPrivilegesQuery = `
 	UNION ALL
 	SELECT privilege || ' on database ' || quote_ident(current_database())
 	FROM unnest(ARRAY['CREATE', 'TEMPORARY']) AS privilege
-	WHERE pg_catalog.has_database_privilege(session_user, current_database(), privilege)
+	WHERE EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_database_privilege(reachable.oid, current_database(), privilege))
 	UNION ALL
 	SELECT 'CREATE on schema ' || quote_ident(namespace.nspname)
 	FROM pg_catalog.pg_namespace namespace
 	WHERE namespace.nspname <> 'information_schema'
 	  AND namespace.nspname NOT LIKE 'pg\_%'
-	  AND pg_catalog.has_schema_privilege(session_user, namespace.oid, 'CREATE')
+	  AND EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_schema_privilege(reachable.oid, namespace.oid, 'CREATE'))
 	UNION ALL
 	SELECT privilege || ' on parameter ' || parameter.parname
 	FROM pg_catalog.pg_parameter_acl parameter
 	CROSS JOIN unnest(ARRAY['SET', 'ALTER SYSTEM']) AS privilege
-	WHERE pg_catalog.has_parameter_privilege(session_user, parameter.parname, privilege)
+	WHERE EXISTS (SELECT 1 FROM reachable WHERE pg_catalog.has_parameter_privilege(reachable.oid, parameter.parname, privilege))
 	UNION ALL
 	SELECT 'default ' || entry.privilege_type || ' on '
 	       || CASE defaults.defaclobjtype
@@ -281,9 +298,10 @@ func summarizeExcess(excess []string) string {
 }
 
 // requireReaderLoginAuthority judges a scoped reader connection. It fails closed
-// on any query error, and refuses a login that reaches any role at all, holds an
-// attribute or ownership that skips row-level security, or holds a privilege a
-// read-only login must not.
+// on any query error, and refuses a login that reaches any role other than
+// tenantReadDatabaseRole, holds — itself or through that role — an attribute or
+// ownership that skips row-level security, or holds a privilege a read-only
+// login must not.
 //
 // It runs on every new scoped reader connection and again on every checkout,
 // installed through service-postgres's connection-policy seam by
@@ -307,7 +325,7 @@ func requireReaderLoginAuthority(ctx context.Context, conn authorityBatcher) err
 		return fmt.Errorf("read-only Postgres login %q reaches beyond a read-only capability: %s; the scoped reader may only read what it was granted to read", authority.Login, summarizeExcess(excess))
 	}
 	if authority.CurrentRole != authority.Login {
-		return fmt.Errorf("read-only Postgres login %q starts as %q; the scoped reader selects no role and the store declares none for it", authority.Login, authority.CurrentRole)
+		return fmt.Errorf("read-only Postgres login %q starts as %q; the scoped reader starts as the bare login and assumes %s, when it holds it, per transaction", authority.Login, authority.CurrentRole, tenantReadDatabaseRole)
 	}
 	return nil
 }

@@ -7,13 +7,13 @@ require (
 	buf.build/go/protovalidate v1.4.1
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.3.1-0.20261203183833-8a994fc15a5b
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.2.1-0.20261203183833-8a994fc15a5b
-	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261203183833-8a994fc15a5b
-	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261203183833-8a994fc15a5b
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261203183833-8a994fc15a5b
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.4.1-0.20261203205940-27ee42d229ba
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.3.0
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261203205940-27ee42d229ba
+	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261203205940-27ee42d229ba
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261203205940-27ee42d229ba
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
-	github.com/codefly-dev/core v0.19.40
+	github.com/codefly-dev/core v0.19.42
 	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
 	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
@@ -73,8 +73,8 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/codefly-dev/authority/libraries/hop/go v0.3.1-0.20261203183833-8a994fc15a5b // indirect
-	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261203183833-8a994fc15a5b // indirect
+	github.com/codefly-dev/authority/libraries/hop/go v0.4.0 // indirect
+	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261129221927-5b22badfc724 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.3 // indirect

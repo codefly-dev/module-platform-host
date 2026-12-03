@@ -65,12 +65,11 @@ func wireScope(kind string, actions ...string) *authorityv1.WorkScopeV1 {
 // conformanceSolution is one solution the harness delivers: its own kinds and
 // the actions it serves on them, its roles, its routes and its bindings.
 type conformanceSolution struct {
-	machineScopes []*authorityv1.WorkScopeV1
-	edges         []modulecontract.EdgeDependency
-	alias         string
-	generation    uint64
-	ceilings      []*authorityv1.WorkScopeV1
-	roles         map[string][]*authorityv1.WorkScopeV1
+	edges      []modulecontract.EdgeDependency
+	alias      string
+	generation uint64
+	ceilings   []*authorityv1.WorkScopeV1
+	roles      map[string][]*authorityv1.WorkScopeV1
 	// owned are the installation-owned scopes of a role, by role name.
 	owned map[string][]*authorityv1.WorkScopeV1
 	// through are the scopes a role names through each of the solution's
@@ -107,9 +106,10 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 	for _, edge := range s.edges {
 		document.EdgeDependencies = append(document.EdgeDependencies, &compositionv1.EdgeDependencyV1{Module: edge.Module, Presence: edge.Presence})
 	}
-	roles := make(map[string][]*authorityv1.WorkScopeV1, len(s.roles)+1)
-	maps.Copy(roles, s.roles)
-	roles[domain.SolutionRole] = s.machineScopes
+	roles := maps.Clone(s.roles)
+	if _, explicit := roles[domain.SolutionRole]; !explicit {
+		roles[domain.SolutionRole] = nil
+	}
 	for _, name := range slices.Sorted(maps.Keys(roles)) {
 		scopes := roles[name]
 		role := &compositionv1.RoleV1{Name: name, Scopes: scopes, InstallationOwnedScopes: s.owned[name]}

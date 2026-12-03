@@ -48,6 +48,7 @@ import { solutionTransport } from "../transport.js";
 import {
 	type AbilityRole,
 	article,
+	isHumanInstallationRole,
 	type RoleAbilities,
 	roleAbilities,
 	roleLabel,
@@ -544,48 +545,58 @@ function RolesSection({
 								abilities={role}
 								label={`What ${article(roleLabel(title, role.role)).toLowerCase()} ${roleLabel(title, role.role)} can do`}
 							/>
-							<div className="flex flex-col gap-2">
-								<p className="type-emphasis">Who has it</p>
-								{!installed(offer) || !installation ? (
-									<p className="text-muted-foreground">
-										Nobody, until it is installed.
-									</p>
-								) : grantsError !== undefined ? (
-									<Refusal error={grantsError} what="who has this role" />
-								) : (
-									<Holders
-										role={role.role}
-										title={title}
-										target={offer.target}
-										grants={(grants ?? []).filter((g) => g.role === role.role)}
-										subjects={subjects}
-										teamControls={teamControls}
-										busy={busy}
-										onRevoke={(g) =>
-											change(clients.installations.revokeRole(request(g)))
-										}
-									/>
-								)}
-								{installed(offer) &&
-									installation &&
-									grantsError === undefined &&
-									(installation.status === HostInstallationStatus.ACTIVE ? (
-										<SolutionRoleGrantForm
-											roles={[role.role]}
-											fixedRole={role.role}
+							{isHumanInstallationRole(role.role) ? (
+								<div className="flex flex-col gap-2">
+									<p className="type-emphasis">Who has it</p>
+									{!installed(offer) || !installation ? (
+										<p className="text-muted-foreground">
+											Nobody, until it is installed.
+										</p>
+									) : grantsError !== undefined ? (
+										<Refusal error={grantsError} what="who has this role" />
+									) : (
+										<Holders
+											role={role.role}
+											title={title}
+											target={offer.target}
+											grants={(grants ?? []).filter(
+												(g) => g.role === role.role,
+											)}
 											subjects={subjects}
+											teamControls={teamControls}
 											busy={busy}
-											submitLabel={`Give ${roleLabel(title, role.role)} access`}
-											onGrant={(grant) =>
-												change(clients.installations.grantRole(request(grant)))
+											onRevoke={(g) =>
+												change(clients.installations.revokeRole(request(g)))
 											}
 										/>
-									) : (
-										<p className="text-muted-foreground">
-											It can be given once the installation is active.
-										</p>
-									))}
-							</div>
+									)}
+									{installed(offer) &&
+										installation &&
+										grantsError === undefined &&
+										(installation.status === HostInstallationStatus.ACTIVE ? (
+											<SolutionRoleGrantForm
+												roles={[role.role]}
+												fixedRole={role.role}
+												subjects={subjects}
+												busy={busy}
+												submitLabel={`Give ${roleLabel(title, role.role)} access`}
+												onGrant={(grant) =>
+													change(
+														clients.installations.grantRole(request(grant)),
+													)
+												}
+											/>
+										) : (
+											<p className="text-muted-foreground">
+												It can be given once the installation is active.
+											</p>
+										))}
+								</div>
+							) : role.role === offer.installationRole ? (
+								<p className="text-muted-foreground">
+									The installation uses this role when it acts on its own.
+								</p>
+							) : null}
 						</section>
 					))}
 				</div>
@@ -1057,7 +1068,7 @@ function ReachTable({
 }
 
 export function SolutionRoleGrantForm({
-	roles,
+	roles: offeredRoles,
 	subjects,
 	busy,
 	onGrant,
@@ -1075,6 +1086,7 @@ export function SolutionRoleGrantForm({
 	submitLabel?: string;
 	fixedRole?: string;
 }) {
+	const roles = offeredRoles.filter(isHumanInstallationRole);
 	const [selectedRole, setRole] = useState("");
 	const role = fixedRole ?? selectedRole;
 	const [subject, setSubject] = useState("");
@@ -1082,6 +1094,7 @@ export function SolutionRoleGrantForm({
 	const [id, setId] = useState("");
 	const named = !allowUnlistedSubjects || Boolean(subjects?.length);
 	const chosen = named ? subject : id.trim() ? subjectKey(kind, id.trim()) : "";
+	if (!roles.length || (fixedRole && !roles.includes(fixedRole))) return null;
 	return (
 		<form
 			className={
