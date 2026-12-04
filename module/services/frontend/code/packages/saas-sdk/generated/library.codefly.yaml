@@ -9,7 +9,7 @@ languages:
 sources:
     - package: codefly/saas-starter
       version: 0.2.0
-      module: saas-starter
+      module: platform-host
       service: accounts
       endpoint: connect
       contract-digest: sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e

@@ -7,7 +7,7 @@ server.
 
 ```bash
 codefly run service --fixture dev-admin          # from the repository root
-codefly endpoint saas-starter/frontend --require-up   # the address, never typed
+codefly endpoint platform-host/frontend --require-up   # the address, never typed
 make playground-journeys                         # the journeys marked as checked, asserted
 ```
 

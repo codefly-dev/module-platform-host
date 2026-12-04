@@ -1,6 +1,6 @@
 version: v1
 owner:
-  module: saas-starter
+  module: platform-host
   service: frontend
 plugins:
   - name: audit

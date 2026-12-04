@@ -18,7 +18,7 @@ otherwise. **A successful exit alone establishes neither.** Inspect the state:
 
 ```bash
 PR_NUMBER=626 # replace with the pull request number
-gh api graphql -f query='query($number:Int!){repository(owner:"codefly-dev",name:"module-saas-starter")
+gh api graphql -f query='query($number:Int!){repository(owner:"codefly-dev",name:"module-platform-host")
   {pullRequest(number:$number){id state autoMergeRequest{enabledAt} mergeQueueEntry{position state}}}}' \
   -F number="$PR_NUMBER" --jq '.data.repository.pullRequest'
 ```
@@ -29,7 +29,7 @@ eligible, and has no queue entry, request enqueue explicitly with its id (this
 can fail if requirements are unmet), then repeat the lookup:
 
 ```bash
-PRID=$(gh api graphql -f query='query($number:Int!){repository(owner:"codefly-dev",name:"module-saas-starter")
+PRID=$(gh api graphql -f query='query($number:Int!){repository(owner:"codefly-dev",name:"module-platform-host")
   {pullRequest(number:$number){id}}}' -F number="$PR_NUMBER" \
   --jq '.data.repository.pullRequest.id') &&
 gh api graphql -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id})
@@ -49,7 +49,7 @@ Whenever workflows or required checks change, read the effective required
 contexts:
 
 ```bash
-gh api repos/codefly-dev/module-saas-starter/rules/branches/main \
+gh api repos/codefly-dev/module-platform-host/rules/branches/main \
   --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 ```
 

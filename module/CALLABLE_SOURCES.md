@@ -394,8 +394,8 @@ natively, which is the `codefly run` default.
 Core's option import closure is copied byte for byte under the accounts proto's
 `vendor/` module and mapped to Core's registered Go packages. Generate only the
 owned `saas` tree, then run business/adapters/catalog generation, contract export,
-the frontend SDK script, and `codefly generate runnables saas-starter`. CI runs
-`codefly generate runnables saas-starter --check` alongside contract drift checks.
+the frontend SDK script, and `codefly generate runnables platform-host`. CI runs
+`codefly generate runnables platform-host --check` alongside contract drift checks.
 The accounts registration generator emits `generated/api-contract-surfaces.json`
 and module-level `contracts.codefly.yaml` selects it for the CLI:
 

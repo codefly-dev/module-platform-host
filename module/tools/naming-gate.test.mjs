@@ -198,7 +198,7 @@ test("canonicalScanRoot widens to the repository root only in canonical", () => 
   rmSync(repo, { recursive: true, force: true });
 
   const consumer = mkdtempSync(join(tmpdir(), "naming-gate-"));
-  const composed = join(consumer, "modules", "saas-starter");
+  const composed = join(consumer, "modules", "platform-host");
   mkdirSync(composed, { recursive: true });
   writeFileSync(join(consumer, "workspace.codefly.yaml"), "name: consumer\n");
   assert.equal(canonicalScanRoot(composed), composed, "consumer copy: stay in the module");
@@ -381,7 +381,7 @@ test("a record scan with a missing term list fails closed rather than passing si
 //
 // These also pin the main-module guard. The temp root sits under the system temp directory, which
 // is reached through a symlink on macOS, so an argv[1]-versus-realpath mismatch shows up here as
-// a command that exits 0 having printed nothing — the same silence that `modules/saas-starter`,
+// a command that exits 0 having printed nothing — the same silence that `modules/platform-host`,
 // a symlink to `module/`, would produce in the real tree.
 function cliRoot() {
   const root = termsRoot();

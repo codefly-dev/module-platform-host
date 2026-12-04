@@ -87,10 +87,10 @@ independent build, health, deployment, rollback, cache, and hostname policies.
 ## Runtime capability ownership
 
 This is the authoritative ownership decision for
-[epic #98](https://github.com/codefly-dev/module-saas-starter/issues/98) and the
-[PostHog](https://github.com/codefly-dev/module-saas-starter/issues/127),
-[Unleash](https://github.com/codefly-dev/module-saas-starter/issues/128), and
-[SigNoz](https://github.com/codefly-dev/module-saas-starter/issues/131) provider
+[epic #98](https://github.com/codefly-dev/module-platform-host/issues/98) and the
+[PostHog](https://github.com/codefly-dev/module-platform-host/issues/127),
+[Unleash](https://github.com/codefly-dev/module-platform-host/issues/128), and
+[SigNoz](https://github.com/codefly-dev/module-platform-host/issues/131) provider
 implementations. Ownership names the only implementation allowed to serve a
 capability; it does not claim that every planned provider is released yet.
 
@@ -132,8 +132,8 @@ mutated that table, so nothing replaces it here. Runtime flags are the
 provider-neutral
 [`feature-flags@1` contract](https://github.com/codefly-dev/core/issues/281),
 which the
-[Unleash service](https://github.com/codefly-dev/module-saas-starter/issues/130)
-and [Unleash provider](https://github.com/codefly-dev/module-saas-starter/issues/128)
+[Unleash service](https://github.com/codefly-dev/module-platform-host/issues/130)
+and [Unleash provider](https://github.com/codefly-dev/module-platform-host/issues/128)
 serve. The audit event type `saas.feature_flag.updated` stays registered,
 emitted by nothing, because a journal may hold rows of it.
 
@@ -689,8 +689,8 @@ names the source repository and a package version rather than a path:
 
 ```yaml
 modules:
-  - name: saas-starter
-    source: codefly-dev/module-saas-starter
+  - name: platform-host
+    source: codefly-dev/module-platform-host
     version: "0.2.0"
 ```
 
@@ -700,10 +700,10 @@ signed that package:
 ```yaml
 module-trust:
   repositories:
-    codefly/saas-starter: https://github.com/codefly-dev/module-saas-starter
+    codefly/saas-starter: https://github.com/codefly-dev/module-platform-host
   signers:
     codefly/saas-starter:
-      https://github.com/codefly-dev/module-saas-starter/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
+      https://github.com/codefly-dev/module-platform-host/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
 ```
 
 `codefly/saas-starter` is the package id from

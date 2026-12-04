@@ -31,7 +31,7 @@ async function ready(root, run) {
 		try {
 			const { stdout } = await execute(process.env.CODEFLY_BINARY || "codefly",
 				["show", "network", "--json", "--naming-scope", basename(root)], { cwd: workspace });
-			const frontend = JSON.parse(stdout).services.find(it => it.service === "saas-starter/frontend");
+			const frontend = JSON.parse(stdout).services.find(it => it.service === "platform-host/frontend");
 			const endpoint = frontend?.endpoints.find(it => it.name === "http");
 			if (endpoint) {
 				const resource = new URL("/api/solutions/mcp-proof/proxy/mcp", endpoint.native);

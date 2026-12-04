@@ -49,7 +49,7 @@ func resolveSource() (string, func(), error) {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", nil, fmt.Errorf("inspect packaged module source: %w", err)
 	}
-	root, err := os.MkdirTemp("", "saas-starter-module-")
+	root, err := os.MkdirTemp("", "platform-host-module-")
 	if err != nil {
 		return "", nil, fmt.Errorf("create embedded module source: %w", err)
 	}
@@ -79,7 +79,7 @@ func resolveSource() (string, func(), error) {
 }
 
 func Create(ctx context.Context, dir, name string) error {
-	w := wool.Get(ctx).In("saas-starter::Create")
+	w := wool.Get(ctx).In("platform-host::Create")
 
 	src, cleanupSource, err := resolveSource()
 	if err != nil {
@@ -789,7 +789,7 @@ func copyFile(srcPath, dstPath string, mode os.FileMode, rewriteName bool, name 
 
 func main() {
 	if len(os.Args) < 3 {
-		fmt.Fprintf(os.Stderr, "Usage: saas-starter <dir> <name>\n")
+		fmt.Fprintf(os.Stderr, "Usage: platform-host <dir> <name>\n")
 		os.Exit(1)
 	}
 	dir := strings.TrimSpace(os.Args[1])
