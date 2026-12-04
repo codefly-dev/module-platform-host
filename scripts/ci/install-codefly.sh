@@ -2,9 +2,18 @@
 # The hosted CI runner is Linux x64. Keep the release and archive digest paired.
 set -euo pipefail
 
-version="${CODEFLY_VERSION:-0.1.261}"
+version="${CODEFLY_VERSION:-0.1.266}"
 source_revision=""
 case "${version}" in
+  0.1.266)
+    # Built on Core v0.20.2 at source commit
+    # fecc2773a993e92e959ac59006c2bd4665c2a857. Usage lint resolves calls made
+    # through import aliases and no longer counts data and fixture files as
+    # unread, and `generate contracts` resolves buf dependencies from the
+    # committed buf.lock (cli#1444). Linux amd64 archive digest from the
+    # release's checksums.txt, whose publisher signature verifies.
+    checksum=7acce211129775f9f232b1326ed80bdd2faf513575d1d7f72f84b3429c8983ac
+    ;;
   0.1.261)
     # First v1 release, built on Core v0.19.40 at source commit
     # 7ec834eac1887e9d5a2165b46bc13bd5c547ca9a. Linux amd64 archive digest from
