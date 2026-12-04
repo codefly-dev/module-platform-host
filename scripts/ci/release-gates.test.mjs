@@ -25,6 +25,7 @@ import {
   contextDrift,
   mergeQueueContractErrors,
   QUEUED_CONTEXTS,
+  STANDALONE_CONTEXT_JOBS,
   REQUIRED_CONTEXTS,
   releaseGateContractErrors,
   releaseGateGraphErrors,
@@ -640,8 +641,20 @@ test("the shipped ci.yml reports every required context from a merge-queue entry
   assert.deepEqual(mergeQueueContractErrors(".github/workflows/ci.yml", text), []);
 });
 
-test("the queued contexts are the mandatory gates plus the aggregate", () => {
-  assert.deepEqual(QUEUED_CONTEXTS, [...REQUIRED_GATES, AGGREGATE_JOB]);
+test("the queued contexts are the always-run gates, the aggregate and the standalone jobs", () => {
+  assert.deepEqual(QUEUED_CONTEXTS, [
+    ...REQUIRED_GATES.filter((gate) => !AFFECTED_SCOPED_GATES.includes(gate)),
+    AGGREGATE_JOB,
+    ...STANDALONE_CONTEXT_JOBS,
+  ]);
+});
+
+test("no affected-scoped gate is a required context, since a plan with no work skips it", () => {
+  const document = parseWorkflowYaml(readFileSync(CI_WORKFLOW, "utf8"));
+  for (const gate of AFFECTED_SCOPED_GATES) {
+    assert.ok(!QUEUED_CONTEXTS.includes(gate), gate);
+    assert.ok(!REQUIRED_CONTEXTS.includes(document.jobs[gate].name), document.jobs[gate].name);
+  }
 });
 
 test("a workflow producing no required context is not subject to the contract", () => {
