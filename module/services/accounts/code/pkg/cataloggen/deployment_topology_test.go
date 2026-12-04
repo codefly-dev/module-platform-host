@@ -527,8 +527,8 @@ func TestInternalHTTPDenyExemptsDeclaredCallers(t *testing.T) {
 			source, ok := rule.(map[string]any)["from"].([]any)[0].(map[string]any)["source"].(map[string]any)
 			require.True(t, ok)
 			require.Equal(t, []any{
-				"cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account",
 				"cluster.local/ns/host/sa/marketing",
+				"cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account",
 			}, source["notPrincipals"],
 				"the exemption is the caller's own ServiceAccount, never the shared default")
 		}
