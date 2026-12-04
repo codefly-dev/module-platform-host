@@ -18,12 +18,12 @@ services:
         kind: protobuf
         package: saas.accounts.v1
         path: contracts/api/accounts/authority/contract.binpb
-        digest: sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379
+        digest: sha256:1f91d640a6882a9f46139747b72a9f5cd48b006028aaf606e99ff27fcdf1b861
       - endpoint: connect
         kind: protobuf
         package: ""
         path: contracts/api/accounts/connect/contract.binpb
-        digest: sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379
+        digest: sha256:1f91d640a6882a9f46139747b72a9f5cd48b006028aaf606e99ff27fcdf1b861
   - name: auth-gateway
     endpoints: [grpc, rest]
     api-contracts:
@@ -31,7 +31,7 @@ services:
         kind: protobuf
         package: saas.gateway.auth.v1
         path: contracts/api/auth-gateway/grpc/contract.binpb
-        digest: sha256:4f97b5dea34baa46085575b1b53b4a958ab6eddb0abe1619d7af4518a5a0e124
+        digest: sha256:0a9bb47dfa3b6b4b0389e9d1422e8057e946c4fcd5de898a6f1d140e12b97af6
   - name: cache
     endpoints: [read, write]
   - name: frontend
