@@ -689,7 +689,7 @@ names the source repository and a package version rather than a path:
 
 ```yaml
 modules:
-  - name: platform-host
+  - name: host
     source: codefly-dev/module-platform-host
     version: "0.2.0"
 ```

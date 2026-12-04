@@ -1,6 +1,6 @@
 version: v1
 owner:
-  module: platform-host
+  module: host
   service: frontend
 plugins:
   - name: audit

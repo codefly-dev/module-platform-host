@@ -1,12 +1,12 @@
 {
   "schema": "codefly/runnable-operations/v1",
-  "workspace": "platform-host-dev",
-  "module": "platform-host",
+  "workspace": "host-dev",
+  "module": "host",
   "operations": [
     {
       "name": "accounts-connect-invoke-source-operation",
       "version": "0.2.0",
-      "digest": "ad7361e31361a90b8982d0a62f61a4341b16005203463b8e78c4511d7c41fc4e",
+      "digest": "e8921e49673ff7715d64d4e4d3afb148159d2b93b236486fbd07a7f73e62f910",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/InvokeSourceOperation",
@@ -17,7 +17,7 @@
     {
       "name": "accounts-connect-prune-source-operation-receipts",
       "version": "0.2.0",
-      "digest": "078b6f0cc4fb8497522cdf95a264c792dd313ab9fc6fb9d29d82e4cda287b59a",
+      "digest": "0028ec6ac979d5953da46a18a607fafae2604f04dff6b6759c9569cb982cad16",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/PruneSourceOperationReceipts",
@@ -28,7 +28,7 @@
     {
       "name": "accounts-connect-reconcile-source",
       "version": "0.2.0",
-      "digest": "98456fcc113363c959c2b009bc29dabf4dc79d773205c641429df6218e4a3129",
+      "digest": "816aec7fab42cd990d1ca9ed28b1221cd5251cc69f56a37908ec4e9e201dc8fd",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/ReconcileSource",

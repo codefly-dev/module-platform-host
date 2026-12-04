@@ -1,5 +1,5 @@
 publisher: codefly.dev
 kind: codefly:module
-name: platform-host
+name: host
 version: 0.0.48
 description: "Complete SaaS foundation — auth, multi-tenancy, generated RPC policy, RBAC, impersonation, audit, billing-ready"

@@ -557,9 +557,9 @@ jobs:
           GOWORK: "off"
         run: go test -tags pure ./pkg/cataloggen -run '^TestAPIContractSurfaces' -count=1
       - name: Check exported API contracts are in sync with the proto and endpoint inventories
-        run: codefly generate contracts platform-host --check
+        run: codefly generate contracts host --check
       - name: Check derived source operations
-        run: codefly generate runnables platform-host --check
+        run: codefly generate runnables host --check
       - name: Check generated libraries are reproducible with the pinned CLI
         run: bash scripts/ci/check-generated-libraries.sh
       - name: Retain generated libraries for drift diagnosis
@@ -1282,7 +1282,7 @@ jobs:
         run: |
           status=0
           for service in accounts auth-gateway frontend marketing; do
-            codefly lint usage "platform-host/$service" || status=1
+            codefly lint usage "host/$service" || status=1
           done
           exit "$status"
 
@@ -1349,7 +1349,7 @@ jobs:
       # per-language SDK repositories, which carry their own generated tree and
       # release it under their own tag (AGENTS.md, "Cutting a release"), so
       # there is no clients manifest for a tag to prove.
-      # `codefly publish clients platform-host --check` used to run here, gating
+      # `codefly publish clients host --check` used to run here, gating
       # `module/contracts/clients.codefly.json` — a file this repository has
       # never carried, on a track no tag has ever exercised, so the step could
       # only ever fail the first real module-package release. It took an

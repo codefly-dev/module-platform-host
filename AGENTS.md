@@ -19,7 +19,7 @@ in `.claude/skills/`. See [Where the depth lives](#where-the-depth-lives).
 
 ## What this repo is
 
-`platform-host` is a Codefly **module**: a multi-tenant SaaS backend
+`host` is a Codefly **module**: a multi-tenant SaaS backend
 (three-layer authorization, Postgres RLS, RBAC, impersonation, audit), an
 authenticated Next.js product, a separately deployable marketing site, and the
 supporting cache/store/vault services. It is published as an
@@ -164,9 +164,9 @@ here. Its baseline shrinks and never grows: clean a file, delete its line.
 - `module/` — the canonical module source that ships to consumers, as an
   immutable package. See [module/AGENTS.md](./module/AGENTS.md) before editing
   anything under it.
-- `modules/platform-host` — a symlink to `module/` (the workspace-composed view
+- `modules/host` — a symlink to `module/` (the workspace-composed view
   Codefly expects under `modules/<name>/`).
-- `main.go` / `gitops.go` — this repo is itself the `platform-host` **module agent**
+- `main.go` / `gitops.go` — this repo is itself the `host` **module agent**
   binary; composing the module runs this code to copy the manifests into the
   consumer and render its GitOps bundle from them. `agent.codefly.yaml` carries
   its name, publisher and version.

@@ -11,7 +11,7 @@ cd "$root"
 "$cli" init workspace "$workspace" --layout modules --default
 cd "$workspace"
 "$cli" add solution mcp-proof --package-id example/mcp-proof --yes
-"$cli" add module platform-host --source "$here/../../module" --yes
+"$cli" add module host --source "$here/../../module" --yes
 rm modules/mcp-proof/workspace.codefly.yaml
 # Exercise a backend without a federated page. Keep the generated MCP offer,
 # installation step and policy intact. Login and consent are the host's pages.
@@ -23,17 +23,17 @@ environments:
     - name: local
       fixture: dev-admin
       host:
-          coordinate: codefly/local/platform-host
-          component: platform-host
-          gateway: platform-host/auth-gateway
+          coordinate: codefly/local/host
+          component: host
+          gateway: host/auth-gateway
           domain: local
           audience: accounts
           trust_domain: accounts.local
-          delivery: platform-host/accounts/connect
+          delivery: host/accounts/connect
 YAML
 mkdir -p configurations/local
 cat >configurations/local/authority.env <<'ENV'
-endpoint=${endpoint:platform-host/accounts/connect}
+endpoint=${endpoint:host/accounts/connect}
 organization=acme
 ENV
 cat >configurations/local/fixture-grants.yaml <<'YAML'
@@ -50,7 +50,7 @@ installations:
 YAML
 scope=$(basename "$root")
 config=$here/../../module/configurations/local
-sed 's|^APP_BASE_URL=.*|APP_BASE_URL=${endpoint:platform-host/frontend/http}|' "$config/application.env" >configurations/local/application.env
+sed 's|^APP_BASE_URL=.*|APP_BASE_URL=${endpoint:host/frontend/http}|' "$config/application.env" >configurations/local/application.env
 client=""
 if [[ -n "$client_origin" ]]; then
   client=$(jq -cn --arg origin "$client_origin" '[{client_id:"qualification",name:"Qualification client",kind:"public",origins:[$origin],redirect_uris:[($origin+"/callback")]}]')
@@ -60,4 +60,4 @@ awk -v client="$client" -v metadata="$metadata_url" '
   /^IDENTITY_CLIENT_METADATA_DOCUMENTS=/ { print "IDENTITY_CLIENT_METADATA_DOCUMENTS=" metadata; next }
   { print }
 ' "$config/identity.env" >configurations/local/identity.env
-exec "$cli" run service mcp-proof/backend platform-host/frontend --headless --naming-scope "$scope" --readiness-timeout 40m
+exec "$cli" run service mcp-proof/backend host/frontend --headless --naming-scope "$scope" --readiness-timeout 40m

@@ -1,5 +1,5 @@
 kind: module
-name: platform-host
+name: host
 description: SaaS foundation — auth, multi-tenancy, generated RPC policy, RBAC, impersonation, audit
 service-entry: frontend
 # An interface entry EXPORTS an endpoint; it does not grant reach to it. The

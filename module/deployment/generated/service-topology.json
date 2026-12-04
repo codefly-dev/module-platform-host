@@ -1,7 +1,7 @@
 {
   "schema_version": "saas.deployment.topology.v1",
-  "module": "platform-host",
-  "namespace": "platform-host",
+  "module": "host",
+  "namespace": "host",
   "services": [
     {
       "name": "accounts",

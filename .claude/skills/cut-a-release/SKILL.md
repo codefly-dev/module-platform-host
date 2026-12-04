@@ -45,7 +45,7 @@ is its repository URL, and Python installs from the same ref. Nothing in this
 repository verifies that either tree exists or is current; check the SDK
 repository itself before relying on one.
 
-`codefly publish clients platform-host` is **not part of cutting a release**, and
+`codefly publish clients host` is **not part of cutting a release**, and
 this workspace is configured so that running it cannot disclose anything by
 accident: `libraries.publish` in `workspace.codefly.yaml` declares **no `go` or
 `python` store**, so the command fails closed instead of creating a repository —

@@ -1,6 +1,6 @@
 {
   "schema_version": "saas.frontend.plugins.v1",
-  "module": "platform-host",
+  "module": "host",
   "service": "frontend",
   "plugins": [
     {
