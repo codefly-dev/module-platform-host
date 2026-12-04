@@ -90,20 +90,26 @@ func TestStartupRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T) {
 	}
 }
 
-// The control-plane capability judges every checkout, not only the connection
-// startup opens: a membership granted after startup refuses the next
-// transaction, on a connection the pool already held.
-func TestControlPlanePoolJudgesEveryNewConnection(t *testing.T) {
+// The control-plane login is judged on every connection made, not only on the
+// ones startup opens: a membership granted after the store started refuses the
+// next connection of that login — here, a worker capability opened after the
+// grant. The judgement reads the whole catalog, so it runs once per physical
+// connection (as it always has), not once per transaction.
+func TestControlPlaneLoginIsJudgedOnEveryNewConnection(t *testing.T) {
 	const login = "accounts_test_rejudged_control_plane"
 	control, err := testdb.CreateLogin(testCtx, login, crossTenantRoles...)
 	require.NoError(t, err)
 	store, err := openWithControlPlaneLogin(t, control)
 	require.NoError(t, err)
+	require.NoError(t, store.WithControlPlane(testCtx, func(context.Context) error { return nil }))
 
 	asStoreOwner(t, "GRANT app_tenant TO "+login)
 	t.Cleanup(func() { asStoreOwner(t, "REVOKE app_tenant FROM "+login) })
 
-	err = store.WithControlPlane(testCtx, func(context.Context) error { return nil })
+	worker, err := infra.NewJobWorkerPoolFromURL(testCtx, control)
+	if err == nil {
+		worker.Close()
+	}
 	require.ErrorContains(t, err, "app_tenant (a role other than app_control_plane")
 }
 

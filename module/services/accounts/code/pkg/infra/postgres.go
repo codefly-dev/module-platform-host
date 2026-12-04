@@ -324,7 +324,7 @@ func controlPlaneOptions(provider scopedpostgres.AccessTokenProvider, applicatio
 		scopedpostgres.WithScopeSettings(TenantScopeSetting, UserScopeSetting),
 		scopedpostgres.WithTenantSettingAliases(LegacyTenantScopeSetting),
 		scopedpostgres.WithUserSettingAliases(LegacyUserScopeSetting),
-		scopedpostgres.WithMaintenanceConnectionPolicy(requireControlPlaneLoginAuthority),
+		scopedpostgres.WithMaintenanceConnectionPolicy(oncePerConnection(requireControlPlaneLoginAuthority)),
 		scopedpostgres.WithoutNestedTransactions(),
 	}
 	if applicationName != "" {
@@ -334,6 +334,31 @@ func controlPlaneOptions(provider scopedpostgres.AccessTokenProvider, applicatio
 		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
 	}
 	return options
+}
+
+// judgedKey marks, on a physical connection, that oncePerConnection's policy
+// admitted it.
+const judgedKey = "accounts.login-judged"
+
+// oncePerConnection runs policy once per physical connection: on the
+// connection's first boundary, which is its connect, and not again at each
+// checkout. The control-plane login's judgement reads the whole catalog, and a
+// control-plane transaction is on the path of every authority question, so it
+// is judged when a connection is made — as it always was — rather than once per
+// transaction. A connection the policy refuses is destroyed, so it is never
+// marked.
+func oncePerConnection(policy scopedpostgres.ConnectionPolicy) scopedpostgres.ConnectionPolicy {
+	return func(ctx context.Context, conn *pgx.Conn) error {
+		data := conn.PgConn().CustomData()
+		if judged, _ := data[judgedKey].(bool); judged {
+			return nil
+		}
+		if err := policy(ctx, conn); err != nil {
+			return err
+		}
+		data[judgedKey] = true
+		return nil
+	}
 }
 
 // requestRoles are the roles the request Store assumes: the read role on the

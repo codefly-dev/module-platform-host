@@ -363,15 +363,19 @@ func TestRequestStoreJudgesEveryCheckout(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change, restore, want string
 	}{
+		// The library's restricted-session check runs first at a checkout and
+		// refuses a login that reaches a cross-tenant role.
 		"membership granted after startup": {
 			"GRANT app_control_plane TO %s",
 			"REVOKE app_control_plane FROM %s",
-			"reaches beyond app_tenant",
+			"does not satisfy its restricted role policy",
 		},
-		"session default role no longer applies": {
+		// And a login that can no longer assume app_tenant cannot bind the
+		// transaction's role.
+		"the login can no longer assume app_tenant": {
 			"REVOKE app_tenant FROM %s",
 			"GRANT app_tenant TO %s",
-			"not app_tenant",
+			`permission denied to set role "app_tenant"`,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

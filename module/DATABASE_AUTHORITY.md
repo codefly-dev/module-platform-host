@@ -159,11 +159,14 @@ request login or the reader, or whose login cannot assume `app_control_plane`,
 so a misprovisioned control plane fails at boot rather than on the first
 registration or login.
 
-Every new connection and every checkout on the control-plane Maintenances and
-on the billing, webhook-projection and job worker Maintenances — which
-authenticate as the same login — is judged by the same queries against the
-roles the store declares for that login, `app_control_plane` and the three
-worker roles (`WithMaintenanceConnectionPolicy`), before it serves. It is refused if the
+Every new connection on the control-plane Maintenances and on the billing,
+webhook-projection and job worker Maintenances — which authenticate as the
+same login — is judged by the same queries against the roles the store
+declares for that login, `app_control_plane` and the three worker roles
+(`WithMaintenanceConnectionPolicy`), before it serves. The judgement reads the
+whole catalog and a control-plane transaction is on the path of every
+authority question, so it runs once per physical connection, not at every
+checkout; the request Store's two pools are judged at every checkout. It is refused if the
 login reaches any other role, if the login or any role it reaches is a
 superuser, `BYPASSRLS`, `CREATEROLE`, `CREATEDB` or `REPLICATION` role or owns
 a relation, schema or database, if the login itself owns a function (a declared
