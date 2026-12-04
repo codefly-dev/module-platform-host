@@ -181,11 +181,14 @@ func TestEveryModuleMintIsExecutionBound(t *testing.T) {
 	links := []struct {
 		file, function, callee string
 	}{
-		{"business/module_identity.go", "ModuleAuthorizeWorkContext", "authorizeModuleIdentity"},
+		{"business/module_identity.go", "ModuleAuthorizeWorkContext", "moduleAuthorizeWorkContext"},
+		{"business/module_identity.go", "ModuleAuthorizeQueueWorkContext", "moduleAuthorizeWorkContext"},
+		{"business/module_identity.go", "moduleAuthorizeWorkContext", "authorizeModuleIdentity"},
 		{"business/module_identity.go", "authorizeModuleIdentity", "BindExecution"},
 		{"business/module_operation_context.go", "ModuleAuthorizeOperationContext", "authorizeModuleIdentity"},
 		{"business/source_delegation.go", "AuthorizeSourceOperationContext", "authorizeModuleIdentity"},
 		{"adapters/module_capabilities_server.go", "MintModuleWorkContext", "ModuleAuthorizeWorkContext"},
+		{"adapters/module_capabilities_server.go", "MintModuleWorkContext", "ModuleAuthorizeQueueWorkContext"},
 		{"adapters/module_capabilities_server.go", "MintModuleOperationContext", "ModuleAuthorizeOperationContext"},
 		{"adapters/source_delegation.go", "MintSourceOperationContext", "AuthorizeSourceOperationContext"},
 		{"adapters/module_installations_http.go", "token", "ModuleAuthorizeWorkContext"},

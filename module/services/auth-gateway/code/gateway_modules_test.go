@@ -176,6 +176,8 @@ type fakeAccountsWorkContextMint struct {
 	lastInternal     string
 	lastPrefix       string
 	lastOrganization string
+	lastQueue        string
+	idle             bool
 	lastToken        string
 	requestCount     int
 }
@@ -188,6 +190,7 @@ func (f *fakeAccountsWorkContextMint) handle(ctx context.Context, dec func(any) 
 	f.requestCount++
 	f.lastPrefix = req.GetPrefix()
 	f.lastOrganization = req.GetOrganizationId()
+	f.lastQueue = req.GetQueue()
 	f.lastToken = req.GetServiceAccountToken()
 	if md, ok := metadata.FromIncomingContext(ctx); ok {
 		if values := md.Get("x-codefly-internal-token"); len(values) > 0 {
@@ -196,6 +199,9 @@ func (f *fakeAccountsWorkContextMint) handle(ctx context.Context, dec func(any) 
 	}
 	if f.code != codes.OK {
 		return nil, status.Error(f.code, "denied")
+	}
+	if f.idle {
+		return &accountsv1.ModuleMintWorkContextResponse{QueueIdle: true, AssignedQueue: req.GetQueue()}, nil
 	}
 	return &accountsv1.ModuleMintWorkContextResponse{
 		Token:       "work-context-for-" + req.GetPrefix(),
@@ -396,4 +402,17 @@ func TestGateway_ModuleWorkContext_ForwardsOrganizationSelector(t *testing.T) {
 	gw.ServeHTTP(recorder, req)
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.Equal(t, "11111111-1111-4111-8111-111111111111", mint.lastOrganization)
+}
+
+func TestGateway_ModuleWorkContext_IdleQueue(t *testing.T) {
+	gw, mint := newWorkContextExchangeHarness(t)
+	mint.idle = true
+	req := workContextRequest("documents", "projected-token", "test-internal-token")
+	req.Body = io.NopCloser(strings.NewReader(`{"prefix":"documents","queue":"datasource"}`))
+	recorder := httptest.NewRecorder()
+	gw.ServeHTTP(recorder, req)
+	require.Equal(t, "datasource", mint.lastQueue)
+	require.Empty(t, mint.lastOrganization)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+	require.Empty(t, recorder.Body.String())
 }

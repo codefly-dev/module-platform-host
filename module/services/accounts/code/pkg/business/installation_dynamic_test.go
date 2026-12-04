@@ -325,3 +325,44 @@ func TestDynamicInstallationServiceUsesSuppliedStore(t *testing.T) {
 func (f *installationDecisionStore) BeginModuleAuthorityUse(ctx context.Context) (context.Context, func(), error) {
 	return ctx, func() {}, nil
 }
+
+type assignedQueueStore struct {
+	jobs.Store
+	org   string
+	calls int
+}
+
+func (f *assignedQueueStore) NextModuleQueueOrganization(context.Context, string, string, string, string) (string, error) {
+	f.calls++
+	return f.org, nil
+}
+func TestSharedQueueChecksIdentityAndLiveInstallationConsent(t *testing.T) {
+	ctx := t.Context()
+	s, live, caller := dynamicInstallationFixture()
+	grant := s.ModulePrincipals()[caller.PrincipalID]
+	grant.Tenant = ""
+	grant.Workloads = []ModuleWorkload{{Namespace: "example", ServiceAccount: "example", Container: "app"}}
+	id := ModulePrincipalID(grant.Prefix)
+	s.SetModulePrincipals(ModulePrincipalRegistry{id: grant})
+	token := bindTestModule(s, grant.Prefix)
+	first, second := "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+	live.rows[first+"/"+id] = live.rows["org-a/principal"]
+	live.rows[second+"/"+id] = live.rows["org-b/principal"]
+	jobs := &assignedQueueStore{}
+	s.moduleJobStore = jobs
+	_, err := s.ModuleAuthorizeQueueWorkContext(ctx, grant.Prefix, "invalid", grant.Queues[0])
+	require.Error(t, err)
+	_, err = s.ModuleAuthorizeQueueWorkContext(ctx, grant.Prefix, token, "another-queue")
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Zero(t, jobs.calls)
+	_, err = s.ModuleAuthorizeQueueWorkContext(ctx, grant.Prefix, token, grant.Queues[0])
+	require.ErrorIs(t, err, ErrModuleQueueIdle)
+	jobs.org = second
+	_, err = s.ModuleAuthorizeQueueWorkContext(ctx, grant.Prefix, token, grant.Queues[0])
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	jobs.org = first
+	assignment, err := s.ModuleAuthorizeQueueWorkContext(ctx, grant.Prefix, token, grant.Queues[0])
+	require.NoError(t, err)
+	require.Equal(t, first, assignment.Tenant)
+	require.Equal(t, "installation-a", assignment.InstallationID)
+}

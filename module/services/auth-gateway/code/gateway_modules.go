@@ -194,6 +194,7 @@ func (g *Gateway) handleModuleWorkContext(w http.ResponseWriter, r *http.Request
 	var payload struct {
 		Prefix         string `json:"prefix"`
 		OrganizationID string `json:"organization_id,omitempty"`
+		Queue          string `json:"queue,omitempty"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&payload); err != nil {
 		httpError(w, http.StatusBadRequest, "invalid json")
@@ -206,7 +207,7 @@ func (g *Gateway) handleModuleWorkContext(w http.ResponseWriter, r *http.Request
 
 	ctx, cancel := context.WithTimeout(r.Context(), moduleExchangeTimeout)
 	defer cancel()
-	issued, err := g.authz.mintModuleWorkContext(ctx, payload.Prefix, serviceAccountToken, payload.OrganizationID)
+	issued, err := g.authz.mintModuleWorkContext(ctx, payload.Prefix, serviceAccountToken, payload.OrganizationID, payload.Queue)
 	if err != nil {
 		logModuleExchangeRefusal("module-work-context", payload.Prefix, err)
 		switch status.Code(err) {
@@ -233,12 +234,26 @@ func (g *Gateway) handleModuleWorkContext(w http.ResponseWriter, r *http.Request
 		return true
 	}
 
-	body, err := json.Marshal(map[string]string{
+	if payload.Queue != "" && issued.GetAssignedQueue() != payload.Queue {
+		httpError(w, http.StatusBadGateway, "queue assignment unavailable")
+		return true
+	}
+	if issued.GetQueueIdle() && payload.Queue != "" {
+		w.Header().Set("cache-control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+		return true
+	}
+
+	answer := map[string]string{
 		"token":       issued.GetToken(),
 		"expiresAt":   issued.GetExpiresAt().AsTime().UTC().Format(time.RFC3339),
 		"principalId": issued.GetPrincipalId(),
 		"tenant":      issued.GetTenant(),
-	})
+	}
+	if payload.Queue != "" {
+		answer["queue"] = issued.GetAssignedQueue()
+	}
+	body, err := json.Marshal(answer)
 	if err != nil {
 		httpError(w, http.StatusBadGateway, "work context unavailable")
 		return true
@@ -365,14 +380,14 @@ func (s *ExtAuthz) moduleMintContext(ctx context.Context) context.Context {
 }
 
 func (s *ExtAuthz) mintModuleWorkContext(
-	ctx context.Context, prefix, serviceAccountToken, organizationID string,
+	ctx context.Context, prefix, serviceAccountToken, organizationID, queue string,
 ) (*accountsv1.ModuleMintWorkContextResponse, error) {
 	if s.backendConn == nil {
 		return nil, fmt.Errorf("accounts connection not configured")
 	}
 	ctx = s.moduleMintContext(ctx)
 	response := &accountsv1.ModuleMintWorkContextResponse{}
-	request := &accountsv1.ModuleMintWorkContextRequest{Prefix: prefix, ServiceAccountToken: serviceAccountToken, OrganizationId: organizationID}
+	request := &accountsv1.ModuleMintWorkContextRequest{Prefix: prefix, ServiceAccountToken: serviceAccountToken, OrganizationId: organizationID, Queue: queue}
 	if err := s.backendConn.Invoke(ctx, mintModuleWorkContextMethod, request, response); err != nil {
 		return nil, err
 	}

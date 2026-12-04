@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contracts/api/accounts/authority/contract.binpb",
-      "digest": "sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e",
+      "digest": "sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379",
       "services": [
         {
           "name": "ModuleCapabilitiesService",
@@ -66,7 +66,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contracts/api/accounts/connect/contract.binpb",
-      "digest": "sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e",
+      "digest": "sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379",
       "services": [
         {
           "name": "ArtifactService",
@@ -635,7 +635,7 @@
       "kind": "protobuf",
       "package": "saas.gateway.auth.v1",
       "path": "contracts/api/auth-gateway/grpc/contract.binpb",
-      "digest": "sha256:282ea58a486eba8600712c96474142beabe8a614bc67ba00222c9118e3e1dabe",
+      "digest": "sha256:4f97b5dea34baa46085575b1b53b4a958ab6eddb0abe1619d7af4518a5a0e124",
       "services": [
         {
           "name": "AuthGatewayService",

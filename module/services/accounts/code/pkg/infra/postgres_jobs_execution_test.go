@@ -302,7 +302,7 @@ func TestPostgresJobStoreDeadLettersExhaustedRetryBudget(t *testing.T) {
 }
 
 type executionJob struct {
-	attributes  map[string]string
+	attributes  any
 	queue       string
 	orderingKey string
 	availableAt time.Time
