@@ -37,6 +37,19 @@ var loginName = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)
 // only against a local, password-authenticated store; the owner needs the right
 // to create roles and no more, so it need not be a superuser.
 func CreateLogin(ctx context.Context, name string, roles ...string) (string, error) {
+	return createLogin(ctx, name, true, roles...)
+}
+
+// CreateReaderLogin provisions a login the way the Postgres agent provisions
+// the read-only login once the store declares a runtime read-only role:
+// NOINHERIT, CONNECT and USAGE on public, membership in readRole, and no
+// session default role, so it reads only by assuming readRole for a
+// transaction, as the request Store does.
+func CreateReaderLogin(ctx context.Context, name, readRole string) (string, error) {
+	return createLogin(ctx, name, false, readRole)
+}
+
+func createLogin(ctx context.Context, name string, sessionDefault bool, roles ...string) (string, error) {
 	for _, role := range append([]string{name}, roles...) {
 		if !loginName.MatchString(role) {
 			return "", fmt.Errorf("%q is not a plain role name", role)
@@ -153,7 +166,7 @@ func CreateLogin(ctx context.Context, name string, roles ...string) (string, err
 		}
 	}
 	defaultRole := `ALTER ROLE ` + login + ` RESET role`
-	if len(roles) > 0 {
+	if sessionDefault && len(roles) > 0 {
 		defaultRole = `ALTER ROLE ` + login + ` SET role = '` + roles[0] + `'`
 	}
 	if _, err := tx.Exec(ctx, defaultRole); err != nil {

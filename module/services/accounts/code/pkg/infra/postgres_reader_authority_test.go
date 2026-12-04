@@ -98,7 +98,7 @@ func TestProvisionedReaderHoldsNothingBeyondAReadOnlyCapability(t *testing.T) {
 // reader that has been granted one.
 func TestStartupRefusesAReaderThatCanExecuteAControlPlaneDefiner(t *testing.T) {
 	const login = "accounts_test_definer_reader"
-	reader, err := testdb.CreateLogin(testCtx, login)
+	reader, err := testdb.CreateReaderLogin(testCtx, login, "app_tenant_read")
 	require.NoError(t, err)
 	_, err = openWithReaderLogin(t, reader)
 	require.NoError(t, err, "the fixture reader is read-only before the grant")
@@ -136,7 +136,7 @@ func TestStartupRefusesAReaderThatCanExecuteAControlPlaneDefiner(t *testing.T) {
 func TestStartupRefusesAWidenedReaderCapability(t *testing.T) {
 	const login = "accounts_test_widened_reader"
 	const schema = "accounts_test_reader_schema"
-	reader, err := testdb.CreateLogin(testCtx, login)
+	reader, err := testdb.CreateReaderLogin(testCtx, login, "app_tenant_read")
 	require.NoError(t, err)
 	_, err = openWithReaderLogin(t, reader)
 	require.NoError(t, err, "the fixture reader is read-only before any widening")

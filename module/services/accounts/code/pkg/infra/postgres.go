@@ -197,8 +197,14 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 	}
 
 	// The control plane opens first: it is the capability that reads the
-	// catalog, and a misprovisioned control-plane login is reported by the
-	// judgement that names the role it reaches.
+	// catalog. Its login is judged on a connection of its own before any
+	// Maintenance opens, so a misprovisioned control-plane login is reported
+	// by the judgement that names the role, attribute or grant it reaches too
+	// far with, rather than by the library's own qualification, which can only
+	// say that it failed.
+	if err := judgeLogin(ctx, controlPlaneConnection, provider, requireControlPlaneLoginAuthority); err != nil {
+		return nil, err
+	}
 	controlPlane, err := openControlPlane(ctx, controlPlaneConnection, provider)
 	if err != nil {
 		return nil, err
@@ -225,7 +231,7 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 		return nil, err
 	}
 	opened.add(sessions.Close)
-	if err := judgeReaderLogin(ctx, readOnlyConnection, provider); err != nil {
+	if err := judgeLogin(ctx, readOnlyConnection, provider, readerConnectionPolicy); err != nil {
 		return nil, err
 	}
 
@@ -491,13 +497,13 @@ func openSessionLeases(ctx context.Context, readWriteConnection string, provider
 	return pool, nil
 }
 
-// judgeReaderLogin judges the read-only capability's login on one connection
-// of its own, opened by the library's plain pool with the reader's own
-// credential and transport, and closed again: requireReaderLoginAuthority
-// refuses a reader that reaches any role but app_tenant_read, holds an
-// attribute or ownership that skips row-level security, or holds a privilege
-// beyond a read-only capability.
-func judgeReaderLogin(ctx context.Context, readOnlyConnection string, provider scopedpostgres.AccessTokenProvider) error {
+// judgeLogin judges a capability's login on one connection of its own, opened
+// by the library's plain pool with that capability's credential and transport,
+// and closed again. It runs before the capability's own pools open, so a
+// misprovisioned login is refused by the module's judgement, which names what
+// it reaches too far with; the library's checks, which run first on every
+// pool connection, can only report that the session failed them.
+func judgeLogin(ctx context.Context, connection string, provider scopedpostgres.AccessTokenProvider, policy scopedpostgres.ConnectionPolicy) error {
 	options := []scopedpostgres.Option{
 		scopedpostgres.WithOperationTimeout(scopedBoundaryOperationTimeout),
 		scopedpostgres.WithMaxConnections(1),
@@ -505,17 +511,17 @@ func judgeReaderLogin(ctx context.Context, readOnlyConnection string, provider s
 	if provider != nil {
 		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
 	}
-	pool, closePool, err := scopedpostgres.OpenPool(ctx, readOnlyConnection, scopedpostgres.ConnectionProfile{}, options...)
+	pool, closePool, err := scopedpostgres.OpenPool(ctx, connection, scopedpostgres.ConnectionProfile{}, options...)
 	if err != nil {
-		return fmt.Errorf("open read-only Postgres connection: %w", err)
+		return fmt.Errorf("open Postgres connection: %w", err)
 	}
 	defer closePool()
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
-		return fmt.Errorf("open read-only Postgres connection: %w", err)
+		return fmt.Errorf("open Postgres connection: %w", err)
 	}
 	defer conn.Release()
-	return requireReaderLoginAuthority(ctx, conn.Conn())
+	return policy(ctx, conn.Conn())
 }
 
 // withMaintenanceRead runs fn in one read transaction of maintenance.
