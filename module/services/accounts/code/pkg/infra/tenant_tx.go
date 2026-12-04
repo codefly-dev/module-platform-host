@@ -325,12 +325,18 @@ func (s *PostgresStore) WithControlPlaneReadSnapshot(ctx context.Context, fn fun
 }
 
 // withControlPlaneTx selects the control-plane Maintenance for options: a
-// read-only transaction reads at REPEATABLE READ, a SERIALIZABLE write runs on
-// the serializable capability, and every other write at the database default.
+// read-only transaction reads at REPEATABLE READ, a SERIALIZABLE or an explicit
+// READ COMMITTED write runs on the capability opened at that level, and every
+// other write at the database default.
 func (s *PostgresStore) withControlPlaneTx(ctx context.Context, options pgx.TxOptions, fn func(ctx context.Context) error) error {
 	maintenance := s.controlPlane
-	if options.AccessMode != pgx.ReadOnly && options.IsoLevel == pgx.Serializable {
-		maintenance = s.controlPlaneSerializable
+	if options.AccessMode != pgx.ReadOnly {
+		switch options.IsoLevel {
+		case pgx.Serializable:
+			maintenance = s.controlPlaneSerializable
+		case pgx.ReadCommitted:
+			maintenance = s.controlPlaneReadCommitted
+		}
 	}
 	return withControlPlaneTxOn(ctx, maintenance, options.AccessMode == pgx.ReadOnly, fn)
 }

@@ -65,6 +65,10 @@ type PostgresStore struct {
 	// control-plane writes that need it (registration, bootstrap, the
 	// authority core's lifecycle).
 	controlPlaneSerializable *scopedpostgres.Maintenance
+	// controlPlaneReadCommitted is the same capability at READ COMMITTED
+	// whatever the database default, for the work that depends on it (audit
+	// retention).
+	controlPlaneReadCommitted *scopedpostgres.Maintenance
 	// authorityUse holds the module-authority fence (Maintenance.Hold). It is
 	// separate so concurrent requests cannot exhaust the control-plane
 	// connections needed to finish their effects.
@@ -245,6 +249,7 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 		authorityUse:             controlPlane.authorityUse,
 		authorityRead:            controlPlane.authorityRead,
 	}
+	store.controlPlaneReadCommitted = controlPlane.readCommitted
 	store.Close = opened.close
 	return store, nil
 }
@@ -252,7 +257,7 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 // controlPlaneCapabilities are the Maintenances opened on the control-plane
 // login, each its own pool.
 type controlPlaneCapabilities struct {
-	read, serializable, authorityUse, authorityRead *scopedpostgres.Maintenance
+	read, serializable, readCommitted, authorityUse, authorityRead *scopedpostgres.Maintenance
 	closers
 }
 
@@ -282,21 +287,27 @@ func openControlPlane(ctx context.Context, connection string, provider scopedpos
 		opened.add(closeMaintenance)
 		return maintenance, nil
 	}
-	if opened.read, err = open("accounts-control-plane",
+	if opened.read, err = open("control plane",
 		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
 		return opened, err
 	}
-	if opened.serializable, err = open("accounts-control-plane",
+	if opened.serializable, err = open("serializable",
 		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
 		scopedpostgres.WithWriteIsolation(pgx.Serializable)); err != nil {
 		return opened, err
 	}
-	if opened.authorityUse, err = open("accounts-authority-fence"); err != nil {
+	if opened.readCommitted, err = open("read committed",
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
+		scopedpostgres.WithWriteIsolation(pgx.ReadCommitted),
+		scopedpostgres.WithMaxConnections(2)); err != nil {
 		return opened, err
 	}
-	if opened.authorityRead, err = open("accounts-authority-read",
+	if opened.authorityUse, err = open("authority fence"); err != nil {
+		return opened, err
+	}
+	if opened.authorityRead, err = open("authority read",
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
 		return opened, err
 	}
@@ -968,11 +979,12 @@ func NewPostgresStoreFromURL(ctx context.Context, connectionURL string) (*Postgr
 		return nil, err
 	}
 	return &PostgresStore{
-		Close:                    controlPlane.close,
-		controlPlane:             controlPlane.read,
-		controlPlaneSerializable: controlPlane.serializable,
-		authorityUse:             controlPlane.authorityUse,
-		authorityRead:            controlPlane.authorityRead,
+		Close:                     controlPlane.close,
+		controlPlane:              controlPlane.read,
+		controlPlaneSerializable:  controlPlane.serializable,
+		controlPlaneReadCommitted: controlPlane.readCommitted,
+		authorityUse:              controlPlane.authorityUse,
+		authorityRead:             controlPlane.authorityRead,
 	}, nil
 }
 
