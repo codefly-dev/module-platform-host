@@ -1,7 +1,7 @@
 {
   "schema_version": "saas.rest.surface.v1",
   "owner": {
-    "module": "saas-starter",
+    "module": "platform-host",
     "service": "accounts"
   },
   "routes": [
@@ -12,7 +12,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.APIKeyService/RevokeAPIKey",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -28,7 +28,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InvitationService/RevokeInvitation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -44,7 +44,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.MFAService/RevokeDevice",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -60,7 +60,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.NotificationService/DeleteNotification",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -76,7 +76,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/RemoveMember",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -92,7 +92,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -108,7 +108,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/RevokeSession",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -124,7 +124,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/RevokeShare",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -140,7 +140,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/RevokeRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -156,7 +156,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PermissionService/DeleteRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -172,7 +172,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/RevokeScope",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -188,7 +188,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/DeleteTeam",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -204,7 +204,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/RemoveMember",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -220,7 +220,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UserService/DeleteUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -236,7 +236,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/DeleteSubscription",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -252,7 +252,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.IntrospectionService/GetServiceInfo",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -268,7 +268,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AccessibleScopeService/ListMyAccessibleScopes",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -284,7 +284,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WaitlistService/GetAcquisitionStatus",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -300,7 +300,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.APIKeyService/ListAPIKeys",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -316,7 +316,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.ApprovalReviewService/GetApprovalReview",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -332,7 +332,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuditService/ListAuditEventTypes",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -348,7 +348,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuditService/QueryAuditLog",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -364,7 +364,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuditService/AggregateAuditLog",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -380,7 +380,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/GetJWKS",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -396,7 +396,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.BillingService/ListInvoices",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -412,7 +412,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/ListCollectionAccess",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -428,7 +428,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.ConsentService/GetStatus",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -444,7 +444,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DatasourceService/LookupInvokeSourceOperation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -460,7 +460,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DelegationService/WaitForDelegation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -476,7 +476,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.DelegationService/ListPendingDelegations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -492,7 +492,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DirectoryService/ListOrganizationMembers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -508,7 +508,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DirectoryService/ListTeams",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -524,7 +524,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DirectoryService/ListTeamMembers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -540,7 +540,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.GDPRService/GetDeletionStatus",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -556,7 +556,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.GDPRService/GetExportStatus",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -572,7 +572,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/ListOrganizationInstallations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -588,7 +588,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/GetInstallation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -604,7 +604,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/ListAvailableSolutions",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -620,7 +620,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InvitationService/ListInvitations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -636,7 +636,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/ListDevices",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -652,7 +652,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.NotificationService/ListNotifications",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -668,7 +668,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.NotificationService/GetUnreadCount",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -684,7 +684,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.OrganizationService/ListOrganizations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -700,7 +700,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/GetOrganization",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -716,7 +716,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DatasourceService/ListSourceOperations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -732,7 +732,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/GetOrganizationSettings",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -748,7 +748,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/ListMembers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -764,7 +764,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/GetOrgSettings",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -780,7 +780,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/ListTeams",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -796,7 +796,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OnboardingService/GetProgress",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -812,7 +812,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UsageService/ListUsageMeters",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -828,7 +828,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UsageService/GetUsage",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -844,7 +844,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UsageService/GetUsageHistory",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -860,7 +860,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -876,7 +876,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListPlatformCatalogue",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -892,7 +892,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GetEventOperations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -908,7 +908,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -924,7 +924,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListJobs",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -940,7 +940,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GetJobOperations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -956,7 +956,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GetJob",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -972,7 +972,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GetModuleEnvelope",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -988,7 +988,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GetOrgEntitlements",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1004,7 +1004,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListActiveSessions",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1020,7 +1020,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/SearchUsers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1036,7 +1036,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WaitlistService/List",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1052,7 +1052,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PrincipalService/ListPrincipals",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1068,7 +1068,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.BillingService/ListPublicPlans",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1084,7 +1084,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/ListShares",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1100,7 +1100,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/ListRoleAssignments",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1116,7 +1116,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/ListRoles",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1132,7 +1132,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.SSOAdminService/GetSSO",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1148,7 +1148,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/ListMembers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1164,7 +1164,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserSettingsService/Get",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1180,7 +1180,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/ListUsers",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1196,7 +1196,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/GetSelf",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1212,7 +1212,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UserService/ListUserIdentities",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1228,7 +1228,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UserService/GetUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1244,7 +1244,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/GetUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1260,7 +1260,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/FindUserByIdentity",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1276,7 +1276,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/Version",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1292,7 +1292,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WebhookService/ListSubscriptions",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1308,7 +1308,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/GetDelivery",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1324,7 +1324,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/ListDeliveries",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1340,7 +1340,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PermissionService/UpdateRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1356,7 +1356,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/UpdateTeam",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1372,7 +1372,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UserService/UpdateUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1388,7 +1388,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.APIKeyService/CreateAPIKey",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1404,7 +1404,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.ApprovalReviewService/DecideApprovalReview",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1420,7 +1420,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuditService/ExportAuditLog",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1436,7 +1436,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/Authenticate",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1452,7 +1452,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/IssueClientAuthorizationCode",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1468,7 +1468,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/ValidateClientAuthorization",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1484,7 +1484,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/Logout",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1500,7 +1500,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/CompleteMFAChallenge",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1516,7 +1516,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/BeginWebAuthnMFAChallenge",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1532,7 +1532,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/CompleteWebAuthnMFAChallenge",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1548,7 +1548,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/BeginOAuth",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1564,7 +1564,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/GetProviderSignOut",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1580,7 +1580,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/RefreshToken",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1596,7 +1596,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/SwitchOrganization",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1612,7 +1612,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.AuthService/ExchangeClientToken",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1628,7 +1628,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.BillingService/OpenPortal",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1644,7 +1644,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.ConsentService/AcceptTerms",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1660,7 +1660,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.DelegationService/RequestDelegation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1676,7 +1676,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DelegationService/DecideDelegation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1692,7 +1692,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.GDPRService/RequestDeletion",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1708,7 +1708,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.GDPRService/RequestExport",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1724,7 +1724,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/InstallSolution",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1740,7 +1740,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/GrantInstallationToTeam",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1756,7 +1756,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/RevokeInstallationFromTeam",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1772,7 +1772,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/NarrowInstallation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1788,7 +1788,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/RetryInstallation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1804,7 +1804,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/TransferInstallationOwnership",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1820,7 +1820,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InstallationService/UninstallSolution",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1836,7 +1836,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InvitationService/CreateInvitation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1852,7 +1852,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.InvitationService/ResendInvitation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1868,7 +1868,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InvitationService/AcceptInvitation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1884,7 +1884,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InvitationService/InspectInvitation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1900,7 +1900,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InvitationService/InspectInvitationById",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1916,7 +1916,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/GenerateBackupCodes",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1932,7 +1932,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/SetupTOTP",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1948,7 +1948,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/VerifyTOTP",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1964,7 +1964,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/BeginWebAuthnRegistration",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1980,7 +1980,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.MFAService/FinishWebAuthnRegistration",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -1996,7 +1996,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.NotificationService/MarkRead",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2012,7 +2012,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.NotificationService/MarkAllRead",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2028,7 +2028,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.OrganizationService/CreateOrganization",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2044,7 +2044,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DatasourceService/DeclareSourceOperations",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2060,7 +2060,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.DatasourceService/InvokeSourceOperation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2076,7 +2076,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/UpdateOrganizationSettings",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2092,7 +2092,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/AddMember",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2108,7 +2108,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/CreateTeam",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2124,7 +2124,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OnboardingService/CompleteStep",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2140,7 +2140,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OnboardingService/SkipStep",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2156,7 +2156,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/GrantPlatformRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2172,7 +2172,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2188,7 +2188,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ReplayJob",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2204,7 +2204,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2220,7 +2220,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ImpersonateUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2236,7 +2236,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/SuspendUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2252,7 +2252,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PlatformAdminService/UnsuspendUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2268,7 +2268,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WaitlistService/Invite",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2284,7 +2284,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WaitlistService/Review",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2300,7 +2300,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.PrincipalService/RevokePrincipal",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2316,7 +2316,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PrincipalService/CreateAgentPrincipal",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2332,7 +2332,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/ShareRecord",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2348,7 +2348,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.ResourceFollowService/Follow",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2364,7 +2364,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.ResourceFollowService/Unfollow",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2380,7 +2380,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/AssignRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2396,7 +2396,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/CreateRole",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2412,7 +2412,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/GrantScope",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2428,7 +2428,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PermissionService/RegisterScopeNode",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2444,7 +2444,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/InstallReviewedSolution",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2460,7 +2460,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/SetUpModulePage",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2476,7 +2476,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.InstallationService/ReviewSolutionInstall",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2492,7 +2492,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.SSOAdminService/Disable",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2508,7 +2508,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.SSOAdminService/StartSetup",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2524,7 +2524,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.TeamService/AddMember",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2540,7 +2540,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserSettingsService/Update",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2556,7 +2556,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.UserService/RegisterUser",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2572,7 +2572,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.UserService/AddIdentity",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2588,7 +2588,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WaitlistService/Join",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2604,7 +2604,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WaitlistService/Verify",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2620,7 +2620,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WebhookService/CreateSubscription",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2636,7 +2636,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/ReplayDelivery",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2652,7 +2652,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/RotateSecret",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2668,7 +2668,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.WebhookService/TestWebhook",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2684,7 +2684,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WorkContextService/StartChildSession",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2700,7 +2700,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WorkContextService/ExchangeAudience",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2716,7 +2716,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WorkContextService/RenewWorkContext",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2732,7 +2732,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WorkContextService/StartRootSession",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2748,7 +2748,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.WorkContextService/StartTask",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2764,7 +2764,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.ConsentService/UpdatePreferences",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2780,7 +2780,7 @@
       "match": "GATEWAY_MATCH_PATH_TEMPLATE",
       "procedure": "/saas.accounts.v1.OrganizationService/UpdateOrgSettings",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",
@@ -2796,7 +2796,7 @@
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope",
       "owner": {
-        "module": "saas-starter",
+        "module": "platform-host",
         "service": "accounts"
       },
       "upstream_endpoint": "rest",

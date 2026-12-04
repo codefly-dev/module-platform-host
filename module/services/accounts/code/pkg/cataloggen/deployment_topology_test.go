@@ -274,7 +274,7 @@ func TestGeneratedCodeflyAndNetworkManifestsParseStrictly(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "networking.k8s.io/v1", document.APIVersion)
 		require.Equal(t, "NetworkPolicy", document.Kind)
-		require.Equal(t, "saas-starter", document.Metadata.Namespace)
+		require.Equal(t, "platform-host", document.Metadata.Namespace)
 		require.NotEmpty(t, document.Spec)
 		require.False(t, names[document.Metadata.Name], "duplicate NetworkPolicy %s", document.Metadata.Name)
 		names[document.Metadata.Name] = true
@@ -312,7 +312,7 @@ func TestGeneratedMeshPolicyGatesInternalAuthorityByCallerIdentity(t *testing.T)
 			break
 		}
 		require.NoError(t, err)
-		require.Equal(t, "saas-starter", document.Metadata.Namespace)
+		require.Equal(t, "platform-host", document.Metadata.Namespace)
 
 		switch document.Kind {
 		case "PeerAuthentication":
@@ -359,8 +359,8 @@ func TestGeneratedMeshPolicyGatesInternalAuthorityByCallerIdentity(t *testing.T)
 			// Positive allowlist: only accounts' declared caller (auth-gateway),
 			// named by its per-service SA. The shared sa/default (any namespace
 			// pod) and the ingress gateway SA are NOT admitted — deny-by-default.
-			require.Equal(t, []any{"cluster.local/ns/saas-starter/sa/auth-gateway"}, principals)
-			require.NotContains(t, principals, "cluster.local/ns/saas-starter/sa/default")
+			require.Equal(t, []any{"cluster.local/ns/platform-host/sa/auth-gateway"}, principals)
+			require.NotContains(t, principals, "cluster.local/ns/platform-host/sa/default")
 			require.NotContains(t, principals, ingressGatewaySA)
 
 			paths := rule["to"].([]any)[0].(map[string]any)["operation"].(map[string]any)["paths"].([]any)
@@ -528,7 +528,7 @@ func TestInternalHTTPDenyExemptsDeclaredCallers(t *testing.T) {
 			require.True(t, ok)
 			require.Equal(t, []any{
 				"cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account",
-				"cluster.local/ns/saas-starter/sa/marketing",
+				"cluster.local/ns/platform-host/sa/marketing",
 			}, source["notPrincipals"],
 				"the exemption is the caller's own ServiceAccount, never the shared default")
 		}
@@ -583,10 +583,10 @@ func TestDeploymentTopologyRejectsUnsafeOrIncompleteManifests(t *testing.T) {
 	require.ErrorContains(t, err, "secret service configurations are invalid or unsorted")
 
 	_, err = cataloggen.BuildDeploymentArtifacts(serviceCatalog,
-		withModule(t, documents, "service-entry: frontend\n", "service-entry: frontend\nagent:\n    kind: codefly:module\n    name: saas-starter\n    version: 0.0.28\n"))
+		withModule(t, documents, "service-entry: frontend\n", "service-entry: frontend\nagent:\n    kind: codefly:module\n    name: platform-host\n    version: 0.0.28\n"))
 	require.ErrorContains(t, err, "module agent identity is incomplete")
 
-	complete := withModule(t, documents, "service-entry: frontend\n", "service-entry: frontend\nagent:\n    kind: codefly:module\n    name: saas-starter\n    version: 0.0.28\n    publisher: codefly.dev\n")
+	complete := withModule(t, documents, "service-entry: frontend\n", "service-entry: frontend\nagent:\n    kind: codefly:module\n    name: platform-host\n    version: 0.0.28\n    publisher: codefly.dev\n")
 	_, err = cataloggen.BuildDeploymentArtifacts(serviceCatalog, complete)
 	require.NoError(t, err)
 }
@@ -629,12 +629,12 @@ func TestModuleAuthorityCallerIsNarrowedToTheModuleSurface(t *testing.T) {
 	byPrincipal := internalAuthorityPathsByPrincipal(t, artifacts.MeshPolicy)
 	require.Len(t, byPrincipal, 2, "the whole tier for the gateway, the module surface for the module caller")
 
-	module := byPrincipal["cluster.local/ns/saas-starter/sa/marketing"]
+	module := byPrincipal["cluster.local/ns/platform-host/sa/marketing"]
 	require.Len(t, module, len(business.ModuleAuthorityProcedures()))
 	require.Contains(t, module, "/saas.accounts.v1.WorkContextService/CheckAuthorizationRevision")
 	require.NotContains(t, module, "/saas.accounts.v1.ModuleCapabilitiesService/MintModuleWorkContext")
 	require.NotContains(t, module, "/saas.accounts.v1.UsageService/ConsumeUsage")
-	require.Contains(t, byPrincipal["cluster.local/ns/saas-starter/sa/auth-gateway"],
+	require.Contains(t, byPrincipal["cluster.local/ns/platform-host/sa/auth-gateway"],
 		"/saas.accounts.v1.ModuleCapabilitiesService/MintModuleWorkContext")
 }
 
@@ -693,7 +693,7 @@ func TestModuleAuthorityCallerKeepsTheModuleSurfaceBesideATenantEdge(t *testing.
 	require.NoError(t, err)
 
 	byPrincipal := internalAuthorityPathsByPrincipal(t, artifacts.MeshPolicy)
-	module := byPrincipal["cluster.local/ns/saas-starter/sa/marketing"]
+	module := byPrincipal["cluster.local/ns/platform-host/sa/marketing"]
 	require.Len(t, module, len(business.ModuleAuthorityProcedures()),
 		"a tenant-surface edge must not promote a module-authority caller to the whole internal tier")
 	require.NotContains(t, module, "/saas.accounts.v1.ModuleCapabilitiesService/MintModuleWorkContext")
@@ -716,8 +716,8 @@ func TestTenantOnlyCallerIsNotOnTheInternalAuthorityPolicy(t *testing.T) {
 	require.NoError(t, err)
 
 	byPrincipal := internalAuthorityPathsByPrincipal(t, artifacts.MeshPolicy)
-	require.NotContains(t, byPrincipal, "cluster.local/ns/saas-starter/sa/marketing")
-	require.Contains(t, byPrincipal, "cluster.local/ns/saas-starter/sa/auth-gateway")
+	require.NotContains(t, byPrincipal, "cluster.local/ns/platform-host/sa/marketing")
+	require.Contains(t, byPrincipal, "cluster.local/ns/platform-host/sa/auth-gateway")
 }
 
 // The authority endpoint binds the port Codefly allocates for a named

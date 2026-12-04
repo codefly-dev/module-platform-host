@@ -72,7 +72,7 @@ type authorizationCatalog struct {
 func compiledAuthorizationCatalog() *authorizationCatalog {
 	owners := make(map[string]routeCatalogOwner, len(generatedAuthorizationByProcedure))
 	for procedure := range generatedAuthorizationByProcedure {
-		owners[procedure] = routeCatalogOwner{Module: "saas-starter", Service: "accounts"}
+		owners[procedure] = routeCatalogOwner{Module: "platform-host", Service: "accounts"}
 	}
 	return &authorizationCatalog{methods: generatedAuthorizationByProcedure, owners: owners}
 }

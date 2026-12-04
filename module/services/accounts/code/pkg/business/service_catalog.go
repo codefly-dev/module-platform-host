@@ -18,7 +18,7 @@ import (
 const (
 	// ServiceCatalogSchemaVersion identifies the normalized catalog contract.
 	ServiceCatalogSchemaVersion = "saas.catalog.v1"
-	serviceCatalogModule        = "saas-starter"
+	serviceCatalogModule        = "platform-host"
 	serviceCatalogOwner         = "accounts"
 )
 

@@ -328,7 +328,8 @@ func exposureFromRoute(value string) edgeExposure {
 
 func newRouteArtifactUpstream(owner *routeCatalogOwner, endpoint, api string) routeArtifactUpstream {
 	key := owner.Module + "/" + owner.Service + "/" + endpoint + "/" + api
-	if owner.Module == "saas-starter" && owner.Service == "accounts" && endpoint == api {
+	// Older published catalogs use the original owner name.
+	if (owner.Module == "platform-host" || owner.Module == "saas-starter") && owner.Service == "accounts" && endpoint == api {
 		key = owner.Service
 		if endpoint != "rest" {
 			key += "_" + endpoint
