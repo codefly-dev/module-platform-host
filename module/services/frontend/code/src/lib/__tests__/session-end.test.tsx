@@ -149,6 +149,36 @@ describe("sign-out", () => {
 		expect(result).toEqual({ complete: true });
 	});
 
+	// Red before: the sign-out read the bearer its caller's render captured, so
+	// one called through a closure from before the session was installed
+	// presented none: End was never asked, and the casts opened from the
+	// session stayed live. Under load the probe here handed out exactly that
+	// closure, the effect that refreshes it not having run yet.
+	it("ends the installed session even when called through a closure from before it was installed", async () => {
+		host([OWN]);
+		const early: { logout?: () => Promise<SignOutResult> } = {};
+		function Early() {
+			const { logout } = useAuth();
+			early.logout ??= logout;
+			return null;
+		}
+		render(
+			<AuthProvider>
+				<Early />
+				<Probe />
+			</AuthProvider>,
+		);
+		await waitFor(() => expect(screen.getByTestId("authed").textContent).toBe("yes"));
+		const stale = early.logout;
+		if (!stale) throw new Error("the first render handed out no sign-out");
+		let result: SignOutResult = { complete: false };
+		await act(async () => {
+			result = await stale();
+		});
+		expect(calls.slice(1)).toEqual([`end ${OWN}`, "logout "]);
+		expect(result).toEqual({ complete: true });
+	});
+
 	it("is complete when the session had already ended: there is nothing left for End to end", async () => {
 		await boot([OWN]);
 		endUnauthenticatedFor.add(OWN);
