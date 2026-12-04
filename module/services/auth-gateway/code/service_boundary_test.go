@@ -29,6 +29,14 @@ func TestAccountsDependencyUsesGeneratedClientOnly(t *testing.T) {
 	require.NotContains(t, string(goMod), "replace accounts")
 	require.NotContains(t, string(goMod), "accounts v0.0.0")
 
+	clients, err := filepath.Glob(filepath.Join(codeDir, "external", "*", "accounts", "*_accounts_grpc_grpc.pb.go"))
+	require.NoError(t, err)
+	require.Len(t, clients, 1, "the gateway must carry one generated Accounts client")
+	clientDir, err := filepath.Rel(codeDir, filepath.Dir(clients[0]))
+	require.NoError(t, err)
+	clientImport := "auth-gateway/" + filepath.ToSlash(clientDir)
+	usesClient := false
+
 	fileSet := token.NewFileSet()
 	err = filepath.WalkDir(codeDir, func(path string, entry fs.DirEntry, walkErr error) error {
 		require.NoError(t, walkErr)
@@ -40,6 +48,9 @@ func TestAccountsDependencyUsesGeneratedClientOnly(t *testing.T) {
 		for _, imported := range source.Imports {
 			importPath, unquoteErr := strconv.Unquote(imported.Path.Value)
 			require.NoError(t, unquoteErr)
+			if importPath == clientImport && !strings.HasSuffix(path, "_test.go") {
+				usesClient = true
+			}
 			require.False(
 				t,
 				importPath == "accounts" || strings.HasPrefix(importPath, "accounts/"),
@@ -52,14 +63,8 @@ func TestAccountsDependencyUsesGeneratedClientOnly(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	generatedClient := filepath.Join(
-		codeDir,
-		"external",
-		"saas-starter",
-		"accounts",
-		"saas-starter_accounts_grpc_grpc.pb.go",
-	)
-	clientSource, err := os.ReadFile(generatedClient)
+	require.True(t, usesClient, "the gateway must import its generated Accounts client")
+	clientSource, err := os.ReadFile(clients[0])
 	require.NoError(t, err)
 	for _, method := range []string{"RefreshToken", "Logout", "GetJWKS"} {
 		require.True(
