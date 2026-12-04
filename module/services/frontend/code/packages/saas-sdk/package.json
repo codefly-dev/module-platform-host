@@ -1,10 +1,10 @@
 {
 	"name": "@codefly-dev/saas-sdk",
-	"version": "0.3.46",
-	"description": "Typed Connect client, gateway-bound facades, and audit data-graph tooling for the saas-starter public API.",
+	"version": "0.3.48",
+	"description": "Typed Connect client, gateway-bound facades, and audit data-graph tooling for the Platform Host public API.",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/codefly-dev/module-saas-starter.git",
+		"url": "git+https://github.com/codefly-dev/module-platform-host.git",
 		"directory": "module/services/frontend/code/packages/saas-sdk"
 	},
 	"type": "module",
