@@ -8,7 +8,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: saas-starter_object-storage_grpc.proto
+// source: host_object-storage_grpc.proto
 
 // Package codefly.storage.v1 is the generic object-storage data plane: one
 // uniform API a client speaks, that a single server translates to S3, GCS,
@@ -39,7 +39,7 @@ const (
 // compiling: the gateway no longer caches and never sets it, so every
 // GetHeader carries CACHE_STATUS_UNSPECIFIED. Do not reuse its numbers.
 //
-// Deprecated: Marked as deprecated in saas-starter_object-storage_grpc.proto.
+// Deprecated: Marked as deprecated in host_object-storage_grpc.proto.
 type CacheStatus int32
 
 const (
@@ -85,11 +85,11 @@ func (x CacheStatus) String() string {
 }
 
 func (CacheStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_object_storage_grpc_proto_enumTypes[0].Descriptor()
+	return file_host_object_storage_grpc_proto_enumTypes[0].Descriptor()
 }
 
 func (CacheStatus) Type() protoreflect.EnumType {
-	return &file_saas_starter_object_storage_grpc_proto_enumTypes[0]
+	return &file_host_object_storage_grpc_proto_enumTypes[0]
 }
 
 func (x CacheStatus) Number() protoreflect.EnumNumber {
@@ -98,7 +98,7 @@ func (x CacheStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CacheStatus.Descriptor instead.
 func (CacheStatus) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{0}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{0}
 }
 
 // ScopeMode selects which of a scope's three storage identities a call runs
@@ -145,11 +145,11 @@ func (x ScopeMode) String() string {
 }
 
 func (ScopeMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_object_storage_grpc_proto_enumTypes[1].Descriptor()
+	return file_host_object_storage_grpc_proto_enumTypes[1].Descriptor()
 }
 
 func (ScopeMode) Type() protoreflect.EnumType {
-	return &file_saas_starter_object_storage_grpc_proto_enumTypes[1]
+	return &file_host_object_storage_grpc_proto_enumTypes[1]
 }
 
 func (x ScopeMode) Number() protoreflect.EnumNumber {
@@ -158,7 +158,7 @@ func (x ScopeMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ScopeMode.Descriptor instead.
 func (ScopeMode) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{1}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{1}
 }
 
 // GetManyOutcome is what happened to one item. Only OK is followed by data.
@@ -204,11 +204,11 @@ func (x GetManyOutcome) String() string {
 }
 
 func (GetManyOutcome) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_object_storage_grpc_proto_enumTypes[2].Descriptor()
+	return file_host_object_storage_grpc_proto_enumTypes[2].Descriptor()
 }
 
 func (GetManyOutcome) Type() protoreflect.EnumType {
-	return &file_saas_starter_object_storage_grpc_proto_enumTypes[2]
+	return &file_host_object_storage_grpc_proto_enumTypes[2]
 }
 
 func (x GetManyOutcome) Number() protoreflect.EnumNumber {
@@ -217,7 +217,7 @@ func (x GetManyOutcome) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GetManyOutcome.Descriptor instead.
 func (GetManyOutcome) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{2}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{2}
 }
 
 type PresignMethod int32
@@ -259,11 +259,11 @@ func (x PresignMethod) String() string {
 }
 
 func (PresignMethod) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_object_storage_grpc_proto_enumTypes[3].Descriptor()
+	return file_host_object_storage_grpc_proto_enumTypes[3].Descriptor()
 }
 
 func (PresignMethod) Type() protoreflect.EnumType {
-	return &file_saas_starter_object_storage_grpc_proto_enumTypes[3]
+	return &file_host_object_storage_grpc_proto_enumTypes[3]
 }
 
 func (x PresignMethod) Number() protoreflect.EnumNumber {
@@ -272,7 +272,7 @@ func (x PresignMethod) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PresignMethod.Descriptor instead.
 func (PresignMethod) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{3}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{3}
 }
 
 // WriteOp is the mutating operation a WriteEvent reports.
@@ -309,11 +309,11 @@ func (x WriteOp) String() string {
 }
 
 func (WriteOp) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_object_storage_grpc_proto_enumTypes[4].Descriptor()
+	return file_host_object_storage_grpc_proto_enumTypes[4].Descriptor()
 }
 
 func (WriteOp) Type() protoreflect.EnumType {
-	return &file_saas_starter_object_storage_grpc_proto_enumTypes[4]
+	return &file_host_object_storage_grpc_proto_enumTypes[4]
 }
 
 func (x WriteOp) Number() protoreflect.EnumNumber {
@@ -322,7 +322,7 @@ func (x WriteOp) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WriteOp.Descriptor instead.
 func (WriteOp) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{4}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{4}
 }
 
 // ObjectInfo is the object's metadata, including the validators a consumer
@@ -351,7 +351,7 @@ type ObjectInfo struct {
 
 func (x *ObjectInfo) Reset() {
 	*x = ObjectInfo{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[0]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -363,7 +363,7 @@ func (x *ObjectInfo) String() string {
 func (*ObjectInfo) ProtoMessage() {}
 
 func (x *ObjectInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[0]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -376,7 +376,7 @@ func (x *ObjectInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectInfo.ProtoReflect.Descriptor instead.
 func (*ObjectInfo) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{0}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ObjectInfo) GetKey() string {
@@ -475,7 +475,7 @@ type ByteRange struct {
 
 func (x *ByteRange) Reset() {
 	*x = ByteRange{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[1]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +487,7 @@ func (x *ByteRange) String() string {
 func (*ByteRange) ProtoMessage() {}
 
 func (x *ByteRange) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[1]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +500,7 @@ func (x *ByteRange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ByteRange.ProtoReflect.Descriptor instead.
 func (*ByteRange) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{1}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ByteRange) GetOffset() int64 {
@@ -572,7 +572,7 @@ type Binding struct {
 
 func (x *Binding) Reset() {
 	*x = Binding{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[2]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -584,7 +584,7 @@ func (x *Binding) String() string {
 func (*Binding) ProtoMessage() {}
 
 func (x *Binding) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[2]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -597,7 +597,7 @@ func (x *Binding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Binding.ProtoReflect.Descriptor instead.
 func (*Binding) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{2}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Binding) GetKind() string {
@@ -657,7 +657,7 @@ type Credential struct {
 
 func (x *Credential) Reset() {
 	*x = Credential{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[3]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +669,7 @@ func (x *Credential) String() string {
 func (*Credential) ProtoMessage() {}
 
 func (x *Credential) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[3]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +682,7 @@ func (x *Credential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credential.ProtoReflect.Descriptor instead.
 func (*Credential) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{3}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Credential) GetKind() isCredential_Kind {
@@ -783,7 +783,7 @@ type Scope struct {
 
 func (x *Scope) Reset() {
 	*x = Scope{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[4]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -795,7 +795,7 @@ func (x *Scope) String() string {
 func (*Scope) ProtoMessage() {}
 
 func (x *Scope) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[4]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -808,7 +808,7 @@ func (x *Scope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scope.ProtoReflect.Descriptor instead.
 func (*Scope) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{4}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Scope) GetBase() string {
@@ -851,7 +851,7 @@ type AccessKey struct {
 
 func (x *AccessKey) Reset() {
 	*x = AccessKey{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[5]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -863,7 +863,7 @@ func (x *AccessKey) String() string {
 func (*AccessKey) ProtoMessage() {}
 
 func (x *AccessKey) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[5]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -876,7 +876,7 @@ func (x *AccessKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccessKey.ProtoReflect.Descriptor instead.
 func (*AccessKey) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{5}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AccessKey) GetId() string {
@@ -917,7 +917,7 @@ type StatRequest struct {
 
 func (x *StatRequest) Reset() {
 	*x = StatRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[6]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -929,7 +929,7 @@ func (x *StatRequest) String() string {
 func (*StatRequest) ProtoMessage() {}
 
 func (x *StatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[6]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -942,7 +942,7 @@ func (x *StatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatRequest.ProtoReflect.Descriptor instead.
 func (*StatRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{6}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *StatRequest) GetKey() string {
@@ -1005,7 +1005,7 @@ type GetRequest struct {
 
 func (x *GetRequest) Reset() {
 	*x = GetRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[7]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1017,7 +1017,7 @@ func (x *GetRequest) String() string {
 func (*GetRequest) ProtoMessage() {}
 
 func (x *GetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[7]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1030,7 +1030,7 @@ func (x *GetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRequest.ProtoReflect.Descriptor instead.
 func (*GetRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{7}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetRequest) GetKey() string {
@@ -1104,7 +1104,7 @@ type GetResponse struct {
 
 func (x *GetResponse) Reset() {
 	*x = GetResponse{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[8]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1116,7 +1116,7 @@ func (x *GetResponse) String() string {
 func (*GetResponse) ProtoMessage() {}
 
 func (x *GetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[8]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1129,7 +1129,7 @@ func (x *GetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResponse.ProtoReflect.Descriptor instead.
 func (*GetResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{8}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetResponse) GetKind() isGetResponse_Kind {
@@ -1182,7 +1182,7 @@ type GetHeader struct {
 	// gateway no longer caches and always leaves it unset
 	// (CACHE_STATUS_UNSPECIFIED).
 	//
-	// Deprecated: Marked as deprecated in saas-starter_object-storage_grpc.proto.
+	// Deprecated: Marked as deprecated in host_object-storage_grpc.proto.
 	CacheStatus   CacheStatus `protobuf:"varint,3,opt,name=cache_status,json=cacheStatus,proto3,enum=codefly.storage.v1.CacheStatus" json:"cache_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1190,7 +1190,7 @@ type GetHeader struct {
 
 func (x *GetHeader) Reset() {
 	*x = GetHeader{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[9]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1202,7 @@ func (x *GetHeader) String() string {
 func (*GetHeader) ProtoMessage() {}
 
 func (x *GetHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[9]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1215,7 @@ func (x *GetHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHeader.ProtoReflect.Descriptor instead.
 func (*GetHeader) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{9}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetHeader) GetInfo() *ObjectInfo {
@@ -1232,7 +1232,7 @@ func (x *GetHeader) GetNotModified() bool {
 	return false
 }
 
-// Deprecated: Marked as deprecated in saas-starter_object-storage_grpc.proto.
+// Deprecated: Marked as deprecated in host_object-storage_grpc.proto.
 func (x *GetHeader) GetCacheStatus() CacheStatus {
 	if x != nil {
 		return x.CacheStatus
@@ -1258,7 +1258,7 @@ type GetManyRequest struct {
 
 func (x *GetManyRequest) Reset() {
 	*x = GetManyRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[10]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1270,7 @@ func (x *GetManyRequest) String() string {
 func (*GetManyRequest) ProtoMessage() {}
 
 func (x *GetManyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[10]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1283,7 @@ func (x *GetManyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManyRequest.ProtoReflect.Descriptor instead.
 func (*GetManyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{10}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetManyRequest) GetItems() []*GetManyItem {
@@ -1319,7 +1319,7 @@ type GetManyItem struct {
 
 func (x *GetManyItem) Reset() {
 	*x = GetManyItem{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[11]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1331,7 +1331,7 @@ func (x *GetManyItem) String() string {
 func (*GetManyItem) ProtoMessage() {}
 
 func (x *GetManyItem) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[11]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1344,7 +1344,7 @@ func (x *GetManyItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManyItem.ProtoReflect.Descriptor instead.
 func (*GetManyItem) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{11}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetManyItem) GetKey() string {
@@ -1381,7 +1381,7 @@ type GetManyResponse struct {
 
 func (x *GetManyResponse) Reset() {
 	*x = GetManyResponse{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[12]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1393,7 +1393,7 @@ func (x *GetManyResponse) String() string {
 func (*GetManyResponse) ProtoMessage() {}
 
 func (x *GetManyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[12]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1406,7 +1406,7 @@ func (x *GetManyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManyResponse.ProtoReflect.Descriptor instead.
 func (*GetManyResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{12}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetManyResponse) GetKind() isGetManyResponse_Kind {
@@ -1463,7 +1463,7 @@ type GetManyHeader struct {
 
 func (x *GetManyHeader) Reset() {
 	*x = GetManyHeader{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[13]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1475,7 +1475,7 @@ func (x *GetManyHeader) String() string {
 func (*GetManyHeader) ProtoMessage() {}
 
 func (x *GetManyHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[13]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1488,7 +1488,7 @@ func (x *GetManyHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManyHeader.ProtoReflect.Descriptor instead.
 func (*GetManyHeader) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{13}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetManyHeader) GetIndex() int32 {
@@ -1528,7 +1528,7 @@ type PutRequest struct {
 
 func (x *PutRequest) Reset() {
 	*x = PutRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[14]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1540,7 +1540,7 @@ func (x *PutRequest) String() string {
 func (*PutRequest) ProtoMessage() {}
 
 func (x *PutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[14]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1553,7 +1553,7 @@ func (x *PutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutRequest.ProtoReflect.Descriptor instead.
 func (*PutRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{14}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PutRequest) GetKind() isPutRequest_Kind {
@@ -1618,7 +1618,7 @@ type PutHeader struct {
 
 func (x *PutHeader) Reset() {
 	*x = PutHeader{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[15]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1630,7 +1630,7 @@ func (x *PutHeader) String() string {
 func (*PutHeader) ProtoMessage() {}
 
 func (x *PutHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[15]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1643,7 +1643,7 @@ func (x *PutHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutHeader.ProtoReflect.Descriptor instead.
 func (*PutHeader) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{15}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PutHeader) GetKey() string {
@@ -1720,7 +1720,7 @@ type PutResult struct {
 
 func (x *PutResult) Reset() {
 	*x = PutResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[16]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1732,7 +1732,7 @@ func (x *PutResult) String() string {
 func (*PutResult) ProtoMessage() {}
 
 func (x *PutResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[16]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1745,7 +1745,7 @@ func (x *PutResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutResult.ProtoReflect.Descriptor instead.
 func (*PutResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{16}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PutResult) GetEtag() string {
@@ -1782,7 +1782,7 @@ type DeleteRequest struct {
 
 func (x *DeleteRequest) Reset() {
 	*x = DeleteRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[17]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1794,7 +1794,7 @@ func (x *DeleteRequest) String() string {
 func (*DeleteRequest) ProtoMessage() {}
 
 func (x *DeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[17]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1807,7 +1807,7 @@ func (x *DeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{17}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteRequest) GetKey() string {
@@ -1846,7 +1846,7 @@ type DeleteResult struct {
 
 func (x *DeleteResult) Reset() {
 	*x = DeleteResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[18]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1858,7 +1858,7 @@ func (x *DeleteResult) String() string {
 func (*DeleteResult) ProtoMessage() {}
 
 func (x *DeleteResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[18]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1871,7 +1871,7 @@ func (x *DeleteResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteResult.ProtoReflect.Descriptor instead.
 func (*DeleteResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{18}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{18}
 }
 
 type DeleteManyRequest struct {
@@ -1885,7 +1885,7 @@ type DeleteManyRequest struct {
 
 func (x *DeleteManyRequest) Reset() {
 	*x = DeleteManyRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[19]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1897,7 +1897,7 @@ func (x *DeleteManyRequest) String() string {
 func (*DeleteManyRequest) ProtoMessage() {}
 
 func (x *DeleteManyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[19]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1910,7 +1910,7 @@ func (x *DeleteManyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteManyRequest.ProtoReflect.Descriptor instead.
 func (*DeleteManyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{19}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeleteManyRequest) GetKeys() []string {
@@ -1938,7 +1938,7 @@ type DeleteManyResult struct {
 
 func (x *DeleteManyResult) Reset() {
 	*x = DeleteManyResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[20]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1950,7 +1950,7 @@ func (x *DeleteManyResult) String() string {
 func (*DeleteManyResult) ProtoMessage() {}
 
 func (x *DeleteManyResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[20]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1963,7 +1963,7 @@ func (x *DeleteManyResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteManyResult.ProtoReflect.Descriptor instead.
 func (*DeleteManyResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{20}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteManyResult) GetEntries() []*DeleteEntry {
@@ -1984,7 +1984,7 @@ type DeleteEntry struct {
 
 func (x *DeleteEntry) Reset() {
 	*x = DeleteEntry{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[21]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1996,7 +1996,7 @@ func (x *DeleteEntry) String() string {
 func (*DeleteEntry) ProtoMessage() {}
 
 func (x *DeleteEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[21]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2009,7 +2009,7 @@ func (x *DeleteEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteEntry.ProtoReflect.Descriptor instead.
 func (*DeleteEntry) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{21}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteEntry) GetKey() string {
@@ -2042,7 +2042,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[22]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2054,7 +2054,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[22]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2067,7 +2067,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{22}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListRequest) GetPrefix() string {
@@ -2125,7 +2125,7 @@ type ListResult struct {
 
 func (x *ListResult) Reset() {
 	*x = ListResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[23]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2137,7 @@ func (x *ListResult) String() string {
 func (*ListResult) ProtoMessage() {}
 
 func (x *ListResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[23]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2150,7 @@ func (x *ListResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResult.ProtoReflect.Descriptor instead.
 func (*ListResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{23}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListResult) GetObjects() []*ObjectInfo {
@@ -2189,7 +2189,7 @@ type CopyRequest struct {
 
 func (x *CopyRequest) Reset() {
 	*x = CopyRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[24]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2201,7 @@ func (x *CopyRequest) String() string {
 func (*CopyRequest) ProtoMessage() {}
 
 func (x *CopyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[24]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2214,7 @@ func (x *CopyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyRequest.ProtoReflect.Descriptor instead.
 func (*CopyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{24}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CopyRequest) GetSourceKey() string {
@@ -2255,7 +2255,7 @@ type CopyResult struct {
 
 func (x *CopyResult) Reset() {
 	*x = CopyResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[25]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2267,7 +2267,7 @@ func (x *CopyResult) String() string {
 func (*CopyResult) ProtoMessage() {}
 
 func (x *CopyResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[25]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2280,7 +2280,7 @@ func (x *CopyResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyResult.ProtoReflect.Descriptor instead.
 func (*CopyResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{25}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CopyResult) GetEtag() string {
@@ -2331,7 +2331,7 @@ type PresignRequest struct {
 
 func (x *PresignRequest) Reset() {
 	*x = PresignRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[26]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2343,7 +2343,7 @@ func (x *PresignRequest) String() string {
 func (*PresignRequest) ProtoMessage() {}
 
 func (x *PresignRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[26]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2356,7 +2356,7 @@ func (x *PresignRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresignRequest.ProtoReflect.Descriptor instead.
 func (*PresignRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{26}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PresignRequest) GetKey() string {
@@ -2425,7 +2425,7 @@ type PresignResult struct {
 
 func (x *PresignResult) Reset() {
 	*x = PresignResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[27]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2437,7 +2437,7 @@ func (x *PresignResult) String() string {
 func (*PresignResult) ProtoMessage() {}
 
 func (x *PresignResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[27]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2450,7 +2450,7 @@ func (x *PresignResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresignResult.ProtoReflect.Descriptor instead.
 func (*PresignResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{27}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PresignResult) GetMethod() PresignMethod {
@@ -2498,7 +2498,7 @@ type WatchRequest struct {
 
 func (x *WatchRequest) Reset() {
 	*x = WatchRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[28]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2510,7 +2510,7 @@ func (x *WatchRequest) String() string {
 func (*WatchRequest) ProtoMessage() {}
 
 func (x *WatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[28]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2523,7 +2523,7 @@ func (x *WatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchRequest.ProtoReflect.Descriptor instead.
 func (*WatchRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{28}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *WatchRequest) GetPrefix() string {
@@ -2571,7 +2571,7 @@ type WriteEvent struct {
 
 func (x *WriteEvent) Reset() {
 	*x = WriteEvent{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[29]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2583,7 +2583,7 @@ func (x *WriteEvent) String() string {
 func (*WriteEvent) ProtoMessage() {}
 
 func (x *WriteEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[29]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2596,7 +2596,7 @@ func (x *WriteEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteEvent.ProtoReflect.Descriptor instead.
 func (*WriteEvent) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{29}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *WriteEvent) GetKey() string {
@@ -2647,7 +2647,7 @@ type CapabilitiesRequest struct {
 
 func (x *CapabilitiesRequest) Reset() {
 	*x = CapabilitiesRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[30]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2659,7 +2659,7 @@ func (x *CapabilitiesRequest) String() string {
 func (*CapabilitiesRequest) ProtoMessage() {}
 
 func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[30]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2672,7 +2672,7 @@ func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*CapabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{30}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CapabilitiesRequest) GetBinding() *Binding {
@@ -2722,7 +2722,7 @@ type BackendCapabilities struct {
 
 func (x *BackendCapabilities) Reset() {
 	*x = BackendCapabilities{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[31]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2734,7 +2734,7 @@ func (x *BackendCapabilities) String() string {
 func (*BackendCapabilities) ProtoMessage() {}
 
 func (x *BackendCapabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[31]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2747,7 +2747,7 @@ func (x *BackendCapabilities) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackendCapabilities.ProtoReflect.Descriptor instead.
 func (*BackendCapabilities) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{31}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *BackendCapabilities) GetBackend() string {
@@ -2870,7 +2870,7 @@ type ReadyRequest struct {
 
 func (x *ReadyRequest) Reset() {
 	*x = ReadyRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[32]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2882,7 +2882,7 @@ func (x *ReadyRequest) String() string {
 func (*ReadyRequest) ProtoMessage() {}
 
 func (x *ReadyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[32]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2895,7 +2895,7 @@ func (x *ReadyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadyRequest.ProtoReflect.Descriptor instead.
 func (*ReadyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{32}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{32}
 }
 
 // Readiness is the gateway's live view of ACCESS to the configured
@@ -2929,7 +2929,7 @@ type Readiness struct {
 
 func (x *Readiness) Reset() {
 	*x = Readiness{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[33]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2941,7 +2941,7 @@ func (x *Readiness) String() string {
 func (*Readiness) ProtoMessage() {}
 
 func (x *Readiness) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[33]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2954,7 +2954,7 @@ func (x *Readiness) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Readiness.ProtoReflect.Descriptor instead.
 func (*Readiness) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{33}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Readiness) GetReady() bool {
@@ -3002,7 +3002,7 @@ type NativeRequest struct {
 
 func (x *NativeRequest) Reset() {
 	*x = NativeRequest{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[34]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3014,7 +3014,7 @@ func (x *NativeRequest) String() string {
 func (*NativeRequest) ProtoMessage() {}
 
 func (x *NativeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[34]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3027,7 +3027,7 @@ func (x *NativeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NativeRequest.ProtoReflect.Descriptor instead.
 func (*NativeRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{34}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *NativeRequest) GetVerb() string {
@@ -3055,7 +3055,7 @@ type NativeResult struct {
 
 func (x *NativeResult) Reset() {
 	*x = NativeResult{}
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[35]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3067,7 +3067,7 @@ func (x *NativeResult) String() string {
 func (*NativeResult) ProtoMessage() {}
 
 func (x *NativeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_object_storage_grpc_proto_msgTypes[35]
+	mi := &file_host_object_storage_grpc_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3080,7 +3080,7 @@ func (x *NativeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NativeResult.ProtoReflect.Descriptor instead.
 func (*NativeResult) Descriptor() ([]byte, []int) {
-	return file_saas_starter_object_storage_grpc_proto_rawDescGZIP(), []int{35}
+	return file_host_object_storage_grpc_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *NativeResult) GetValues() map[string]string {
@@ -3090,11 +3090,11 @@ func (x *NativeResult) GetValues() map[string]string {
 	return nil
 }
 
-var File_saas_starter_object_storage_grpc_proto protoreflect.FileDescriptor
+var File_host_object_storage_grpc_proto protoreflect.FileDescriptor
 
-const file_saas_starter_object_storage_grpc_proto_rawDesc = "" +
+const file_host_object_storage_grpc_proto_rawDesc = "" +
 	"\n" +
-	"&saas-starter_object-storage_grpc.proto\x12\x12codefly.storage.v1\"\x88\x04\n" +
+	"\x1ehost_object-storage_grpc.proto\x12\x12codefly.storage.v1\"\x88\x04\n" +
 	"\n" +
 	"ObjectInfo\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
@@ -3363,24 +3363,24 @@ const file_saas_starter_object_storage_grpc_proto_rawDesc = "" +
 	"\x05Watch\x12 .codefly.storage.v1.WatchRequest\x1a\x1e.codefly.storage.v1.WriteEvent0\x01\x12`\n" +
 	"\fCapabilities\x12'.codefly.storage.v1.CapabilitiesRequest\x1a'.codefly.storage.v1.BackendCapabilities\x12H\n" +
 	"\x05Ready\x12 .codefly.storage.v1.ReadyRequest\x1a\x1d.codefly.storage.v1.Readiness\x12M\n" +
-	"\x06Native\x12!.codefly.storage.v1.NativeRequest\x1a .codefly.storage.v1.NativeResultB\xfb\x01\n" +
-	"\x16com.codefly.storage.v1B!SaasStarterObjectStorageGrpcProtoP\x01ZTgithub.com/codefly-dev/cli/pkg/builder/clients/saas-starter/object-storage;storagev1\xa2\x02\x03CSX\xaa\x02\x12Codefly.Storage.V1\xca\x02\x12Codefly\\Storage\\V1\xe2\x02\x1eCodefly\\Storage\\V1\\GPBMetadata\xea\x02\x14Codefly::Storage::V1b\x06proto3"
+	"\x06Native\x12!.codefly.storage.v1.NativeRequest\x1a .codefly.storage.v1.NativeResultB\xec\x01\n" +
+	"\x16com.codefly.storage.v1B\x1aHostObjectStorageGrpcProtoP\x01ZLgithub.com/codefly-dev/cli/pkg/builder/clients/host/object-storage;storagev1\xa2\x02\x03CSX\xaa\x02\x12Codefly.Storage.V1\xca\x02\x12Codefly\\Storage\\V1\xe2\x02\x1eCodefly\\Storage\\V1\\GPBMetadata\xea\x02\x14Codefly::Storage::V1b\x06proto3"
 
 var (
-	file_saas_starter_object_storage_grpc_proto_rawDescOnce sync.Once
-	file_saas_starter_object_storage_grpc_proto_rawDescData []byte
+	file_host_object_storage_grpc_proto_rawDescOnce sync.Once
+	file_host_object_storage_grpc_proto_rawDescData []byte
 )
 
-func file_saas_starter_object_storage_grpc_proto_rawDescGZIP() []byte {
-	file_saas_starter_object_storage_grpc_proto_rawDescOnce.Do(func() {
-		file_saas_starter_object_storage_grpc_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_saas_starter_object_storage_grpc_proto_rawDesc), len(file_saas_starter_object_storage_grpc_proto_rawDesc)))
+func file_host_object_storage_grpc_proto_rawDescGZIP() []byte {
+	file_host_object_storage_grpc_proto_rawDescOnce.Do(func() {
+		file_host_object_storage_grpc_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_host_object_storage_grpc_proto_rawDesc), len(file_host_object_storage_grpc_proto_rawDesc)))
 	})
-	return file_saas_starter_object_storage_grpc_proto_rawDescData
+	return file_host_object_storage_grpc_proto_rawDescData
 }
 
-var file_saas_starter_object_storage_grpc_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_saas_starter_object_storage_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
-var file_saas_starter_object_storage_grpc_proto_goTypes = []any{
+var file_host_object_storage_grpc_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_host_object_storage_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_host_object_storage_grpc_proto_goTypes = []any{
 	(CacheStatus)(0),            // 0: codefly.storage.v1.CacheStatus
 	(ScopeMode)(0),              // 1: codefly.storage.v1.ScopeMode
 	(GetManyOutcome)(0),         // 2: codefly.storage.v1.GetManyOutcome
@@ -3429,7 +3429,7 @@ var file_saas_starter_object_storage_grpc_proto_goTypes = []any{
 	nil,                         // 45: codefly.storage.v1.NativeRequest.ParamsEntry
 	nil,                         // 46: codefly.storage.v1.NativeResult.ValuesEntry
 }
-var file_saas_starter_object_storage_grpc_proto_depIdxs = []int32{
+var file_host_object_storage_grpc_proto_depIdxs = []int32{
 	41, // 0: codefly.storage.v1.ObjectInfo.user_metadata:type_name -> codefly.storage.v1.ObjectInfo.UserMetadataEntry
 	8,  // 1: codefly.storage.v1.Binding.credential:type_name -> codefly.storage.v1.Credential
 	10, // 2: codefly.storage.v1.Credential.access_key:type_name -> codefly.storage.v1.AccessKey
@@ -3500,25 +3500,25 @@ var file_saas_starter_object_storage_grpc_proto_depIdxs = []int32{
 	0,  // [0:37] is the sub-list for field type_name
 }
 
-func init() { file_saas_starter_object_storage_grpc_proto_init() }
-func file_saas_starter_object_storage_grpc_proto_init() {
-	if File_saas_starter_object_storage_grpc_proto != nil {
+func init() { file_host_object_storage_grpc_proto_init() }
+func file_host_object_storage_grpc_proto_init() {
+	if File_host_object_storage_grpc_proto != nil {
 		return
 	}
-	file_saas_starter_object_storage_grpc_proto_msgTypes[3].OneofWrappers = []any{
+	file_host_object_storage_grpc_proto_msgTypes[3].OneofWrappers = []any{
 		(*Credential_AccessKey)(nil),
 		(*Credential_ServiceAccountKey)(nil),
 		(*Credential_AccessToken)(nil),
 	}
-	file_saas_starter_object_storage_grpc_proto_msgTypes[8].OneofWrappers = []any{
+	file_host_object_storage_grpc_proto_msgTypes[8].OneofWrappers = []any{
 		(*GetResponse_Header)(nil),
 		(*GetResponse_Data)(nil),
 	}
-	file_saas_starter_object_storage_grpc_proto_msgTypes[12].OneofWrappers = []any{
+	file_host_object_storage_grpc_proto_msgTypes[12].OneofWrappers = []any{
 		(*GetManyResponse_Header)(nil),
 		(*GetManyResponse_Data)(nil),
 	}
-	file_saas_starter_object_storage_grpc_proto_msgTypes[14].OneofWrappers = []any{
+	file_host_object_storage_grpc_proto_msgTypes[14].OneofWrappers = []any{
 		(*PutRequest_Header)(nil),
 		(*PutRequest_Data)(nil),
 	}
@@ -3526,18 +3526,18 @@ func file_saas_starter_object_storage_grpc_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_saas_starter_object_storage_grpc_proto_rawDesc), len(file_saas_starter_object_storage_grpc_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_object_storage_grpc_proto_rawDesc), len(file_host_object_storage_grpc_proto_rawDesc)),
 			NumEnums:      5,
 			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_saas_starter_object_storage_grpc_proto_goTypes,
-		DependencyIndexes: file_saas_starter_object_storage_grpc_proto_depIdxs,
-		EnumInfos:         file_saas_starter_object_storage_grpc_proto_enumTypes,
-		MessageInfos:      file_saas_starter_object_storage_grpc_proto_msgTypes,
+		GoTypes:           file_host_object_storage_grpc_proto_goTypes,
+		DependencyIndexes: file_host_object_storage_grpc_proto_depIdxs,
+		EnumInfos:         file_host_object_storage_grpc_proto_enumTypes,
+		MessageInfos:      file_host_object_storage_grpc_proto_msgTypes,
 	}.Build()
-	File_saas_starter_object_storage_grpc_proto = out.File
-	file_saas_starter_object_storage_grpc_proto_goTypes = nil
-	file_saas_starter_object_storage_grpc_proto_depIdxs = nil
+	File_host_object_storage_grpc_proto = out.File
+	file_host_object_storage_grpc_proto_goTypes = nil
+	file_host_object_storage_grpc_proto_depIdxs = nil
 }

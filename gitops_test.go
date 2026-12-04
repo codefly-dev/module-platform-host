@@ -1790,7 +1790,7 @@ func TestCreateGeneratesBundleAndPreservesConsumerFiles(t *testing.T) {
 	root, target := writeModuleFixture(t, "create-control", "identity", []string{"accounts"})
 	source := t.TempDir()
 	writeTestFile(t, filepath.Join(source, moduleYamlPath), `kind: module
-name: saas-starter
+name: host
 services:
   - name: accounts
   - name: auth-gateway
@@ -1840,7 +1840,7 @@ targetRevision: main
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(data), "name: saas-starter") || !strings.Contains(string(data), "name: identity") {
+	if strings.Contains(string(data), "name: host") || !strings.Contains(string(data), "name: identity") {
 		t.Fatalf("module name was not structurally rewritten:\n%s", data)
 	}
 	if strings.Contains(string(data), "auth-gateway") {
@@ -1906,7 +1906,7 @@ services:
 
 	source := t.TempDir()
 	writeTestFile(t, filepath.Join(source, moduleYamlPath), `kind: module
-name: saas-starter
+name: host
 service-entry: accounts
 interface:
   endpoints:
@@ -1941,7 +1941,7 @@ func TestResolveSourceFallsBackToPackagedModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "name: saas-starter") {
+	if !strings.Contains(string(data), "name: host") {
 		t.Fatalf("packaged source is not the canonical module:\n%s", data)
 	}
 }
@@ -2023,7 +2023,7 @@ services:
 `, external))
 	source := t.TempDir()
 	writeTestFile(t, filepath.Join(source, moduleYamlPath), `kind: module
-name: saas-starter
+name: host
 service-entry: accounts
 interface:
   endpoints:

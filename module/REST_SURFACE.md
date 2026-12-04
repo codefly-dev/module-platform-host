@@ -72,7 +72,7 @@ it trust. See [CALLABLE_SOURCES.md](./CALLABLE_SOURCES.md) for the wire contract
 | `services/accounts/generated/rest-surface.json` | Typed target-neutral REST catalog. |
 | `services/accounts/code/pkg/adapters/rest_registration_catalog_gen.go` | Accounts registration and exact/template allowlist. |
 | `services/auth-gateway/code/routing_rest_catalog_gen.go` | Auth-gateway descriptor REST inventory. |
-| `services/auth-gateway/routing/rest/saas-starter/accounts/non-protobuf-extensions.rest.codefly.yaml` | The explicit routes without protobuf ownership. |
+| `services/auth-gateway/routing/rest/host/accounts/non-protobuf-extensions.rest.codefly.yaml` | The explicit routes without protobuf ownership. |
 | `services/accounts/openapi/api.swagger.json` | Checked-in public OpenAPI document. The same generator writes the frontend copy at `services/frontend/code/src/gen/openapi/api.swagger.json` for its standalone documentation route. |
 
 The strict binding file covers every surface service exactly once. Twenty-six
@@ -153,7 +153,7 @@ Module `contracts.codefly.yaml` selects it with
 to the named service; the CLI owns this configuration, outside agent `spec`.
 `generated/gateway-routes.json` cannot substitute because it excludes
 internal methods. From the workspace root, run `codefly generate contracts
-saas-starter` and `codefly generate runnables saas-starter`, then repeat both
+host` and `codefly generate runnables host`, then repeat both
 with `--check`. Generation and CI use released CLI v0.1.185, carrying #947,
 without a local override. Host Go modules pin v0.18.0 and are tested with
 `GOWORK=off`. The explicit inventory remains a labelled stopgap for missing

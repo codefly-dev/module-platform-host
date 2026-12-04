@@ -4,7 +4,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector: {}
   policyTypes:
@@ -15,7 +15,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector: {}
   policyTypes:
@@ -38,7 +38,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-istio-control-plane-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector: {}
   policyTypes:
@@ -61,7 +61,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-istio-ingress-to-frontend
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -84,7 +84,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-istio-ingress-to-marketing
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -107,7 +107,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-accounts-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -131,7 +131,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-auth-gateway-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -151,7 +151,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-cache-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -178,7 +178,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-object-storage-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -198,7 +198,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-store-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -218,7 +218,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-vault-from-dependents
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -238,7 +238,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-accounts-to-dependencies
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -279,7 +279,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-auth-gateway-to-dependencies
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -310,7 +310,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-frontend-to-dependencies
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -330,7 +330,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-store-from-bootstrap
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -350,7 +350,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-store-bootstrap-to-store
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -370,7 +370,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-accounts-public-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -422,7 +422,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-frontend-public-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -474,7 +474,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-marketing-public-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:
@@ -526,7 +526,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-object-storage-public-egress
-  namespace: saas-starter
+  namespace: host
 spec:
   podSelector:
     matchLabels:

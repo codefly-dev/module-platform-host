@@ -23,7 +23,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	grpcstatus "google.golang.org/grpc/status"
 
-	apigen "auth-gateway/external/saas-starter/accounts"
+	apigen "auth-gateway/external/host/accounts"
 )
 
 // accessClaims mirrors the shape minted by pkg/auth/ed25519.

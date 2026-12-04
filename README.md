@@ -1,4 +1,4 @@
-# saas-starter
+# Platform Host
 
 The multi-tenant SaaS host: identity, authority, and the shared operational
 spine that other modules compose onto. It ships as an immutable Codefly module

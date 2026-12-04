@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	apigen "auth-gateway/external/saas-starter/accounts"
+	apigen "auth-gateway/external/host/accounts"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	"github.com/stretchr/testify/require"

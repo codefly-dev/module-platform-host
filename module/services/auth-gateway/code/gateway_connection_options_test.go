@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	apigen "auth-gateway/external/saas-starter/accounts"
+	apigen "auth-gateway/external/host/accounts"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"

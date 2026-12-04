@@ -17,7 +17,7 @@ cd "$repo_root"
 # so the one thing it exists to detect became unreachable. The `git diff` below
 # is what makes overwriting safe: a regeneration that differs from the commit
 # still fails.
-codefly generate client --from saas-starter/accounts/authority --name source-read-sdk \
+codefly generate client --from host/accounts/authority --name source-read-sdk \
   --language go --services ModuleCapabilitiesService \
   --go-module github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go \
   --output libraries/source-read-sdk --force

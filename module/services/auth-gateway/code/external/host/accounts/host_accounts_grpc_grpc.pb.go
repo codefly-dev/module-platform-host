@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             (unknown)
-// source: saas-starter_accounts_grpc.proto
+// source: host_accounts_grpc.proto
 
 package accountsv1
 
@@ -233,7 +233,7 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "saas-starter_accounts_grpc.proto",
+	Metadata: "host_accounts_grpc.proto",
 }
 
 const (
@@ -335,7 +335,7 @@ var OrganizationService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "saas-starter_accounts_grpc.proto",
+	Metadata: "host_accounts_grpc.proto",
 }
 
 const (
@@ -437,7 +437,7 @@ var IdentityService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "saas-starter_accounts_grpc.proto",
+	Metadata: "host_accounts_grpc.proto",
 }
 
 const (
@@ -577,7 +577,7 @@ var APIKeyService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "saas-starter_accounts_grpc.proto",
+	Metadata: "host_accounts_grpc.proto",
 }
 
 const (
@@ -717,5 +717,5 @@ var WorkContextService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "saas-starter_accounts_grpc.proto",
+	Metadata: "host_accounts_grpc.proto",
 }

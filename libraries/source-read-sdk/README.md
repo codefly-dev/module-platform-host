@@ -62,7 +62,7 @@ provider.
 Requires released Codefly CLI **v0.1.219** (the CI pin). From the repository root:
 
 ```sh
-codefly generate client --from saas-starter/accounts/authority --name source-read-sdk \
+codefly generate client --from host/accounts/authority --name source-read-sdk \
   --language go --services ModuleCapabilitiesService \
   --go-module github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go \
   --output libraries/source-read-sdk
