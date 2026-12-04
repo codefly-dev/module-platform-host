@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -354,4 +355,26 @@ func storetxExecutor(ctx context.Context) QueryExecutor {
 		return bound.Tx
 	}
 	return unscopedExecutor{}
+}
+
+// ControlPlaneKinds names every kind of control-plane transaction, in the
+// order the pairing test walks them.
+var ControlPlaneKinds = []string{"write", "read", "serializable", "read committed", "independent"}
+
+var controlPlaneKindsByName = map[string]controlPlaneKind{
+	"write":          controlPlaneWrite,
+	"read":           controlPlaneReadOnly,
+	"serializable":   controlPlaneSerializableWrite,
+	"read committed": controlPlaneReadCommittedWrite,
+	"independent":    controlPlaneIndependentWrite,
+}
+
+// WithControlPlaneKind runs fn in a control-plane transaction of the named
+// kind, exactly as the store's own methods ask for one.
+func (s *PostgresStore) WithControlPlaneKind(ctx context.Context, kind string, fn func(context.Context) error) error {
+	k, ok := controlPlaneKindsByName[kind]
+	if !ok {
+		return errors.New("unknown control-plane transaction kind " + kind)
+	}
+	return s.withControlPlaneKind(ctx, k, fn)
 }

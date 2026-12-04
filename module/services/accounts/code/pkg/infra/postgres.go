@@ -56,22 +56,32 @@ type PostgresStore struct {
 	// a transaction of their own, which the request Store's nesting refusal
 	// would otherwise refuse inside WithOrgTx.
 	scopedReads *scopedpostgres.Store
-	// controlPlane is the Maintenance WithControlPlane runs on: the
-	// control-plane login as app_control_plane, every tenant and user setting
-	// cleared, with app_job_worker declared so the installation paths can
-	// enqueue a tenant's job in the same transaction (AsRole).
+	// The control-plane capabilities: the control-plane login as
+	// app_control_plane, every tenant and user setting cleared. Each kind of
+	// control-plane transaction has a capability of its own, so a transaction
+	// of one kind opened inside another of a different kind is a separate
+	// transaction on a separate capability, as it was on main, and one of the
+	// same kind joins its caller's (withControlPlaneTx says which is which).
+	//
+	// controlPlane runs the writes at the database default isolation
+	// (WithControlPlane), with app_job_worker declared so the installation
+	// paths can enqueue a tenant's job in the same transaction (AsRole).
 	controlPlane *scopedpostgres.Maintenance
-	// controlPlaneSerializable is the same capability at SERIALIZABLE, for the
-	// control-plane writes that need it (registration, bootstrap, the
-	// authority core's lifecycle).
+	// controlPlaneRead runs the reads, READ ONLY at REPEATABLE READ
+	// (WithControlPlaneReadSnapshot and every read-only control-plane
+	// transaction).
+	controlPlaneRead *scopedpostgres.Maintenance
+	// controlPlaneSerializable runs the SERIALIZABLE writes (registration,
+	// bootstrap, the authority core's lifecycle).
 	controlPlaneSerializable *scopedpostgres.Maintenance
-	// controlPlaneReadCommitted is the same capability at READ COMMITTED
-	// whatever the database default, for the work that depends on it (audit
-	// retention).
-	controlPlaneReadCommitted *scopedpostgres.Maintenance
-	// authorityUse holds the module-authority fence (Maintenance.Hold). It is
-	// separate so concurrent requests cannot exhaust the control-plane
-	// connections needed to finish their effects.
+	// controlPlaneIndependent runs, at READ COMMITTED whatever the database
+	// default, the writes asked for at that level (audit retention) and the
+	// writes that must commit whatever their caller does (a consumed
+	// single-use nonce), which never join a caller's transaction.
+	controlPlaneIndependent *scopedpostgres.Maintenance
+	// authorityUse holds the module-authority fence (Maintenance.Hold) and
+	// nothing else. It is separate so concurrent requests cannot exhaust the
+	// control-plane connections needed to finish their effects.
 	authorityUse *scopedpostgres.Maintenance
 	// authorityRead holds the one control-plane transaction an authority
 	// question reads through (WithAuthoritySnapshot); it is separate so a
@@ -247,15 +257,11 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 	opened.add(closeScopedReads)
 
 	store := &PostgresStore{
-		sessions:                 sessions,
-		requests:                 requests,
-		scopedReads:              scopedReads,
-		controlPlane:             controlPlane.read,
-		controlPlaneSerializable: controlPlane.serializable,
-		authorityUse:             controlPlane.authorityUse,
-		authorityRead:            controlPlane.authorityRead,
+		sessions:    sessions,
+		requests:    requests,
+		scopedReads: scopedReads,
 	}
-	store.controlPlaneReadCommitted = controlPlane.readCommitted
+	controlPlane.assign(store)
 	store.Close = opened.close
 	return store, nil
 }
@@ -263,11 +269,33 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 // controlPlaneCapabilities are the Maintenances opened on the control-plane
 // login, each its own pool.
 type controlPlaneCapabilities struct {
-	read, serializable, readCommitted, authorityUse, authorityRead *scopedpostgres.Maintenance
+	write, read, serializable, independent, authorityUse, authorityRead *scopedpostgres.Maintenance
 	closers
 }
 
 func (c controlPlaneCapabilities) close() { c.closers.close() }
+
+func (c controlPlaneCapabilities) assign(store *PostgresStore) {
+	store.controlPlane = c.write
+	store.controlPlaneRead = c.read
+	store.controlPlaneSerializable = c.serializable
+	store.controlPlaneIndependent = c.independent
+	store.authorityUse = c.authorityUse
+	store.authorityRead = c.authorityRead
+}
+
+// The control-plane login's pools, per replica, at most (pgx opens them
+// lazily): the default-isolation writes, the reads, the fence and the
+// authority reads keep pgx's default of max(4, NumCPU) each — the three pools
+// main opened, with its one control-plane pool split into writes and reads —
+// and the SERIALIZABLE and independent writes get a small pool each. With the
+// three workers at four each, the login holds at most 4·max(4, NumCPU)+20
+// connections per replica (36 at four cores), against 3·max(4, NumCPU)+12 on
+// main.
+const (
+	serializableMaxConnections = 4
+	independentMaxConnections  = 4
+)
 
 // openControlPlane opens every Maintenance the store runs as
 // app_control_plane. Each judges every connection of the control-plane login
@@ -293,21 +321,26 @@ func openControlPlane(ctx context.Context, connection string, provider scopedpos
 		opened.add(closeMaintenance)
 		return maintenance, nil
 	}
-	if opened.read, err = open("control plane",
+	if opened.write, err = open("control plane",
 		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
+		return opened, err
+	}
+	if opened.read, err = open("control-plane reads",
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
 		return opened, err
 	}
 	if opened.serializable, err = open("serializable",
 		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
-		scopedpostgres.WithWriteIsolation(pgx.Serializable)); err != nil {
+		scopedpostgres.WithWriteIsolation(pgx.Serializable),
+		scopedpostgres.WithMaxConnections(serializableMaxConnections)); err != nil {
 		return opened, err
 	}
-	if opened.readCommitted, err = open("read committed",
+	if opened.independent, err = open("independent writes",
 		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
 		scopedpostgres.WithWriteIsolation(pgx.ReadCommitted),
-		scopedpostgres.WithMaxConnections(2)); err != nil {
+		scopedpostgres.WithMaxConnections(independentMaxConnections)); err != nil {
 		return opened, err
 	}
 	if opened.authorityUse, err = open("authority fence"); err != nil {
@@ -1009,14 +1042,9 @@ func NewPostgresStoreFromURL(ctx context.Context, connectionURL string) (*Postgr
 	if err != nil {
 		return nil, err
 	}
-	return &PostgresStore{
-		Close:                     controlPlane.close,
-		controlPlane:              controlPlane.read,
-		controlPlaneSerializable:  controlPlane.serializable,
-		controlPlaneReadCommitted: controlPlane.readCommitted,
-		authorityUse:              controlPlane.authorityUse,
-		authorityRead:             controlPlane.authorityRead,
-	}, nil
+	store := &PostgresStore{Close: controlPlane.close}
+	controlPlane.assign(store)
+	return store, nil
 }
 
 // databaseTokenFileEnv names the file an external-identity sidecar rewrites with
@@ -1463,9 +1491,13 @@ func (s *PostgresStore) RegisterUser(ctx context.Context, user *gen.User, identi
 func (s *PostgresStore) LinkIdentity(ctx context.Context, userUUID string, identity *gen.UserIdentity) error {
 	w := wool.Get(ctx).In("LinkIdentity")
 
-	// Linking is pre-auth, like registration: no tenant or user scope exists
-	// for the identity being linked, so it runs on the control plane.
-	return s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(ctx context.Context) error {
+	// Nothing outside the tests links an identity, so nothing decides which
+	// authority it runs with: it runs only on the transaction its caller
+	// holds, and is refused without one, like every other Store method.
+	if storetx.Tx(ctx) == nil {
+		return ErrNoStoreTransaction
+	}
+	return func(ctx context.Context) error {
 		executor := s.getQueryExecutor(ctx)
 
 		// Check if identity already exists
@@ -1515,7 +1547,7 @@ func (s *PostgresStore) LinkIdentity(ctx context.Context, userUUID string, ident
 		}
 
 		return nil
-	})
+	}(ctx)
 }
 
 func (s *PostgresStore) ClearAll(ctx context.Context) error {

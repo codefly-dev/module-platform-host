@@ -94,11 +94,18 @@ func (c AuthorityCoreStore) Write(ctx context.Context, fn func(authority.Tx) err
 		snap.ended.Store(true)
 	}
 	recordControlPlane(ctx)
+	write := func(ctx context.Context) error {
+		return fn(coreTx{ctx: ctx, q: c.s.getQueryExecutor(ctx), write: true, consent: c.consent, hostSolutions: c.hostSolutions})
+	}
+	// Inside a caller's SERIALIZABLE control-plane transaction the write joins
+	// it, and a serialization failure there aborted the caller's transaction:
+	// only the caller can retry it.
+	if c.s.joinsControlPlane(ctx, controlPlaneSerializableWrite) {
+		return write(ctx)
+	}
 	var err error
 	for attempt := range authorityCoreAttempts {
-		err = c.s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(ctx context.Context) error {
-			return fn(coreTx{ctx: ctx, q: c.s.getQueryExecutor(ctx), write: true, consent: c.consent, hostSolutions: c.hostSolutions})
-		})
+		err = c.s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, write)
 		if !serializationFailure(err) {
 			return err
 		}
@@ -1214,9 +1221,13 @@ func (s *PostgresStore) AuthorityCoreReplay() workcontext.ReplayStore {
 type AuthorityCoreReplay struct{ s *PostgresStore }
 
 // Consume records nonce as spent until retainUntil, refusing it the second time.
+// The consumption is a transaction of its own that commits before Consume
+// returns, whatever the transaction its caller holds does: a nonce spent inside
+// a caller's transaction that rolled back would be unspent, and its capability
+// replayable.
 func (r AuthorityCoreReplay) Consume(ctx context.Context, nonce string, retainUntil time.Time) error {
 	recordControlPlane(ctx)
-	return r.s.withControlPlaneTx(ctx, pgx.TxOptions{}, func(ctx context.Context) error {
+	return r.s.withIndependentControlPlaneWrite(ctx, func(ctx context.Context) error {
 		q := r.s.getQueryExecutor(ctx)
 		if _, err := q.Exec(ctx, `DELETE FROM public.authority_core_replay WHERE nonce = $1 AND retain_until <= now()`, nonce); err != nil {
 			return err

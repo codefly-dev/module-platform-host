@@ -640,7 +640,7 @@ func (s *PostgresStore) ResolveIdentity(ctx context.Context, provider string, pr
 	// setting a custom session variable, and only the control-plane pool's login
 	// holds it.
 	var resolved *business.ResolvedIdentity
-	err := withControlPlaneTxOn(ctx, s.controlPlane, true, func(ctx context.Context) error {
+	err := withControlPlaneTxOn(ctx, s.controlPlaneRead, true, func(ctx context.Context) error {
 		var err error
 		resolved, err = s.resolveIdentity(ctx, s.getQueryExecutor(ctx), provider, providerID)
 		return err

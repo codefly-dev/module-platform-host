@@ -41,3 +41,29 @@ func TestInstallationJobEffectReusesOnlyExactHeldAuthority(t *testing.T) {
 	require.NoError(t, lockModuleJobAuthority(context.Background(), executor, raw))
 	require.Equal(t, 6, executor.locks)
 }
+
+// A fence the library ended — its caller's context ended, so the held
+// transaction rolled back and its locks went with it — lends its lock to
+// nothing: the enqueue takes the lock itself, and the fence is refused, as
+// one the module released is.
+func TestAnEndedFenceLendsNoLock(t *testing.T) {
+	held := jobs.ModuleAuthority{PrincipalID: "principal", OrganizationID: "org", InstallationID: "installation", InstallationRevision: 2, BindingID: "binding"}
+	fenced, end := context.WithCancel(context.Background())
+	use := &moduleAuthorityUse{fenced: fenced, installations: map[string]jobs.ModuleAuthority{held.InstallationID: held}}
+	ctx := context.WithValue(context.Background(), moduleAuthorityUseKey{}, use)
+	raw, err := json.Marshal(held.Attributes())
+	require.NoError(t, err)
+
+	executor := &authorityLockExecutor{}
+	require.NoError(t, lockModuleJobAuthority(ctx, executor, raw))
+	require.Zero(t, executor.locks, "a live fence lends its lock")
+
+	end()
+	require.NoError(t, lockModuleJobAuthority(ctx, executor, raw))
+	require.Equal(t, 1, executor.locks, "an ended fence holds no lock, so the enqueue takes its own")
+
+	_, _, err = (&PostgresStore{}).BeginModuleAuthorityUse(ctx)
+	require.ErrorIs(t, err, errModuleAuthorityFenceEnded)
+	_, err = (&PostgresStore{}).LiveModuleAuthority(ctx, "principal", "org", "installation")
+	require.ErrorIs(t, err, errModuleAuthorityFenceEnded)
+}

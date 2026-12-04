@@ -166,7 +166,21 @@ declares for that login, `app_control_plane` and the three worker roles
 (`WithMaintenanceConnectionPolicy`), before it serves. The judgement reads the
 whole catalog and a control-plane transaction is on the path of every
 authority question, so it runs once per physical connection, not at every
-checkout; the request Store's two pools are judged at every checkout. It is refused if the
+checkout; the request Store's two pools are judged at every checkout.
+
+Each kind of control-plane transaction runs on a Maintenance of its own:
+default-isolation writes (`WithControlPlane`), READ ONLY REPEATABLE READ reads,
+SERIALIZABLE writes, READ COMMITTED writes together with the writes that must
+commit whatever their caller does (a consumed single-use nonce), the
+module-authority fence, and the authority snapshot's reads. A control-plane
+transaction asked for inside another joins it only when it is of the same
+kind, so it has the isolation and the access it asked for; one of another kind
+is a transaction of its own on its own capability, as it was before the
+library, and a nonce's consumption never joins: it commits before it returns.
+`TestEveryControlPlaneTransactionPairingIsDeliberate` walks every pairing. Per
+replica the control-plane login holds at most 4·max(4, NumCPU)+20 connections
+(pgx opens them lazily): four pools at pgx's default, two of four, and the
+three workers' four each. It is refused if the
 login reaches any other role, if the login or any role it reaches is a
 superuser, `BYPASSRLS`, `CREATEROLE`, `CREATEDB` or `REPLICATION` role or owns
 a relation, schema or database, if the login itself owns a function (a declared

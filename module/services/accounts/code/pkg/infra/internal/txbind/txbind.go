@@ -64,6 +64,11 @@ type Binding struct {
 	// maintenance role). It is nil for a read transaction.
 	Write postgres.WriteTx
 	Pool  Pool
+	// Capability is the capability that opened a control-plane transaction:
+	// a transaction asked of the same capability joins it, and one asked of
+	// another opens its own. Nil for a transaction no capability of the store
+	// opened, which nothing joins.
+	Capability any
 	// OrgID and UserID are the request scope a request transaction bound for
 	// itself — codefly.current_tenant_id and codefly.current_user_id, set transaction-
 	// locally — with "" for a half it cleared or never set. A control-plane or
@@ -87,6 +92,11 @@ func BindRequest(ctx context.Context, tx postgres.ReadTx, orgID, userID string) 
 // app_control_plane.
 func BindControlPlane(ctx context.Context, tx postgres.ReadTx) context.Context {
 	return bind(ctx, tx, Binding{Pool: ControlPlane})
+}
+
+// BindControlPlaneOn is BindControlPlane for a transaction capability opened.
+func BindControlPlaneOn(ctx context.Context, tx postgres.ReadTx, capability any) context.Context {
+	return bind(ctx, tx, Binding{Pool: ControlPlane, Capability: capability})
 }
 
 // BindWorker returns ctx carrying tx as a transaction on a worker pool.

@@ -324,35 +324,100 @@ func (s *PostgresStore) WithControlPlaneReadSnapshot(ctx context.Context, fn fun
 	return s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, fn)
 }
 
-// withControlPlaneTx selects the control-plane Maintenance for options: a
-// read-only transaction reads at REPEATABLE READ, a SERIALIZABLE or an explicit
-// READ COMMITTED write runs on the capability opened at that level, and every
-// other write at the database default.
+// controlPlaneKind is the kind of a control-plane transaction, and so the
+// capability that runs it.
+type controlPlaneKind uint8
+
+const (
+	// controlPlaneWrite is a write at the database default isolation.
+	controlPlaneWrite controlPlaneKind = iota
+	// controlPlaneReadOnly is a READ ONLY read at REPEATABLE READ.
+	controlPlaneReadOnly
+	// controlPlaneSerializableWrite is a SERIALIZABLE write.
+	controlPlaneSerializableWrite
+	// controlPlaneReadCommittedWrite is a write asked for at READ COMMITTED.
+	controlPlaneReadCommittedWrite
+	// controlPlaneIndependentWrite is a write that commits whatever its caller
+	// does: it never joins a caller's transaction.
+	controlPlaneIndependentWrite
+)
+
+// controlPlaneKindOf is the kind options ask for. A read-only transaction is
+// a read whatever isolation it names: every control-plane read is a snapshot.
+func controlPlaneKindOf(options pgx.TxOptions) controlPlaneKind {
+	if options.AccessMode == pgx.ReadOnly {
+		return controlPlaneReadOnly
+	}
+	switch options.IsoLevel {
+	case pgx.Serializable:
+		return controlPlaneSerializableWrite
+	case pgx.ReadCommitted:
+		return controlPlaneReadCommittedWrite
+	}
+	return controlPlaneWrite
+}
+
+// capability is the Maintenance that runs a control-plane transaction of kind.
+func (s *PostgresStore) capability(kind controlPlaneKind) *scopedpostgres.Maintenance {
+	switch kind {
+	case controlPlaneReadOnly:
+		return s.controlPlaneRead
+	case controlPlaneSerializableWrite:
+		return s.controlPlaneSerializable
+	case controlPlaneReadCommittedWrite, controlPlaneIndependentWrite:
+		return s.controlPlaneIndependent
+	}
+	return s.controlPlane
+}
+
+// joinsControlPlane reports whether a control-plane transaction of kind asked
+// with ctx joins the one ctx already carries rather than opening its own.
 //
-// A control-plane transaction asked for at the database default, or a
-// read-only one, inside a control-plane transaction ctx already carries joins
-// it rather than opening a second transaction beside it on the same
-// capability, which the library refuses (WithoutNestedTransactions): a Store
-// method that opens its own control-plane transaction may be called from
-// inside one, as As(System()).Within joins one. A read-only outer transaction
-// is joined only by a read. A transaction asked for at an explicit isolation
-// still opens its own, on the capability opened at that level.
+// Every pairing of a caller's control-plane transaction (outer) and one asked
+// inside it (inner):
+//
+//   - the same kind: joins. The outer transaction has the isolation and the
+//     access the inner one asks for, and opening a second transaction on the
+//     same capability is what the library refuses (WithoutNestedTransactions).
+//     The retry loops do not retry a joined transaction: a serialization
+//     failure aborted their caller's, which only their caller can retry.
+//   - a different kind: opens its own transaction, on the capability of its
+//     kind, as it did on main. A read inside a write is a snapshot of what is
+//     committed, which does not see the write's uncommitted rows; a write
+//     inside a read commits on its own.
+//   - an independent write: never joins. Inside a READ COMMITTED write it is
+//     refused (ErrNestedTransaction): the two share a capability, and nothing
+//     asks for one inside the other.
+func (s *PostgresStore) joinsControlPlane(ctx context.Context, kind controlPlaneKind) bool {
+	if kind == controlPlaneIndependentWrite {
+		return false
+	}
+	bound, ok := txbind.Lookup(ctx)
+	if !ok || bound.Pool != txbind.ControlPlane {
+		return false
+	}
+	capability := s.capability(kind)
+	return capability != nil && bound.Capability == any(capability)
+}
+
+// withControlPlaneTx runs fn in one control-plane transaction of the kind
+// options ask for, joining the one ctx carries when joinsControlPlane says so.
 func (s *PostgresStore) withControlPlaneTx(ctx context.Context, options pgx.TxOptions, fn func(ctx context.Context) error) error {
-	readOnly := options.AccessMode == pgx.ReadOnly
-	if bound, ok := txbind.Lookup(ctx); ok && bound.Pool == txbind.ControlPlane &&
-		(readOnly || (options.IsoLevel == "" && bound.Write != nil)) {
+	return s.withControlPlaneKind(ctx, controlPlaneKindOf(options), fn)
+}
+
+func (s *PostgresStore) withControlPlaneKind(ctx context.Context, kind controlPlaneKind, fn func(ctx context.Context) error) error {
+	if s.joinsControlPlane(ctx, kind) {
 		return fn(ctx)
 	}
-	maintenance := s.controlPlane
-	if options.AccessMode != pgx.ReadOnly {
-		switch options.IsoLevel {
-		case pgx.Serializable:
-			maintenance = s.controlPlaneSerializable
-		case pgx.ReadCommitted:
-			maintenance = s.controlPlaneReadCommitted
-		}
-	}
-	return withControlPlaneTxOn(ctx, maintenance, options.AccessMode == pgx.ReadOnly, fn)
+	return withControlPlaneTxOn(ctx, s.capability(kind), kind == controlPlaneReadOnly, fn)
+}
+
+// withIndependentControlPlaneWrite runs fn in a control-plane write of its own
+// that commits, or not, whatever the transaction its caller holds does: for a
+// write whose effect must outlive its caller's rollback.
+func (s *PostgresStore) withIndependentControlPlaneWrite(ctx context.Context, fn func(ctx context.Context) error) error {
+	return s.withControlPlaneKind(ctx, controlPlaneIndependentWrite, fn)
 }
 
 // withControlPlaneTxOn runs fn in one transaction of maintenance, a capability
@@ -365,7 +430,7 @@ func withControlPlaneTxOn(ctx context.Context, maintenance *scopedpostgres.Maint
 	}
 	if readOnly {
 		return withMaintenanceRead(ctx, maintenance, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
-			return fn(txbind.BindControlPlane(ctx, tx))
+			return fn(txbind.BindControlPlaneOn(ctx, tx, maintenance))
 		})
 	}
 	writer, err := maintenance.Writer(ctx)
@@ -373,6 +438,6 @@ func withControlPlaneTxOn(ctx context.Context, maintenance *scopedpostgres.Maint
 		return err
 	}
 	return writer.InTransaction(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
-		return fn(txbind.BindControlPlane(ctx, tx))
+		return fn(txbind.BindControlPlaneOn(ctx, tx, maintenance))
 	})
 }

@@ -26,6 +26,9 @@ func (s *PostgresStore) LiveModuleAuthority(ctx context.Context, principalID, or
 	}
 	defer release()
 	use := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse)
+	if !use.live() {
+		return nil, errModuleAuthorityFenceEnded
+	}
 	if !use.locked {
 		recordControlPlane(ctx)
 		if _, err := use.held.Exec(use.fenced, `SELECT pg_advisory_xact_lock_shared(hashtextextended('module-envelope-installation',0))`); err != nil {
@@ -105,14 +108,26 @@ type moduleAuthorityUse struct {
 	installations map[string]jobs.ModuleAuthority
 }
 
+// errModuleAuthorityFenceEnded is a fence used after it ended: released, or
+// rolled back by the library when its caller's context ended.
+var errModuleAuthorityFenceEnded = errors.New("module authority use already released")
+
+// live reports whether the fence still holds: it was not released and the
+// library has not ended it. The library rolls the fence back when the
+// caller's context ends and cancels fenced as it does, without the module
+// releasing it; an ended fence holds no lock, so nothing may lean on it.
+func (use *moduleAuthorityUse) live() bool {
+	return !use.closed && (use.fenced == nil || use.fenced.Err() == nil)
+}
+
 // BeginModuleAuthorityUse takes the fence a module capability's effect runs
 // under. The context it returns carries the fence for LiveModuleAuthority and
 // the module job paths; it is the caller's own context otherwise, so work the
 // caller does after release is not cut short by the fence ending.
 func (s *PostgresStore) BeginModuleAuthorityUse(ctx context.Context) (context.Context, func(), error) {
 	if use, ok := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse); ok {
-		if use.closed {
-			return ctx, nil, fmt.Errorf("module authority use already released")
+		if !use.live() {
+			return ctx, nil, errModuleAuthorityFenceEnded
 		}
 		return ctx, func() {}, nil
 	}
@@ -142,7 +157,7 @@ func (s *PostgresStore) BeginModuleAuthorityUse(ctx context.Context) (context.Co
 // SHARE behind the writer, deadlocking the operation with its own fence.
 // Only the exact stamp already locked by this request can reuse the fence.
 func lockModuleJobAuthority(ctx context.Context, executor QueryExecutor, stamp []byte) error {
-	if use, ok := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse); ok && !use.closed {
+	if use, ok := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse); ok && use.live() {
 		var attributes map[string]string
 		if err := json.Unmarshal(stamp, &attributes); err != nil {
 			return err
