@@ -328,7 +328,21 @@ func (s *PostgresStore) WithControlPlaneReadSnapshot(ctx context.Context, fn fun
 // read-only transaction reads at REPEATABLE READ, a SERIALIZABLE or an explicit
 // READ COMMITTED write runs on the capability opened at that level, and every
 // other write at the database default.
+//
+// A control-plane transaction asked for at the database default, or a
+// read-only one, inside a control-plane transaction ctx already carries joins
+// it rather than opening a second transaction beside it on the same
+// capability, which the library refuses (WithoutNestedTransactions): a Store
+// method that opens its own control-plane transaction may be called from
+// inside one, as As(System()).Within joins one. A read-only outer transaction
+// is joined only by a read. A transaction asked for at an explicit isolation
+// still opens its own, on the capability opened at that level.
 func (s *PostgresStore) withControlPlaneTx(ctx context.Context, options pgx.TxOptions, fn func(ctx context.Context) error) error {
+	readOnly := options.AccessMode == pgx.ReadOnly
+	if bound, ok := txbind.Lookup(ctx); ok && bound.Pool == txbind.ControlPlane &&
+		(readOnly || (options.IsoLevel == "" && bound.Write != nil)) {
+		return fn(ctx)
+	}
 	maintenance := s.controlPlane
 	if options.AccessMode != pgx.ReadOnly {
 		switch options.IsoLevel {
