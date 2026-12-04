@@ -209,12 +209,13 @@ Skills in `.claude/skills/`, loaded when the task calls for them:
 - Repair authored-source formatting through `codefly fix service <service>
   --file <source-root-relative-path>`; its default safe mode uses the owning
   language plugin. Regenerate generated files instead of applying fixes to them.
-- Beside it, CI runs ten repository-specific gates that no service owns — the
+- Beside it, CI runs eleven repository-specific gates that no service owns — the
   module verification job, authorization coverage, the release-gate contract,
   interface docs and story tests, the kit's version, marketing isolation, the
   SDK boundary, the immutable module package, the scoped pools' database
-  authority, and the shared host-interface conformance suite at authority main
-  with the declared interface versions held to the pinned suite. [RELEASE_GATES.md § Repository-specific
+  authority, the shared host-interface conformance suite at authority main
+  with the declared interface versions held to the pinned suite, and the usage
+  lint of every service against the rules of what it consumes. [RELEASE_GATES.md § Repository-specific
   gates](./RELEASE_GATES.md#repository-specific-gates) says what each runs, and
   `release-gates.test.mjs` holds this prose to the enforced set.
 - More checks run as *steps* inside the `base-integrity` job than as gates of their
