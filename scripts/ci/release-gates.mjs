@@ -63,6 +63,7 @@ export const REQUIRED_GATES = [
   CONTRACT_JOB,
   "scoped-pools",
   "sdk-boundary",
+  "usage-lint",
 ];
 
 // The gates Codefly scopes to the affected-service plan. A branch or pull
@@ -409,6 +410,7 @@ export const REQUIRED_CONTEXTS = [
   "Release gate contract",
   "Release gates",
   "Scoped pool authority",
+  "Usage lint",
 ];
 
 const MERGE_GROUP_BASE = "github.event.merge_group.base_sha";
