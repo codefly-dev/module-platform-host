@@ -303,10 +303,9 @@ func summarizeExcess(excess []string) string {
 // ownership that skips row-level security, or holds a privilege a read-only
 // login must not.
 //
-// It runs on every new scoped reader connection and again on every checkout,
-// installed through service-postgres's connection-policy seam by
-// readerConnectionPolicy, and once more at startup from verifyReaderLogin
-// before the scoped boundary opens. So a membership or grant added after
+// It runs on every new connection of the request Store's reader and again on
+// every checkout, installed through service-postgres's connection-policy seam
+// by readerConnectionPolicy; startup opens the first one. So a membership or grant added after
 // startup is refused at the next borrow rather than served for the life of the
 // process, and the classes the library's restricted-session policy does not
 // cover — ownership of a relation, schema or function, excess grants, SECURITY

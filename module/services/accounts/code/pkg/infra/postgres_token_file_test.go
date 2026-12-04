@@ -116,19 +116,19 @@ func TestConfigureConnectionRejectsEmptyURL(t *testing.T) {
 	require.ErrorContains(t, err, "connection URL is required")
 }
 
-func TestOpenScopedBoundaryRejectsNilContext(t *testing.T) {
+func TestOpenRequestStoreRejectsNilContext(t *testing.T) {
 	var nilCtx context.Context
-	_, _, err := openScopedBoundary(nilCtx, "read-only", "read-write", nil)
+	_, _, err := openRequestStore(nilCtx, "read-only", "read-write", nil, true)
 	require.ErrorContains(t, err, "context is required")
 }
 
-func TestOpenScopedBoundaryRejectsMissingAndSharedCapabilities(t *testing.T) {
+func TestOpenRequestStoreRejectsMissingAndSharedCapabilities(t *testing.T) {
 	clearDatabaseEnvironment(t)
 	t.Setenv("ACCOUNTS_DATABASE_TRANSPORT", "")
-	_, _, err := openScopedBoundary(context.Background(), "", "", nil)
+	_, _, err := openRequestStore(context.Background(), "", "", nil, true)
 	require.ErrorContains(t, err, "connections are required")
 	connection := "postgresql://same@localhost/database?sslmode=disable"
-	_, _, err = openScopedBoundary(context.Background(), connection, connection, nil)
+	_, _, err = openRequestStore(context.Background(), connection, connection, nil, true)
 	require.ErrorContains(t, err, "distinct database roles")
 }
 
@@ -218,9 +218,9 @@ func TestTokenFilesRejectInvalidOrAmbiguousConfiguration(t *testing.T) {
 	require.Empty(t, token)
 }
 
-func TestOpenScopedBoundaryRetainsProxySeparation(t *testing.T) {
+func TestOpenRequestStoreRetainsProxySeparation(t *testing.T) {
 	clearDatabaseEnvironment(t)
 	t.Setenv("ACCOUNTS_DATABASE_TRANSPORT", "local-identity-proxy")
-	_, _, err := openScopedBoundary(context.Background(), proxyURL(), proxyURL(), nil)
+	_, _, err := openRequestStore(context.Background(), proxyURL(), proxyURL(), nil, true)
 	require.ErrorContains(t, err, "distinct private identity sockets")
 }

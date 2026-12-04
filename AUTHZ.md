@@ -1061,8 +1061,8 @@ A consuming solution does not hand-write the catalog. It ships a
    clean-diff regeneration gate.
 
 The composed `contributed-roles.json` is applied by `role-catalog-import` as a
-bring-up step that runs **after** the store migration Job, under the same
-`app_control_plane` connection — seeding the contributed roles automatically
+bring-up step that runs **after** the store migration Job, as
+`app_control_plane` on the store's control-plane capability — seeding the contributed roles automatically
 instead of by the manual `go run` above. Its interaction with the importer's
 empty-catalog guard is deliberate, not incidental:
 
@@ -1081,7 +1081,9 @@ empty-catalog guard is deliberate, not incidental:
 The module declares this step so the driver need not know the module's internals.
 `deployment/jobs.codefly.yaml` carries a `deploy_jobs` entry for
 `role-catalog-import`: it runs the `accounts` image (which ships the
-importer binary and connects under the `app_control_plane` migration authority)
+importer binary and connects with the store's control-plane capability,
+`control-plane-connection`, as `app_control_plane` — the migration principal is
+refused)
 but *writes* to the `store` dependency and runs `after` the store — the boundary
 a self-serving `bootstrap_job_endpoints` Job cannot express, since that models a
 service reaching only its own endpoints. The generated bundle

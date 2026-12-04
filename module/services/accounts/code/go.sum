@@ -128,6 +128,8 @@ github.com/codefly-dev/service-object-storage v0.0.23 h1:oMNQOqgtcDUf6b9v4TfiSC+
 github.com/codefly-dev/service-object-storage v0.0.23/go.mod h1:ZTx/0m6kylMLi4Y3HupSr0eoe4jgSUAGufCMYGfE3tE=
 github.com/codefly-dev/service-postgres/libs/go v0.0.0-20261129213223-45cab8ff4b62 h1:4PlgslgWySbPiM30roPH8spAfsX0mfIS8012nDL7cdY=
 github.com/codefly-dev/service-postgres/libs/go v0.0.0-20261129213223-45cab8ff4b62/go.mod h1:fQljPQhg3UPHni3r9cvcOWQ4A/ZP1CuAHyEfelu+2ho=
+github.com/codefly-dev/service-postgres/libs/go v0.0.165 h1:IchpBO16orNMgqk5PiI/vYUwLV8hlseiLlQaZ7i7Vh8=
+github.com/codefly-dev/service-postgres/libs/go v0.0.165/go.mod h1:fQljPQhg3UPHni3r9cvcOWQ4A/ZP1CuAHyEfelu+2ho=
 github.com/codefly-dev/service-redis/cache v0.3.0 h1:F0mb7T1xHJBJDgEmI3kPriyb2EmPxKgtmOxSIUylX7s=
 github.com/codefly-dev/service-redis/cache v0.3.0/go.mod h1:cs9MIjYuIQpjqjaq1Os/JA/z7kLy093BTUDz4yjs4BE=
 github.com/codefly-dev/service-warehouse v0.0.4 h1:3h15lSRek/DmEoyrPVewzxvsTf7LT5AO1v3ahDH8YoQ=

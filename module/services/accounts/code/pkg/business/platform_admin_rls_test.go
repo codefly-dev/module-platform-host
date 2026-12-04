@@ -41,7 +41,7 @@ func TestPlatformAdminSessionsOptionalUserFilter(t *testing.T) {
 	_, err = testService.ListActiveSessions(ctx, otherID, &gen.ListActiveSessionsRequest{})
 	require.Error(t, err, "a regular user cannot enumerate sessions")
 	unscoped, err := testStore.ListActiveSessions(context.Background(), "", 100)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Empty(t, unscoped, "omitting the user filter must not bypass RLS")
 }
 
@@ -71,7 +71,7 @@ func TestPlatformAdminSearchUsersEntersControlPlaneScope(t *testing.T) {
 		50,
 		"",
 	)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Empty(t, unscoped, "the users table must remain fail-closed without a scope")
 
 	response, err := testService.SearchUsers(ctx, adminID, &gen.SearchUsersRequest{

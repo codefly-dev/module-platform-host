@@ -33,7 +33,7 @@ func teamMemberCount(t *testing.T, teamID, userID string) int {
 	t.Helper()
 	var count int
 	require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
-		return testStore.Pool().QueryRow(ctx,
+		return storetx.Tx(ctx).QueryRow(ctx,
 			`SELECT COUNT(*) FROM team_members WHERE team_id = $1 AND user_id = $2`,
 			teamID, userID).Scan(&count)
 	}))
@@ -233,7 +233,7 @@ func requireRemovalIsWaiting(t *testing.T) {
 	require.Eventually(t, func() bool {
 		var waiting bool
 		if err := testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
-			return testStore.Pool().QueryRow(ctx,
+			return storetx.Tx(ctx).QueryRow(ctx,
 				`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)`).Scan(&waiting)
 		}); err != nil {
 			return false

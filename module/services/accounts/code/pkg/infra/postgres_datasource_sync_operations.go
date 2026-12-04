@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"accounts/pkg/business"
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/jobs"
@@ -33,8 +35,27 @@ const datasourceSyncColumns = `
 // jobID, or with jobID empty the source's latest — with the change set it handed
 // to the consuming module's queue. Every predicate binds the job to the
 // organization and source, so a job id from another source reads as not found.
+// GetDatasourceSyncOperation reads one sync of a source — the job named by
+// jobID, or with jobID empty the source's latest — with the change set it handed
+// to the consuming module's queue, from one snapshot. Every predicate binds the
+// job to the organization and source, so a job id from another source reads as
+// not found.
 func (s *PostgresJobStore) GetDatasourceSyncOperation(
 	ctx context.Context,
+	orgID string,
+	sourceID string,
+	jobID string,
+) (operation *business.DatasourceSyncOperation, err error) {
+	err = s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		operation, err = s.getDatasourceSyncOperation(ctx, q, orgID, sourceID, jobID)
+		return err
+	})
+	return operation, err
+}
+
+func (s *PostgresJobStore) getDatasourceSyncOperation(
+	ctx context.Context,
+	q ReadQueryExecutor,
 	orgID string,
 	sourceID string,
 	jobID string,
@@ -60,7 +81,7 @@ func (s *PostgresJobStore) GetDatasourceSyncOperation(
 	operation := &business.DatasourceSyncOperation{}
 	record := &operation.Record
 	var state, deliveryKey string
-	err := s.pool.QueryRow(ctx, query, args...).Scan(
+	err := q.QueryRow(ctx, query, args...).Scan(
 		&record.JobID, &record.Topic, &state, &record.Attempt, &record.MaxAttempts,
 		&record.CreatedAt, &record.LastAttemptAt, &record.CompletedAt, &record.DeadAt, &record.AvailableAt,
 		&record.ErrorCode, &record.ErrorMessage, &record.ReconcileMode, &deliveryKey,
@@ -77,11 +98,11 @@ func (s *PostgresJobStore) GetDatasourceSyncOperation(
 	}
 	operation.JobID, operation.State = record.JobID, record.State
 
-	if err := s.readDatasourceSyncHandoff(ctx, orgID, sourceID, deliveryKey, &operation.Handoff); err != nil {
+	if err := s.readDatasourceSyncHandoff(ctx, q, orgID, sourceID, deliveryKey, &operation.Handoff); err != nil {
 		return nil, err
 	}
 
-	rows, err := s.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		SELECT id::text, state,
 		       COALESCE(execution_owner, ''),
 		       COALESCE(execution_kind, ''),
@@ -128,11 +149,12 @@ func (s *PostgresJobStore) GetDatasourceSyncOperation(
 // bounded by the compiler's changed-file limit, never read row by row here.
 func (s *PostgresJobStore) readDatasourceSyncHandoff(
 	ctx context.Context,
+	q ReadQueryExecutor,
 	orgID, sourceID, deliveryKey string,
 	handoff *business.DatasourceSyncHandoff,
 ) error {
 	var firstAt, lastDoneAt, firstDeadAt *time.Time
-	err := s.pool.QueryRow(ctx, `
+	err := q.QueryRow(ctx, `
 		SELECT count(*),
 		       count(*) FILTER (WHERE state = 'succeeded'),
 		       count(*) FILTER (WHERE state IN ('dead_letter', 'canceled')),

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // requiredSchemaVersion is the highest store migration this binary was built
@@ -29,16 +29,10 @@ type schemaReader interface {
 // controlPlaneSchemaVersion reads the version as the control-plane role, the
 // one migration 74 grants it to, rather than as whatever role the login's
 // session defaults to.
-func controlPlaneSchemaVersion(ctx context.Context, pool *pgxpool.Pool) error {
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("open control-plane Postgres connection: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // the probe changes nothing
-	if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-		return fmt.Errorf("control-plane Postgres login cannot assume %s: %w", controlPlaneDatabaseRole, err)
-	}
-	return requireSchemaCurrent(ctx, tx)
+func controlPlaneSchemaVersion(ctx context.Context, controlPlane *scopedpostgres.Maintenance) error {
+	return withMaintenanceRead(ctx, controlPlane, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return requireSchemaCurrent(ctx, tx)
+	})
 }
 
 // requireSchemaCurrent refuses a store that is behind this binary or in the

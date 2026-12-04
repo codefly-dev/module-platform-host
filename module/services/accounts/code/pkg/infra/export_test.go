@@ -5,11 +5,13 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"time"
 
+	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/infra/internal/txbind"
 
 	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
@@ -41,15 +43,23 @@ func InspectLoginAuthority(ctx context.Context, q interface {
 // BeyondTenant lists what authority reaches past the tenant boundary.
 func BeyondTenant(authority LoginAuthority) []string { return authority.beyondTenant() }
 
-// ControlPlanePool exposes the pool WithControlPlane runs on, so a test can see
-// what a released control-plane connection comes back as.
-func ControlPlanePool(s *PostgresStore) *pgxpool.Pool { return s.controlPlane }
-
-// StoreOnPool wraps pool as a store that installs no connection hook of its
-// own, so a test can see what WithOrgTx, WithUserTx and As(identity) read from a
-// connection that no release hook has reset.
-func StoreOnPool(pool *pgxpool.Pool) *PostgresStore {
-	return &PostgresStore{Close: pool.Close, pool: pool, controlPlane: pool}
+// StoreOnPool wraps pool as a store whose request boundary runs on that one
+// pool for both of its logins, through the same scope settings, aliases and
+// roles the production Store uses, so a test can see what WithOrgTx,
+// WithUserTx and As(identity) leave on a connection it holds itself. Only
+// writes are meaningful: the pool's login is the request login, which cannot
+// assume the read role.
+func StoreOnPool(pool *pgxpool.Pool) (*PostgresStore, error) {
+	requests, err := scopedpostgres.NewStore(pool, pool, refuseUnbound, requestRoles,
+		scopedpostgres.WithScopeSettings(TenantScopeSetting, UserScopeSetting),
+		scopedpostgres.WithTenantSettingAliases(LegacyTenantScopeSetting),
+		scopedpostgres.WithUserSettingAliases(LegacyUserScopeSetting),
+		scopedpostgres.WithoutNestedTransactions(),
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &PostgresStore{Close: pool.Close, requests: requests}, nil
 }
 
 // UseMemberPermissions replaces the generated catalog's member grant for one
@@ -80,43 +90,25 @@ func RequireReaderLoginAuthority(ctx context.Context, conn interface {
 	return requireReaderLoginAuthority(ctx, conn)
 }
 
-// OpenScopedBoundary exposes the scoped-pool constructor so the suite can
-// exercise the reader and writer capability policies the boundary installs,
-// independently of the request pool NewPostgresStoreWithCapabilities opens
-// beside it. Open pings both scoped pools, so a capability whose login is
-// widened is refused here rather than on first use.
-func OpenScopedBoundary(ctx context.Context, readOnlyConnection, readWriteConnection string) (func(), error) {
-	_, closeDatabase, err := openScopedBoundary(ctx, readOnlyConnection, readWriteConnection, nil)
-	return closeDatabase, err
+// OpenRequestStore exposes the request boundary's constructor, so the suite
+// can exercise the reader and writer capability policies it installs and the
+// roles it verifies, independently of everything else
+// NewPostgresStoreWithCapabilities opens. OpenStore pings both pools and
+// VerifyRoles assumes each role, so a capability whose login is widened or
+// lacks its role is refused here rather than on first use.
+func OpenRequestStore(ctx context.Context, readOnlyConnection, readWriteConnection string) (*scopedpostgres.Store, func(), error) {
+	return openRequestStore(ctx, readOnlyConnection, readWriteConnection, nil, true)
 }
 
-// writeGrantingAuthenticator is the production authenticator with exactly one
-// decision substituted: it permits a database write. Production refuses
-// AuthorizeDatabaseWrite outright, so Factory.Writer returns before it reaches
-// the pool and the writer capability's connection policy is never exercised by
-// a checkout — which is precisely the boundary a startup-only validation would
-// also pass. This type is declared in a _test file, so it is never compiled
-// into the binary and the production refusal is untouched.
-//
-// Everything else is the production path: the same openScopedBoundaryAs, the
-// same transport validation, the same scope settings, operation timeout,
-// restricted-session policy and connection policies.
-type writeGrantingAuthenticator struct{ postgresAuthenticator }
-
-func (writeGrantingAuthenticator) AuthorizeDatabaseWrite(context.Context, scopedpostgres.Principal) error {
-	return nil
-}
-
-// OpenScopedBoundaryWithWrites opens the production boundary with the writer
-// capability reachable, and returns the Factory so the suite can borrow the
-// library-owned writer pool repeatedly on ONE retained boundary. That is what
-// makes a checkout judgement distinguishable from a connect-only one: the
-// boundary stays open across a widening, so a refusal afterwards cannot have
-// come from a fresh startup validation.
-//
-// It returns the Factory, not a pool: the pools stay private to the primitive.
-func OpenScopedBoundaryWithWrites(ctx context.Context, readOnlyConnection, readWriteConnection string) (*scopedpostgres.Factory, func(), error) {
-	return openScopedBoundaryAs(ctx, readOnlyConnection, readWriteConnection, nil, writeGrantingAuthenticator{})
+// RequestCapability is the Binding of one request transaction, exactly as
+// WithOrgTx, WithUserTx and the scoped reads mint it, for a store the suite
+// opened with OpenRequestStore.
+func RequestCapability(store *scopedpostgres.Store, orgID, userID string, write bool) (*scopedpostgres.Capability, error) {
+	access := scopedpostgres.Read
+	if write {
+		access = scopedpostgres.ReadWrite
+	}
+	return requestCapability(store, orgID, userID, access)
 }
 
 // BindControlPlaneTx binds tx to ctx as a control-plane transaction, exactly as
@@ -302,14 +294,6 @@ func RequireCatalogReadsScopeSettings(ctx context.Context, q interface {
 	return requireCatalogReadsScopeSettings(ctx, q)
 }
 
-// ReturnsToTenantRole is the request pool's AfterRelease judgement: it runs the
-// reset a released connection runs and returns the verdict the pool acts on —
-// true to put the connection back, false to destroy it. The suite drives it on
-// a connection it poisoned itself, so "the connection is reused, cleaned" is a
-// decision this returns rather than a backend reappearing in a shared pool
-// within some number of seconds.
-func ReturnsToTenantRole(conn *pgx.Conn) bool { return returnsToTenantRole(conn) }
-
 // AuthoritySnapshotStatements is how many statements the authority snapshot
 // ctx carries has sent to the database so far, and how many it answered from
 // a result it kept. Zero and zero outside a snapshot.
@@ -339,4 +323,58 @@ func AuthoritySnapshotQuery(ctx context.Context, sql string) (bool, error) {
 	}
 	var out any
 	return true, snap.reads.QueryRow(snap.ctx, sql).Scan(&out)
+}
+
+// QueryOnModuleAuthorityFence runs one statement on the held module-authority
+// fence ctx carries — the transaction BeginModuleAuthorityUse holds and
+// LiveModuleAuthority locks through — so a test can take the fence's lock and
+// read what the fence runs as without seeding an installation.
+func QueryOnModuleAuthorityFence(ctx context.Context, sql string, into ...any) error {
+	use, ok := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse)
+	if !ok {
+		return ErrNoStoreTransaction
+	}
+	return use.held.QueryRow(use.fenced, sql).Scan(into...)
+}
+
+// AsJobWorker is the installation paths' switch to app_job_worker, bound to
+// org, inside the control-plane write transaction ctx carries.
+func AsJobWorker(ctx context.Context, org string, fn func(context.Context, QueryExecutor) error) error {
+	return asJobWorker(ctx, scopedpostgres.Scope{Tenant: org}, fn)
+}
+
+// InsertInstallationJob enqueues req for org on the transaction ctx carries,
+// exactly as the installation paths do: inside a control-plane transaction it
+// switches to app_job_worker bound to org for the insert and back.
+func InsertInstallationJob(ctx context.Context, org string, req *jobsv1.EnqueueJobRequest) (*jobsv1.EnqueueJobResponse, error) {
+	return insertInstallationJob(ctx, storetxExecutor(ctx), org, req)
+}
+
+func storetxExecutor(ctx context.Context) QueryExecutor {
+	if bound, ok := txbind.Lookup(ctx); ok {
+		return bound.Tx
+	}
+	return unscopedExecutor{}
+}
+
+// ControlPlaneKinds names every kind of control-plane transaction, in the
+// order the pairing test walks them.
+var ControlPlaneKinds = []string{"write", "read", "serializable", "read committed", "independent"}
+
+var controlPlaneKindsByName = map[string]controlPlaneKind{
+	"write":          controlPlaneWrite,
+	"read":           controlPlaneReadOnly,
+	"serializable":   controlPlaneSerializableWrite,
+	"read committed": controlPlaneReadCommittedWrite,
+	"independent":    controlPlaneIndependentWrite,
+}
+
+// WithControlPlaneKind runs fn in a control-plane transaction of the named
+// kind, exactly as the store's own methods ask for one.
+func (s *PostgresStore) WithControlPlaneKind(ctx context.Context, kind string, fn func(context.Context) error) error {
+	k, ok := controlPlaneKindsByName[kind]
+	if !ok {
+		return errors.New("unknown control-plane transaction kind " + kind)
+	}
+	return s.withControlPlaneKind(ctx, k, fn)
 }

@@ -73,7 +73,7 @@ func TestPostgresJobProducerRequiresTransactionAndResolvesIdempotency(t *testing
 	require.NoError(t, err)
 	var count, fingerprintBytes int
 	var orderingKey string
-	require.NoError(t, worker.QueryRow(testCtx, `
+	require.NoError(t, onWorker(worker).QueryRow(testCtx, `
 		SELECT COUNT(*), MAX(octet_length(request_fingerprint)), MAX(ordering_key)
 		FROM job_messages
 		WHERE idempotency_key = $1`, request.GetJob().GetIdempotencyKey(),
@@ -150,7 +150,7 @@ func TestPostgresJobProducerRollsBackWithBusinessTransaction(t *testing.T) {
 	require.ErrorIs(t, err, rollback)
 
 	var count int
-	require.NoError(t, worker.QueryRow(testCtx, `
+	require.NoError(t, onWorker(worker).QueryRow(testCtx, `
 		SELECT COUNT(*) FROM job_messages WHERE idempotency_key = $1`,
 		request.GetJob().GetIdempotencyKey(),
 	).Scan(&count))
@@ -283,12 +283,12 @@ func TestPostgresEmailOutboxEnforcesTenantAndPreAuthTransactionScopes(t *testing
 	require.ErrorIs(t, err, rollback)
 
 	var committed, rolledBack int
-	require.NoError(t, worker.QueryRow(testCtx, `
+	require.NoError(t, onWorker(worker).QueryRow(testCtx, `
 		SELECT COUNT(*) FROM job_messages WHERE idempotency_key = ANY($1)`,
 		[]string{tenantKey, preAuthKey},
 	).Scan(&committed))
 	require.Equal(t, 2, committed)
-	require.NoError(t, worker.QueryRow(testCtx, `
+	require.NoError(t, onWorker(worker).QueryRow(testCtx, `
 		SELECT COUNT(*) FROM job_messages WHERE idempotency_key = $1`, rollbackKey,
 	).Scan(&rolledBack))
 	require.Zero(t, rolledBack)
@@ -319,7 +319,7 @@ func TestInvitationEmailRunsThroughTransactionalGenericEmailWorker(t *testing.T)
 
 	var jobID, state, orderingKey string
 	var encoded []byte
-	require.NoError(t, workerPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(workerPool).QueryRow(testCtx, `
 		SELECT id::text, state, ordering_key, payload
 		FROM job_messages
 		WHERE queue = $1 AND idempotency_key = $2`,
@@ -346,7 +346,7 @@ func TestInvitationEmailRunsThroughTransactionalGenericEmailWorker(t *testing.T)
 	require.Positive(t, processed)
 	require.Contains(t, sender.ToAddresses(), "worker-invite@example.com")
 
-	require.NoError(t, workerPool.QueryRow(testCtx,
+	require.NoError(t, onWorker(workerPool).QueryRow(testCtx,
 		`SELECT state FROM job_messages WHERE id = $1`, jobID,
 	).Scan(&state))
 	require.Equal(t, "succeeded", state)
@@ -444,7 +444,7 @@ func TestInvitationAndEmailJobCommitOrRollBackTogether(t *testing.T) {
 	t.Cleanup(workerPool.Close)
 	var scopeKind, jobOrgID string
 	var encoded []byte
-	require.NoError(t, workerPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(workerPool).QueryRow(testCtx, `
 		SELECT scope_kind, organization_id::text, payload
 		FROM job_messages
 		WHERE queue = $1 AND idempotency_key = $2`,
@@ -549,7 +549,7 @@ func TestInvitationCreatesActionableNotificationForExistingUser(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(workerPool.Close)
 	var emailJobs int
-	require.NoError(t, workerPool.QueryRow(
+	require.NoError(t, onWorker(workerPool).QueryRow(
 		testCtx,
 		`SELECT COUNT(*) FROM job_messages WHERE idempotency_key = $1`,
 		response.GetInvitation().GetId(),

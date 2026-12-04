@@ -66,10 +66,10 @@ func TestRLS_WebhookSubscriptions_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: app_tenant role + no codefly.current_tenant_id → zero
-	// rows. Fail-closed.
+	// Un-wrapped: no transaction on the context, so the store refuses the
+	// read before it reaches the database. Fail-closed.
 	noWrap, err := testStore.ListWebhookSubscriptions(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListWebhookSubscriptions must return ZERO rows (RLS fail-closed)")
 }

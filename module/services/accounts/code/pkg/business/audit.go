@@ -247,13 +247,32 @@ func (e *DurableAuditEmitter) write(ctx context.Context, entry AuditEntry) error
 	return nil
 }
 
+// IndependentTransactions is the store seam for a write that must outlive the
+// transaction its caller holds: each opens a transaction of its own, never
+// joining or nesting in the caller's.
+type IndependentTransactions interface {
+	WithIndependentOrgTx(ctx context.Context, orgID string, fn func(ctx context.Context) error) error
+	WithIndependentControlPlane(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
 func (e *DurableAuditEmitter) Emit(ctx context.Context, entry AuditEntry) {
 	e.normalize(&entry)
+	write := func(ctx context.Context) error { return e.write(ctx, entry) }
 	var err error
-	if entry.OrgID == "" {
-		err = e.store.WithControlPlane(ctx, func(ctx context.Context) error { return e.write(ctx, entry) })
-	} else {
-		err = e.store.WithOrgTx(ctx, entry.OrgID, func(ctx context.Context) error { return e.write(ctx, entry) })
+	// An observation must not vanish because the transaction it was observed
+	// under rolled back, so it is written in a transaction of its own even
+	// when its caller holds one. A store without that seam (a test double)
+	// opens its scope as before.
+	independent, ok := e.store.(IndependentTransactions)
+	switch {
+	case ok && entry.OrgID == "":
+		err = independent.WithIndependentControlPlane(ctx, write)
+	case ok:
+		err = independent.WithIndependentOrgTx(ctx, entry.OrgID, write)
+	case entry.OrgID == "":
+		err = e.store.WithControlPlane(ctx, write)
+	default:
+		err = e.store.WithOrgTx(ctx, entry.OrgID, write)
 	}
 	if err != nil {
 		wool.Get(ctx).In("DurableAuditEmitter.Emit").Error(

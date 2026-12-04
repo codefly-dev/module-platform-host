@@ -3,14 +3,15 @@
 package infra_test
 
 import (
+	"context"
 	"testing"
 
 	"accounts/pkg/business"
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/infra"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
 
@@ -58,21 +59,25 @@ func TestDatasourceSyncOperationIsBoundToOrganizationSourceAndRequestJob(t *test
 // This read-model fixture starts only the job it owns. Claiming the shared
 // production queue can select a previous test's pending job, including one
 // retained by Codefly across runs. Queue claiming has its own isolated tests.
-func startDatasourceOperationJob(t *testing.T, pool *pgxpool.Pool, id string) *jobsv1.JobLeaseReference {
+func startDatasourceOperationJob(t *testing.T, pool *infra.WorkerDatabase, id string) *jobsv1.JobLeaseReference {
 	t.Helper()
 	lease := &jobsv1.JobLeaseReference{JobId: id, WorkerId: "sync-operation-test", LeaseToken: uuid.NewString()}
-	result, err := pool.Exec(testCtx, `
-		UPDATE job_messages SET state = 'processing', attempt_count = 1,
-		    lease_owner = $2, lease_token = $3::uuid,
-		    lease_expires_at = NOW() + INTERVAL '1 minute',
-		    heartbeat_at = NOW(), last_attempt_at = NOW()
-		WHERE id = $1::uuid AND state = 'pending'`, id, lease.WorkerId, lease.LeaseToken)
-	require.NoError(t, err)
-	require.EqualValues(t, 1, result.RowsAffected())
-	_, err = pool.Exec(testCtx, `
-		INSERT INTO job_attempts (job_id, attempt_number, worker_id, lease_token)
-		VALUES ($1::uuid, 1, $2, $3::uuid)`, id, lease.WorkerId, lease.LeaseToken)
-	require.NoError(t, err)
+	require.NoError(t, pool.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		result, err := tx.Exec(ctx, `
+			UPDATE job_messages SET state = 'processing', attempt_count = 1,
+			    lease_owner = $2, lease_token = $3::uuid,
+			    lease_expires_at = NOW() + INTERVAL '1 minute',
+			    heartbeat_at = NOW(), last_attempt_at = NOW()
+			WHERE id = $1::uuid AND state = 'pending'`, id, lease.WorkerId, lease.LeaseToken)
+		if err != nil {
+			return err
+		}
+		require.EqualValues(t, 1, result.RowsAffected())
+		_, err = tx.Exec(ctx, `
+			INSERT INTO job_attempts (job_id, attempt_number, worker_id, lease_token)
+			VALUES ($1::uuid, 1, $2, $3::uuid)`, id, lease.WorkerId, lease.LeaseToken)
+		return err
+	}))
 	return lease
 }
 

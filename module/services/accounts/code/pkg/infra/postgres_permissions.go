@@ -9,7 +9,6 @@ import (
 
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
-	"accounts/pkg/infra/internal/txbind"
 	"accounts/pkg/infra/storetx"
 
 	"github.com/codefly-dev/core/wool"
@@ -64,11 +63,7 @@ func (s *PostgresStore) CreateRole(ctx context.Context, role *gen.Role) error {
 	if storetx.Tx(ctx) != nil {
 		return exec(ctx)
 	}
-	return pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
-		// A fresh request connection carries no request scope.
-		ctx = txbind.BindRequest(ctx, tx, "", "")
-		return exec(ctx)
-	})
+	return ErrNoStoreTransaction
 }
 
 func (s *PostgresStore) ListRoles(ctx context.Context, orgID string) ([]*gen.Role, error) {
@@ -644,15 +639,23 @@ func (s *PostgresStore) ResolveIdentity(ctx context.Context, provider string, pr
 	// Role membership is the explicit capability: app_tenant cannot mint it by
 	// setting a custom session variable, and only the control-plane pool's login
 	// holds it.
-	tx, err := s.controlPlane.Begin(ctx)
+	var resolved *business.ResolvedIdentity
+	err := withControlPlaneTxOn(ctx, s.controlPlaneRead, true, func(ctx context.Context) error {
+		var err error
+		resolved, err = s.resolveIdentity(ctx, s.getQueryExecutor(ctx), provider, providerID)
+		return err
+	})
 	if err != nil {
-		return nil, w.Wrapf(err, "begin tx for resolve")
+		return nil, w.Wrapf(err, "resolve identity")
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck // read-only tx; rollback at end
-	if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-		return nil, w.Wrapf(err, "assume control-plane role for resolve")
-	}
-	executor := tx
+	return resolved, nil
+}
+
+// resolveIdentity is ResolveIdentity on the control-plane read transaction it
+// is handed.
+func (s *PostgresStore) resolveIdentity(ctx context.Context, executor QueryExecutor, provider string, providerID string) (*business.ResolvedIdentity, error) {
+	w := wool.Get(ctx).In("ResolveIdentity")
+	var err error
 
 	// Step 1: Find user by provider identity
 	var userID string
@@ -751,11 +754,24 @@ func (s *PostgresStore) ResolveIdentity(ctx context.Context, provider string, pr
 
 // GetPlatformRole returns the platform role for a user, or "" if not a platform admin.
 func (s *PostgresStore) GetPlatformRole(ctx context.Context, userID string) (string, error) {
+	var result string
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.getPlatformRoleIn(ctx, q, userID)
+		return err
+	})
+	if err != nil {
+		return "", err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) getPlatformRoleIn(ctx context.Context, q QueryExecutor, userID string) (string, error) {
 	w := wool.Get(ctx).In("GetPlatformRole")
 	if strings.TrimSpace(userID) == "" {
 		return "", status.Error(codes.InvalidArgument, "user id required")
 	}
-	executor := s.getQueryExecutor(ctx)
+	executor := q
 
 	var role string
 	err := executor.QueryRow(ctx, `
@@ -802,8 +818,21 @@ func (s *PostgresStore) RevokePlatformRole(ctx context.Context, userID string) e
 
 // ListPlatformAdmins returns all platform admins.
 func (s *PostgresStore) ListPlatformAdmins(ctx context.Context) ([]business.PlatformAdmin, error) {
+	var result []business.PlatformAdmin
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.listPlatformAdminsIn(ctx, q)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) listPlatformAdminsIn(ctx context.Context, q QueryExecutor) ([]business.PlatformAdmin, error) {
 	w := wool.Get(ctx).In("ListPlatformAdmins")
-	executor := s.getQueryExecutor(ctx)
+	executor := q
 
 	rows, err := executor.Query(ctx, `
 		SELECT user_id, platform_role, granted_by, granted_at

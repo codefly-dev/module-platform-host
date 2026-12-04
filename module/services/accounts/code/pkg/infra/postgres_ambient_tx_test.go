@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"accounts/pkg/business"
+	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
 )
 
@@ -75,7 +76,12 @@ func TestStoreMethodsInsideWithControlPlaneRunOnItsTransaction(t *testing.T) {
 	userID := seedUser(t)
 
 	_, err := testStore.GetUser(testCtx, userID)
-	require.Error(t, err, "a request connection with no user bound must not read the user")
+	require.ErrorIs(t, err, infra.ErrNoStoreTransaction, "a Store method outside any transaction has no path to the database")
+	err = testStore.WithOrgTx(testCtx, uuid.NewString(), func(ctx context.Context) error {
+		_, err := testStore.GetUser(ctx, userID)
+		return err
+	})
+	require.Error(t, err, "a request transaction with no user bound must not read the user")
 
 	require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
 		outer := storetx.Tx(ctx)

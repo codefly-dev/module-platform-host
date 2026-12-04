@@ -8,7 +8,20 @@ import (
 )
 
 func (s *PostgresStore) ListPublicPlans(ctx context.Context) ([]business.PublicPlan, error) {
-	rows, err := s.getQueryExecutor(ctx).Query(ctx, `
+	var result []business.PublicPlan
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.listPublicPlansIn(ctx, q)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) listPublicPlansIn(ctx context.Context, q QueryExecutor) ([]business.PublicPlan, error) {
+	rows, err := q.Query(ctx, `
 		SELECT p.name, p.display_name, p.description, p.currency,
 		       p.amount_minor, p.billing_interval,
 		       p.checkout_enabled AND COALESCE(p.stripe_price_id, '') <> '',

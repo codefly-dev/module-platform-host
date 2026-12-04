@@ -14,7 +14,7 @@ import (
 	"accounts/pkg/infra/storetx"
 	"accounts/pkg/jobs"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
@@ -84,7 +84,7 @@ func usePrivacyWorkflow(t *testing.T, workflow business.PrivacyWorkflow) {
 }
 
 type privacyWorkerHarness struct {
-	pool   *pgxpool.Pool
+	pool   *infra.WorkerDatabase
 	store  jobs.Store
 	worker *jobs.Worker
 }
@@ -119,11 +119,19 @@ func (h *privacyWorkerHarness) runOnce(t *testing.T) {
 	require.Positive(t, processed, "host privacy work must be claimable without module consumer authority: %v", err)
 }
 
+// scan reads one row under the job worker's role, the only role granted
+// job_messages access.
+func (h *privacyWorkerHarness) scan(t *testing.T, query string, args []any, dst ...any) {
+	t.Helper()
+	require.NoError(t, h.pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return tx.QueryRow(ctx, query, args...).Scan(dst...)
+	}))
+}
+
 func (h *privacyWorkerHarness) jobState(t *testing.T, jobID string) string {
 	t.Helper()
 	var state string
-	require.NoError(t, h.pool.QueryRow(testCtx,
-		`SELECT state FROM job_messages WHERE id = $1`, jobID).Scan(&state))
+	h.scan(t, `SELECT state FROM job_messages WHERE id = $1`, []any{jobID}, &state)
 	return state
 }
 
@@ -141,11 +149,13 @@ func (h *privacyWorkerHarness) claim(t *testing.T, workerID string) []*jobsv1.Jo
 
 func (h *privacyWorkerHarness) expireLease(t *testing.T, jobID string) {
 	t.Helper()
-	_, err := h.pool.Exec(testCtx, `
-		UPDATE job_messages
-		SET lease_expires_at = NOW() - INTERVAL '1 second'
-		WHERE id = $1`, jobID)
-	require.NoError(t, err)
+	require.NoError(t, h.pool.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		_, err := tx.Exec(ctx, `
+			UPDATE job_messages
+			SET lease_expires_at = NOW() - INTERVAL '1 second'
+			WHERE id = $1`, jobID)
+		return err
+	}))
 }
 
 func privacyRequest(t *testing.T, userID, requestID string) *business.GDPRRequest {
@@ -178,10 +188,10 @@ func TestPrivacyRequestAndItsJobCommitTogether(t *testing.T) {
 	require.Equal(t, accepted.JobID, stored.JobID)
 
 	var queue, topic, source, scopeKind, subjectID, idempotencyKey, state string
-	require.NoError(t, harness.pool.QueryRow(testCtx, `
+	harness.scan(t, `
 		SELECT queue, topic, source, scope_kind, subject_id::text, idempotency_key, state
-		FROM job_messages WHERE id = $1`, accepted.JobID,
-	).Scan(&queue, &topic, &source, &scopeKind, &subjectID, &idempotencyKey, &state))
+		FROM job_messages WHERE id = $1`, []any{accepted.JobID},
+		&queue, &topic, &source, &scopeKind, &subjectID, &idempotencyKey, &state)
 	require.Equal(t, business.PrivacyWorkflowQueue, queue)
 	require.Equal(t, business.PrivacyExportTopic, topic)
 	require.Equal(t, business.PrivacyWorkflowSource, source)
@@ -191,8 +201,8 @@ func TestPrivacyRequestAndItsJobCommitTogether(t *testing.T) {
 		"the request UUID is the job's idempotency key, so the pair is one logical operation")
 	require.Equal(t, "pending", state)
 	var hostAuthority bool
-	require.NoError(t, harness.pool.QueryRow(testCtx, `SELECT consumer_authority IS NULL
-		AND NOT (attributes ? 'codefly.installation_id') FROM job_messages WHERE id=$1`, accepted.JobID).Scan(&hostAuthority))
+	harness.scan(t, `SELECT consumer_authority IS NULL
+		AND NOT (attributes ? 'codefly.installation_id') FROM job_messages WHERE id=$1`, []any{accepted.JobID}, &hostAuthority)
 	require.True(t, hostAuthority, "a privacy request belongs to its subject, not a module installation")
 }
 

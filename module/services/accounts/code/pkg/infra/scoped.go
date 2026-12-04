@@ -71,28 +71,11 @@ func (sc *Scoped) Within(ctx context.Context, fn func(ctx context.Context) error
 	if sc.id.IsSystem() {
 		return sc.store.WithControlPlane(ctx, fn)
 	}
-	tx, err := sc.store.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-
-	// The connection runs as app_tenant (the request login's only role); we set the
-	// identity's RLS vars for the tx lifetime, clearing whichever it lacks. SET
-	// LOCAL semantics via set_config(..., true): cleared on commit/rollback, no
-	// leak across reuse.
-	if err := bindRequestScope(ctx, tx, sc.id.OrgID, sc.id.UserID); err != nil {
-		return err
-	}
-
-	// Bound as a request transaction for this identity's org and user, as
-	// WithOrgTx/WithUserTx bind theirs, so existing Store methods pick up the tx
-	// through getQueryExecutor and a nested Within for the same identity joins it.
-	txCtx := txbind.BindRequest(ctx, tx, sc.id.OrgID, sc.id.UserID)
-	if err := fn(txCtx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	// One write transaction of the request Store bound to this identity's
+	// org and user, clearing whichever it lacks, as WithOrgTx/WithUserTx bind
+	// theirs, so existing Store methods pick up the tx through
+	// getQueryExecutor and a nested Within for the same identity joins it.
+	return sc.store.requestWrite(ctx, sc.id.OrgID, sc.id.UserID, fn)
 }
 
 // pool is the pool whose transaction carries this identity's authority.

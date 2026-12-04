@@ -12,6 +12,7 @@ import (
 	"accounts/pkg/infra/internal/txbind"
 	"accounts/pkg/jobs"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -126,29 +127,37 @@ func insertInstallationJob(ctx context.Context, executor QueryExecutor, orgID st
 	// The installation lock above is its authority and survives through commit.
 	// Like the webhook relay, use the dedicated enqueue_job_message path with
 	// tenant scope on the existing transaction. The control-plane login cannot
-	// assume app_tenant; its declared job-worker role can enqueue tenant work.
-	// No callback or product-table access runs while that role is selected.
+	// assume app_tenant; its declared job-worker role can enqueue tenant work,
+	// and the library switches to it, bound to the organization, and back to
+	// app_control_plane with no scope when the insert returns. No callback or
+	// product-table access runs while that role is selected.
 	if bound.Pool == txbind.ControlPlane {
-		if _, err := executor.Exec(ctx, "SET LOCAL ROLE app_job_worker"); err != nil {
-			return nil, err
-		}
-		if err := bindRequestScope(ctx, bound.Tx, orgID, ""); err != nil {
-			return nil, err
-		}
+		var job *jobsv1.EnqueueJobResponse
+		err := asJobWorker(ctx, scopedpostgres.Scope{Tenant: orgID}, func(ctx context.Context, tx QueryExecutor) error {
+			var err error
+			job, err = insertPreparedJob(ctx, tx, prepared)
+			return err
+		})
+		return job, err
 	}
-	job, err := insertPreparedJob(ctx, executor, prepared)
-	if err != nil {
-		return nil, err
+	return insertPreparedJob(ctx, executor, prepared)
+}
+
+// asJobWorker runs fn as app_job_worker, bound to scope, inside the
+// control-plane write transaction ctx carries: the same transaction, its locks
+// and its commit, so the work before, inside and after fn commits or rolls
+// back together. service-postgres switches the role and binds the scope, then
+// restores app_control_plane and clears the scope when fn returns, on success
+// and on error. fn runs its statements on the transaction it is handed, which
+// is refused once fn returns.
+func asJobWorker(ctx context.Context, scope scopedpostgres.Scope, fn func(context.Context, QueryExecutor) error) error {
+	bound, ok := txbind.Lookup(ctx)
+	if !ok || bound.Pool != txbind.ControlPlane || bound.Write == nil {
+		return errors.New("a job-worker step runs only inside a control-plane write transaction")
 	}
-	if bound.Pool == txbind.ControlPlane {
-		if err := bindRequestScope(ctx, bound.Tx, "", ""); err != nil {
-			return nil, err
-		}
-		if _, err := executor.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-			return nil, err
-		}
-	}
-	return job, nil
+	return scopedpostgres.AsRole(ctx, bound.Write, jobWorkerDatabaseRole, scope, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return fn(ctx, tx)
+	})
 }
 
 func (s *PostgresStore) RetryInstallation(ctx context.Context, orgID, id string) (*gen.Installation, uint64, error) {

@@ -42,9 +42,9 @@ func TestRLS_Organizations_SelfReferential(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows — even for an org you "own".
+	// Un-wrapped: refused, and nothing returned — even for an org you "own".
 	noWrap, err := testStore.GetOrganization(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Nil(t, noWrap, "un-wrapped GetOrganization must return nil (RLS fail-closed)")
 
 	// WithControlPlane sees both.

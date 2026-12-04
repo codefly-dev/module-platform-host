@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -17,9 +16,10 @@ import (
 // Seeds and verification go through As(Identity{...}) / WithControlPlane so RLS is
 // actually exercised. Scans every *_test.go under code/pkg.
 func TestGuard_NoRawPoolMutationsInTests(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	pkgRoot := filepath.Dir(filepath.Dir(thisFile)) // .../code/pkg
+	// go test runs a package's tests in its directory, so the parent is
+	// .../code/pkg whatever -trimpath does to the paths runtime.Caller reports.
+	pkgRoot, err := filepath.Abs("..")
+	require.NoError(t, err)
 
 	mutations := []string{"INSERT", "UPDATE ", "DELETE FROM"}
 	var offenders []string

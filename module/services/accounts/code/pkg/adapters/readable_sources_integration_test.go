@@ -4,7 +4,9 @@ package adapters
 
 import (
 	"context"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
 
 	"accounts/pkg/auth"
@@ -19,6 +21,49 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
+
+// provisionSourceReadLogins creates, idempotently, the reader, request and
+// control-plane logins as the Postgres agent provisions them on a migrated
+// database, and returns a connection URL for each. The reader is delegated
+// app_tenant_read — a declared runtime-read-only role no migration creates —
+// which every request read assumes; the request login reaches app_tenant alone
+// and starts there; the control-plane login reaches the cross-tenant roles.
+func provisionSourceReadLogins(t *testing.T, ctx context.Context, admin *pgxpool.Pool, conn string) (reader, writer, control string) {
+	t.Helper()
+	t.Setenv("ACCOUNTS_DATABASE_TRANSPORT", "")
+	t.Setenv("POSTGRES_TOKEN_FILE", "")
+	t.Setenv("POSTGRES_TOKEN_FILES", "")
+	_, err := admin.Exec(ctx, `DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'source_read_reader') THEN
+    CREATE ROLE source_read_reader LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD 'source-read-reader';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'source_read_writer') THEN
+    CREATE ROLE source_read_writer LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD 'source-read-writer';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'source_read_control') THEN
+    CREATE ROLE source_read_control LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS PASSWORD 'source-read-control';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_tenant_read') THEN
+    CREATE ROLE app_tenant_read NOLOGIN NOINHERIT;
+  END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO source_read_reader, source_read_writer, source_read_control, app_tenant_read;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_tenant_read;
+GRANT app_tenant_read TO source_read_reader;
+GRANT app_tenant TO source_read_writer;
+ALTER ROLE source_read_writer SET role = 'app_tenant';
+GRANT app_control_plane, app_job_worker, app_webhook_worker, app_billing_worker TO source_read_control;
+ALTER ROLE source_read_control SET role = 'app_control_plane';`)
+	require.NoError(t, err)
+	base, err := url.Parse(conn)
+	require.NoError(t, err)
+	login := func(user string) string {
+		copied := *base
+		copied.User = url.UserPassword(user, strings.ReplaceAll(user, "_", "-"))
+		return copied.String()
+	}
+	return login("source_read_reader"), login("source_read_writer"), login("source_read_control")
+}
 
 // Requires an independently migrated database. Never resolves a shared stack.
 func TestSourceReadPostgresSignedRPC(t *testing.T) {
@@ -48,7 +93,11 @@ func TestSourceReadPostgresSignedRPC(t *testing.T) {
 	exec(`INSERT INTO scope_nodes(id,org_id,scope_path,kind,label) VALUES($1,$2,'root.collection','collection','Example Collection')`, boundary, readOrg)
 	exec(`INSERT INTO scope_grants(org_id,subject_id,subject_kind,scope_path,role_id) VALUES($1,$2,'principal','root.collection',$3)`, readOrg, readOwner, role)
 	exec(`INSERT INTO datasource_sources(id,org_id,provider,repo,paths,branch,credential_secret_ref,boundary_node_id) VALUES($1,$2,'github','acme/handbook',ARRAY['docs'],'main','fixture-unused',$3)`, source, readOrg, boundary)
-	store, err := infra.NewPostgresStoreFromURL(ctx, conn)
+	// The request reads run on the store's request boundary, which a single
+	// owner URL cannot open: provision the three logins the served process
+	// authenticates as, and open the store on them.
+	reader, writer, control := provisionSourceReadLogins(t, ctx, pool, conn)
+	store, err := infra.NewPostgresStoreWithCapabilities(ctx, reader, writer, control)
 	require.NoError(t, err)
 	defer store.Close()
 	service, err = business.NewService(store)

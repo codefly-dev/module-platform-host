@@ -84,9 +84,9 @@ func TestRLS_OrgIdentityProviders_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows (fail-closed).
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.GetOrgIdentityProvider(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Nil(t, noWrap, "un-wrapped GetOrgIdentityProvider must return nil (RLS fail-closed)")
 }
 

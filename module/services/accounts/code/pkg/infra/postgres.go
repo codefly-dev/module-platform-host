@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"accounts/pkg/auth"
-	"accounts/pkg/infra/internal/txbind"
 	"accounts/pkg/infra/storetx"
 
 	codefly "github.com/codefly-dev/sdk-go"
@@ -37,31 +36,63 @@ type Close func()
 
 type PostgresStore struct {
 	Close
-	// pool carries request traffic. In the served process its login's whole
-	// reachable authority is app_tenant (see requireRequestLoginAuthority), so
-	// nothing on a request connection can select a wider role or use a privilege
-	// of its own.
-	pool *pgxpool.Pool
-	// controlPlane is the pool WithControlPlane assumes app_control_plane on.
-	// In the served process it authenticates as its own login, distinct from
-	// the request login; a single-credential tooling store (NewPostgresStoreFromURL)
-	// points it at pool.
-	controlPlane *pgxpool.Pool
-	// Lock holders use a separate pool so concurrent requests cannot exhaust
-	// the control-plane connections needed to finish their effects.
-	authorityUse *pgxpool.Pool
+	// sessions is the request login's session-lease pool, opened by
+	// service-postgres OpenPool: the connection a delegation subscription
+	// LISTENs on for its whole life, and the database/sql transactions the
+	// effect-receipts SDK owns. It binds no tenant and assumes no role; nothing
+	// reads or writes a table through it outside those two seams.
+	sessions *pgxpool.Pool
+	// requests is the request boundary, opened by service-postgres from the
+	// read-only and read-write capabilities. WithOrgTx, WithUserTx and
+	// As(identity).Within write through it as app_tenant; WithOrgReadSnapshot
+	// and the source-read snapshot read through it as app_tenant_read, on the
+	// read-only login, at REPEATABLE READ. Each transaction carries the
+	// Binding a Capability states; the Store refuses a call that has none.
+	requests *scopedpostgres.Store
+	// scopedReads is the same boundary for readAs, the verified-identity
+	// reads (memberships, Work Context authority) that bind a tenant and a
+	// user together. They are deliberately a separate Store: a request write
+	// transaction binds its org alone and cannot carry them, so they read in
+	// a transaction of their own, which the request Store's nesting refusal
+	// would otherwise refuse inside WithOrgTx.
+	scopedReads *scopedpostgres.Store
+	// The control-plane capabilities: the control-plane login as
+	// app_control_plane, every tenant and user setting cleared. Each kind of
+	// control-plane transaction has a capability of its own, so a transaction
+	// of one kind opened inside another of a different kind is a separate
+	// transaction on a separate capability, as it was on main, and one of the
+	// same kind joins its caller's (withControlPlaneTx says which is which).
+	//
+	// controlPlane runs the writes at the database default isolation
+	// (WithControlPlane), with app_job_worker declared so the installation
+	// paths can enqueue a tenant's job in the same transaction (AsRole).
+	controlPlane *scopedpostgres.Maintenance
+	// controlPlaneRead runs the reads, READ ONLY at REPEATABLE READ
+	// (WithControlPlaneReadSnapshot and every read-only control-plane
+	// transaction).
+	controlPlaneRead *scopedpostgres.Maintenance
+	// controlPlaneSerializable runs the SERIALIZABLE writes (registration,
+	// bootstrap, the authority core's lifecycle).
+	controlPlaneSerializable *scopedpostgres.Maintenance
+	// controlPlaneIndependent runs, at READ COMMITTED whatever the database
+	// default, the writes asked for at that level (audit retention) and the
+	// writes that must commit whatever their caller does (a consumed
+	// single-use nonce), which never join a caller's transaction.
+	controlPlaneIndependent *scopedpostgres.Maintenance
+	// authorityUse holds the module-authority fence (Maintenance.Hold) and
+	// nothing else. It is separate so concurrent requests cannot exhaust the
+	// control-plane connections needed to finish their effects.
+	authorityUse *scopedpostgres.Maintenance
 	// authorityRead holds the one control-plane transaction an authority
 	// question reads through (WithAuthoritySnapshot); it is separate so a
 	// question holding one never waits on a control-plane connection another
 	// question holds.
-	authorityRead *pgxpool.Pool
-	database      *scopedpostgres.Factory
+	authorityRead *scopedpostgres.Maintenance
 }
 
 // beforeConnectHook resolves a fresh password for every pool connection attempt.
-// The request and control-plane pools use this pgx hook; the scoped reader/writer
-// capability pools use service-postgres WithAccessTokenProvider and keep their
-// pools private.
+// The unscoped request pool uses this pgx hook; every library capability uses
+// service-postgres WithAccessTokenProvider and keeps its pools private.
 type beforeConnectHook = func(context.Context, *pgx.ConnConfig) error
 
 const scopedBoundaryOperationTimeout = 5 * time.Second
@@ -113,28 +144,47 @@ func NewPostgresStore(ctx context.Context) (*PostgresStore, error) {
 	return store, nil
 }
 
+// closers closes, in reverse order, what a constructor opened before it failed
+// or when the store closes.
+type closers []func()
+
+func (c *closers) add(close func()) { *c = append(*c, close) }
+
+func (c closers) close() {
+	for i := len(c) - 1; i >= 0; i-- {
+		c[i]()
+	}
+}
+
 // NewPostgresStoreWithCapabilities composes the production boundary from
-// primitive-projected connection secrets: the scoped reader/writer pools, the
-// request pool, and a separate control-plane pool. It preserves verified
-// identity, distinct roles, startup pings and the rotating credential hook.
+// the three connection capabilities the store projects. Every transaction the
+// module opens is opened by service-postgres:
 //
-// The request pool selects no role. Its login starts as app_tenant — the
-// store's first runtime-read-write role is the login's session default — and
-// can reach nothing wider, so there is no step-down for a request connection to
-// undo. Every new request connection refuses a login that can reach any other
-// role or holds a privilege app_tenant does not (of the classes
-// loginPrivilegesQuery judges), and startup opens the first one, so a
-// deployment that hands both capabilities the same credential fails here
-// rather than serving with a request path that can leave the tenant filter. A
-// released request connection returns to app_tenant with no request binding or
-// is discarded. Startup also refuses a control-plane capability that
-// shares a login with either other capability or cannot assume
-// app_control_plane, and every new control-plane connection, the first one
-// included, is judged as a request connection is — against the roles the store
-// declares for that login — so a misprovisioned control plane fails here rather
-// than on the first registration or login.
-func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, readWriteConnection, controlPlaneConnection string) (*PostgresStore, error) {
+//   - the request Store (read-only and read-write logins) binds a tenant or a
+//     user per transaction from a Capability, as app_tenant_read for a read
+//     and app_tenant for a write;
+//   - the control-plane Maintenances run cross-tenant work as
+//     app_control_plane on the control-plane login, with every request setting
+//     cleared.
+//
+// Each library pool runs this module's own login judgement on every new
+// connection and every checkout (WithConnectionPolicies,
+// WithMaintenanceConnectionPolicy), so a login that reaches more than the
+// store declares for it is refused, by the judgement that names the role,
+// attribute or grant, at startup and after it. Startup also refuses a
+// control-plane capability that shares a login with either other capability,
+// and VerifyRoles proves each request login can assume its role.
+//
+// Beside them, OpenPool opens the request login's session leases (see
+// PostgresStore.sessions): no transaction a Store method runs is opened there.
+func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, readWriteConnection, controlPlaneConnection string) (_ *PostgresStore, err error) {
 	w := wool.Get(ctx).In("NewPostgresStoreWithCapabilities")
+	var opened closers
+	defer func() {
+		if err != nil {
+			opened.close()
+		}
+	}()
 
 	// Every boundary resolves the rotating credential for its physical login.
 	// A nil provider preserves local passwords embedded in the capability URLs.
@@ -155,89 +205,368 @@ func NewPostgresStoreWithCapabilities(ctx context.Context, readOnlyConnection, r
 	if err := requireDistinctControlPlaneLogin(readerConfig, requestConfig, controlPlaneConfig); err != nil {
 		return nil, err
 	}
-	requestConfig.AfterConnect = requireRequestLoginAuthority
-	requestConfig.AfterRelease = returnsToTenantRole
-	controlPlaneConfig.AfterConnect = requireControlPlaneLoginAuthority
-	controlPlaneConfig.AfterRelease = returnsToSessionRole
 
-	// The request and control-plane capabilities are judged before the scoped
-	// boundary opens. Each names the role a misprovisioned login reaches, where
-	// the scoped pools' own restricted-session policy can only report that the
-	// session failed it; judging these first means startup reports the most
-	// specific refusal it has rather than the first one in construction order.
-	requestPool, err := pgxpool.NewWithConfig(ctx, requestConfig)
-	if err != nil {
-		return nil, w.Wrapf(err, "failed to open request pool")
-	}
-	// AfterConnect judges every connection before the pool hands it out, so
-	// opening the first one now fails startup on a misprovisioned request login
-	// rather than the first request.
-	if err := requestPool.Ping(ctx); err != nil {
-		requestPool.Close()
-		return nil, fmt.Errorf("open request Postgres connection: %w", err)
-	}
-	controlPlanePool, err := pgxpool.NewWithConfig(ctx, controlPlaneConfig)
-	if err != nil {
-		requestPool.Close()
-		return nil, w.Wrapf(err, "failed to open control-plane pool")
-	}
-	if err := verifyControlPlaneLogin(ctx, controlPlanePool); err != nil {
-		controlPlanePool.Close()
-		requestPool.Close()
+	// The control plane opens first: it is the capability that reads the
+	// catalog. Its login is judged on a connection of its own before any
+	// Maintenance opens, so a misprovisioned control-plane login is reported
+	// by the judgement that names the role, attribute or grant it reaches too
+	// far with, rather than by the library's own qualification, which can only
+	// say that it failed.
+	if err := judgeLogin(ctx, controlPlaneConnection, provider, requireControlPlaneLoginAuthority); err != nil {
 		return nil, err
 	}
-	if err := verifyReaderLogin(ctx, readerConfig); err != nil {
-		controlPlanePool.Close()
-		requestPool.Close()
+	controlPlane, err := openControlPlane(ctx, controlPlaneConnection, provider)
+	if err != nil {
 		return nil, err
 	}
+	opened.add(controlPlane.close)
+
 	// And the database judges by the settings this process can bind. A catalog
 	// and a binary that disagree about the two names do not fail: every scoped
-	// read is empty and every scoped write fails its WITH CHECK, silently. The
-	// control-plane pool asks, because it is the one already open and the
-	// question is about pg_catalog, not about a tenant.
-	if err := requireCatalogReadsScopeSettings(ctx, controlPlanePool); err != nil {
-		controlPlanePool.Close()
-		requestPool.Close()
+	// read is empty and every scoped write fails its WITH CHECK, silently.
+	if err := withMaintenanceRead(ctx, controlPlane.read, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return requireCatalogReadsScopeSettings(ctx, tx)
+	}); err != nil {
 		return nil, err
 	}
 
-	database, closeDatabase, err := openScopedBoundary(ctx, readOnlyConnection, readWriteConnection, provider)
+	// Both request logins are judged before the request boundary opens, each
+	// by the judgement that names the role, attribute or grant it reaches too
+	// far with: the library's restricted-session check, which runs first on
+	// every pool connection, can only report that the session failed it. The
+	// request login's judgement runs on the first session lease, the reader's
+	// on a connection of its own.
+	sessions, err := openSessionLeases(ctx, readWriteConnection, provider)
 	if err != nil {
-		controlPlanePool.Close()
-		requestPool.Close()
-		return nil, w.Wrapf(err, "failed to open authenticated Postgres boundary")
-	}
-	authorityPool, err := pgxpool.NewWithConfig(ctx, controlPlaneConfig.Copy())
-	if err != nil {
-		controlPlanePool.Close()
-		requestPool.Close()
-		closeDatabase()
 		return nil, err
 	}
-	authorityReadPool, err := pgxpool.NewWithConfig(ctx, controlPlaneConfig.Copy())
-	if err != nil {
-		authorityPool.Close()
-		controlPlanePool.Close()
-		requestPool.Close()
-		closeDatabase()
+	opened.add(sessions.Close)
+	if err := judgeLogin(ctx, readOnlyConnection, provider, readerConnectionPolicy); err != nil {
 		return nil, err
 	}
 
-	return &PostgresStore{
-		Close: func() {
-			authorityReadPool.Close()
-			authorityPool.Close()
-			controlPlanePool.Close()
-			requestPool.Close()
-			closeDatabase()
-		},
-		pool:          requestPool,
-		controlPlane:  controlPlanePool,
-		authorityUse:  authorityPool,
-		authorityRead: authorityReadPool,
-		database:      database,
-	}, nil
+	requests, closeRequests, err := openRequestStore(ctx, readOnlyConnection, readWriteConnection, provider, true)
+	if err != nil {
+		return nil, w.Wrapf(err, "failed to open the request Postgres boundary")
+	}
+	opened.add(closeRequests)
+	scopedReads, closeScopedReads, err := openRequestStore(ctx, readOnlyConnection, readWriteConnection, provider, false)
+	if err != nil {
+		return nil, w.Wrapf(err, "failed to open the scoped-read Postgres boundary")
+	}
+	opened.add(closeScopedReads)
+
+	store := &PostgresStore{
+		sessions:    sessions,
+		requests:    requests,
+		scopedReads: scopedReads,
+	}
+	controlPlane.assign(store)
+	store.Close = opened.close
+	return store, nil
+}
+
+// controlPlaneCapabilities are the Maintenances opened on the control-plane
+// login, each its own pool.
+type controlPlaneCapabilities struct {
+	write, read, serializable, independent, authorityUse, authorityRead *scopedpostgres.Maintenance
+	closers
+}
+
+func (c controlPlaneCapabilities) close() { c.closers.close() }
+
+func (c controlPlaneCapabilities) assign(store *PostgresStore) {
+	store.controlPlane = c.write
+	store.controlPlaneRead = c.read
+	store.controlPlaneSerializable = c.serializable
+	store.controlPlaneIndependent = c.independent
+	store.authorityUse = c.authorityUse
+	store.authorityRead = c.authorityRead
+}
+
+// The control-plane login's pools, per replica, at most (pgx opens them
+// lazily): the default-isolation writes, the reads, the fence and the
+// authority reads keep pgx's default of max(4, NumCPU) each — the three pools
+// main opened, with its one control-plane pool split into writes and reads —
+// and the SERIALIZABLE and independent writes get a small pool each. With the
+// three workers at four each, the login holds at most 4·max(4, NumCPU)+20
+// connections per replica (36 at four cores), against 3·max(4, NumCPU)+12 on
+// main.
+const (
+	serializableMaxConnections = 4
+	independentMaxConnections  = 4
+)
+
+// openControlPlane opens every Maintenance the store runs as
+// app_control_plane. Each judges every connection of the control-plane login
+// against the roles the store declares for it, and app_job_worker is declared
+// on the two that run the installation paths, which switch to it to enqueue
+// a tenant's job inside their own transaction.
+func openControlPlane(ctx context.Context, connection string, provider scopedpostgres.AccessTokenProvider) (_ controlPlaneCapabilities, err error) {
+	var opened controlPlaneCapabilities
+	defer func() {
+		if err != nil {
+			opened.close()
+		}
+	}()
+	// The control-plane capabilities keep whatever application_name the
+	// connection carries, as they always have; only the workers label their
+	// connections (newWorkerPoolFromURL).
+	open := func(purpose string, extra ...scopedpostgres.Option) (*scopedpostgres.Maintenance, error) {
+		options := append(controlPlaneOptions(provider, ""), extra...)
+		maintenance, closeMaintenance, err := scopedpostgres.OpenMaintenance(ctx, connection, controlPlaneDatabaseRole, options...)
+		if err != nil {
+			return nil, fmt.Errorf("open the control-plane Postgres capability (%s): %w", purpose, err)
+		}
+		opened.add(closeMaintenance)
+		return maintenance, nil
+	}
+	if opened.write, err = open("control plane",
+		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
+		return opened, err
+	}
+	if opened.read, err = open("control-plane reads",
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
+		return opened, err
+	}
+	if opened.serializable, err = open("serializable",
+		scopedpostgres.WithMaintenanceRoles(jobWorkerDatabaseRole),
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
+		scopedpostgres.WithWriteIsolation(pgx.Serializable),
+		scopedpostgres.WithMaxConnections(serializableMaxConnections)); err != nil {
+		return opened, err
+	}
+	if opened.independent, err = open("independent writes",
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
+		scopedpostgres.WithWriteIsolation(pgx.ReadCommitted),
+		scopedpostgres.WithMaxConnections(independentMaxConnections)); err != nil {
+		return opened, err
+	}
+	if opened.authorityUse, err = open("authority fence"); err != nil {
+		return opened, err
+	}
+	if opened.authorityRead, err = open("authority read",
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead)); err != nil {
+		return opened, err
+	}
+	return opened, nil
+}
+
+// controlPlaneOptions are the options every Maintenance on the control-plane
+// login opens with: its transport and credential, this module's per-connection
+// judgement of the login, the label that names it in pg_stat_activity when it
+// has one, and the refusal of a transaction opened inside another of the same
+// capability.
+func controlPlaneOptions(provider scopedpostgres.AccessTokenProvider, applicationName string) []scopedpostgres.Option {
+	options := []scopedpostgres.Option{
+		scopedpostgres.WithScopeSettings(TenantScopeSetting, UserScopeSetting),
+		scopedpostgres.WithTenantSettingAliases(LegacyTenantScopeSetting),
+		scopedpostgres.WithUserSettingAliases(LegacyUserScopeSetting),
+		scopedpostgres.WithMaintenanceConnectionPolicy(oncePerConnection(requireControlPlaneLoginAuthority)),
+		scopedpostgres.WithoutNestedTransactions(),
+	}
+	if applicationName != "" {
+		options = append(options, scopedpostgres.WithApplicationName(applicationName))
+	}
+	if provider != nil {
+		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
+	}
+	return options
+}
+
+// judgedKey marks, on a physical connection, that oncePerConnection's policy
+// admitted it.
+const judgedKey = "accounts.login-judged"
+
+// oncePerConnection runs policy once per physical connection: on the
+// connection's first boundary, which is its connect, and not again at each
+// checkout. The control-plane login's judgement reads the whole catalog, and a
+// control-plane transaction is on the path of every authority question, so it
+// is judged when a connection is made — as it always was — rather than once per
+// transaction. A connection the policy refuses is destroyed, so it is never
+// marked.
+func oncePerConnection(policy scopedpostgres.ConnectionPolicy) scopedpostgres.ConnectionPolicy {
+	return func(ctx context.Context, conn *pgx.Conn) error {
+		data := conn.PgConn().CustomData()
+		if judged, _ := data[judgedKey].(bool); judged {
+			return nil
+		}
+		if err := policy(ctx, conn); err != nil {
+			return err
+		}
+		data[judgedKey] = true
+		return nil
+	}
+}
+
+// requestRoles are the roles the request Store assumes: the read role on the
+// read-only login, which the store declares in runtime-read-only-roles, and
+// app_tenant on the read-write login. The module has one mode; it is
+// Privileged because no store policy reads the library's principal.
+var requestRoles = scopedpostgres.Roles{
+	PrivilegedRead:  tenantReadDatabaseRole,
+	PrivilegedWrite: tenantDatabaseRole,
+}
+
+// requestPrincipal is the principal every request Binding names. The
+// policies read the tenant and the user the Binding's RequestScope binds,
+// never the library's principal, reach or actor settings.
+const requestPrincipal = "service:accounts"
+
+// requestReach is the one scope a request Binding reaches. No store policy
+// reads it; the library requires one.
+var requestReach = []string{"accounts"}
+
+// refuseUnbound is the request Store's Binder: every request transaction
+// carries a Capability the store minted for the scope its caller was
+// admitted to, and a call that carries none is refused rather than bound to
+// anything.
+var refuseUnbound = scopedpostgres.BinderFunc(func(context.Context) (scopedpostgres.Binding, error) {
+	return scopedpostgres.Binding{}, scopedpostgres.ErrNoBinding
+})
+
+// openRequestStore validates this module's transport policy, then opens the
+// request boundary through service-postgres and proves each login can assume
+// its role.
+func openRequestStore(ctx context.Context, readOnlyConnection, readWriteConnection string, provider scopedpostgres.AccessTokenProvider, rejectNested bool) (*scopedpostgres.Store, func(), error) {
+	if ctx == nil {
+		return nil, nil, errors.New("scoped Postgres context is required")
+	}
+	if strings.TrimSpace(readOnlyConnection) == "" || strings.TrimSpace(readWriteConnection) == "" {
+		return nil, nil, errors.New("distinct read-only and read-write Postgres connections are required")
+	}
+	profile, err := DatabaseTransportProfile()
+	if err != nil {
+		return nil, nil, err
+	}
+	readerConfig, err := parseDatabaseTransport(readOnlyConnection, profile, provider != nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("parse read-only Postgres capability: %w", err)
+	}
+	writerConfig, err := parseDatabaseTransport(readWriteConnection, profile, provider != nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("parse read-write Postgres capability: %w", err)
+	}
+	if profile == "local-identity-proxy" && readerConfig.ConnConfig.Host == writerConfig.ConnConfig.Host {
+		return nil, nil, errors.New("reader and writer require distinct private identity sockets")
+	}
+	options := []scopedpostgres.Option{
+		// The two names the policies read, from the same two constants the
+		// hand-written SQL in this package names them from, and the two
+		// retired names migration 66's predicates still read behind them for
+		// the length of the compatibility window: the library binds all four
+		// in one statement, the retired ones to the same values.
+		scopedpostgres.WithScopeSettings(TenantScopeSetting, UserScopeSetting),
+		scopedpostgres.WithTenantSettingAliases(LegacyTenantScopeSetting),
+		scopedpostgres.WithUserSettingAliases(LegacyUserScopeSetting),
+		scopedpostgres.WithOperationTimeout(scopedBoundaryOperationTimeout),
+		// Every read is one snapshot: WithOrgReadSnapshot and the source-read
+		// snapshot depend on it, and a read-only transaction pays nothing for it.
+		scopedpostgres.WithReadIsolation(pgx.RepeatableRead),
+		// service-postgres judges both pools on every new physical connection
+		// and again on every checkout: it refuses a session whose login, or
+		// any role it can reach, is a superuser or holds BYPASSRLS,
+		// CREATEROLE, CREATEDB or REPLICATION, owns the database, or can reach
+		// one of the cross-tenant roles named here. A missing role fails
+		// closed.
+		scopedpostgres.WithRestrictedSession(controlPlaneLoginRoles...),
+		// And this module's own judgement runs on the same two boundaries, so
+		// the classes the restricted-session policy does not cover — ownership
+		// of a relation, schema or function, excess grants, SECURITY DEFINER
+		// grants, sequence and parameter privileges, default ACLs — are judged
+		// per connection and per checkout. The reader may hold at most its one
+		// read role; the writer authenticates as the request login and is
+		// judged exactly as the request login is.
+		scopedpostgres.WithConnectionPolicies(readerConnectionPolicy, writerConnectionPolicy),
+	}
+	if rejectNested {
+		options = append(options, scopedpostgres.WithoutNestedTransactions())
+	}
+	if provider != nil {
+		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
+	}
+	store, closeStore, err := scopedpostgres.OpenStore(ctx, readOnlyConnection, readWriteConnection, refuseUnbound, requestRoles, options...)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := store.VerifyRoles(ctx); err != nil {
+		closeStore()
+		return nil, nil, err
+	}
+	return store, closeStore, nil
+}
+
+// openSessionLeases opens the request login's session-lease pool through
+// service-postgres OpenPool, with the module's transport validation and the
+// rotating credential, and judges its first connection as every request
+// connection is judged: the request login reaching anything beyond
+// app_tenant fails startup.
+func openSessionLeases(ctx context.Context, readWriteConnection string, provider scopedpostgres.AccessTokenProvider) (*pgxpool.Pool, error) {
+	if _, err := configureConnection(readWriteConnection, accessTokenBeforeConnect(provider)); err != nil {
+		return nil, fmt.Errorf("parse read-write Postgres capability: %w", err)
+	}
+	options := []scopedpostgres.Option{
+		scopedpostgres.WithOperationTimeout(scopedBoundaryOperationTimeout),
+	}
+	if provider != nil {
+		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
+	}
+	pool, closePool, err := scopedpostgres.OpenPool(ctx, readWriteConnection, scopedpostgres.ConnectionProfile{}, options...)
+	if err != nil {
+		return nil, fmt.Errorf("open the request login's session leases: %w", err)
+	}
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		closePool()
+		return nil, fmt.Errorf("open the request login's session leases: %w", err)
+	}
+	err = requireRequestLoginAuthority(ctx, conn.Conn())
+	conn.Release()
+	if err != nil {
+		closePool()
+		return nil, err
+	}
+	return pool, nil
+}
+
+// judgeLogin judges a capability's login on one connection of its own, opened
+// by the library's plain pool with that capability's credential and transport,
+// and closed again. It runs before the capability's own pools open, so a
+// misprovisioned login is refused by the module's judgement, which names what
+// it reaches too far with; the library's checks, which run first on every
+// pool connection, can only report that the session failed them.
+func judgeLogin(ctx context.Context, connection string, provider scopedpostgres.AccessTokenProvider, policy scopedpostgres.ConnectionPolicy) error {
+	options := []scopedpostgres.Option{
+		scopedpostgres.WithOperationTimeout(scopedBoundaryOperationTimeout),
+		scopedpostgres.WithMaxConnections(1),
+	}
+	if provider != nil {
+		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
+	}
+	pool, closePool, err := scopedpostgres.OpenPool(ctx, connection, scopedpostgres.ConnectionProfile{}, options...)
+	if err != nil {
+		return fmt.Errorf("open Postgres connection: %w", err)
+	}
+	defer closePool()
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("open Postgres connection: %w", err)
+	}
+	defer conn.Release()
+	return policy(ctx, conn.Conn())
+}
+
+// withMaintenanceRead runs fn in one read transaction of maintenance.
+func withMaintenanceRead(ctx context.Context, maintenance *scopedpostgres.Maintenance, fn func(context.Context, scopedpostgres.ReadTx) error) error {
+	if maintenance == nil {
+		return errors.New("control-plane Postgres capability is unavailable")
+	}
+	reader, err := maintenance.Reader(ctx)
+	if err != nil {
+		return err
+	}
+	return reader.InTransaction(ctx, fn)
 }
 
 // requireDistinctControlPlaneLogin refuses a control-plane capability that
@@ -276,131 +605,6 @@ var controlPlaneLoginRoles = []string{
 	billingWorkerDatabaseRole,
 	webhookProjectionDatabaseRole,
 	jobWorkerDatabaseRole,
-}
-
-// verifyControlPlaneLogin fails closed unless the control-plane login can assume
-// app_control_plane. The pool opens lazily, so without this probe a capability
-// whose login lacks the membership would pass startup and fail on the first
-// registration, login or identity resolution instead. Opening the probe's
-// connection also runs the pool's AfterConnect, which refuses a login that
-// reaches more than the store declares for it (requireControlPlaneLoginAuthority).
-func verifyControlPlaneLogin(ctx context.Context, pool *pgxpool.Pool) error {
-	tx, err := pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("open control-plane Postgres connection: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // the probe changes nothing; rolling back only ends it
-	if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-		return fmt.Errorf("control-plane Postgres login cannot assume %s: %w", controlPlaneDatabaseRole, err)
-	}
-	return nil
-}
-
-// verifyReaderLogin fails closed unless the read-only capability's login is a
-// read-only one: requireReaderLoginAuthority refuses a reader that reaches any
-// role, holds an attribute or ownership that skips row-level security, or holds
-// a privilege beyond the SELECTs it was granted.
-//
-// This is a startup judgement on a connection of the reader's own capability,
-// not on a disposable substitute: it authenticates with the same credential,
-// through the same transport profile and rotation hook, as the scoped reader.
-//
-// The same judgement now also runs on every scoped reader connection and every
-// checkout, through the primitive's connection-policy seam
-// (readerConnectionPolicy). This startup call is not redundant: it is ordered
-// BEFORE the scoped boundary opens, so a misprovisioned reader is reported by
-// the judgement that names the offending role, attribute or grant rather than
-// by a pool refusing to hand out its first connection.
-func verifyReaderLogin(ctx context.Context, readerConfig *pgxpool.Config) error {
-	config := readerConfig.Copy()
-	config.MaxConns = 1
-	pool, err := pgxpool.NewWithConfig(ctx, config)
-	if err != nil {
-		return fmt.Errorf("open read-only Postgres connection: %w", err)
-	}
-	defer pool.Close()
-	return requireReaderLoginAuthority(ctx, pool)
-}
-
-// requestReleaseTimeout bounds the reset a request connection runs as it
-// returns to the pool.
-const requestReleaseTimeout = 5 * time.Second
-
-// sessionReset returns a released connection to its login's session defaults
-// and reads back what it returned to. RESET ROLE restores the per-role default
-// role, app_tenant for the request login. RESET ALL restores every other
-// session setting — codefly.current_tenant_id and codefly.current_user_id
-// included, which
-// RESET ROLE leaves in place — and does not itself reset the role, so both are
-// needed. Neither deallocates prepared statements, so the statements pgx caches
-// per connection stay valid on the reused connection, which DISCARD ALL would
-// deallocate. DISCARD TEMP drops any temporary table the borrower left: pg_temp
-// is searched before every other schema, so one left behind would shadow the
-// next borrower's unqualified table names, and RESET ALL does not touch it.
-// Unlike DISCARD ALL it may run inside the implicit transaction a multi-statement
-// message opens. The four statements travel in one simple-protocol message.
-//
-// It reads back all four names, not just the two the library binds: inside
-// migration 66's compatibility window a policy falls through to the retired
-// name when the live one is empty, so a session-level binding left on either
-// generation hands the next borrower a scope. The reset clears both; this is
-// what refuses a connection on which it did not.
-const sessionReset = `RESET ROLE; RESET ALL; DISCARD TEMP; SELECT current_user::text,
-	coalesce(current_setting('` + TenantScopeSetting + `', true), '')
-		|| coalesce(current_setting('` + LegacyTenantScopeSetting + `', true), ''),
-	coalesce(current_setting('` + UserScopeSetting + `', true), '')
-		|| coalesce(current_setting('` + LegacyUserScopeSetting + `', true), '')`
-
-// resetSession runs sessionReset on a released connection. It returns the role
-// the session came back to, and false if the reset failed or left a request
-// binding behind.
-func resetSession(conn *pgx.Conn) (string, bool) {
-	ctx, cancel := context.WithTimeout(context.Background(), requestReleaseTimeout)
-	defer cancel()
-	results, err := conn.PgConn().Exec(ctx, sessionReset).ReadAll()
-	if err != nil || len(results) != 4 || len(results[3].Rows) != 1 || len(results[3].Rows[0]) != 3 {
-		return "", false
-	}
-	row := results[3].Rows[0]
-	return string(row[0]), len(row[1]) == 0 && len(row[2]) == 0
-}
-
-// returnsToTenantRole is the request pool's AfterRelease. A session-level change
-// a borrower leaves behind would reach the next borrower until the connection is
-// recycled: `SET ROLE NONE` hands it the bare login, and a session-level
-// binding of either generation of the two scope settings hands it the previous
-// caller's
-// scope, which every un-wrapped read runs under. The reset clears both; a
-// connection that does not come back as app_tenant with no binding is
-// discarded rather than reused.
-func returnsToTenantRole(conn *pgx.Conn) bool {
-	role, clean := resetSession(conn)
-	return clean && role == tenantDatabaseRole
-}
-
-// sessionRoleKey names the per-connection record of the role a control-plane
-// or worker connection started as, which requireControlPlaneLoginAuthority
-// writes when it admits the connection.
-const sessionRoleKey = "accounts.session-role"
-
-// returnsToSessionRole is the AfterRelease of the control-plane pool and of
-// every worker pool. They share one login, whose session default is whichever
-// declared role the provisioning made it, so the reset must bring the
-// connection back to the role it started as rather than to a fixed one. A
-// borrower's session-level `SET ROLE` — to a worker role, or `NONE` for the bare
-// login — or session-level request binding would otherwise reach the next
-// borrower: every control-plane transaction assumes app_control_plane only with
-// SET LOCAL, and a worker pool's PrepareConn selects its role again on top of
-// whatever the connection holds. The reset clears both, and a connection that
-// does not come back to its starting role with no binding — or whose starting
-// role was never recorded — is discarded rather than reused.
-func returnsToSessionRole(conn *pgx.Conn) bool {
-	started, ok := conn.PgConn().CustomData()[sessionRoleKey].(string)
-	if !ok {
-		return false
-	}
-	role, clean := resetSession(conn)
-	return clean && role == started
 }
 
 // loginRolesQuery returns one row per role the session's login can reach — the
@@ -762,9 +966,8 @@ func requireRequestLoginAuthority(ctx context.Context, conn *pgx.Conn) error {
 // exact-role policies and grants the migrations give them, so a login that
 // reaches further — a membership, attribute, ownership or direct grant added by
 // misprovisioning, before startup or after it — would carry that authority into
-// every cross-tenant path. Judging every new connection rather than once at
-// boot catches a change made after startup. It records the role the connection
-// starts as for returnsToSessionRole.
+// every cross-tenant path. Judging every new connection and every checkout
+// rather than once at boot catches a change made after startup.
 func requireControlPlaneLoginAuthority(ctx context.Context, conn *pgx.Conn) error {
 	authority, err := inspectLoginAuthority(ctx, conn, controlPlaneLoginBoundary)
 	if err != nil {
@@ -773,91 +976,7 @@ func requireControlPlaneLoginAuthority(ctx context.Context, conn *pgx.Conn) erro
 	if excess := authority.beyond(controlPlaneLoginBoundary); len(excess) > 0 {
 		return fmt.Errorf("control-plane Postgres login %q reaches beyond the roles the store declares for it (%s): %s", authority.Login, strings.Join(controlPlaneLoginRoles, ", "), strings.Join(excess, "; "))
 	}
-	conn.PgConn().CustomData()[sessionRoleKey] = authority.CurrentRole
 	return nil
-}
-
-// openScopedBoundary validates this module's transport policy, then delegates
-// request-pool ownership, startup checks and credential rotation to service-postgres.
-func openScopedBoundary(ctx context.Context, readOnlyConnection, readWriteConnection string, provider scopedpostgres.AccessTokenProvider) (*scopedpostgres.Factory, func(), error) {
-	return openScopedBoundaryAs(ctx, readOnlyConnection, readWriteConnection, provider, postgresAuthenticator{})
-}
-
-// openScopedBoundaryAs is openScopedBoundary with the authenticator as a
-// parameter. It exists so the suite can borrow the library-owned WRITER pool,
-// which production never borrows: this module's authenticator refuses
-// AuthorizeDatabaseWrite outright, so Factory.Writer returns before it reaches
-// the pool and the writer capability's connection policy is never exercised by
-// a checkout. A test authenticator that permits writes is the only way to
-// reach that path, and it reaches it through THIS function — the same transport
-// validation, the same options, the same restricted-session and connection
-// policies — so what the suite exercises is the production assembly with one
-// substituted decision, not a re-derivation of it.
-//
-// Production has exactly one caller, openScopedBoundary above, which passes the
-// refusing authenticator. Nothing here relaxes that refusal.
-func openScopedBoundaryAs(ctx context.Context, readOnlyConnection, readWriteConnection string, provider scopedpostgres.AccessTokenProvider, authenticator scopedpostgres.Authenticator) (*scopedpostgres.Factory, func(), error) {
-	if ctx == nil {
-		return nil, nil, errors.New("scoped Postgres context is required")
-	}
-	if strings.TrimSpace(readOnlyConnection) == "" || strings.TrimSpace(readWriteConnection) == "" {
-		return nil, nil, errors.New("distinct read-only and read-write Postgres connections are required")
-	}
-	profile, err := DatabaseTransportProfile()
-	if err != nil {
-		return nil, nil, err
-	}
-	readerConfig, err := parseDatabaseTransport(readOnlyConnection, profile, provider != nil)
-	if err != nil {
-		return nil, nil, fmt.Errorf("parse read-only Postgres capability: %w", err)
-	}
-	writerConfig, err := parseDatabaseTransport(readWriteConnection, profile, provider != nil)
-	if err != nil {
-		return nil, nil, fmt.Errorf("parse read-write Postgres capability: %w", err)
-	}
-	if profile == "local-identity-proxy" && readerConfig.ConnConfig.Host == writerConfig.ConnConfig.Host {
-		return nil, nil, errors.New("reader and writer require distinct private identity sockets")
-	}
-	options := []scopedpostgres.Option{
-		// The two names these pools bind, named from the same two constants the
-		// hand-written SQL in this package names them from. They are also the
-		// library's own defaults, so passing them changes no behaviour today —
-		// what it changes is what happens when one side moves. The default is
-		// unexported, its doc comment in the published library still says
-		// `app.current_tenant_id`, and nothing links it to the constant the
-		// policies, the request binding and the startup catalog check all read.
-		// Passing it makes the host's two constants the single place the names
-		// live, and a library default that drifts a refusal here rather than a
-		// pool that silently binds a name no policy reads.
-		scopedpostgres.WithScopeSettings(TenantScopeSetting, UserScopeSetting),
-		scopedpostgres.WithOperationTimeout(scopedBoundaryOperationTimeout),
-		// service-postgres judges both scoped pools on every new physical
-		// connection and again on every checkout: it refuses a session whose
-		// login, or any role it can reach, is a superuser or holds BYPASSRLS,
-		// CREATEROLE, CREATEDB or REPLICATION, owns the database, or can reach
-		// one of the cross-tenant roles named here. A missing role fails closed.
-		// app_tenant is deliberately not denied: the scoped writer authenticates
-		// as the request login, which starts as app_tenant.
-		scopedpostgres.WithRestrictedSession(controlPlaneLoginRoles...),
-		// And this module's own judgement runs on the same two boundaries, so
-		// the classes the restricted-session policy does not cover — ownership
-		// of a relation, schema or function, excess grants, SECURITY DEFINER
-		// grants, sequence and parameter privileges, default ACLs — are judged
-		// per connection and per checkout rather than once at startup. Each
-		// capability gets the policy its login is actually held to: the reader
-		// may hold at most its one read role and is judged against what a
-		// read-only login may hold, while the scoped writer authenticates as the request
-		// login and is judged exactly as the request pool's own connections
-		// are. Both run after the library's checks and before the connection
-		// serves; a refusal destroys it and fails the acquisition with this
-		// error. The pools stay the primitive's: nothing here caches a
-		// connection, holds one open, or takes ownership of their lifecycle.
-		scopedpostgres.WithConnectionPolicies(readerConnectionPolicy, writerConnectionPolicy),
-	}
-	if provider != nil {
-		options = append(options, scopedpostgres.WithAccessTokenProvider(provider))
-	}
-	return scopedpostgres.Open(ctx, readOnlyConnection, readWriteConnection, authenticator, options...)
 }
 
 // readerConnectionPolicy is the scoped reader's per-connection and per-checkout
@@ -899,84 +1018,33 @@ func configureConnection(connectionURL string, hook beforeConnectHook) (*pgxpool
 	return config, nil
 }
 
-// NewPostgresStoreFromURL creates a single-credential store from one explicit
-// connection URL, for operator tools and integration tests. It is never the
-// served process: NewPostgresStore splits request and cross-tenant work across
-// distinct logins, and this constructor deliberately does not.
+// NewPostgresStoreFromURL opens a control-plane-only store from one explicit
+// connection URL, for the operator tools (role-catalog-import,
+// membership-integrity-scan). It is never the served process: it has no
+// request boundary, so WithOrgTx, WithUserTx and the scoped reads refuse, and
+// every transaction it runs is a service-postgres Maintenance as
+// app_control_plane.
+//
+// The URL is the store's control-plane capability (control-plane-connection),
+// or any login the store provisions the same way: one that may assume
+// app_control_plane and is neither privileged nor an owner. The migration
+// principal is refused — it creates roles and owns the tables, which is
+// exactly what OpenMaintenance will not run application work as.
 //
 // This path intentionally does NOT attach the token-rotation hook: callers pass
-// a fully specified URL (e.g. an operator's admin credential to
-// role-catalog-import) and must not have that credential silently replaced by a
-// process-wide token file. Token rotation is wired in NewPostgresStore, which
-// owns the production pools.
-//
-// The one credential must hold SET membership in both app_tenant and
-// app_control_plane — the migration principal does. A checkout hook selects
-// app_tenant on every connection, so an un-wrapped Store call returns zero rows
-// from a tenant table when no codefly.current_tenant_id is set (fail-closed), WithOrgTx
-// adds the transaction-local org, and WithControlPlane assumes app_control_plane
-// on the same pool for its transaction. AfterRelease resets the role and every
-// session setting before the connection returns to the pool. If app_tenant does
-// not exist the checkout fails loudly rather than falling back to the
-// credential's own authority.
+// a fully specified URL and must not have that credential silently replaced by
+// a process-wide token file.
 func NewPostgresStoreFromURL(ctx context.Context, connectionURL string) (*PostgresStore, error) {
-	w := wool.Get(ctx).In("NewPostgresStore")
-
-	poolConfig, err := pgxpool.ParseConfig(connectionURL)
+	if _, err := configureConnection(connectionURL, nil); err != nil {
+		return nil, fmt.Errorf("parse the control-plane connection: %w", err)
+	}
+	controlPlane, err := openControlPlane(ctx, connectionURL, nil)
 	if err != nil {
-		return nil, w.Wrapf(err, "failed to parse connection string")
-	}
-	return newPostgresStoreFromConfig(ctx, poolConfig)
-}
-
-// newPostgresStoreFromConfig installs the app_tenant role hooks on an
-// already-parsed pool config and opens the single-credential tooling store. The
-// caller owns whether a token-rotation BeforeConnect hook is attached.
-func newPostgresStoreFromConfig(ctx context.Context, poolConfig *pgxpool.Config) (*PostgresStore, error) {
-	w := wool.Get(ctx).In("NewPostgresStore")
-
-	poolConfig.PrepareConn = func(ctx context.Context, conn *pgx.Conn) (bool, error) {
-		// SET ROLE app_tenant — persists for the life of the user's
-		// hold on this connection. Tx-scoped role assumptions inside
-		// WithControlPlane layer on top and revert on
-		// commit/rollback automatically.
-		if _, err := conn.Exec(ctx, "SET ROLE app_tenant"); err != nil {
-			wool.Get(ctx).In("PrepareConn").Debug("SET ROLE app_tenant failed", wool.ErrField(err))
-			return false, nil // destroy this connection; the query retries on a fresh one
-		}
-		return true, nil
-	}
-	poolConfig.AfterRelease = func(conn *pgx.Conn) bool {
-		// Reset the session before it returns to the pool, in case a caller
-		// left a role or a request binding behind; PrepareConn selects
-		// app_tenant again on the next checkout. A connection the reset does
-		// not clear is dropped, and the pool re-creates it.
-		_, clean := resetSession(conn)
-		return clean
-	}
-
-	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
-	if err != nil {
-		return nil, w.Wrapf(err, "failed to connect to database")
-	}
-	authorityPool, err := pgxpool.NewWithConfig(ctx, poolConfig.Copy())
-	if err != nil {
-		pool.Close()
 		return nil, err
 	}
-	authorityReadPool, err := pgxpool.NewWithConfig(ctx, poolConfig.Copy())
-	if err != nil {
-		authorityPool.Close()
-		pool.Close()
-		return nil, err
-	}
-	return &PostgresStore{
-		Close:         func() { authorityReadPool.Close(); authorityPool.Close(); pool.Close() },
-		authorityUse:  authorityPool,
-		authorityRead: authorityReadPool,
-		pool:          pool,
-		controlPlane:  pool,
-	}, nil
+	store := &PostgresStore{Close: controlPlane.close}
+	controlPlane.assign(store)
+	return store, nil
 }
 
 // databaseTokenFileEnv names the file an external-identity sidecar rewrites with
@@ -1113,53 +1181,56 @@ func readTokenFile(ctx context.Context, path string) (string, error) {
 
 var _ business.Store = (*PostgresStore)(nil)
 
-// Pool exposes the underlying pgxpool for callers that need direct access
-// (e.g. the pkg/auth/pg package which implements its own interfaces over
-// raw SQL). Prefer using the Store methods when possible.
-func (s *PostgresStore) Pool() *pgxpool.Pool { return s.pool }
+// Ping proves the store answers: one control-plane read and one read of the
+// request boundary's read-only login. It is the status handler's readiness
+// check, and it opens nothing a request could use.
+func (s *PostgresStore) Ping(ctx context.Context) error {
+	if err := withMaintenanceRead(ctx, s.controlPlane, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		var one int
+		return tx.QueryRow(ctx, `SELECT 1`).Scan(&one)
+	}); err != nil {
+		return err
+	}
+	if s.requests == nil {
+		return nil
+	}
+	return s.requests.VerifyRoles(ctx)
+}
 
 // ProviderRegistered reports whether an identity provider id exists in the
 // identity_providers reference catalog. user_identities.provider is a foreign
 // key into that catalog, so an unregistered provider cannot create identities;
 // startup checks this to fail closed before the first login rather than after.
+// The catalog is global and carries no row security: it is read on the
+// control plane.
 func (s *PostgresStore) ProviderRegistered(ctx context.Context, providerID string) (bool, error) {
 	var exists bool
-	err := s.pool.QueryRow(ctx,
-		`SELECT EXISTS (SELECT 1 FROM identity_providers WHERE provider_id = $1)`,
-		providerID,
-	).Scan(&exists)
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		return q.QueryRow(ctx,
+			`SELECT EXISTS (SELECT 1 FROM identity_providers WHERE provider_id = $1)`,
+			providerID,
+		).Scan(&exists)
+	})
 	if err != nil {
 		return false, fmt.Errorf("query identity provider registration: %w", err)
 	}
 	return exists, nil
 }
 
-func (s *PostgresStore) RunInTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
-	// Begin transaction
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return err
+// readGlobalCatalog runs fn on the transaction ctx carries, or, when it carries
+// none, in a control-plane read of its own. It is for the global catalogs —
+// plans, email templates, platform administrators, retention policies,
+// identity providers — that carry no row security and belong to no tenant or
+// user: the explicit control-plane path, recorded at its call site like every
+// other.
+func (s *PostgresStore) readGlobalCatalog(ctx context.Context, fn func(context.Context, QueryExecutor) error) error {
+	if tx := storetx.Tx(ctx); tx != nil {
+		return fn(ctx, tx)
 	}
-
-	// Defer a rollback in case anything fails
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	// Create a new context with the transaction. It is on the request pool and
-	// binds no request scope, so it runs as app_tenant with nothing set.
-	txCtx := txbind.BindRequest(ctx, tx, "", "")
-
-	// Run the provided function
-	if err := fn(txCtx); err != nil {
-		// If there's an error, rollback and return the error
-		return err
-	}
-
-	// If everything succeeded, commit the transaction
-	if err := tx.Commit(ctx); err != nil {
-		return err
-	}
-
-	return nil
+	recordControlPlane(ctx)
+	return s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(ctx context.Context) error {
+		return fn(ctx, storetx.Tx(ctx))
+	})
 }
 
 type QueryExecutor interface {
@@ -1175,6 +1246,9 @@ type ReadQueryExecutor interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+// readAs runs fn in one read of the verified database identity's tenant and
+// user, both bound together, on the scoped-read Store: app_tenant_read on the
+// read-only login. Inside a source-read snapshot it reads on the snapshot.
 func (s *PostgresStore) readAs(ctx context.Context, tenantID, userID string, fn func(context.Context, ReadQueryExecutor) error) error {
 	if err := auth.RequireVerifiedDatabaseScope(ctx, tenantID, userID); err != nil {
 		return err
@@ -1182,78 +1256,56 @@ func (s *PostgresStore) readAs(ctx context.Context, tenantID, userID string, fn 
 	if snapshot, ok := ctx.Value(sourceReadSnapshotKey{}).(sourceReadSnapshot); ok {
 		return fn(ctx, snapshot.tx)
 	}
-	if s.database == nil {
-		return errors.New("authenticated Postgres boundary is unavailable")
-	}
+	// Accounts accepts equivalent UUID spellings at its domain boundary; the
+	// library compares exact strings, so it binds the canonical verified
+	// values, not the caller's spelling.
 	verifiedTenantID, verifiedUserID, ok := auth.VerifiedDatabaseIdentity(ctx)
 	if !ok {
 		return auth.ErrVerifiedDatabaseIdentityRequired
 	}
-	// service-postgres supports opaque IDs and therefore compares exact strings.
-	// Accounts accepts equivalent UUID spellings at its domain boundary, then
-	// passes the canonical verified values into the generic capability checks.
-	if err := s.database.RequireTenant(ctx, verifiedTenantID); err != nil {
-		return err
-	}
-	if err := s.database.RequireUser(ctx, verifiedUserID); err != nil {
-		return err
-	}
-	reader, err := s.database.Reader(ctx)
+	capability, err := requestCapability(s.scopedReads, verifiedTenantID, verifiedUserID, scopedpostgres.Read)
 	if err != nil {
 		return err
 	}
-	return reader.InTransaction(ctx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
-		if err := assumeTenantReadRole(ctx, tx); err != nil {
-			return err
-		}
+	return s.scopedReads.Read(capability.Context(ctx), func(ctx context.Context, tx scopedpostgres.ReadTx) error {
 		return fn(ctx, tx)
 	})
 }
 
-// assumeTenantReadRoleQuery assumes tenantReadDatabaseRole for the rest of the
-// transaction when the session's login is a member of it, and does nothing
-// otherwise. set_config('role', ..., true) is SET LOCAL ROLE with the name as
-// a parameter — the mechanism service-postgres's own Store binds a read role
-// with — so the role ends with the transaction, before the library's per-
-// checkout policy judges the connection again, and nothing is left on the
-// pooled session. A role that does not exist yields no row in pg_roles, so the
-// membership test never names a missing role. It returns the role assumed, or
-// NULL.
-const assumeTenantReadRoleQuery = `
-	SELECT CASE WHEN EXISTS (
-		SELECT 1 FROM pg_catalog.pg_roles role
-		WHERE role.rolname = $1
-		  AND pg_catalog.pg_has_role(session_user, role.oid, 'MEMBER')
-	) THEN pg_catalog.set_config('role', $1, true) END`
-
-// assumeTenantReadRole makes a scoped read correct on either side of the
-// Postgres agent's switch to exclusive reader delegation. Before it, the
-// reader's login holds SELECT of its own and no role, so the read runs as the
-// login, exactly as it always has. After it, the login holds no SELECT and is a
-// member of tenantReadDatabaseRole (NOINHERIT, so membership alone grants
-// nothing), so the read must assume that role or be refused. Either way the
-// transaction stays READ ONLY and the scope settings the library installed stay
-// bound, so row-level security filters the read the same way: no store policy
-// names the login or the role, so the ones that apply to either are exactly the
-// PUBLIC ones.
-func assumeTenantReadRole(ctx context.Context, tx ReadQueryExecutor) error {
-	var assumed *string
-	if err := tx.QueryRow(ctx, assumeTenantReadRoleQuery, tenantReadDatabaseRole).Scan(&assumed); err != nil {
-		return fmt.Errorf("assume the scoped reader's read role %s: %w", tenantReadDatabaseRole, err)
-	}
-	return nil
-}
-
-// getQueryExecutor returns the store transaction ctx carries, whatever pool it
-// was opened on — Store methods run inside WithControlPlane on the control-plane
-// transaction, as they run inside WithOrgTx on the request one — and the request
-// pool when ctx carries none.
+// getQueryExecutor returns the store transaction ctx carries, whatever it was
+// opened on — Store methods run inside WithControlPlane on the control-plane
+// transaction, as they run inside WithOrgTx on the request one. A context that
+// carries none gets an executor that refuses every statement: there is no
+// unscoped path to the database. Every Store method runs inside its tenant or
+// user scope, or on the control plane.
 func (s *PostgresStore) getQueryExecutor(ctx context.Context) QueryExecutor {
 	if tx := storetx.Tx(ctx); tx != nil {
 		return tx
 	}
-	return s.pool
+	return unscopedExecutor{}
 }
+
+// ErrNoStoreTransaction is a Store method called outside any transaction.
+var ErrNoStoreTransaction = errors.New("store: no transaction on this context; run it inside its tenant or user scope (WithOrgTx, WithUserTx, As(identity).Within) or on the control plane (WithControlPlane)")
+
+// unscopedExecutor refuses every statement before it reaches the database.
+type unscopedExecutor struct{}
+
+func (unscopedExecutor) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, ErrNoStoreTransaction
+}
+
+func (unscopedExecutor) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return nil, ErrNoStoreTransaction
+}
+
+func (unscopedExecutor) QueryRow(context.Context, string, ...any) pgx.Row {
+	return refusedRow{}
+}
+
+type refusedRow struct{}
+
+func (refusedRow) Scan(...any) error { return ErrNoStoreTransaction }
 
 func (s *PostgresStore) GetUserByIdentity(ctx context.Context, identity *gen.UserIdentity) (*gen.User, error) {
 	w := wool.Get(ctx).In("GetUserByIdentity")
@@ -1316,18 +1368,12 @@ func (s *PostgresStore) GetUserByIdentity(ctx context.Context, identity *gen.Use
 func (s *PostgresStore) RegisterUser(ctx context.Context, user *gen.User, identity *gen.UserIdentity) error {
 	w := wool.Get(ctx).In("RegisterUser")
 
-	return pgx.BeginTxFunc(ctx, s.controlPlane, pgx.TxOptions{
-		IsoLevel: pgx.Serializable,
-	}, func(tx pgx.Tx) error {
-		// Registration is pre-auth (no user/org context yet) and writes
-		// users + user_identities + the personal org — all RLS-protected.
-		// Registration is an explicit control-plane capability because no
-		// tenant or user scope exists until these rows have been created, so it
-		// runs on the control-plane pool, whose login alone holds the role.
-		if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-			return w.Wrapf(err, "assume control-plane role for registration")
-		}
-		ctx = txbind.BindControlPlane(ctx, tx)
+	// Registration is pre-auth (no user/org context yet) and writes
+	// users + user_identities + the personal org — all RLS-protected.
+	// Registration is an explicit control-plane capability because no
+	// tenant or user scope exists until these rows have been created, so it
+	// runs on the control-plane login, which alone holds the role.
+	return s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(ctx context.Context) error {
 		executor := s.getQueryExecutor(ctx)
 
 		// First check if this identity already exists
@@ -1445,11 +1491,13 @@ func (s *PostgresStore) RegisterUser(ctx context.Context, user *gen.User, identi
 func (s *PostgresStore) LinkIdentity(ctx context.Context, userUUID string, identity *gen.UserIdentity) error {
 	w := wool.Get(ctx).In("LinkIdentity")
 
-	return pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{
-		IsoLevel: pgx.Serializable,
-	}, func(tx pgx.Tx) error {
-		// A fresh request connection carries no request scope.
-		ctx = txbind.BindRequest(ctx, tx, "", "")
+	// Nothing outside the tests links an identity, so nothing decides which
+	// authority it runs with: it runs only on the transaction its caller
+	// holds, and is refused without one, like every other Store method.
+	if storetx.Tx(ctx) == nil {
+		return ErrNoStoreTransaction
+	}
+	return func(ctx context.Context) error {
 		executor := s.getQueryExecutor(ctx)
 
 		// Check if identity already exists
@@ -1499,7 +1547,7 @@ func (s *PostgresStore) LinkIdentity(ctx context.Context, userUUID string, ident
 		}
 
 		return nil
-	})
+	}(ctx)
 }
 
 func (s *PostgresStore) ClearAll(ctx context.Context) error {

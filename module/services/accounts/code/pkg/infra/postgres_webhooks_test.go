@@ -18,6 +18,9 @@ import (
 	"time"
 
 	codefly "github.com/codefly-dev/sdk-go"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
@@ -88,7 +91,15 @@ func runPostgresInfraTests(m *testing.M) int {
 			return 1
 		}
 		defer store.Close()
-		testStore, testPool, testCtx = store, store.Pool(), context.Background()
+		// A test-only raw pool on the same login, for the raw SQL the suite
+		// runs as the request login; the store itself exposes no pool.
+		pool, err := pgxpool.New(context.Background(), raw)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		defer pool.Close()
+		testStore, testPool, testCtx = store, pool, context.Background()
 		if err := store.WithControlPlane(testCtx, func(ctx context.Context) error { return store.SyncAuditEventTypes(ctx, business.AuditEventCatalog()) }); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return 1
@@ -137,8 +148,23 @@ func runPostgresInfraTests(m *testing.M) int {
 		return 1
 	}
 
+	// A test-only raw pool on the request login (app_tenant by default), for
+	// the raw SQL the suite runs as that login. The store exposes no pool:
+	// every Store statement runs in a library transaction.
+	readWriteConnection, err := codefly.For(ctx).Service("store").Secret("postgres", "read-write-connection")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read-write connection: %v\n", err)
+		return 1
+	}
+	pool, err := pgxpool.New(ctx, readWriteConnection)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "open the test request pool: %v\n", err)
+		return 1
+	}
+	defer pool.Close()
+
 	testStore = store
-	testPool = store.Pool()
+	testPool = pool
 	testCtx = ctx
 
 	executionDone := testdb.Measure("infra-db", "test-execution", nil, 0)
@@ -147,6 +173,102 @@ func runPostgresInfraTests(m *testing.M) int {
 	return exitCode
 }
 
+// workerSQL runs one statement per transaction of a worker's database
+// capability, under the worker's role: a worker exposes transactions only, so
+// a test asserting on what the worker's role reads or writes does it here.
+type workerSQL struct{ db *infra.WorkerDatabase }
+
+func onWorker(db *infra.WorkerDatabase) workerSQL { return workerSQL{db: db} }
+
+// QueryRow reads one row in a read-only worker transaction.
+func (w workerSQL) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	return workerRow{scan: func(dest ...any) error {
+		return w.db.Read(ctx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+			return tx.QueryRow(ctx, sql, args...).Scan(dest...)
+		})
+	}}
+}
+
+// WriteRow reads the one row a writing statement returns, in a worker write
+// transaction that commits when the scan succeeds.
+func (w workerSQL) WriteRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	return workerRow{scan: func(dest ...any) error {
+		return w.db.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+			return tx.QueryRow(ctx, sql, args...).Scan(dest...)
+		})
+	}}
+}
+
+// Exec runs one statement in a worker write transaction.
+func (w workerSQL) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	var tag pgconn.CommandTag
+	err := w.db.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		var err error
+		tag, err = tx.Exec(ctx, sql, args...)
+		return err
+	})
+	return tag, err
+}
+
+type workerRow struct{ scan func(dest ...any) error }
+
+func (r workerRow) Scan(dest ...any) error { return r.scan(dest...) }
+
+// heldWorkerTx is a worker write transaction held open across statements of
+// the test, for an interleave a single callback cannot express: a producer
+// that publishes and stays uncommitted while another runs. The transaction
+// lives in its callback on its own goroutine; Commit and Rollback end it.
+type heldWorkerTx struct {
+	Tx     scopedpostgres.WriteTx
+	finish chan bool
+	done   chan error
+	once   sync.Once
+	err    error
+}
+
+var errHeldWorkerTxRolledBack = errors.New("held worker transaction rolled back by the test")
+
+func holdWorkerWrite(t *testing.T, db *infra.WorkerDatabase) *heldWorkerTx {
+	t.Helper()
+	held := &heldWorkerTx{finish: make(chan bool), done: make(chan error, 1)}
+	opened := make(chan scopedpostgres.WriteTx, 1)
+	go func() {
+		held.done <- db.Write(testCtx, func(_ context.Context, tx scopedpostgres.WriteTx) error {
+			opened <- tx
+			if <-held.finish {
+				return nil
+			}
+			return errHeldWorkerTxRolledBack
+		})
+		close(opened)
+	}()
+	tx, ok := <-opened
+	if !ok {
+		require.NoError(t, <-held.done, "open the held worker transaction")
+		t.FailNow()
+	}
+	held.Tx = tx
+	t.Cleanup(func() { _ = held.Rollback() })
+	return held
+}
+
+func (h *heldWorkerTx) end(commit bool) error {
+	h.once.Do(func() {
+		h.finish <- commit
+		h.err = <-h.done
+		if !commit && errors.Is(h.err, errHeldWorkerTxRolledBack) {
+			h.err = nil
+		}
+	})
+	return h.err
+}
+
+// Commit commits the held transaction.
+func (h *heldWorkerTx) Commit() error { return h.end(true) }
+
+// Rollback rolls the held transaction back; after Commit it does nothing.
+func (h *heldWorkerTx) Rollback() error { return h.end(false) }
+
 func TestBillingWorkerPoolUsesLeastPrivilegeBypassRole(t *testing.T) {
 	pool, err := infra.NewBillingWorkerPool(testCtx)
 	require.NoError(t, err)
@@ -154,7 +276,7 @@ func TestBillingWorkerPoolUsesLeastPrivilegeBypassRole(t *testing.T) {
 
 	var currentRole string
 	var bypassRLS bool
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT current_user, rolbypassrls
 		FROM pg_roles
 		WHERE rolname = current_user`).Scan(&currentRole, &bypassRLS))
@@ -163,13 +285,13 @@ func TestBillingWorkerPoolUsesLeastPrivilegeBypassRole(t *testing.T) {
 	require.False(t, bypassRLS)
 
 	var planCount int
-	require.NoError(t, pool.QueryRow(testCtx, `SELECT COUNT(*) FROM plans`).Scan(&planCount))
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT COUNT(*) FROM plans`).Scan(&planCount))
 	require.Greater(t, planCount, 0)
 
 	var forbiddenCount int
-	err = pool.QueryRow(testCtx, `SELECT COUNT(*) FROM api_keys`).Scan(&forbiddenCount)
+	err = onWorker(pool).QueryRow(testCtx, `SELECT COUNT(*) FROM api_keys`).Scan(&forbiddenCount)
 	require.Error(t, err, "billing worker must not inherit unrelated tenant-table access")
-	err = pool.QueryRow(testCtx, `SELECT COUNT(*) FROM job_messages`).Scan(&forbiddenCount)
+	err = onWorker(pool).QueryRow(testCtx, `SELECT COUNT(*) FROM job_messages`).Scan(&forbiddenCount)
 	require.Error(t, err, "billing projection worker must not inherit generic job authority")
 }
 
@@ -212,7 +334,7 @@ func TestBillingWorkerPoolReconcilesAcrossTenantRLS(t *testing.T) {
 	}))
 
 	var storedOrgID, storedPlanID string
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT org_id::text, plan_id::text
 		FROM subscriptions
 		WHERE stripe_subscription_id = $1`, subscriptionID).Scan(&storedOrgID, &storedPlanID))
@@ -494,7 +616,7 @@ func TestDurableAuditEmitterCreatesWebhookOutboxAtomically(t *testing.T) {
 
 	var jobState string
 	var jobAttempts int
-	require.NoError(t, jobPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(jobPool).QueryRow(testCtx, `
 		SELECT state, attempt_count
 		FROM job_messages
 		WHERE direction = 'outbox' AND queue = $1 AND idempotency_key = $2`,
@@ -514,10 +636,10 @@ func TestDurableAuditEmitterCreatesWebhookOutboxAtomically(t *testing.T) {
 	require.NotNil(t, updated.DeliveredAt)
 
 	var currentRole string
-	require.NoError(t, projectionPool.QueryRow(testCtx, `SELECT current_user`).Scan(&currentRole))
+	require.NoError(t, onWorker(projectionPool).QueryRow(testCtx, `SELECT current_user`).Scan(&currentRole))
 	require.Equal(t, "app_webhook_worker", currentRole)
 	var forbidden int
-	require.Error(t, projectionPool.QueryRow(testCtx, `SELECT COUNT(*) FROM job_messages`).Scan(&forbidden))
+	require.Error(t, onWorker(projectionPool).QueryRow(testCtx, `SELECT COUNT(*) FROM job_messages`).Scan(&forbidden))
 
 	var specializedColumnCount int
 	require.NoError(t, testPool.QueryRow(testCtx, `
@@ -577,7 +699,7 @@ func TestManualWebhookCommandsUseTransactionalGenericOutbox(t *testing.T) {
 	require.Empty(t, testDelivery.OutboxEventID)
 
 	var encoded []byte
-	require.NoError(t, jobPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(jobPool).QueryRow(testCtx, `
 		SELECT payload
 		FROM job_messages
 		WHERE direction = 'outbox' AND queue = $1 AND idempotency_key = $2`,
@@ -599,7 +721,7 @@ func TestManualWebhookCommandsUseTransactionalGenericOutbox(t *testing.T) {
 	require.Equal(t, testDelivery.EventID, replay.EventID)
 	require.Equal(t, testDelivery.Payload, replay.Payload)
 	require.Empty(t, replay.OutboxEventID)
-	require.NoError(t, jobPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(jobPool).QueryRow(testCtx, `
 		SELECT payload
 		FROM job_messages
 		WHERE direction = 'outbox' AND queue = $1 AND idempotency_key = $2`,

@@ -30,9 +30,15 @@ func TestUsersVisibilityUsesSelfAndNarrowOrganizationOperation(t *testing.T) {
 		return err
 	}))
 
-	// A bare app_tenant connection has no user identity and sees no user rows.
+	// The store has no unscoped path: a Store method outside any transaction
+	// is refused before it reaches the database.
 	_, err := testStore.GetUser(context.Background(), userA)
-	require.Error(t, err)
+	require.ErrorIs(t, err, infra.ErrNoStoreTransaction)
+	// And a bare app_tenant connection of the request login has no user
+	// identity, so it sees no user rows.
+	var visible int
+	require.NoError(t, testPool.QueryRow(testCtx, `SELECT count(*) FROM users WHERE uuid = $1`, userA).Scan(&visible))
+	require.Zero(t, visible, "a request connection with no user bound must not read the user")
 
 	// A user can read itself but cannot substitute another user's UUID.
 	require.NoError(t, testStore.As(business.Identity{UserID: userA}).Within(testCtx, func(ctx context.Context) error {

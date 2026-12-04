@@ -20,7 +20,7 @@ require (
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/service-object-storage v0.0.23
-	github.com/codefly-dev/service-postgres/libs/go v0.0.0-20261129213223-45cab8ff4b62
+	github.com/codefly-dev/service-postgres/libs/go v0.0.165
 	github.com/codefly-dev/service-redis/cache v0.3.0
 	github.com/codefly-dev/service-warehouse v0.0.4
 	github.com/go-webauthn/webauthn v0.18.0

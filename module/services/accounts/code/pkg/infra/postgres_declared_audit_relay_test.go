@@ -107,7 +107,7 @@ func TestPostgresRelayWithholdsUnregisteredType(t *testing.T) {
 	require.Empty(t, webhookDeliveries(t, pool, endpointID),
 		"an unregistered type must not be delivered")
 	var published bool
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT published_at IS NOT NULL FROM public.domain_events WHERE id = $1::uuid`,
 		event.GetId()).Scan(&published))
 	require.True(t, published,

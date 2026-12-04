@@ -13,8 +13,8 @@ import (
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -28,7 +28,7 @@ const externalEventType = "saas.api_key.created"
 // module subscriber and never to an endpoint.
 const tenantOnlyEventType = "scope.granted"
 
-func newWebhookRelayTransport(t *testing.T) (*infra.PostgresEventTransport, *pgxpool.Pool) {
+func newWebhookRelayTransport(t *testing.T) (*infra.PostgresEventTransport, *infra.WorkerDatabase) {
 	t.Helper()
 	pool, err := infra.NewJobWorkerPool(testCtx)
 	require.NoError(t, err)
@@ -57,22 +57,28 @@ func seedWebhookEndpoint(t *testing.T, orgID string, active bool, eventNames ...
 	return sub.ID
 }
 
-func webhookDeliveries(t *testing.T, pool *pgxpool.Pool, subscriptionID string) []business.WebhookDelivery {
+func webhookDeliveries(t *testing.T, pool *infra.WorkerDatabase, subscriptionID string) []business.WebhookDelivery {
 	t.Helper()
-	rows, err := pool.Query(testCtx, `
-		SELECT event_id, event_type, payload
-		FROM public.webhook_deliveries
-		WHERE subscription_id = $1
-		ORDER BY created_at`, subscriptionID)
-	require.NoError(t, err)
-	defer rows.Close()
 	var out []business.WebhookDelivery
-	for rows.Next() {
-		var d business.WebhookDelivery
-		require.NoError(t, rows.Scan(&d.EventID, &d.EventType, &d.Payload))
-		out = append(out, d)
-	}
-	require.NoError(t, rows.Err())
+	require.NoError(t, pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT event_id, event_type, payload
+			FROM public.webhook_deliveries
+			WHERE subscription_id = $1
+			ORDER BY created_at`, subscriptionID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var d business.WebhookDelivery
+			if err := rows.Scan(&d.EventID, &d.EventType, &d.Payload); err != nil {
+				return err
+			}
+			out = append(out, d)
+		}
+		return rows.Err()
+	}))
 	return out
 }
 
@@ -121,7 +127,7 @@ func TestPostgresRelayDeliversExternalEventToWebhookEndpoint(t *testing.T) {
 		"the published event data is the delivery body's data member, unmodified")
 
 	var jobs int
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT count(*) FROM public.job_messages
 		WHERE queue = $1 AND topic = $2 AND idempotency_key IN (
 			SELECT id::text FROM public.webhook_deliveries WHERE subscription_id = $3)`,
@@ -284,7 +290,7 @@ func TestPostgresRelaySurvivesEndpointDeletedMidFanOut(t *testing.T) {
 	require.Len(t, webhookDeliveries(t, pool, survivor), 1,
 		"the surviving endpoint still receives the event")
 	var published bool
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT published_at IS NOT NULL FROM public.domain_events WHERE id = $1::uuid`,
 		event.GetId()).Scan(&published))
 	require.True(t, published, "the event is fanned out, not parked behind a deleted endpoint")
@@ -352,15 +358,12 @@ func TestRequireWebhookRelayRefusesATransportWithNoDispatcher(t *testing.T) {
 // A user-scoped tenant transaction has no organization scope. SQL NULL must
 // deny the mutation just as an explicitly different organization does.
 func TestSyncWebhookEventSubscriptionsRejectsMissingTenantScope(t *testing.T) {
-	orgID := seedOrg(t, seedUser(t))
+	userID := seedUser(t)
+	orgID := seedOrg(t, userID)
 	endpointID := seedWebhookEndpoint(t, orgID, true, externalEventType)
-	// A request transaction runs as app_tenant on the request login; the
-	// control-plane login cannot step down into it.
-	err := testStore.RunInTransaction(testCtx, func(ctx context.Context) error {
-		tx := storetx.Tx(ctx)
-		if _, err := tx.Exec(ctx, "SELECT set_config('codefly.current_tenant_id', '', true)"); err != nil {
-			return err
-		}
+	// A user transaction is a request transaction (app_tenant on the request
+	// login) whose tenant setting the library binds to the empty string.
+	err := testStore.WithUserTx(testCtx, userID, func(ctx context.Context) error {
 		return testStore.SyncWebhookEventSubscriptions(ctx, orgID, endpointID, nil)
 	})
 	require.ErrorContains(t, err, "webhook subscription org does not match the signed request scope")
@@ -375,7 +378,7 @@ func TestPostgresRelayDoesNotDeliverAuditToLegacyModuleSubscription(t *testing.T
 	publishExternal(t, transport, externalEventType, orgID, []byte(`{}`))
 	require.Len(t, webhookDeliveries(t, pool, endpointID), 1)
 	var queued int
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		"SELECT count(*) FROM public.job_messages WHERE queue = $1", legacy.Queue).Scan(&queued))
 	require.Zero(t, queued, "legacy module subscriptions cannot read platform audit events")
 }

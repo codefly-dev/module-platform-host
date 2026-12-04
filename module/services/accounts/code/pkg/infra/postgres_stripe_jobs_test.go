@@ -98,7 +98,7 @@ func TestStripeWebhookRunsThroughGenericPostgresJobLifecycle(t *testing.T) {
 
 	var state string
 	var attempts int
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT state, attempt_count
 		FROM job_messages
 		WHERE direction = 'inbox'
@@ -111,7 +111,7 @@ func TestStripeWebhookRunsThroughGenericPostgresJobLifecycle(t *testing.T) {
 	require.Equal(t, 1, attempts)
 
 	var legacyTable *string
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT to_regclass('public.stripe_webhook_events')::text`,
 	).Scan(&legacyTable))
 	require.Nil(t, legacyTable, "Stripe must not retain a specialized queue table")

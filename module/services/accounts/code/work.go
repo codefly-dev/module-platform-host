@@ -952,7 +952,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	adapters.RegisterStatusProbe(adapters.StatusProbe{
 		Name: "postgres",
 		Check: func(ctx context.Context) error {
-			return store.Pool().Ping(ctx)
+			return store.Ping(ctx)
 		},
 	})
 	// A deployment on the cloud key service has no Vault at all, so there is no

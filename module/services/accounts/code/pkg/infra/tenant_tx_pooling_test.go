@@ -41,7 +41,7 @@ func TestWithOrgTx_OrgIDIsTransactionLocal_NoPoolLeak(t *testing.T) {
 		orgB = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 	)
 
-	single := singleConnStore(t)
+	single, singlePool := singleConnStore(t)
 
 	// Inside the transaction the GUC is set — the RLS policies read it.
 	require.NoError(t, single.WithOrgTx(testCtx, orgA, func(ctx context.Context) error {
@@ -53,7 +53,7 @@ func TestWithOrgTx_OrgIDIsTransactionLocal_NoPoolLeak(t *testing.T) {
 	// The tx has committed and its connection is back in the single-slot
 	// pool. The next borrower on that exact connection MUST see no tenant
 	// context — a bare (un-wrapped) query is fail-closed.
-	require.Empty(t, currentOrgID(t, single.Pool()),
+	require.Empty(t, currentOrgID(t, singlePool),
 		"codefly.current_tenant_id leaked past its transaction onto the pooled connection")
 
 	// A second tenant reuses the same connection. The in-tx read only
@@ -67,21 +67,21 @@ func TestWithOrgTx_OrgIDIsTransactionLocal_NoPoolLeak(t *testing.T) {
 		require.Equal(t, orgB, currentOrgID(t, txFromCtx(t, ctx)))
 		return nil
 	}))
-	require.Empty(t, currentOrgID(t, single.Pool()),
+	require.Empty(t, currentOrgID(t, singlePool),
 		"orgB's codefly.current_tenant_id leaked past its transaction onto the pooled connection")
 }
 
 // singleConnStore opens a dedicated store over the request login whose pool
-// is capped at one physical connection and installs no connection hook, so
+// is capped at one physical connection, with the same scope settings, aliases
+// and role the production request Store binds, and returns that pool too, so
 // what one transaction leaves on the connection is exactly what the next
-// borrower finds there. The login's session default makes the connection
-// app_tenant without a hook. The cap is a backstop to the tests' sequential
+// borrower finds there. The cap is a backstop to the tests' sequential
 // access; asserting it applied keeps the pool_max_conns URL parameter from
 // silently becoming a no-op — e.g. against a keyword-form DSN — which would let
 // the pool open a second, clean connection and make the tests vacuous.
-func singleConnStore(t *testing.T) *infra.PostgresStore {
+func singleConnStore(t *testing.T) (*infra.PostgresStore, *pgxpool.Pool) {
 	t.Helper()
-	url := testStore.Pool().Config().ConnString()
+	url := storeSecret(t, "read-write-connection")
 	sep := "?"
 	if strings.Contains(url, "?") {
 		sep = "&"
@@ -90,11 +90,12 @@ func singleConnStore(t *testing.T) *infra.PostgresStore {
 	require.NoError(t, err)
 	pool, err := pgxpool.NewWithConfig(testCtx, config)
 	require.NoError(t, err)
-	store := infra.StoreOnPool(pool)
+	store, err := infra.StoreOnPool(pool)
+	require.NoError(t, err)
 	t.Cleanup(store.Close)
-	require.Equal(t, int32(1), store.Pool().Config().MaxConns,
+	require.Equal(t, int32(1), pool.Config().MaxConns,
 		"pool_max_conns=1 did not apply — the single-connection backstop is a no-op")
-	return store
+	return store, pool
 }
 
 type orgIDQuerier interface {
@@ -109,7 +110,7 @@ func currentOrgID(t *testing.T, q orgIDQuerier) string {
 	return got
 }
 
-func txFromCtx(t *testing.T, ctx context.Context) pgx.Tx {
+func txFromCtx(t *testing.T, ctx context.Context) storetx.Executor {
 	t.Helper()
 	tx := storetx.Tx(ctx)
 	require.NotNil(t, tx, "WithOrgTx must place its tx on the context")
@@ -128,13 +129,13 @@ func currentUserID(t *testing.T, q orgIDQuerier) string {
 // connection of store's pool — the state a borrower that used
 // set_config(..., false) or SET, rather than a transaction-local binding,
 // would hand the next one.
-func poisonSession(t *testing.T, store *infra.PostgresStore, orgID, userID string) {
+func poisonSession(t *testing.T, pool *pgxpool.Pool, orgID, userID string) {
 	t.Helper()
-	_, err := store.Pool().Exec(testCtx,
+	_, err := pool.Exec(testCtx,
 		"SELECT set_config('codefly.current_tenant_id', $1, false), set_config('codefly.current_user_id', $2, false)", orgID, userID)
 	require.NoError(t, err)
-	require.Equal(t, orgID, currentOrgID(t, store.Pool()), "the session binding really did survive its statement")
-	require.Equal(t, userID, currentUserID(t, store.Pool()))
+	require.Equal(t, orgID, currentOrgID(t, pool), "the session binding really did survive its statement")
+	require.Equal(t, userID, currentUserID(t, pool))
 }
 
 // Every request transaction binds the whole request scope, not only the half it
@@ -180,8 +181,8 @@ func TestRequestTransactionsClearTheBindingTheyDoNotCarry(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			single := singleConnStore(t)
-			poisonSession(t, single, staleOrg, staleUser)
+			single, singlePool := singleConnStore(t)
+			poisonSession(t, singlePool, staleOrg, staleUser)
 			require.NoError(t, tc.run(single, func(ctx context.Context) error {
 				tx := txFromCtx(t, ctx)
 				require.Equal(t, tc.wantOrg, currentOrgID(t, tx), "org binding inside the transaction")
@@ -190,70 +191,4 @@ func TestRequestTransactionsClearTheBindingTheyDoNotCarry(t *testing.T) {
 			}))
 		})
 	}
-}
-
-// A request connection comes back to the pool carrying no request binding,
-// whatever its borrower left at session level, and comes back rather than being
-// thrown away. RESET ROLE alone would return the role and keep the scope
-// settings, so the next borrower's un-wrapped reads — and any transaction that
-// binds only half the scope — would run as the previous caller.
-//
-// Both halves are asserted on the connection the reset actually ran on, by
-// driving the pool's own AfterRelease judgement. The earlier shape released the
-// connection to the shared pool and then waited up to five seconds for that
-// backend's PID to reappear among the idle ones, which is two conditions at
-// once: it needed the reset to have cleaned the session AND nothing else in the
-// package to be holding every request connection for the length of the wait.
-// The second is not a property of this code — a background dispatcher is enough
-// to fail it — and a failure could not say which half it was. The judgement
-// returns the verdict the pool acts on: true reuses the connection, false
-// destroys it. Asking it directly is the same property with the timing removed,
-// and names the failure when it breaks.
-func TestRequestConnectionCarriesNoBindingAfterRelease(t *testing.T) {
-	const (
-		staleOrg  = "12121212-1212-1212-1212-121212121212"
-		staleUser = "34343434-3434-3434-3434-343434343434"
-	)
-	conn, err := testPool.Acquire(testCtx)
-	require.NoError(t, err)
-	defer conn.Release()
-
-	// What a borrower that used set_config(..., false) or SET, rather than a
-	// transaction-local binding, hands back — under both generations of both
-	// names, because inside migration 66's compatibility window a predicate
-	// falls through to the retired name when the live one is empty, so a
-	// session-level binding on either is the previous caller's scope.
-	_, err = conn.Exec(testCtx,
-		`SELECT set_config($1, $3, false), set_config($2, $4, false),
-		        set_config($5, $3, false), set_config($6, $4, false)`,
-		infra.TenantScopeSetting, infra.UserScopeSetting, staleOrg, staleUser,
-		infra.LegacyTenantScopeSetting, infra.LegacyUserScopeSetting)
-	require.NoError(t, err)
-	require.Equal(t, staleOrg, currentOrgID(t, conn), "the session binding really did survive its statement")
-	require.Equal(t, staleUser, currentUserID(t, conn))
-
-	require.True(t, infra.ReturnsToTenantRole(conn.Conn()),
-		"the release judgement refused the connection it had just reset, so every request connection would be destroyed on release instead of reused")
-
-	// And this is the session the next borrower would be handed.
-	for _, setting := range []string{
-		infra.TenantScopeSetting, infra.UserScopeSetting,
-		infra.LegacyTenantScopeSetting, infra.LegacyUserScopeSetting,
-	} {
-		require.Empty(t, sessionSetting(t, conn, setting),
-			"a request connection returned to the pool still carries %s", setting)
-	}
-	var role string
-	require.NoError(t, conn.QueryRow(testCtx, "SELECT current_user::text").Scan(&role))
-	require.Equal(t, "app_tenant", role, "a released request connection must come back as app_tenant")
-}
-
-// sessionSetting is one scope setting's value on q, the empty string when
-// nothing has bound it.
-func sessionSetting(t *testing.T, q orgIDQuerier, setting string) string {
-	t.Helper()
-	var got string
-	require.NoError(t, q.QueryRow(testCtx,
-		"SELECT coalesce(current_setting($1, true), '')", setting).Scan(&got))
-	return got
 }

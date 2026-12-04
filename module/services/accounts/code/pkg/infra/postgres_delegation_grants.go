@@ -10,6 +10,7 @@ import (
 	"accounts/pkg/business"
 
 	"github.com/codefly-dev/core/wool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -231,7 +232,10 @@ func (s *PostgresStore) Subscribe(ctx context.Context, id, orgID, actorID string
 	// We use a dedicated connection from the pool because LISTEN
 	// is per-connection. pgxpool.Acquire returns a *pgxpool.Conn
 	// we hold for the subscription's lifetime.
-	conn, err := s.pool.Acquire(ctx)
+	if s.sessions == nil {
+		return nil, errNoRequestBoundary
+	}
+	conn, err := s.sessions.Acquire(ctx)
 	if err != nil {
 		return nil, w.Wrapf(err, "acquire connection for subscribe")
 	}
@@ -243,17 +247,13 @@ func (s *PostgresStore) Subscribe(ctx context.Context, id, orgID, actorID string
 	}
 
 	// delegation_grants is RLS-protected, so the snapshot and re-read queries
-	// below need the org binding. No transaction spans the WaitForNotification
-	// loop, so each read runs in a short transaction of its own that binds the
-	// org transaction-locally: the binding never outlives the read, and nothing
-	// is left on the connection for the next borrower. LISTEN is session-level
-	// and keeps delivering between those transactions.
+	// below need the org and actor binding. No transaction spans the
+	// WaitForNotification loop, so each read is a short read transaction of
+	// the request Store bound to them; the listening connection runs no
+	// query. LISTEN is session-level and keeps delivering between reads.
 	readGrant := func(ctx context.Context) (*business.DelegationGrant, error) {
 		var grant *business.DelegationGrant
-		err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
-			if err := bindRequestScope(ctx, tx, orgID, actorID); err != nil {
-				return err
-			}
+		err := s.requestRead(ctx, orgID, actorID, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
 			var err error
 			grant, err = scanDelegationGrant(ctx, tx.QueryRow(ctx, delegationSelectByID+" AND actor_principal_id = $3", id, orgID, actorID))
 			return err

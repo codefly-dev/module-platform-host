@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"accounts/internal/testdb"
-	"accounts/pkg/auth"
 	"accounts/pkg/infra"
 )
 
@@ -33,9 +32,9 @@ import (
 
 // backendOf borrows the writer and returns the backend PID serving it, plus
 // whether the application callback ran at all.
-func writerBackend(t *testing.T, ctx context.Context, factory *scopedpostgres.Factory) (int, error) {
+func writerBackend(t *testing.T, ctx context.Context, store *scopedpostgres.Store) (int, error) {
 	t.Helper()
-	writer, err := factory.Writer(ctx)
+	writer, err := store.Writer(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -76,20 +75,22 @@ func TestScopedWriterPolicyRefusesAWidenedBackendAtTheNextCheckout(t *testing.T)
 	require.NoError(t, err)
 	readerDSN := readerConnection(t)
 
-	factory, closeBoundary, err := infra.OpenScopedBoundaryWithWrites(testCtx, readerDSN, writerDSN)
+	store, closeBoundary, err := infra.OpenRequestStore(testCtx, readerDSN, writerDSN)
 	require.NoError(t, err, "the correctly provisioned writer must open the boundary")
 	t.Cleanup(closeBoundary)
 
 	userID := seedUser(t)
 	orgID := seedOrg(t, userID)
-	ctx := auth.WithVerifiedDatabaseIdentity(testCtx, userID, orgID)
+	capability, err := infra.RequestCapability(store, orgID, "", true)
+	require.NoError(t, err)
+	ctx := capability.Context(testCtx)
 
 	// Valid-profile acceptance, and proof that the SECOND borrow reuses the
 	// backend the first one left in the pool rather than reconnecting. Without
 	// this, a refusal later could be a fresh connection being judged at connect.
-	first, err := writerBackend(t, ctx, factory)
+	first, err := writerBackend(t, ctx, store)
 	require.NoError(t, err, "the valid profile must serve a write transaction")
-	second, err := writerBackend(t, ctx, factory)
+	second, err := writerBackend(t, ctx, store)
 	require.NoError(t, err)
 	require.Equal(t, first, second, "the second borrow must reuse the same backend; otherwise this proves connect, not checkout")
 	require.True(t, backendIsLive(t, second), "that backend must still be a live session, so the identity means reuse")
@@ -149,7 +150,7 @@ func TestScopedWriterPolicyRefusesAWidenedBackendAtTheNextCheckout(t *testing.T)
 			// The boundary was never closed and never reopened, so a refusal
 			// here is the checkout judgement on a pooled backend.
 			callbackRan := false
-			writer, err := factory.Writer(ctx)
+			writer, err := store.Writer(ctx)
 			require.NoError(t, err, "authorization is unchanged; the refusal must come from the connection, not the authorizer")
 			err = writer.InTransaction(ctx, func(context.Context, scopedpostgres.WriteTx) error {
 				callbackRan = true
@@ -166,14 +167,14 @@ func TestScopedWriterPolicyRefusesAWidenedBackendAtTheNextCheckout(t *testing.T)
 			// Recovery on the same retained boundary.
 			widenLogin(t, widening.restore)
 			restored = true
-			recovered, err := writerBackend(t, ctx, factory)
+			recovered, err := writerBackend(t, ctx, store)
 			require.NoError(t, err, "the writer serves again once the widening is undone, without reopening the boundary")
 			require.NotZero(t, recovered)
 			retained = recovered
 		})
 	}
 
-	final, err := writerBackend(t, ctx, factory)
+	final, err := writerBackend(t, ctx, store)
 	require.NoError(t, err, "the valid profile still serves at the end")
 	require.NotZero(t, final)
 }

@@ -7,7 +7,20 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"accounts/pkg/infra"
+	"accounts/pkg/infra/storetx"
 )
+
+// requireRefusedOutsideScope asserts a Store method called with no tenant,
+// user or control-plane transaction on its context was refused before it
+// reached the database: there is no unscoped connection for RLS to filter to
+// zero rows, so an un-wrapped read fails closed by refusing.
+func requireRefusedOutsideScope(t *testing.T, err error) {
+	t.Helper()
+	require.ErrorIs(t, err, infra.ErrNoStoreTransaction,
+		"an un-wrapped store call must be refused, not served")
+}
 
 // TestRLS_WithOrgTx_SwitchesToNonSuperuser pins the load-bearing
 // trick that makes Phase-1 RLS actually fire.
@@ -45,7 +58,7 @@ func TestRLS_WithOrgTx_SwitchesToNonSuperuser(t *testing.T) {
 		// connection's static identity, not the tx-local SET ROLE).
 		var exists bool
 		require.NoError(t, testStore.WithControlPlane(context.Background(), func(ctx context.Context) error {
-			return testStore.Pool().QueryRow(ctx,
+			return storetx.Tx(ctx).QueryRow(ctx,
 				`SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname = 'app_tenant'
 				   AND NOT rolsuper AND NOT rolbypassrls)`).Scan(&exists)
 		}))
@@ -62,7 +75,7 @@ func TestRLS_WithOrgTx_SwitchesToNonSuperuser(t *testing.T) {
 func TestRLS_PolicyInstalled(t *testing.T) {
 	require.NoError(t, testStore.WithControlPlane(context.Background(), func(ctx context.Context) error {
 		var enabled, forced bool
-		err := testStore.Pool().QueryRow(ctx, `
+		err := storetx.Tx(ctx).QueryRow(ctx, `
 			SELECT relrowsecurity, relforcerowsecurity
 			FROM pg_class
 			WHERE relname = 'webhook_subscriptions'`).Scan(&enabled, &forced)
@@ -74,7 +87,7 @@ func TestRLS_PolicyInstalled(t *testing.T) {
 		// Background-role and migration-owner policies have separate authority.
 		// Keep the exact count for policies directly applicable to requests;
 		// an extra PUBLIC policy must still fail this guard.
-		err = testStore.Pool().QueryRow(ctx, `
+		err = storetx.Tx(ctx).QueryRow(ctx, `
 			SELECT COUNT(*) FROM pg_policy
 			WHERE polrelid = 'webhook_subscriptions'::regclass
 			AND (0 = ANY(polroles) OR

@@ -6,14 +6,14 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
 	"accounts/internal/testdb"
 	"accounts/pkg/infra"
+	"accounts/pkg/infra/storetx"
 )
 
 // The control-plane login — which the billing, webhook-projection and job
@@ -90,21 +90,26 @@ func TestStartupRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T) {
 	}
 }
 
-// The control-plane pool judges every new connection, not only the one startup
-// opens: a membership granted after startup refuses the next connection.
-func TestControlPlanePoolJudgesEveryNewConnection(t *testing.T) {
+// The control-plane login is judged on every connection made, not only on the
+// ones startup opens: a membership granted after the store started refuses the
+// next connection of that login — here, a worker capability opened after the
+// grant. The judgement reads the whole catalog, so it runs once per physical
+// connection (as it always has), not once per transaction.
+func TestControlPlaneLoginIsJudgedOnEveryNewConnection(t *testing.T) {
 	const login = "accounts_test_rejudged_control_plane"
 	control, err := testdb.CreateLogin(testCtx, login, crossTenantRoles...)
 	require.NoError(t, err)
 	store, err := openWithControlPlaneLogin(t, control)
 	require.NoError(t, err)
+	require.NoError(t, store.WithControlPlane(testCtx, func(context.Context) error { return nil }))
 
 	asStoreOwner(t, "GRANT app_tenant TO "+login)
 	t.Cleanup(func() { asStoreOwner(t, "REVOKE app_tenant FROM "+login) })
 
-	// Reset closes every pooled connection, so the next transaction opens a new one.
-	infra.ControlPlanePool(store).Reset()
-	err = store.WithControlPlane(testCtx, func(context.Context) error { return nil })
+	worker, err := infra.NewJobWorkerPoolFromURL(testCtx, control)
+	if err == nil {
+		worker.Close()
+	}
 	require.ErrorContains(t, err, "app_tenant (a role other than app_control_plane")
 }
 
@@ -117,7 +122,7 @@ func TestWorkerPoolRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T)
 	asStoreOwner(t, "GRANT TRUNCATE ON public.platform_admins TO "+login)
 	t.Cleanup(func() { asStoreOwner(t, "REVOKE ALL ON public.platform_admins FROM "+login) })
 
-	for name, open := range map[string]func(context.Context, string) (*pgxpool.Pool, error){
+	for name, open := range map[string]func(context.Context, string) (*infra.WorkerDatabase, error){
 		"billing":            infra.NewBillingWorkerPoolFromURL,
 		"webhook-projection": infra.NewWebhookProjectionPoolFromURL,
 		"job":                infra.NewJobWorkerPoolFromURL,
@@ -132,96 +137,46 @@ func TestWorkerPoolRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T)
 	}
 }
 
-// sessionState is what a pooled connection carries into its next borrower.
-func sessionState(t *testing.T, conn *pgxpool.Conn) (role, org, user string) {
-	t.Helper()
-	require.NoError(t, conn.QueryRow(testCtx, `SELECT current_user::text,
-		coalesce(current_setting('codefly.current_tenant_id', true), ''),
-		coalesce(current_setting('codefly.current_user_id', true), '')`).Scan(&role, &org, &user))
-	return role, org, user
-}
+// A control-plane transaction runs as app_control_plane and a worker's as its
+// role, each with no tenant or user bound, whatever role the login's sessions
+// default to: service-postgres assumes the role and clears both settings, and
+// their retired aliases, for every transaction.
+func TestControlPlaneAndWorkerTransactionsRunAsTheirRoleWithNoScope(t *testing.T) {
+	type state struct{ role, org, user, legacyOrg, legacyUser string }
+	read := func(ctx context.Context, q interface {
+		QueryRow(context.Context, string, ...any) pgx.Row
+	}) (got state, err error) {
+		err = q.QueryRow(ctx, `SELECT current_user::text,
+			coalesce(current_setting('codefly.current_tenant_id', true), ''),
+			coalesce(current_setting('codefly.current_user_id', true), ''),
+			coalesce(current_setting('app.current_org_id', true), ''),
+			coalesce(current_setting('app.current_user_id', true), '')`).Scan(&got.role, &got.org, &got.user, &got.legacyOrg, &got.legacyUser)
+		return got, err
+	}
 
-// leaveSessionState makes the session-level changes a careless borrower could
-// leave on a control-plane or worker connection: a role other than the one the
-// pool hands out, and a request binding that outlives the transaction.
-func leaveSessionState(t *testing.T, conn *pgxpool.Conn, role string) {
-	t.Helper()
-	_, err := conn.Exec(testCtx, "SET ROLE "+role)
+	var controlPlane state
+	require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
+		var err error
+		controlPlane, err = read(ctx, storetx.Tx(ctx))
+		return err
+	}))
+	require.Equal(t, state{role: "app_control_plane"}, controlPlane)
+
+	worker, err := infra.NewJobWorkerPool(testCtx)
 	require.NoError(t, err)
-	_, err = conn.Exec(testCtx, `SELECT set_config('codefly.current_tenant_id', $1, false), set_config('codefly.current_user_id', $2, false)`,
-		uuid.NewString(), uuid.NewString())
-	require.NoError(t, err)
-}
-
-// A released control-plane connection is reset to the role it started as, with
-// no request binding, or discarded. Every control-plane transaction assumes
-// app_control_plane with SET LOCAL, so a session-level role or binding a
-// borrower left behind would otherwise reach the next borrower.
-func TestControlPlaneConnectionIsResetOnRelease(t *testing.T) {
-	store, err := openWithControlPlaneLogin(t, storeSecret(t, "control-plane-connection"))
-	require.NoError(t, err)
-	pool := infra.ControlPlanePool(store)
-
-	conn, err := pool.Acquire(testCtx)
-	require.NoError(t, err)
-	pid := conn.Conn().PgConn().PID()
-	started, _, _ := sessionState(t, conn)
-	leaveSessionState(t, conn, "app_job_worker")
-	role, org, _ := sessionState(t, conn)
-	require.Equal(t, "app_job_worker", role, "the borrower really did change the session role")
-	require.NotEmpty(t, org, "the borrower really did leave a session-level binding")
-	conn.Release()
-
-	require.Eventually(t, func() bool {
-		idle := pool.AcquireAllIdle(testCtx)
-		defer func() {
-			for _, c := range idle {
-				c.Release()
-			}
-		}()
-		found := false
-		for _, c := range idle {
-			role, org, user := sessionState(t, c)
-			require.Equal(t, started, role, "an idle control-plane connection must be back at the role it started as")
-			require.Empty(t, org, "an idle control-plane connection must carry no org binding")
-			require.Empty(t, user, "an idle control-plane connection must carry no user binding")
-			found = found || c.Conn().PgConn().PID() == pid
-		}
-		return found
-	}, 5*time.Second, 50*time.Millisecond, "the released connection returns to the pool reset")
-}
-
-// A released worker connection is reset the same way, and its next checkout
-// still runs as the worker role: PrepareConn selects it again on top of the
-// reset.
-func TestWorkerConnectionIsResetOnReleaseAndRunsAsItsRoleAgain(t *testing.T) {
-	pool, err := infra.NewJobWorkerPool(testCtx)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-
-	conn, err := pool.Acquire(testCtx)
-	require.NoError(t, err)
-	pid := conn.Conn().PgConn().PID()
-	role, _, _ := sessionState(t, conn)
-	require.Equal(t, "app_job_worker", role)
-	leaveSessionState(t, conn, "app_control_plane")
-	conn.Release()
-
-	require.Eventually(t, func() bool {
-		idle := pool.AcquireAllIdle(testCtx)
-		defer func() {
-			for _, c := range idle {
-				c.Release()
-			}
-		}()
-		found := false
-		for _, c := range idle {
-			role, org, user := sessionState(t, c)
-			require.Equal(t, "app_job_worker", role, "a worker checkout must run as the worker role")
-			require.Empty(t, org, "a worker connection must carry no org binding into its next checkout")
-			require.Empty(t, user, "a worker connection must carry no user binding into its next checkout")
-			found = found || c.Conn().PgConn().PID() == pid
-		}
-		return found
-	}, 5*time.Second, 50*time.Millisecond, "the released worker connection returns to the pool reset")
+	t.Cleanup(worker.Close)
+	for name, run := range map[string]func(func(context.Context, scopedpostgres.ReadTx) error) error{
+		"read": func(fn func(context.Context, scopedpostgres.ReadTx) error) error { return worker.Read(testCtx, fn) },
+		"write": func(fn func(context.Context, scopedpostgres.ReadTx) error) error {
+			return worker.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error { return fn(ctx, tx) })
+		},
+	} {
+		var got state
+		require.NoError(t, run(func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+			var err error
+			got, err = read(ctx, tx)
+			return err
+		}), name)
+		require.Equal(t, state{role: "app_job_worker"}, got, name)
+	}
 }

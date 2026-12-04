@@ -52,9 +52,9 @@ func TestRLS_Teams_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListTeams(context.Background(), orgA, "")
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListTeams must return ZERO rows (RLS fail-closed)")
 }
@@ -105,9 +105,9 @@ func TestRLS_TeamMembers_PolicyJoinsToParent(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListTeamMembers(context.Background(), teamA.Team.Id)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListTeamMembers must return ZERO rows (RLS fail-closed)")
 }

@@ -187,12 +187,12 @@ func TestDynamicInstallationDBCancelsOnlyItsOrgAndFencesLeases(t *testing.T) {
 			}
 			for _, id := range []string{leasedID, pendingID} {
 				var state, reason string
-				require.NoError(t, pool.QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, id).Scan(&state, &reason))
+				require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, id).Scan(&state, &reason))
 				require.Equal(t, "canceled", state)
 				require.Equal(t, "revoked_authority", reason)
 			}
 			var foreignState string
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, foreignPendingID).Scan(&foreignState))
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, foreignPendingID).Scan(&foreignState))
 			require.Equal(t, "pending", foreignState)
 			require.NoError(t, worker.Complete(testCtx, &jobsv1.CompleteJobRequest{Lease: executionLease(foreignLease.Jobs[0])}), "another organization's live lease survives")
 			require.ErrorIs(t, worker.Complete(testCtx, &jobsv1.CompleteJobRequest{Lease: executionLease(claimed.Jobs[0])}), jobs.ErrLeaseLost)

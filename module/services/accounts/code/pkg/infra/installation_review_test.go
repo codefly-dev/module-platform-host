@@ -136,7 +136,7 @@ func TestInstallationDBCancelsHostEventConsumerWithoutProducerStamp(t *testing.T
 				require.Len(t, out.Jobs, 1)
 				require.NotContains(t, out.Jobs[0].Attributes, "codefly.installation_id", "real host delivery has no producer installation")
 				var installation string
-				require.NoError(t, pool.QueryRow(testCtx, `SELECT consumer_authority->>'codefly.installation_id' FROM job_messages WHERE id=$1`, out.Jobs[0].Id).Scan(&installation))
+				require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT consumer_authority->>'codefly.installation_id' FROM job_messages WHERE id=$1`, out.Jobs[0].Id).Scan(&installation))
 				require.Equal(t, i.installation.Id, installation)
 				return out.Jobs[0]
 			}
@@ -163,10 +163,10 @@ func TestInstallationDBCancelsHostEventConsumerWithoutProducerStamp(t *testing.T
 				}))
 			}
 			var state, reason string
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, first.Id).Scan(&state, &reason))
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, first.Id).Scan(&state, &reason))
 			require.Equal(t, "canceled", state)
 			require.Equal(t, "revoked_authority", reason)
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, pendingRetry.Id).Scan(&state, &reason))
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state,last_error_code FROM job_messages WHERE id=$1`, pendingRetry.Id).Scan(&state, &reason))
 			require.Equal(t, "canceled", state)
 			require.Equal(t, "revoked_authority", reason, "consumer authority survives a retry with no active lease")
 			_, err = worker.Heartbeat(testCtx, &jobsv1.HeartbeatJobRequest{Lease: executionLease(again.Jobs[0]), Extension: durationpb.New(time.Minute)})

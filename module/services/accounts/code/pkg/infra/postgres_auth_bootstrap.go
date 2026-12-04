@@ -32,7 +32,7 @@ var retryableAuthBootstrapConstraints = map[string]struct{}{
 // therefore cannot be retried safely without an explicit contract.
 func (s *PostgresStore) WithAuthBootstrapTx(
 	ctx context.Context,
-	fn func(context.Context, pgx.Tx) error,
+	fn func(context.Context, storetx.Executor) error,
 ) error {
 	if fn == nil {
 		return errors.New("auth bootstrap transaction callback is required")
@@ -40,14 +40,20 @@ func (s *PostgresStore) WithAuthBootstrapTx(
 	// Bootstrap is also a deliberate control-plane elevation. Keep it visible
 	// in the same per-callsite audit counters as direct WithControlPlane use.
 	recordControlPlane(ctx)
+	bootstrap := func(ctx context.Context) error {
+		tx := storetx.Tx(ctx)
+		if tx == nil {
+			return errors.New("auth bootstrap transaction is unavailable")
+		}
+		return fn(ctx, tx)
+	}
+	// Inside a caller's SERIALIZABLE control-plane transaction it joins it,
+	// and a serialization failure there is the caller's to retry.
+	if s.joinsControlPlane(ctx, controlPlaneSerializableWrite) {
+		return bootstrap(ctx)
+	}
 	for attempt := 1; attempt <= authBootstrapMaxAttempts; attempt++ {
-		err := s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(ctx context.Context) error {
-			tx := storetx.Tx(ctx)
-			if tx == nil {
-				return errors.New("auth bootstrap transaction is unavailable")
-			}
-			return fn(ctx, tx)
-		})
+		err := s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable}, bootstrap)
 		if err == nil || !isRetryableAuthBootstrapError(err) || attempt == authBootstrapMaxAttempts {
 			return err
 		}
@@ -100,7 +106,7 @@ func waitForAuthBootstrapRetry(ctx context.Context, attempt int) error {
 // Exec method.
 func (s *PostgresStore) WithAuthLookupTx(
 	ctx context.Context,
-	fn func(context.Context, pgx.Tx) error,
+	fn func(context.Context, storetx.Executor) error,
 ) error {
 	if fn == nil {
 		return errors.New("auth lookup transaction callback is required")

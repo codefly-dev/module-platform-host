@@ -71,18 +71,19 @@ func newPolicyFixture(t *testing.T, ctx context.Context) policyFixture {
    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='cp_writer') THEN CREATE ROLE cp_writer LOGIN NOINHERIT PASSWORD 'cp_writer-pw'; END IF;
    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='cp_control') THEN CREATE ROLE cp_control LOGIN NOINHERIT PASSWORD 'cp_control-pw'; END IF;
  END $$;
+ GRANT app_tenant_read TO cp_reader;
  GRANT app_tenant TO cp_writer;
  ALTER ROLE cp_writer SET role = 'app_tenant';
- GRANT app_control_plane TO cp_control;
+ GRANT app_control_plane, app_job_worker TO cp_control;
  ALTER ROLE cp_control SET role = 'app_control_plane';
  CREATE TABLE organization_members(org_id uuid, user_id uuid, role text, joined_at timestamptz DEFAULT now());
  ALTER TABLE organization_members ENABLE ROW LEVEL SECURITY;
  ALTER TABLE organization_members FORCE ROW LEVEL SECURITY;
- CREATE POLICY cp_request_scope ON organization_members TO cp_reader, app_tenant
+ CREATE POLICY cp_request_scope ON organization_members TO cp_reader, app_tenant_read, app_tenant
    USING (org_id::text = current_setting('codefly.current_tenant_id', true)
       AND user_id::text = current_setting('codefly.current_user_id', true));
  CREATE POLICY cp_control_scope ON organization_members TO app_control_plane USING (true);
- GRANT SELECT ON organization_members TO cp_reader, app_tenant, app_control_plane;
+ GRANT SELECT ON organization_members TO cp_reader, app_tenant_read, app_tenant, app_control_plane;
  INSERT INTO organization_members(org_id,user_id,role) VALUES
    ('`+cpOrgA+`','`+cpUserA+`','member'),
    ('`+cpOrgB+`','`+cpUserA+`','admin');`)
@@ -129,8 +130,8 @@ func (f policyFixture) exec(t *testing.T, ctx context.Context, statement string)
 	require.NoError(t, err, statement)
 }
 
-// readerBackends returns the live backend PIDs serving the reader capability,
-// identified by the application_name its DSN sets. pool_max_conns=1 bounds the
+// readerBackends returns the live backend PIDs serving the reader login,
+// identified by the application_name its DSN sets. pool_max_conns=1 bounds each
 // pool to one connection but does not by itself prove that a later borrow
 // reused an earlier one, so the suite reads the backend's identity and
 // liveness from the server rather than inferring reuse from the cap.
@@ -206,18 +207,19 @@ func TestReaderPolicyRefusesAWidenedBackendAtTheNextCheckout(t *testing.T) {
 
 	for _, widening := range readerWidenings {
 		t.Run(widening.name, func(t *testing.T) {
-			// Establish, per case, that a borrow really is reusing the backend
-			// an earlier borrow left in the pool. pool_max_conns=1 bounds the
-			// pool but does not prove reuse, so the identity comes from the
-			// server's own view and is re-established here rather than carried
-			// between cases.
+			// Establish, per case, that a borrow really is reusing a backend an
+			// earlier borrow left in the pool. pool_max_conns=1 bounds each
+			// pool on the reader login (the store opens more than one there:
+			// the request boundary and the verified-identity reads) but does
+			// not prove reuse, so the identities come from the server's own
+			// view and are re-established here rather than carried between
+			// cases.
 			require.NoError(t, read(), "a clean read before the widening")
-			live := fixture.readerBackends(t, ctx)
-			require.Len(t, live, 1, "the reader pool is capped at one connection")
-			retained := live[0]
+			retained := fixture.readerBackends(t, ctx)
+			require.NotEmpty(t, retained, "the reader login has a live backend")
 			require.NoError(t, read(), "and again")
-			require.Equal(t, []int{retained}, fixture.readerBackends(t, ctx),
-				"the second read reused the same live backend; otherwise this proves connect, not checkout")
+			require.Equal(t, retained, fixture.readerBackends(t, ctx),
+				"the second read reused a live backend and opened none; otherwise this proves connect, not checkout")
 
 			fixture.exec(t, ctx, widening.widen)
 			restored := false
@@ -242,12 +244,16 @@ func TestReaderPolicyRefusesAWidenedBackendAtTheNextCheckout(t *testing.T) {
 			// discard the connection, and the server drops its pg_stat_activity
 			// row when the socket closes, which is not the same instant.
 			require.Eventually(t, func() bool {
+				live := map[int]bool{}
 				for _, pid := range fixture.readerBackends(t, ctx) {
-					if pid == retained {
-						return false
+					live[pid] = true
+				}
+				for _, pid := range retained {
+					if !live[pid] {
+						return true
 					}
 				}
-				return true
+				return false
 			}, 10*time.Second, 50*time.Millisecond,
 				"the refused backend must be discarded rather than returned to the pool")
 

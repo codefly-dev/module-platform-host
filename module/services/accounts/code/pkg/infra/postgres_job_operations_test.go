@@ -102,7 +102,7 @@ func TestPostgresJobOperationsArePayloadFreeAndReplayIsIdempotent(t *testing.T) 
 
 	var replayOf string
 	var sourcePayload, replayPayload []byte
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT replay.replay_of::text, source.payload, replay.payload
 		FROM job_messages replay
 		JOIN job_messages source ON source.id = replay.replay_of
@@ -118,7 +118,7 @@ func TestReplayCapabilityIsWorkerOnly(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	var workerCanReplay bool
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT has_function_privilege(
 			current_user,
 			'public.replay_job_message(uuid,text,timestamptz,bytea)',
@@ -128,7 +128,7 @@ func TestReplayCapabilityIsWorkerOnly(t *testing.T) {
 	require.True(t, workerCanReplay)
 
 	var tenantCanReplay bool
-	require.NoError(t, testStore.Pool().QueryRow(testCtx, `
+	require.NoError(t, testPool.QueryRow(testCtx, `
 			SELECT has_function_privilege(
 				current_user,
 				'public.replay_job_message(uuid,text,timestamptz,bytea)',

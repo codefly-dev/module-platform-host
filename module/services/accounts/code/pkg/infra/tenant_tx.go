@@ -4,26 +4,23 @@ import (
 	"accounts/pkg/auth"
 	"accounts/pkg/infra/internal/txbind"
 	"context"
+	"errors"
 	"runtime"
 	"sync"
 	"sync/atomic"
 
 	"github.com/codefly-dev/core/wool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const (
 	// tenantDatabaseRole is the only role a request connection may hold.
 	tenantDatabaseRole = "app_tenant"
-	// tenantReadDatabaseRole is the one role the scoped reader's login may be a
-	// member of: the read role the store will declare as its
-	// runtime-read-only-roles, at which point the Postgres agent revokes the
-	// login's own SELECT grants and grants it this role instead (exclusive
-	// reader delegation). Until then the login holds no role at all. readAs
-	// assumes it for the transaction whenever the login holds it, and
-	// readOnlyLoginBoundary admits it and nothing else, so the reader serves
-	// on either side of that switch.
+	// tenantReadDatabaseRole is the one role the read-only login may reach:
+	// the store declares it in runtime-read-only-roles, the Postgres agent
+	// revokes the login's own SELECT grants and grants it this role, and the
+	// request Store assumes it for every read transaction.
 	tenantReadDatabaseRole = "app_tenant_read"
 	// controlPlaneDatabaseRole is the audited cross-tenant role WithControlPlane
 	// assumes, on the control-plane pool only.
@@ -71,31 +68,6 @@ const (
 	LegacyTenantScopeSetting = "app.current_org_id"
 	LegacyUserScopeSetting   = "app.current_user_id"
 )
-
-// bindRequestScopeSQL binds both halves of a request scope for the current
-// transaction only, under both generations of the two setting names. Every
-// request transaction binds all four, the empty string for the half it does not
-// carry, so a session-level binding left on the connection is never visible
-// inside it: an org transaction cannot read a previous user's sessions or
-// mfa_devices, nor a user transaction a previous tenant's rows. Binding the
-// retired names to the same values is what keeps that true inside the window —
-// a transaction that cleared only the library's half would otherwise fall
-// through to whatever the retired one still held.
-//
-// The policies compare the settings as text and the SECURITY DEFINER operations
-// map an empty setting to NULL through NULLIF, so an empty binding matches
-// nothing, as an unset one does. Under migration 66 the comparison reads the
-// library's name through NULLIF and falls through to the retired one, which
-// preserves that exactly: both arms empty is a false predicate, not an absent
-// one.
-const bindRequestScopeSQL = "SELECT set_config('" + TenantScopeSetting + "', $1, true), set_config('" + UserScopeSetting + "', $2, true), " +
-	"set_config('" + LegacyTenantScopeSetting + "', $1, true), set_config('" + LegacyUserScopeSetting + "', $2, true)"
-
-// bindRequestScope binds orgID and userID, either possibly empty, for tx.
-func bindRequestScope(ctx context.Context, tx pgx.Tx, orgID, userID string) error {
-	_, err := tx.Exec(ctx, bindRequestScopeSQL, orgID, userID)
-	return err
-}
 
 // controlPlaneCounters tracks, per call site, the cumulative number of
 // WithControlPlane invocations during the api process's lifetime. The
@@ -195,53 +167,24 @@ func itoa(n int) string {
 	return string(buf[i:])
 }
 
-// WithOrgTx runs `fn` inside a transaction that has
-// `codefly.current_tenant_id` set to `orgID` for its lifetime. This is the
-// connection-level handshake the eventual Postgres RLS policies key
-// off — every per-tenant table will get a policy of the form:
+// WithOrgTx runs fn in one write transaction of the request Store bound to
+// orgID and no user: service-postgres assumes app_tenant on the read-write
+// login and binds codefly.current_tenant_id (and its retired alias) to orgID
+// and the user setting to the empty string, transaction-locally, so an org
+// transaction cannot read a user's sessions or mfa_devices.
 //
-//	CREATE POLICY foo_tenant ON foo
-//	  USING (org_id::text = current_setting('codefly.current_tenant_id', true));
+// The context fn receives carries the transaction for downstream
+// getQueryExecutor lookups, so Store methods called inside fn run on it.
 //
-// The `true` second arg to current_setting() means "missing setting
-// returns empty string instead of erroring", so a query path that
-// forgets to use WithOrgTx returns ZERO ROWS rather than panicking
-// — fail-closed.
+// Control plane: code paths that legitimately span tenants use
+// WithControlPlane, which runs on a separate login, never WithOrgTx.
 //
-// The provided context carries the transaction value for downstream
-// `getQueryExecutor(ctx)` lookups, so existing Store methods don't
-// need to be refactored individually — they'll see the tx through
-// the standard ctx-tx pattern.
-//
-// Use SET LOCAL (not SET) so the variable is auto-scoped to the
-// transaction; commit/rollback both clear it. No leak across pool
-// reuse.
-//
-// Control plane: code paths that legitimately span tenants — the audit
-// exporter's poll loop, platform-admin queries, pre-auth lookups — must NOT use
-// WithOrgTx. They use WithControlPlane, which runs on a separate pool whose
-// login is the only one that can assume app_control_plane (see RLS_PLAN.md).
-//
-// IMPORTANT — DO NOT NEST: WithOrgTx (and WithControlPlane) call
-// pool.Begin(ctx) unconditionally; they don't check whether `ctx`
-// already carries a tx. Nesting will check out a SECOND connection
-// from the pool while the outer tx still holds the first, which
-// deadlocks under pool pressure. Pattern instead:
-//
-//   - At the Service layer: open ONE WithOrgTx and call multiple
-//     Store methods inside it (Store methods reuse the ctx tx via
-//     getQueryExecutor).
-//   - If a Store method needs its own atomicity (e.g., postgres_org.go
-//     CreateOrganization, postgres_permissions.go CreateRole), use
-//     the "if hasTx → reuse; else BeginTxFunc" pattern those files
-//     demonstrate. Never call WithOrgTx from inside a Store method.
-//
-// Re-entrancy IS safe across pool.Begin if you're patient enough,
-// but only if pool.MaxConns > <number of nested levels>; better not
-// to rely on that.
-//
-// Status: helper is wired and tested. Defense-in-depth coverage:
-// migrations 27, 28, 29, 30, 31, 32, 33 — see AUTHZ.md.
+// DO NOT NEST: a WithOrgTx, WithUserTx or WithOrgReadSnapshot opened with the
+// context of another one's callback is refused by the Store
+// (scopedpostgres.ErrNestedTransaction) before it takes a second connection.
+// Open ONE transaction at the service layer and call several Store methods
+// inside it; a Store method that needs its own atomicity joins the
+// transaction its context carries.
 func (s *PostgresStore) WithOrgTx(ctx context.Context, orgID string, fn func(ctx context.Context) error) error {
 	if orgID == "" {
 		// A WithOrgTx call with empty orgID is almost certainly a bug
@@ -261,74 +204,22 @@ func (s *PostgresStore) WithOrgTx(ctx context.Context, orgID string, fn func(ctx
 		return fn(txbind.BindRequest(ctx, snapshot.tx, snapshot.orgID, ""))
 	}
 	atomic.AddInt64(&orgTxCount, 1)
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-
-	// The connection is already running as app_tenant: the request login
-	// starts there and can reach nothing wider (a tooling store selects it on
-	// checkout). We just need to set codefly.current_tenant_id for the policy,
-	// and clear codefly.current_user_id so no user binding reaches this
-	// transaction.
-	//
-	// set_config is parameterized via pgx; the value is properly
-	// quoted and not a SQL-injection vector even if orgID came from
-	// user input (which it shouldn't — orgID is always validated as
-	// a UUID at the handler layer first).
-	if err := bindRequestScope(ctx, tx, orgID, ""); err != nil {
-		return err
-	}
-
-	// Every Store method's getQueryExecutor() picks the tx up from the
-	// context, which also records that it is a request transaction bound for
-	// orgID alone, so a helper joining it knows it runs as app_tenant for that
-	// org and no user.
-	txCtx := txbind.BindRequest(ctx, tx, orgID, "")
-	if err := fn(txCtx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
-// beginOrgReadSnapshot opens one read-only REPEATABLE READ transaction bound to
-// orgID alone: every statement in it reads the same snapshot, under the same
-// tenant RLS binding WithOrgTx sets. The caller rolls it back or commits it.
-func (s *PostgresStore) beginOrgReadSnapshot(ctx context.Context, orgID string) (pgx.Tx, error) {
-	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	if err != nil {
-		return nil, err
-	}
-	if err := bindRequestScope(ctx, tx, orgID, ""); err != nil {
-		_ = tx.Rollback(ctx)
-		return nil, err
-	}
-	return tx, nil
+	return s.requestWrite(ctx, orgID, "", fn)
 }
 
 // WithOrgReadSnapshot is the read-only twin of WithOrgTx for a read that must
-// describe ONE moment: fn's statements share a REPEATABLE READ snapshot, so a
-// write that commits between two of them is seen by neither or by both. Store
-// methods inside it reach the snapshot through getQueryExecutor exactly as they
-// reach a WithOrgTx transaction. Same no-nesting rule as WithOrgTx.
-//
-// It is the transaction WithSourceReadSnapshot opens, without that path's
-// verified-identity binding: the caller has already admitted the request, the
-// same way a WithOrgTx caller has.
+// describe ONE moment: fn's statements share a REPEATABLE READ snapshot, read
+// as app_tenant_read on the read-only login, so a write that commits between
+// two of them is seen by neither or by both. Store methods inside it reach the
+// snapshot through getQueryExecutor exactly as they reach a WithOrgTx
+// transaction; one that writes is refused. Same no-nesting rule as WithOrgTx.
 func (s *PostgresStore) WithOrgReadSnapshot(ctx context.Context, orgID string, fn func(ctx context.Context) error) error {
 	if orgID == "" {
 		return errEmptyOrgID
 	}
-	tx, err := s.beginOrgReadSnapshot(ctx, orgID)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-	if err := fn(txbind.BindRequest(ctx, tx, orgID, "")); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return s.requestRead(ctx, orgID, "", func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return fn(txbind.BindRequest(ctx, tx, orgID, ""))
+	})
 }
 
 // errEmptyOrgID is returned when WithOrgTx is invoked without an
@@ -340,43 +231,90 @@ func (e errString) Error() string { return string(e) }
 
 const errEmptyOrgID errString = "WithOrgTx: orgID is required"
 
-// pgxAlias keeps the import in use; pgx.Tx is referenced by Pool
-// interactions transitively but the linter doesn't see it from this
-// file alone.
-var _ pgx.Tx = (pgx.Tx)(nil)
-
-// WithUserTx is the user-scoped twin of WithOrgTx: runs `fn` inside
-// a transaction that has `codefly.current_user_id` set, so RLS policies
-// on user-scoped tables (notifications, mfa_devices, sessions) filter
-// to that user. Empty userID is rejected (loud, fail-closed). Same
-// no-nesting rule as WithOrgTx — see the comment on that function.
-//
-// User-scoped tables aren't tenant-scoped (no org_id), but the same
-// fail-closed property applies: an un-wrapped Store call against a
-// user-RLS-protected table returns zero rows by default because the
-// connection runs as `app_tenant` with no `codefly.current_user_id` set. Cross-user readers (platform
-// admin / refresh-token-hash lookup during login) use WithControlPlane.
+// WithUserTx is the user-scoped twin of WithOrgTx: fn runs in one write
+// transaction bound to userID and no tenant, so RLS policies on user-scoped
+// tables (notifications, mfa_devices, sessions) filter to that user. Empty
+// userID is rejected (loud, fail-closed). Same no-nesting rule as WithOrgTx.
+// Cross-user readers (platform admin, the refresh-token lookup during login)
+// use WithControlPlane.
 func (s *PostgresStore) WithUserTx(ctx context.Context, userID string, fn func(ctx context.Context) error) error {
 	if userID == "" {
 		return errEmptyUserID
 	}
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-	// Clear codefly.current_tenant_id so no tenant binding reaches this transaction.
-	if err := bindRequestScope(ctx, tx, "", userID); err != nil {
-		return err
-	}
-	txCtx := txbind.BindRequest(ctx, tx, "", userID)
-	if err := fn(txCtx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return s.requestWrite(ctx, "", userID, fn)
 }
 
 const errEmptyUserID errString = "WithUserTx: userID is required"
+
+// errNoRequestBoundary is a request transaction asked of a store that has no
+// request Store: the single-credential tooling store.
+var errNoRequestBoundary = errors.New("request Postgres boundary is unavailable on this store")
+
+// requestCapability is the Binding of one request transaction: the request
+// scope its caller was admitted to, for the given access. The library binds
+// exactly that tenant and user (the empty string for a half it does not carry)
+// and assumes the role of the access.
+func requestCapability(store *scopedpostgres.Store, orgID, userID string, access scopedpostgres.Access) (*scopedpostgres.Capability, error) {
+	if store == nil {
+		return nil, errNoRequestBoundary
+	}
+	return store.Capability(scopedpostgres.Binding{
+		RequestScope: &scopedpostgres.RequestScope{TenantID: orgID, UserID: userID},
+		Principal:    requestPrincipal,
+		Reach:        requestReach,
+		Mode:         scopedpostgres.Privileged,
+		Access:       access,
+	})
+}
+
+// requestWrite runs fn in one write transaction of the request Store bound to
+// orgID and userID, with the transaction on fn's context.
+func (s *PostgresStore) requestWrite(ctx context.Context, orgID, userID string, fn func(ctx context.Context) error) error {
+	capability, err := requestCapability(s.requests, orgID, userID, scopedpostgres.ReadWrite)
+	if err != nil {
+		return err
+	}
+	return s.requests.Write(capability.Context(ctx), func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return fn(txbind.BindRequest(ctx, tx, orgID, userID))
+	})
+}
+
+// requestRead runs fn in one read transaction of the request Store bound to
+// orgID and userID.
+func (s *PostgresStore) requestRead(ctx context.Context, orgID, userID string, fn func(context.Context, scopedpostgres.ReadTx) error) error {
+	capability, err := requestCapability(s.requests, orgID, userID, scopedpostgres.Read)
+	if err != nil {
+		return err
+	}
+	return s.requests.Read(capability.Context(ctx), fn)
+}
+
+// WithIndependentOrgTx runs fn in a write transaction bound to orgID and no
+// user that is its own, whatever transaction ctx carries: it commits, or not,
+// before it returns, and its caller's rollback does not undo it. It is for a
+// write that must outlive its caller's — an observational audit event. It runs
+// on the request login through a capability separate from WithOrgTx's, so it
+// is not a transaction nested in its caller's on the same capability.
+func (s *PostgresStore) WithIndependentOrgTx(ctx context.Context, orgID string, fn func(ctx context.Context) error) error {
+	if orgID == "" {
+		return errEmptyOrgID
+	}
+	capability, err := requestCapability(s.scopedReads, orgID, "", scopedpostgres.ReadWrite)
+	if err != nil {
+		return err
+	}
+	return s.scopedReads.Write(capability.Context(ctx), func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return fn(txbind.BindRequest(ctx, tx, orgID, ""))
+	})
+}
+
+// WithIndependentControlPlane runs fn in a control-plane write of its own,
+// whatever transaction ctx carries: the control-plane twin of
+// WithIndependentOrgTx.
+func (s *PostgresStore) WithIndependentControlPlane(ctx context.Context, fn func(ctx context.Context) error) error {
+	recordControlPlane(ctx)
+	return s.withIndependentControlPlaneWrite(ctx, fn)
+}
 
 // WithControlPlane runs `fn` inside a transaction that assumes the named,
 // audited app_control_plane database role for the tx duration. Used ONLY for:
@@ -385,12 +323,12 @@ const errEmptyUserID errString = "WithUserTx: userID is required"
 //     (billing reconciliation, scheduled cleanup jobs).
 //   - Platform-admin endpoints that present a cross-org view.
 //
-// Mechanism: the transaction runs on the control-plane pool, whose login is
-// distinct from the request login and holds explicit SET membership in
-// app_control_plane, and assumes it with `SET LOCAL ROLE app_control_plane`.
-// The request login cannot reach that role at all, so nothing on a request
-// connection can widen itself into this one. On commit/rollback the local role
-// unwinds before the connection returns to the control-plane pool.
+// Mechanism: the transaction is a service-postgres Maintenance write on the
+// control-plane login, which is distinct from the request login and holds SET
+// membership in app_control_plane; the library assumes the role and clears
+// every tenant and user setting transaction-locally. The request login cannot
+// reach that role at all, so nothing on a request connection can widen itself
+// into this one.
 //
 // Treat it like sudo — every call site should be deliberate, with a
 // comment explaining why it can't use WithOrgTx. Invariant: a
@@ -413,29 +351,120 @@ func (s *PostgresStore) WithControlPlaneReadSnapshot(ctx context.Context, fn fun
 	return s.withControlPlaneTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, fn)
 }
 
-func (s *PostgresStore) withControlPlaneTx(ctx context.Context, options pgx.TxOptions, fn func(ctx context.Context) error) error {
-	return withControlPlaneTxOn(ctx, s.controlPlane, options, fn)
+// controlPlaneKind is the kind of a control-plane transaction, and so the
+// capability that runs it.
+type controlPlaneKind uint8
+
+const (
+	// controlPlaneWrite is a write at the database default isolation.
+	controlPlaneWrite controlPlaneKind = iota
+	// controlPlaneReadOnly is a READ ONLY read at REPEATABLE READ.
+	controlPlaneReadOnly
+	// controlPlaneSerializableWrite is a SERIALIZABLE write.
+	controlPlaneSerializableWrite
+	// controlPlaneReadCommittedWrite is a write asked for at READ COMMITTED.
+	controlPlaneReadCommittedWrite
+	// controlPlaneIndependentWrite is a write that commits whatever its caller
+	// does: it never joins a caller's transaction.
+	controlPlaneIndependentWrite
+)
+
+// controlPlaneKindOf is the kind options ask for. A read-only transaction is
+// a read whatever isolation it names: every control-plane read is a snapshot.
+func controlPlaneKindOf(options pgx.TxOptions) controlPlaneKind {
+	if options.AccessMode == pgx.ReadOnly {
+		return controlPlaneReadOnly
+	}
+	switch options.IsoLevel {
+	case pgx.Serializable:
+		return controlPlaneSerializableWrite
+	case pgx.ReadCommitted:
+		return controlPlaneReadCommittedWrite
+	}
+	return controlPlaneWrite
 }
 
-// withControlPlaneTxOn is withControlPlaneTx on pool, one of the pools that
-// authenticate as the control-plane login.
-func withControlPlaneTxOn(ctx context.Context, pool *pgxpool.Pool, options pgx.TxOptions, fn func(ctx context.Context) error) error {
-	tx, err := pool.BeginTx(ctx, options)
+// capability is the Maintenance that runs a control-plane transaction of kind.
+func (s *PostgresStore) capability(kind controlPlaneKind) *scopedpostgres.Maintenance {
+	switch kind {
+	case controlPlaneReadOnly:
+		return s.controlPlaneRead
+	case controlPlaneSerializableWrite:
+		return s.controlPlaneSerializable
+	case controlPlaneReadCommittedWrite, controlPlaneIndependentWrite:
+		return s.controlPlaneIndependent
+	}
+	return s.controlPlane
+}
+
+// joinsControlPlane reports whether a control-plane transaction of kind asked
+// with ctx joins the one ctx already carries rather than opening its own.
+//
+// Every pairing of a caller's control-plane transaction (outer) and one asked
+// inside it (inner):
+//
+//   - the same kind: joins. The outer transaction has the isolation and the
+//     access the inner one asks for, and opening a second transaction on the
+//     same capability is what the library refuses (WithoutNestedTransactions).
+//     The retry loops do not retry a joined transaction: a serialization
+//     failure aborted their caller's, which only their caller can retry.
+//   - a different kind: opens its own transaction, on the capability of its
+//     kind, as it did on main. A read inside a write is a snapshot of what is
+//     committed, which does not see the write's uncommitted rows; a write
+//     inside a read commits on its own.
+//   - an independent write: never joins. Inside a READ COMMITTED write it is
+//     refused (ErrNestedTransaction): the two share a capability, and nothing
+//     asks for one inside the other.
+func (s *PostgresStore) joinsControlPlane(ctx context.Context, kind controlPlaneKind) bool {
+	if kind == controlPlaneIndependentWrite {
+		return false
+	}
+	bound, ok := txbind.Lookup(ctx)
+	if !ok || bound.Pool != txbind.ControlPlane {
+		return false
+	}
+	capability := s.capability(kind)
+	return capability != nil && bound.Capability == any(capability)
+}
+
+// withControlPlaneTx runs fn in one control-plane transaction of the kind
+// options ask for, joining the one ctx carries when joinsControlPlane says so.
+func (s *PostgresStore) withControlPlaneTx(ctx context.Context, options pgx.TxOptions, fn func(ctx context.Context) error) error {
+	return s.withControlPlaneKind(ctx, controlPlaneKindOf(options), fn)
+}
+
+func (s *PostgresStore) withControlPlaneKind(ctx context.Context, kind controlPlaneKind, fn func(ctx context.Context) error) error {
+	if s.joinsControlPlane(ctx, kind) {
+		return fn(ctx)
+	}
+	return withControlPlaneTxOn(ctx, s.capability(kind), kind == controlPlaneReadOnly, fn)
+}
+
+// withIndependentControlPlaneWrite runs fn in a control-plane write of its own
+// that commits, or not, whatever the transaction its caller holds does: for a
+// write whose effect must outlive its caller's rollback.
+func (s *PostgresStore) withIndependentControlPlaneWrite(ctx context.Context, fn func(ctx context.Context) error) error {
+	return s.withControlPlaneKind(ctx, controlPlaneIndependentWrite, fn)
+}
+
+// withControlPlaneTxOn runs fn in one transaction of maintenance, a capability
+// on the control-plane login, with the transaction on fn's context bound as a
+// control-plane one, so Scoped.Within refuses to run a tenant or user
+// identity inside it.
+func withControlPlaneTxOn(ctx context.Context, maintenance *scopedpostgres.Maintenance, readOnly bool, fn func(ctx context.Context) error) error {
+	if maintenance == nil {
+		return errors.New("control-plane Postgres capability is unavailable")
+	}
+	if readOnly {
+		return withMaintenanceRead(ctx, maintenance, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+			return fn(txbind.BindControlPlaneOn(ctx, tx, maintenance))
+		})
+	}
+	writer, err := maintenance.Writer(ctx)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
-
-	if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-		return err
-	}
-
-	// Store methods called inside fn run on this transaction through
-	// getQueryExecutor; the binding records it as a control-plane one, so
-	// Scoped.Within refuses to run a tenant or user identity inside it.
-	txCtx := txbind.BindControlPlane(ctx, tx)
-	if err := fn(txCtx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return writer.InTransaction(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return fn(txbind.BindControlPlaneOn(ctx, tx, maintenance))
+	})
 }

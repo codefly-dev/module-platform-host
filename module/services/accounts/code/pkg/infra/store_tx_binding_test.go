@@ -22,15 +22,16 @@ import (
 // Only pkg/infra can say what a store transaction is. The binder lives in a
 // package internal to pkg/infra, so the Go toolchain refuses to build an import
 // of it from pkg/business or anywhere else outside pkg/infra, and the storetx
-// package everything else reads through exports nothing but Tx. Business code
-// inside a WithControlPlane closure therefore cannot relabel the control-plane
-// transaction as a request one, and have As(identity).Within join it as
-// app_control_plane with no org bound. A test cannot be a program that fails
-// to compile, so this one asks the go command to load such a program and
-// requires the refusal. The internal rule still admits every package under
-// pkg/infra, so the test also pins the binder's non-test importers to pkg/infra
-// and storetx, and refuses any exported pkg/infra function shaped like a
-// binder, which would hand the relabelling on to its importers.
+// package everything else reads through exports nothing but Tx and its
+// Executor type. Business code inside a WithControlPlane closure therefore
+// cannot relabel the control-plane transaction as a request one, and have
+// As(identity).Within join it as app_control_plane with no org bound. A test
+// cannot be a program that fails to compile, so this one asks the go command
+// to load such a program and requires the refusal. The internal rule still
+// admits every package under pkg/infra, so the test also pins the binder's
+// non-test importers to pkg/infra and storetx, and refuses any exported
+// pkg/infra function shaped like a binder, which would hand the relabelling on
+// to its importers.
 func TestOnlyInfraCanBindAStoreTransaction(t *testing.T) {
 	root, err := filepath.Abs(filepath.Clean("../.."))
 	require.NoError(t, err)
@@ -104,13 +105,14 @@ func TestOnlyInfraCanBindAStoreTransaction(t *testing.T) {
 import (
 	"context"
 
+	postgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 
 	"accounts/pkg/infra/internal/txbind"
 )
 
 // Tx is the transaction under a name of this package's own.
-type Tx = pgx.Tx
+type Tx = postgres.ReadTx
 
 func AsRequest(ctx context.Context, tx pgx.Tx, orgID, userID string) context.Context {
 	return txbind.BindRequest(ctx, tx, orgID, userID)
@@ -122,7 +124,7 @@ type Relabeller struct{}
 
 func (Relabeller) AsWorker(ctx context.Context, tx Tx) context.Context { return txbind.BindWorker(ctx, tx) }
 
-func Binder() func(context.Context, pgx.Tx) context.Context { return txbind.BindControlPlane }
+func Binder() func(context.Context, postgres.ReadTx) context.Context { return txbind.BindControlPlane }
 `), 0o644))
 		overlay, err := json.Marshal(map[string]map[string]string{
 			"Replace": {filepath.Join(root, "pkg/infra/auditmetricstest", "zz_reexport_probe.go"): probe},
@@ -142,7 +144,8 @@ func Binder() func(context.Context, pgx.Tx) context.Context { return txbind.Bind
 	})
 
 	// storetx is the façade the rest of the module reads through: it binds
-	// nothing, and exposes the transaction and nothing else.
+	// nothing, and exposes the transaction and its statement surface, nothing
+	// else.
 	fset := token.NewFileSet()
 	var exported []string
 	entries, err := os.ReadDir("storetx")
@@ -177,7 +180,17 @@ func Binder() func(context.Context, pgx.Tx) context.Context { return txbind.Bind
 			}
 		}
 	}
-	require.Equal(t, []string{"Tx"}, exported, "storetx must stay read-only")
+	require.ElementsMatch(t, []string{"Tx", "Executor"}, exported, "storetx must stay read-only")
+}
+
+// transactionTypes are the types a binder takes its transaction as: the
+// library's read and write transactions it binds, a pgx transaction, which
+// satisfies them, and the statement surface storetx hands back, which does too.
+var transactionTypes = map[string]bool{
+	"github.com/jackc/pgx/v5.Tx":                              true,
+	"github.com/codefly-dev/service-postgres/libs/go.ReadTx":  true,
+	"github.com/codefly-dev/service-postgres/libs/go.WriteTx": true,
+	"accounts/pkg/infra/internal/txbind.Executor":             true,
 }
 
 // binderImporters are the packages whose non-test files import the binder:
@@ -258,7 +271,7 @@ func binderShapedExports(t *testing.T, root, tags, overlay string) []string {
 	binderShaped = func(sig *types.Signature) bool {
 		takesTx, returnsContext := false, false
 		for param := range sig.Params().Variables() {
-			takesTx = takesTx || types.TypeString(types.Unalias(param.Type()), nil) == "github.com/jackc/pgx/v5.Tx"
+			takesTx = takesTx || transactionTypes[types.TypeString(types.Unalias(param.Type()), nil)]
 		}
 		for result := range sig.Results().Variables() {
 			typ := types.Unalias(result.Type())

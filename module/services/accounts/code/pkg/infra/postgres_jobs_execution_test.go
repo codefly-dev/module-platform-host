@@ -3,16 +3,18 @@
 package infra_test
 
 import (
+	"context"
 	"sync"
 	"testing"
 	"time"
+
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/infra"
 	"accounts/pkg/jobs"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -40,7 +42,7 @@ func TestPostgresJobStoreClaimsScheduledAndConcurrentWorkExactlyOnce(t *testing.
 		queue: queue, availableAt: time.Now().Add(time.Hour),
 	})
 	require.Empty(t, claimExecutionJobs(t, store, queue, "worker-scheduled", 10).GetJobs())
-	_, err := pool.Exec(testCtx, `
+	_, err := onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages SET available_at = NOW() WHERE id = $1`, scheduled)
 	require.NoError(t, err)
 	claimed := claimExecutionJobs(t, store, queue, "worker-scheduled", 10).GetJobs()
@@ -123,7 +125,7 @@ func TestPostgresJobStoreFencesAndPersistsExecutionWithCompletion(t *testing.T) 
 
 	var state string
 	var owner, kind, id *string
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT state, execution_owner, execution_kind, execution_id
 		FROM job_messages WHERE id = $1`, jobID,
 	).Scan(&state, &owner, &kind, &id))
@@ -181,7 +183,7 @@ func TestPostgresJobStorePreservesOrderingAndRunsRetryLifecycle(t *testing.T) {
 	require.Empty(t, claimExecutionJobs(t, store, queue, "worker-too-early", 10).GetJobs(),
 		"a scheduled predecessor must also block its ordering key")
 
-	_, err = pool.Exec(testCtx, `UPDATE job_messages SET available_at = NOW() WHERE id = $1`, first)
+	_, err = onWorker(pool).Exec(testCtx, `UPDATE job_messages SET available_at = NOW() WHERE id = $1`, first)
 	require.NoError(t, err)
 	secondAttempt := claimExecutionJobs(t, store, queue, "worker-retry", 10).GetJobs()
 	require.Len(t, secondAttempt, 1)
@@ -194,17 +196,23 @@ func TestPostgresJobStorePreservesOrderingAndRunsRetryLifecycle(t *testing.T) {
 	require.Len(t, next, 1)
 	require.Equal(t, second.String(), next[0].GetId())
 
-	rows, err := pool.Query(testCtx, `
-		SELECT outcome FROM job_attempts WHERE job_id = $1 ORDER BY attempt_number`, first)
-	require.NoError(t, err)
-	defer rows.Close()
 	var outcomes []string
-	for rows.Next() {
-		var outcome string
-		require.NoError(t, rows.Scan(&outcome))
-		outcomes = append(outcomes, outcome)
-	}
-	require.NoError(t, rows.Err())
+	require.NoError(t, pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT outcome FROM job_attempts WHERE job_id = $1 ORDER BY attempt_number`, first)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var outcome string
+			if err := rows.Scan(&outcome); err != nil {
+				return err
+			}
+			outcomes = append(outcomes, outcome)
+		}
+		return rows.Err()
+	}))
 	require.Equal(t, []string{"retryable_failure", "succeeded"}, outcomes)
 }
 
@@ -215,7 +223,7 @@ func TestPostgresJobStoreRecoversExpiredLeasesAndFencesLateWorkers(t *testing.T)
 	first := claimExecutionJobs(t, store, queue, "worker-stale", 1).GetJobs()
 	require.Len(t, first, 1)
 
-	_, err := pool.Exec(testCtx, `
+	_, err := onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET lease_expires_at = NOW() - INTERVAL '1 second'
 		WHERE id = $1`, jobID)
@@ -250,7 +258,7 @@ func TestPostgresJobStoreRecoversExpiredLeasesAndFencesLateWorkers(t *testing.T)
 	var state string
 	var deadLetteredAt *time.Time
 	var outcomes []string
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT state, dead_lettered_at,
 		       ARRAY(SELECT outcome FROM job_attempts
 		             WHERE job_id = job_messages.id ORDER BY attempt_number)
@@ -264,13 +272,13 @@ func TestPostgresJobStoreRecoversExpiredLeasesAndFencesLateWorkers(t *testing.T)
 	exhausted := claimExecutionJobs(t, store, queue, "worker-expire-final", 1).GetJobs()
 	require.Len(t, exhausted, 1)
 	require.Equal(t, exhaustedID.String(), exhausted[0].GetId())
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET lease_expires_at = NOW() - INTERVAL '1 second'
 		WHERE id = $1`, exhaustedID)
 	require.NoError(t, err)
 	require.Empty(t, claimExecutionJobs(t, store, queue, "worker-after-expiry", 1).GetJobs())
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT state FROM job_messages WHERE id = $1`, exhaustedID,
 	).Scan(&state))
 	require.Equal(t, "dead_letter", state, "an expired final attempt exhausts the budget")
@@ -301,7 +309,7 @@ type executionJob struct {
 	maxAttempts int
 }
 
-func newJobExecutionHarness(t *testing.T) (*pgxpool.Pool, *infra.PostgresJobStore) {
+func newJobExecutionHarness(t *testing.T) (*infra.WorkerDatabase, *infra.PostgresJobStore) {
 	t.Helper()
 	pool, err := infra.NewJobWorkerPool(testCtx)
 	require.NoError(t, err)
@@ -309,7 +317,7 @@ func newJobExecutionHarness(t *testing.T) (*pgxpool.Pool, *infra.PostgresJobStor
 	return pool, infra.NewPostgresJobStore(pool)
 }
 
-func insertExecutionJob(t *testing.T, pool *pgxpool.Pool, job executionJob) uuid.UUID {
+func insertExecutionJob(t *testing.T, pool *infra.WorkerDatabase, job executionJob) uuid.UUID {
 	t.Helper()
 	if job.availableAt.IsZero() {
 		job.availableAt = time.Now().Add(-time.Second).UTC()
@@ -322,7 +330,7 @@ func insertExecutionJob(t *testing.T, pool *pgxpool.Pool, job executionJob) uuid
 	if attributes == nil {
 		attributes = map[string]string{"trace_id": "test-trace"}
 	}
-	_, err := pool.Exec(testCtx, `
+	_, err := onWorker(pool).Exec(testCtx, `
 		INSERT INTO job_messages (
 			id, direction, scope_kind, queue, topic, source,
 			idempotency_key, request_fingerprint, ordering_key, schema_version, payload,

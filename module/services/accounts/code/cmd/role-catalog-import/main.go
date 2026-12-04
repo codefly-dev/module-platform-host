@@ -7,8 +7,10 @@
 //
 //	role-catalog-import -catalog roles.json -database-url "$DATABASE_URL" [-dry-run] [-force]
 //
-// The connection principal must be a member of app_control_plane (the same
-// authority migrations run under); built-in roles cannot be written otherwise.
+// The connection is the store's control-plane capability (control-plane-connection):
+// a login that may assume app_control_plane and is neither privileged nor an
+// owner. Built-in roles cannot be written otherwise, and the migration
+// principal is refused.
 // See AUTHZ.md ("Built-in role catalog import") for the format and workflow.
 package main
 

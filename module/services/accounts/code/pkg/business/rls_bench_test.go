@@ -6,6 +6,9 @@ import (
 	"context"
 	"testing"
 
+	codefly "github.com/codefly-dev/sdk-go"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"accounts/pkg/business"
 )
 
@@ -75,11 +78,21 @@ func BenchmarkRLS_NoOpQuery_UserTx(b *testing.B) {
 }
 
 // BenchmarkRLS_NoOpQuery_NoWrap — the un-wrapped baseline. Each
-// iteration does a single SELECT 1 against the pool. Subtract this
+// iteration does a single SELECT 1 against a raw pool on the request
+// login (the store itself exposes no unscoped pool). Subtract this
 // from the wrapped numbers for the marginal cost of WithOrgTx /
 // WithControlPlane / WithUserTx.
 func BenchmarkRLS_NoOpQuery_NoWrap(b *testing.B) {
-	pool := testStore.Pool()
+	connection, err := codefly.For(testCtx).Service("store").Secret("postgres", "read-write-connection")
+	if err != nil {
+		b.Fatal(err)
+	}
+	pool, err := pgxpool.New(testCtx, connection)
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer pool.Close()
+	b.ResetTimer()
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
 		var n int

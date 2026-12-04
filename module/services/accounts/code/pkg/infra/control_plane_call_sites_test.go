@@ -18,6 +18,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// controlPlaneEntries are the functions that open, or join, a control-plane
+// transaction; a call or a reference to one is a call site.
+var controlPlaneEntries = map[string]bool{
+	"WithControlPlane":                 true,
+	"WithControlPlaneReadSnapshot":     true,
+	"withControlPlaneTx":               true,
+	"withControlPlaneKind":             true,
+	"withIndependentControlPlaneWrite": true,
+	"WithIndependentControlPlane":      true,
+}
+
+// controlPlaneFields are the store's capabilities on the control-plane login;
+// every use of one is a call site.
+var controlPlaneFields = map[string]bool{
+	"controlPlane":             true,
+	"controlPlaneRead":         true,
+	"controlPlaneSerializable": true,
+	"controlPlaneIndependent":  true,
+	"authorityUse":             true,
+	"authorityRead":            true,
+}
+
 var updateControlPlaneCallSites = flag.Bool("update", false, "rewrite testdata/control_plane_call_sites.txt with the call sites the tree has now")
 
 const controlPlaneCallSitesGolden = "testdata/control_plane_call_sites.txt"
@@ -412,7 +434,7 @@ func controlPlaneSitesIn(file *ast.File) ([]string, error) {
 	}
 	isControlPlaneField := func(expr ast.Expr) bool {
 		sel, ok := expr.(*ast.SelectorExpr)
-		return ok && (sel.Sel.Name == "controlPlane" || sel.Sel.Name == "authorityUse" || sel.Sel.Name == "authorityRead")
+		return ok && controlPlaneFields[sel.Sel.Name]
 	}
 	// isIdentity reports whether expr spells business.Identity, or a pointer to
 	// it.
@@ -485,9 +507,9 @@ func controlPlaneSitesIn(file *ast.File) ([]string, error) {
 				consumed[n.Sel] = true
 				name, isBinder := binder(n)
 				switch {
-				case n.Sel.Name == "WithControlPlane", n.Sel.Name == "WithControlPlaneReadSnapshot", n.Sel.Name == "withControlPlaneTx":
+				case controlPlaneEntries[n.Sel.Name]:
 					record(n.Sel.Name)
-				case n.Sel.Name == "controlPlane", n.Sel.Name == "authorityUse", n.Sel.Name == "authorityRead":
+				case controlPlaneFields[n.Sel.Name]:
 					record(n.Sel.Name)
 				case isSystem(n):
 					// Not called here: a function value that yields System() later,

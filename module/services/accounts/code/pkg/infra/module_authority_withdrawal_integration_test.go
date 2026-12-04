@@ -71,7 +71,11 @@ func TestModuleAuthoritySerializesWithTargetWithdrawal(t *testing.T) {
 				go func() {
 					defer workers.Done()
 					withdrawn <- testStore.WithControlPlane(ctx, func(ctx context.Context) error {
-						started <- storetx.Tx(ctx).Conn().PgConn().PID()
+						var pid int32
+						if err := storetx.Tx(ctx).QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+							return err
+						}
+						started <- uint32(pid)
 						target, err := testStore.GetLiveSolutionTargetForUpdate(ctx, a.binding)
 						if err != nil {
 							return err

@@ -6,6 +6,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
 	pgauth "accounts/pkg/auth/pg"
@@ -19,6 +20,24 @@ import (
 // assertions prove the end-to-end integration: a login through the
 // HTTP-facing Authenticate method produces a super_admin token when
 // the email matches, and doesn't when it doesn't.
+
+// controlPlaneQueryRow observes platform state in one control-plane read: the
+// store has no unscoped pool, and the request login with nothing bound would
+// see no user_identities row to join against.
+func controlPlaneQueryRow(query string, args ...any) pgx.Row {
+	return controlPlaneRow{query: query, args: args}
+}
+
+type controlPlaneRow struct {
+	query string
+	args  []any
+}
+
+func (r controlPlaneRow) Scan(dst ...any) error {
+	return testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
+		return storetx.Tx(ctx).QueryRow(ctx, r.query, r.args...).Scan(dst...)
+	})
+}
 
 // wipeBootstrapState ensures each test starts fresh.
 func wipeBootstrapState(t *testing.T) {
@@ -51,7 +70,7 @@ func TestBootstrap_FirstMatchingLoginGrantsSuperAdmin(t *testing.T) {
 
 	// Verify bootstrap_state is stamped
 	var stamped *string
-	err = testStore.Pool().QueryRow(testCtx,
+	err = controlPlaneQueryRow(
 		`SELECT bootstrapped_at::text FROM bootstrap_state WHERE id = 1`,
 	).Scan(&stamped)
 	require.NoError(t, err)
@@ -85,7 +104,7 @@ func TestBootstrap_WrongEmailGetsNoPlatformRole(t *testing.T) {
 
 	// Verify no platform_admins row for this user
 	var count int
-	err = testStore.Pool().QueryRow(testCtx, `
+	err = controlPlaneQueryRow(`
 		SELECT COUNT(*) FROM platform_admins
 		WHERE user_id = (SELECT user_uuid FROM user_identities WHERE provider = 'google' AND provider_id = 'google-rando')`,
 	).Scan(&count)
@@ -94,7 +113,7 @@ func TestBootstrap_WrongEmailGetsNoPlatformRole(t *testing.T) {
 
 	// bootstrap_state should still be un-stamped
 	var stamped *string
-	err = testStore.Pool().QueryRow(testCtx,
+	err = controlPlaneQueryRow(
 		`SELECT bootstrapped_at::text FROM bootstrap_state WHERE id = 1`).Scan(&stamped)
 	require.NoError(t, err)
 	require.Nil(t, stamped, "non-matching email must not stamp bootstrap_state")
@@ -123,7 +142,7 @@ func TestBootstrap_SecondMatchingLoginIsNotPromoted(t *testing.T) {
 
 	// Only one platform_admins row exists (the first user).
 	var count int
-	err = testStore.Pool().QueryRow(testCtx, `
+	err = controlPlaneQueryRow(`
 		SELECT COUNT(*) FROM platform_admins WHERE platform_role = 'super_admin'`,
 	).Scan(&count)
 	require.NoError(t, err)

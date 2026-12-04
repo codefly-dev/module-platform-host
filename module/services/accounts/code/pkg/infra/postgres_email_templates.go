@@ -25,7 +25,19 @@ func NewPostgresTemplateStore(store *PostgresStore) *PostgresTemplateStore {
 }
 
 func (s *PostgresTemplateStore) GetTemplate(ctx context.Context, name string) (*email.Template, error) {
-	q := s.store.getQueryExecutor(ctx)
+	var result *email.Template
+	err := s.store.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.getTemplateIn(ctx, q, name)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PostgresTemplateStore) getTemplateIn(ctx context.Context, q QueryExecutor, name string) (*email.Template, error) {
 
 	row := q.QueryRow(ctx, `
 		SELECT name, version, subject_template, html_template, text_template

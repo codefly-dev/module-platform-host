@@ -15,8 +15,8 @@ import (
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
 
@@ -103,16 +103,22 @@ func TestPostgresRelayFansOutOnePerSubscription(t *testing.T) {
 		subB.Queue: event.GetId() + ":" + subB.ID,
 	}
 	gotKeys := map[string]string{}
-	rows, err := pool.Query(testCtx,
-		`SELECT queue, idempotency_key FROM public.job_messages WHERE topic = $1`, eventType)
-	require.NoError(t, err)
-	defer rows.Close()
-	for rows.Next() {
-		var queue, key string
-		require.NoError(t, rows.Scan(&queue, &key))
-		gotKeys[queue] = key
-	}
-	require.NoError(t, rows.Err())
+	require.NoError(t, pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		rows, err := tx.Query(ctx,
+			`SELECT queue, idempotency_key FROM public.job_messages WHERE topic = $1`, eventType)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var queue, key string
+			if err := rows.Scan(&queue, &key); err != nil {
+				return err
+			}
+			gotKeys[queue] = key
+		}
+		return rows.Err()
+	}))
 	require.Equal(t, wantKeys, gotKeys, "one delivery per matching subscription, keyed on event.id:subscription.id")
 	require.NotContains(t, gotKeys, unsubscribedQueue, "a queue nobody subscribed receives nothing")
 
@@ -241,22 +247,24 @@ func TestPostgresRelayOrderedPartitionPreservesBatchEnqueueOrder(t *testing.T) {
 	// makes Publish join the insert and defer fan-out, so the relay drains all of
 	// them in one batch. Without a caller tx Publish drains inline per event, giving
 	// each job its own created_at and masking the bug.
-	tx, err := pool.Begin(testCtx)
-	require.NoError(t, err)
-	for i := 0; i < count; i++ {
-		event := &events.EventEnvelope{
-			Id:           uuid.NewString(),
-			Type:         eventType,
-			Source:       "urn:codefly:test/relay",
-			Specversion:  "1.0",
-			TenantId:     tenant,
-			PartitionKey: tenant, // one partition: strict order applies across the run
-			Data:         []byte(fmt.Sprintf(`{"n":%d}`, i)),
+	require.NoError(t, pool.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		for i := 0; i < count; i++ {
+			event := &events.EventEnvelope{
+				Id:           uuid.NewString(),
+				Type:         eventType,
+				Source:       "urn:codefly:test/relay",
+				Specversion:  "1.0",
+				TenantId:     tenant,
+				PartitionKey: tenant, // one partition: strict order applies across the run
+				Data:         []byte(fmt.Sprintf(`{"n":%d}`, i)),
+			}
+			publishedOrder[i] = event.GetId()
+			if err := transport.Publish(ctx, tx, event); err != nil {
+				return err
+			}
 		}
-		publishedOrder[i] = event.GetId()
-		require.NoError(t, transport.Publish(testCtx, tx, event))
-	}
-	require.NoError(t, tx.Commit(testCtx))
+		return nil
+	}))
 
 	// One relay pass fans all eight out in a single transaction, so every delivery
 	// shares created_at and only enqueue_seq can carry the publish order.
@@ -283,20 +291,20 @@ func TestPostgresRelayOrderedPartitionPreservesBatchEnqueueOrder(t *testing.T) {
 
 // eventPublished reports whether the domain_events row has been marked published.
 // The worker pool bypasses RLS, so it sees rows for every tenant.
-func eventPublished(t *testing.T, pool *pgxpool.Pool, eventID string) bool {
+func eventPublished(t *testing.T, pool *infra.WorkerDatabase, eventID string) bool {
 	t.Helper()
 	var published bool
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT published_at IS NOT NULL FROM public.domain_events WHERE id = $1`, eventID).Scan(&published))
 	return published
 }
 
 // deliveryExists reports whether an inbox job with the given idempotency key was
 // enqueued.
-func deliveryExists(t *testing.T, pool *pgxpool.Pool, key string) bool {
+func deliveryExists(t *testing.T, pool *infra.WorkerDatabase, key string) bool {
 	t.Helper()
 	var exists bool
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT EXISTS(SELECT 1 FROM public.job_messages WHERE idempotency_key = $1)`, key).Scan(&exists))
 	return exists
 }
@@ -345,7 +353,7 @@ func TestPostgresRelayIsolatesPoisonEventPreservingOrdering(t *testing.T) {
 	// subscription's queue and the event's tenant scope) but a different fact, so
 	// the relay's enqueue returns ErrIdempotencyConflict — a deterministic poison.
 	// The argument order and casts mirror enqueuePreparedJob's call.
-	_, err = pool.Exec(testCtx, `SELECT public.enqueue_job_message(
+	_, err = onWorker(pool).Exec(testCtx, `SELECT public.enqueue_job_message(
 		$1::text,$2::text,$3::uuid,$4::uuid,$5::text,$6::text,$7::text,$8::text,
 		$9::text,$10::int,$11::bytea,$12::text,$13::jsonb,$14::smallint,$15::int,
 		$16::timestamptz,$17::bytea)`,
@@ -358,12 +366,14 @@ func TestPostgresRelayIsolatesPoisonEventPreservingOrdering(t *testing.T) {
 
 	// Publish all three inside ONE producer transaction so the relay drains them in
 	// a single batch — the case a whole-batch rollback would wedge.
-	tx, err := pool.Begin(testCtx)
-	require.NoError(t, err)
-	for _, e := range []*events.EventEnvelope{poison, blocked, healthy} {
-		require.NoError(t, transport.Publish(testCtx, tx, e))
-	}
-	require.NoError(t, tx.Commit(testCtx))
+	require.NoError(t, pool.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		for _, e := range []*events.EventEnvelope{poison, blocked, healthy} {
+			if err := transport.Publish(ctx, tx, e); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
 
 	_, err = transport.RelayOnce(testCtx)
 	require.NoError(t, err, "a poison event must not fail the whole relay pass")

@@ -11,13 +11,38 @@ import (
 // counted from: the policy window is the database's, and an application clock
 // running ahead must not move it.
 func (s *PostgresStore) DatabaseNow(ctx context.Context) (time.Time, error) {
+	var result time.Time
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.databaseNowIn(ctx, q)
+		return err
+	})
+	if err != nil {
+		return time.Time{}, err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) databaseNowIn(ctx context.Context, q QueryExecutor) (time.Time, error) {
 	var now time.Time
-	err := s.getQueryExecutor(ctx).QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now)
+	err := q.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now)
 	return now, err
 }
 
 func (s *PostgresStore) GetRetentionPolicies(ctx context.Context) ([]*business.RetentionPolicy, error) {
-	q := s.getQueryExecutor(ctx)
+	var result []*business.RetentionPolicy
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.getRetentionPoliciesIn(ctx, q)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) getRetentionPoliciesIn(ctx context.Context, q QueryExecutor) ([]*business.RetentionPolicy, error) {
 	rows, err := q.Query(ctx, `
 		SELECT id, resource_type, retention_days, created_at
 		FROM data_retention_policies

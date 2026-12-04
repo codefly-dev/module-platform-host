@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -14,17 +16,25 @@ import (
 // so a later grant, extension or role change cannot reopen it silently. Unlike
 // the attack battery these are green today.
 
-// TestGuard_BareLoginHoldsNoTablePrivilege: SET ROLE NONE drops a tenant
-// transaction to the runtime login itself. With runtime roles configured the
-// login must hold role membership only, never a table privilege of its own.
+// TestGuard_BareLoginHoldsNoTablePrivilege: SET ROLE NONE drops a session to
+// the runtime login itself. A store transaction refuses the statement before
+// it is sent, so an injected one cannot reach the login; and with runtime roles
+// configured the login, reached on a raw connection of its own, must hold role
+// membership only, never a table privilege of its own.
 func TestGuard_BareLoginHoldsNoTablePrivilege(t *testing.T) {
+	err := inTenantTx(t, func(ctx context.Context) error {
+		_, err := txFromCtx(t, ctx).Exec(ctx, "SET ROLE NONE")
+		return err
+	})
+	require.ErrorIs(t, err, scopedpostgres.ErrTransactionControl,
+		"a tenant transaction must refuse to drop to the bare login")
+
 	var held []string
-	require.NoError(t, inTenantTx(t, func(ctx context.Context) error {
-		tx := txFromCtx(t, ctx)
-		if _, err := tx.Exec(ctx, "SET ROLE NONE"); err != nil {
+	require.NoError(t, pgx.BeginFunc(testCtx, testPool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(testCtx, "SET LOCAL ROLE NONE"); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `
+		rows, err := tx.Query(testCtx, `
 			SELECT c.relname
 			  FROM pg_catalog.pg_class c
 			  JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -35,15 +45,8 @@ func TestGuard_BareLoginHoldsNoTablePrivilege(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var name string
-			if err := rows.Scan(&name); err != nil {
-				return err
-			}
-			held = append(held, name)
-		}
-		return rows.Err()
+		held, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
 	}))
 	require.Empty(t, held, "the bare runtime login holds table privileges of its own")
 }

@@ -60,9 +60,9 @@ func TestRLS_OrgSettings_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.GetOrgSettings(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Nil(t, noWrap, "un-wrapped GetOrgSettings must return nil (RLS fail-closed)")
 }
 
@@ -99,9 +99,9 @@ func TestRLS_Invitations_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListInvitations(context.Background(), orgA, "")
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListInvitations must return ZERO rows (RLS fail-closed)")
 }
@@ -138,9 +138,9 @@ func TestRLS_OrganizationMembers_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows (fail-closed).
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListOrgMembers(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListOrgMembers must return ZERO rows (RLS fail-closed)")
 }
@@ -208,9 +208,9 @@ func TestRLS_Subscriptions_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.GetSubscription(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Nil(t, noWrap, "un-wrapped GetSubscription must return nil (RLS fail-closed)")
 }
 
@@ -258,9 +258,9 @@ func TestRLS_EntitlementOverrides_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListEntitlementOverrides(context.Background(), orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListEntitlementOverrides must return ZERO rows (RLS fail-closed)")
 }
@@ -320,9 +320,9 @@ func TestRLS_UsageMetering_CrossTenantBlocked(t *testing.T) {
 	})
 	require.Error(t, err, "RLS must reject an event and total write for org B from org A's tx")
 
-	// Un-wrapped: zero.
+	// Un-wrapped: refused, and zero returned.
 	noWrap, err := testStore.GetUsageTotal(context.Background(), orgA, "api_calls_monthly", periodStart)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Equal(t, int64(0), noWrap,
 		"un-wrapped GetUsageTotal must return 0 (RLS fail-closed)")
 }

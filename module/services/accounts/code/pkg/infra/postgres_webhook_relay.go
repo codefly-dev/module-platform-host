@@ -3,7 +3,6 @@ package infra
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"accounts/pkg/business"
 	"accounts/pkg/events"
@@ -11,7 +10,7 @@ import (
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/infra/internal/txbind"
 
-	"github.com/jackc/pgx/v5"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -45,7 +44,7 @@ var _ WebhookRelay = (*PostgresWebhookRelay)(nil)
 // an endpoint receives, and the signature over it, are unchanged.
 func (r *PostgresWebhookRelay) Deliver(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	e *eventsv1.EventEnvelope,
 	subscription events.Subscription,
 ) (WebhookDeliveryOutcome, error) {
@@ -69,17 +68,13 @@ func (r *PostgresWebhookRelay) Deliver(
 	// — so without a savepoint here, discarding that error in Go would leave the
 	// event's savepoint poisoned and take every other subscriber of the same
 	// event down with it.
-	sp, err := tx.Begin(ctx)
+	err = scopedpostgres.Savepoint(ctx, tx, func(ctx context.Context, sp scopedpostgres.WriteTx) error {
+		// The relay's batch transaction is the event transport's, which work.go
+		// opens on the job worker's capability, so its savepoint is a worker
+		// transaction.
+		return r.deliverOn(txbind.BindWorker(ctx, sp), sp, delivery, request)
+	})
 	if err != nil {
-		return WebhookDelivered, fmt.Errorf("webhooks: open delivery savepoint: %w", err)
-	}
-	// The relay's batch transaction is the event transport's, which work.go opens
-	// on the job worker pool, so its savepoint is a worker transaction.
-	spCtx := txbind.BindWorker(ctx, sp)
-	if err := r.deliverOn(spCtx, sp, delivery, request); err != nil {
-		if rbErr := sp.Rollback(ctx); rbErr != nil {
-			return WebhookDelivered, fmt.Errorf("webhooks: roll back delivery: %w", rbErr)
-		}
 		// Neither is a transport fault and neither leaves anything to deliver, so
 		// the rest of the fan-out proceeds — but they are reported apart, because
 		// a deduplicated replay and a vanished endpoint mean opposite things to
@@ -92,12 +87,12 @@ func (r *PostgresWebhookRelay) Deliver(
 		}
 		return WebhookDelivered, err
 	}
-	return WebhookDelivered, sp.Commit(ctx)
+	return WebhookDelivered, nil
 }
 
 func (r *PostgresWebhookRelay) deliverOn(
 	spCtx context.Context,
-	sp pgx.Tx,
+	sp scopedpostgres.WriteTx,
 	delivery *business.WebhookDelivery,
 	request *jobsv1.EnqueueJobRequest,
 ) error {

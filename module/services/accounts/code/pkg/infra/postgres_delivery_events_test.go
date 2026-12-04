@@ -153,7 +153,7 @@ func TestDeliveryProjectionRoleHasFunctionOnlyAuthority(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	var canSelect, canInsert, canUpdate, canDelete, canExecute bool
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT has_table_privilege(current_user, 'email_delivery_events', 'SELECT'),
 		       has_table_privilege(current_user, 'email_delivery_events', 'INSERT'),
 		       has_table_privilege(current_user, 'invitations', 'UPDATE'),

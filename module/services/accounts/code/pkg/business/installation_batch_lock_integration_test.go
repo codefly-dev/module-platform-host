@@ -32,7 +32,7 @@ type installationBatchBarrierStore struct {
 }
 
 func (s *installationBatchBarrierStore) UninstallSolution(ctx context.Context, orgID, installationID string) (*gen.Installation, bool, error) {
-	pid := storetx.Tx(ctx).Conn().PgConn().PID()
+	pid := backendPID(ctx)
 	if installationID != s.firstID {
 		s.secondOnce.Do(func() { s.secondStarted <- pid })
 	}
@@ -46,6 +46,17 @@ func (s *installationBatchBarrierStore) UninstallSolution(ctx context.Context, o
 		}
 	}
 	return installation, transitioned, err
+}
+
+// backendPID is the server process running the store transaction ctx carries.
+// The store exposes statements only, never the connection, so the backend
+// answers for itself. A failure yields 0, which no backend is ever blocked by.
+func backendPID(ctx context.Context) uint32 {
+	var pid int32
+	if err := storetx.Tx(ctx).QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		return 0
+	}
+	return uint32(pid)
 }
 
 func requireInstallationBackendBlockedBy(t *testing.T, ctx context.Context, waiter, blocker uint32) {
@@ -165,12 +176,12 @@ type uninstallMembershipOrderStore struct {
 }
 
 func (s *uninstallMembershipOrderStore) UninstallSolution(ctx context.Context, orgID, installationID string) (*gen.Installation, bool, error) {
-	s.uninstallOnce.Do(func() { s.uninstallStarted <- storetx.Tx(ctx).Conn().PgConn().PID() })
+	s.uninstallOnce.Do(func() { s.uninstallStarted <- backendPID(ctx) })
 	return s.PostgresStore.UninstallSolution(ctx, orgID, installationID)
 }
 
 func (s *uninstallMembershipOrderStore) ActiveInstallationIDs(ctx context.Context, orgID string) ([]string, error) {
-	s.deletionStarted <- storetx.Tx(ctx).Conn().PgConn().PID()
+	s.deletionStarted <- backendPID(ctx)
 	return s.PostgresStore.ActiveInstallationIDs(ctx, orgID)
 }
 
@@ -234,7 +245,7 @@ func TestDeleteOrganizationWaitsForUninstallBeforeMembershipDeletion(t *testing.
 		case <-ctx.Done():
 			t.Fatal(ctx.Err())
 		}
-		requireInstallationBackendBlockedBy(t, ctx, uninstallPID, tx.Conn().PgConn().PID())
+		requireInstallationBackendBlockedBy(t, ctx, uninstallPID, backendPID(barrierCtx))
 
 		// Prove the pause is after the real grant DELETE, but before the
 		// principal trigger takes the authorization revision. Neither probe
@@ -331,7 +342,7 @@ func TestRevokeInstallationsOfTargetLocksTheBatchBeforeUpdating(t *testing.T) {
 		go func() {
 			defer workers.Done()
 			finished <- testStore.WithControlPlane(ctx, func(ctx context.Context) error {
-				started <- storetx.Tx(ctx).Conn().PgConn().PID()
+				started <- backendPID(ctx)
 				var err error
 				revoked, err = testStore.RevokeInstallationsOfTarget(ctx, targetID, "target withdrawn", time.Now().UTC())
 				return err
@@ -345,7 +356,7 @@ func TestRevokeInstallationsOfTargetLocksTheBatchBeforeUpdating(t *testing.T) {
 		case <-ctx.Done():
 			t.Fatal(ctx.Err())
 		}
-		requireInstallationBackendBlockedBy(t, ctx, batchPID, tx.Conn().PgConn().PID())
+		requireInstallationBackendBlockedBy(t, ctx, batchPID, backendPID(lockCtx))
 		select {
 		case err := <-finished:
 			t.Fatalf("target revocation completed without locking the whole batch: %v", err)

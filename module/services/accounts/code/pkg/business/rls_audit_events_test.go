@@ -75,9 +75,9 @@ func TestRLS_AuditEvents_CrossTenantBlocked(t *testing.T) {
 	require.GreaterOrEqual(t, len(all), 3,
 		"platform-admin scope (orgID='') must see all events including NULL-org rows")
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, _, _, err := testStore.QueryAuditLog(context.Background(), business.AuditQuery{OrgID: orgA, EventType: string(business.EventUserUpdated), From: &past, To: &now, PageSize: 100})
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped QueryAuditLog must return ZERO rows (RLS fail-closed)")
 }

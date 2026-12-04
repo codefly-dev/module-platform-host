@@ -163,7 +163,7 @@ func TestSealedModuleCredentialDBLiveInstallationAtEveryEntryPoint(t *testing.T)
 			require.Len(t, out.Jobs, 1)
 			lease = executionLease(out.Jobs[0])
 			var consumer string
-			require.NoError(t, pool.QueryRow(ctx, `SELECT consumer_authority->>'codefly.installation_id' FROM job_messages WHERE id=$1`, lease.JobId).Scan(&consumer))
+			require.NoError(t, onWorker(pool).QueryRow(ctx, `SELECT consumer_authority->>'codefly.installation_id' FROM job_messages WHERE id=$1`, lease.JobId).Scan(&consumer))
 			require.Equal(t, installation.Id, consumer)
 			return nil
 		}},
@@ -280,7 +280,7 @@ func TestHostJobsNeedNoModuleConsumerAuthority(t *testing.T) {
 		require.True(t, handled)
 		var state string
 		var noAuthority bool
-		require.NoError(t, pool.QueryRow(testCtx, `SELECT state,consumer_authority IS NULL FROM job_messages WHERE id=$1`, enqueued.JobId).Scan(&state, &noAuthority))
+		require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state,consumer_authority IS NULL FROM job_messages WHERE id=$1`, enqueued.JobId).Scan(&state, &noAuthority))
 		require.Equal(t, "succeeded", state)
 		require.True(t, noAuthority)
 	}

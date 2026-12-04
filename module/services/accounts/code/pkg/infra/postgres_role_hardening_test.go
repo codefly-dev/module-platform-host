@@ -8,7 +8,6 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -910,7 +909,7 @@ type livePolicy struct {
 	expressions    []string
 }
 
-func livePolicies(ctx context.Context, t *testing.T, tx pgx.Tx, relation string) []livePolicy {
+func livePolicies(ctx context.Context, t *testing.T, tx storetx.Executor, relation string) []livePolicy {
 	t.Helper()
 	rows, err := tx.Query(ctx, `
 		SELECT policy.polcmd::text,
