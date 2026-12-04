@@ -24,7 +24,7 @@ import (
 	"github.com/codefly-dev/core/sdk"
 	"github.com/stretchr/testify/require"
 
-	apigen "auth-gateway/external/saas-starter/accounts"
+	apigen "auth-gateway/external/host/accounts"
 )
 
 // Global test fixtures — initialized once in TestMain.

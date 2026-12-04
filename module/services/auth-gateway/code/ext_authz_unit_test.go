@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	apigen "auth-gateway/external/saas-starter/accounts"
+	apigen "auth-gateway/external/host/accounts"
 
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
