@@ -44,8 +44,11 @@ type ModuleMintWorkContextRequest struct {
 	// tenant-pinned principal, omit or match its tenant. Accounts validates the
 	// requested organization's live installation after authenticating execution.
 	OrganizationId string `protobuf:"bytes,4,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Select the tenant from eligible work on this installed queue. A worker
+	// supplies either queue or organization_id. An idle queue mints no token.
+	Queue         string `protobuf:"bytes,7,opt,name=queue,proto3" json:"queue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ModuleMintWorkContextRequest) Reset() {
@@ -99,14 +102,25 @@ func (x *ModuleMintWorkContextRequest) GetOrganizationId() string {
 	return ""
 }
 
+func (x *ModuleMintWorkContextRequest) GetQueue() string {
+	if x != nil {
+		return x.Queue
+	}
+	return ""
+}
+
 // ModuleMintWorkContextResponse carries the signed capability plus the identity
 // it asserts, so a module can attribute its own work without parsing the token.
 type ModuleMintWorkContextResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
-	PrincipalId   string                 `protobuf:"bytes,3,opt,name=principal_id,json=principalId,proto3" json:"principal_id,omitempty"`
-	Tenant        string                 `protobuf:"bytes,4,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Token       string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	ExpiresAt   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	PrincipalId string                 `protobuf:"bytes,3,opt,name=principal_id,json=principalId,proto3" json:"principal_id,omitempty"`
+	Tenant      string                 `protobuf:"bytes,4,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// True only for a queue selector when there is currently no assigned work.
+	QueueIdle bool `protobuf:"varint,5,opt,name=queue_idle,json=queueIdle,proto3" json:"queue_idle,omitempty"`
+	// Echoes the queue selected by Accounts for compatibility across upgrades.
+	AssignedQueue string `protobuf:"bytes,6,opt,name=assigned_queue,json=assignedQueue,proto3" json:"assigned_queue,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -165,6 +179,20 @@ func (x *ModuleMintWorkContextResponse) GetPrincipalId() string {
 func (x *ModuleMintWorkContextResponse) GetTenant() string {
 	if x != nil {
 		return x.Tenant
+	}
+	return ""
+}
+
+func (x *ModuleMintWorkContextResponse) GetQueueIdle() bool {
+	if x != nil {
+		return x.QueueIdle
+	}
+	return false
+}
+
+func (x *ModuleMintWorkContextResponse) GetAssignedQueue() string {
+	if x != nil {
+		return x.AssignedQueue
 	}
 	return ""
 }
@@ -575,17 +603,21 @@ var File_saas_accounts_v1_module_registration_proto protoreflect.FileDescriptor
 
 const file_saas_accounts_v1_module_registration_proto_rawDesc = "" +
 	"\n" +
-	"*saas/accounts/v1/module_registration.proto\x12\x10saas.accounts.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x89\x02\n" +
+	"*saas/accounts/v1/module_registration.proto\x12\x10saas.accounts.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa9\x02\n" +
 	"\x1cModuleMintWorkContextRequest\x12D\n" +
 	"\x06prefix\x18\x01 \x01(\tB,\xbaH)r'\x10\x01\x18?2!^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$R\x06prefix\x12?\n" +
 	"\x15service_account_token\x18\x03 \x01(\tB\v\xbaH\br\x06\x10\x01\x18\x80\x80\x04R\x13serviceAccountToken\x124\n" +
-	"\x0forganization_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\x0eorganizationIdJ\x04\b\x02\x10\x03J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x06secretR\bupstreamR\bmanifest\"\xab\x01\n" +
+	"\x0forganization_id\x18\x04 \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\x0eorganizationId\x12\x1e\n" +
+	"\x05queue\x18\a \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x05queueJ\x04\b\x02\x10\x03J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x06secretR\bupstreamR\bmanifest\"\xf1\x01\n" +
 	"\x1dModuleMintWorkContextResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x129\n" +
 	"\n" +
 	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12!\n" +
 	"\fprincipal_id\x18\x03 \x01(\tR\vprincipalId\x12\x16\n" +
-	"\x06tenant\x18\x04 \x01(\tR\x06tenant\"\x94\x02\n" +
+	"\x06tenant\x18\x04 \x01(\tR\x06tenant\x12\x1d\n" +
+	"\n" +
+	"queue_idle\x18\x05 \x01(\bR\tqueueIdle\x12%\n" +
+	"\x0eassigned_queue\x18\x06 \x01(\tR\rassignedQueue\"\x94\x02\n" +
 	"!ModuleMintOperationContextRequest\x12D\n" +
 	"\x06prefix\x18\x01 \x01(\tB,\xbaH)r'\x10\x01\x18?2!^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$R\x06prefix\x12$\n" +
 	"\abinding\x18\x03 \x01(\tB\n" +

@@ -411,20 +411,90 @@ func recoverExpiredJobLeases(ctx context.Context, tx scopedpostgres.WriteTx, que
 	return err
 }
 
-const claimJobsSQL = `
-	WITH candidates AS (
-		SELECT message.id
-		FROM job_messages message
-		WHERE message.queue = $1
-		  AND message.state IN ('pending', 'retrying')
+// The selector is advisory. Only Claim changes state and binds an installation
+// stamp and lease to a job. Both see the same ready, ordered work.
+const moduleQueueReadySQL = `AND message.state IN ('pending', 'retrying')
 		  AND (CASE WHEN message.queue='installation-step' AND message.source='saas.installation'
 		                  AND message.topic='installation.step' AND message.scope_kind='tenant'
 		                  AND message.direction='outbox'
 		       THEN public.installation_step_job_current(message.id, message.attributes)
 		       ELSE NOT (message.attributes ? 'codefly.installation_id') OR public.module_job_authority_current(message.attributes) END)
           AND (message.consumer_authority IS NULL OR public.module_job_authority_current(message.consumer_authority))
-		  AND ($5::jsonb = 'null'::jsonb OR (
+          AND message.available_at <= NOW()
+		  AND message.attempt_count < message.max_attempts
+		  AND (
+		      message.ordering_key IS NULL
+		      OR NOT EXISTS (
+		          SELECT 1
+		          FROM job_messages prior
+		          WHERE prior.queue = message.queue
+		            AND prior.ordering_key = message.ordering_key
+		            AND prior.state IN ('pending', 'processing', 'retrying')
+		            AND (prior.created_at, prior.enqueue_seq) < (message.created_at, message.enqueue_seq)
+		      )
+		  )`
+
+// An unstamped global row cannot turn an org attribute into mint authority.
+// Historical datasource deliveries are the exception only when the Host can
+// match the source to its organization. Selection and lease share this test.
+const historicalGlobalDatasourceSQL = `message.queue = 'datasource'
+    AND message.scope_kind = 'global' AND NOT message.attributes ? 'codefly.installation_id'`
+
+const trustedGlobalDatasourceSQL = `message.direction = 'inbox'
+    AND NULLIF(message.attributes->>'datasource.source_id','') IS NOT NULL
+    AND NULLIF(message.attributes->>'datasource.org_id','') IS NOT NULL`
+
+// NextModuleQueueOrganization returns only the org of the first eligible job.
+// It calls the same lease recovery as Claim so a crashed worker's last item
+// becomes discoverable even when no new jobs arrive.
+func (s *PostgresJobStore) NextModuleQueueOrganization(ctx context.Context, queue, principal, binding, pinnedOrg string) (string, error) {
+	var org string
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		if err := cancelRevokedModuleJobs(ctx, tx, queue); err != nil {
+			return err
+		}
+		if err := recoverExpiredJobLeases(ctx, tx, queue, 1); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `
+            SELECT candidate.organization_id
+            FROM job_messages message
+            CROSS JOIN LATERAL (SELECT COALESCE(message.organization_id::text,
+                NULLIF(message.attributes->>'codefly.organization_id',''),
+                NULLIF(message.attributes->>'datasource.org_id','')) AS organization_id) candidate
+            WHERE message.queue = $1 `+moduleQueueReadySQL+`
+              AND ($4 = '' OR candidate.organization_id = $4)
+              AND (NULLIF(message.attributes->>'codefly.organization_id','') IS NULL OR message.attributes->>'codefly.organization_id' = candidate.organization_id)
+              AND (NULLIF(message.attributes->>'datasource.org_id','') IS NULL OR message.attributes->>'datasource.org_id' = candidate.organization_id)
+              AND (message.organization_id IS NOT NULL
+                OR NULLIF(message.attributes->>'codefly.installation_id','') IS NOT NULL
+                OR (`+historicalGlobalDatasourceSQL+` AND `+trustedGlobalDatasourceSQL+`))
+              AND public.module_queue_assignable($2, $3, $1, candidate.organization_id,
+                  CASE WHEN message.organization_id IS NULL AND NOT message.attributes ? 'codefly.installation_id'
+                      THEN message.attributes->>'datasource.source_id' END)
+            ORDER BY message.priority DESC, message.available_at, message.created_at, message.enqueue_seq LIMIT 1`,
+			queue, principal, binding, pinnedOrg).Scan(&org)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	return org, err
+}
+
+const claimJobsSQL = `
+	WITH candidates AS (
+		SELECT message.id
+		FROM job_messages message
+		WHERE message.queue = $1
+		  ` + moduleQueueReadySQL + `
+          AND ($5::jsonb = 'null'::jsonb OR (
 		      public.module_job_authority_current($5::jsonb)
+              AND (NOT (` + historicalGlobalDatasourceSQL + `) OR (
+                  ` + trustedGlobalDatasourceSQL + `
+                  AND public.module_queue_assignable($5::jsonb->>'codefly.principal_id',
+                    $5::jsonb->>'codefly.binding_id', message.queue,
+                    $5::jsonb->>'codefly.organization_id', message.attributes->>'datasource.source_id')))
 		      AND (
                   -- Every tenant hint must agree. Global datasource deliveries
                   -- predate the module stamp and carry datasource.org_id.
@@ -437,20 +507,7 @@ const claimJobsSQL = `
                     OR (message.scope_kind = 'global' AND $6::boolean))
               )
 		  ))
-		  AND message.available_at <= NOW()
-		  AND message.attempt_count < message.max_attempts
-		  AND (
-		      message.ordering_key IS NULL
-		      OR NOT EXISTS (
-		          SELECT 1
-		          FROM job_messages prior
-		          WHERE prior.queue = message.queue
-		            AND prior.ordering_key = message.ordering_key
-		            AND prior.state IN ('pending', 'processing', 'retrying')
-		            AND (prior.created_at, prior.enqueue_seq) < (message.created_at, message.enqueue_seq)
-		      )
-		  )
-		ORDER BY message.priority DESC, message.available_at, message.created_at, message.enqueue_seq
+		  ORDER BY message.priority DESC, message.available_at, message.created_at, message.enqueue_seq
 		FOR UPDATE OF message SKIP LOCKED
 		LIMIT $2
 	), claimed AS (

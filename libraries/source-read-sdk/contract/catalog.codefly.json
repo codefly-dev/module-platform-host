@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contract.binpb",
-      "digest": "sha256:43ce74da662b45b0bc513ce02491b271d1f0dc46f1aafa1a98398f6acca80f12",
+      "digest": "sha256:2b2de724e92eb5709b1f7d743b7b08985c9447fc2a6abbbc77c711146bda7fec",
       "services": [
         {
           "name": "ModuleCapabilitiesService",

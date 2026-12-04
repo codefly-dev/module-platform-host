@@ -39,7 +39,7 @@
 		"@bufbuild/protobuf": "^2.11.0",
 		"@codefly-dev/saas-plugin-contract": "2.4.4",
 		"@codefly-dev/saas-plugin-react": "0.4.5",
-		"@codefly-dev/saas-sdk": "0.3.42",
+		"@codefly-dev/saas-sdk": "0.3.47",
 		"@codefly-dev/saas-ui": "0.13.14",
 		"@codefly-dev/ui": "0.13.14",
 		"@codefly/saas-plugin-manifest": "0.1.2",

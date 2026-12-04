@@ -12,7 +12,7 @@ sources:
       module: saas-starter
       service: accounts
       endpoint: authority
-      contract-digest: sha256:5304717be357e52ec91cc088ace9b3b6c1feb90547db42c5d402c0176710a46e
+      contract-digest: sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379
       services:
         - ModuleCapabilitiesService
 generated-by:
