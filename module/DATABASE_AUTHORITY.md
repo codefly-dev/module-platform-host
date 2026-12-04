@@ -248,7 +248,7 @@ generation of the scope setting names (`app.current_`, `codefly.current_`) in
 any non-test file outside `pkg/infra`. Both are checks on
 the source, not capabilities.
 
-The store pins published Postgres agent 0.0.164, which provisions its declared
+The store pins published Postgres agent 0.0.165, which provisions its declared
 `runtime-logins` and projects `control-plane-connection`. The DB-backed accounts
 suites consume that real capability; they no longer synthesize a missing one.
 The remaining `internal/testdb.CreateLogin` helper creates deliberately

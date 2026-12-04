@@ -19,7 +19,9 @@ agent:
     # 0.0.164: creates a declared runtime-read-only role no migration made and
     # switches the read-only login to it (app_tenant_read below); its libs/go
     # (v0.0.165) is the library accounts opens every transaction through.
-    version: 0.0.164
+    # 0.0.165: its usage contract makes PG-OPEN-001 (a direct driver open) an
+    # error, so `codefly lint usage` fails on one.
+    version: 0.0.165
     publisher: codefly.dev
 endpoints:
     - name: tcp
