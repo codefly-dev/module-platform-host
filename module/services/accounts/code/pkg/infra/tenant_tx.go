@@ -289,6 +289,33 @@ func (s *PostgresStore) requestRead(ctx context.Context, orgID, userID string, f
 	return s.requests.Read(capability.Context(ctx), fn)
 }
 
+// WithIndependentOrgTx runs fn in a write transaction bound to orgID and no
+// user that is its own, whatever transaction ctx carries: it commits, or not,
+// before it returns, and its caller's rollback does not undo it. It is for a
+// write that must outlive its caller's — an observational audit event. It runs
+// on the request login through a capability separate from WithOrgTx's, so it
+// is not a transaction nested in its caller's on the same capability.
+func (s *PostgresStore) WithIndependentOrgTx(ctx context.Context, orgID string, fn func(ctx context.Context) error) error {
+	if orgID == "" {
+		return errEmptyOrgID
+	}
+	capability, err := requestCapability(s.scopedReads, orgID, "", scopedpostgres.ReadWrite)
+	if err != nil {
+		return err
+	}
+	return s.scopedReads.Write(capability.Context(ctx), func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return fn(txbind.BindRequest(ctx, tx, orgID, ""))
+	})
+}
+
+// WithIndependentControlPlane runs fn in a control-plane write of its own,
+// whatever transaction ctx carries: the control-plane twin of
+// WithIndependentOrgTx.
+func (s *PostgresStore) WithIndependentControlPlane(ctx context.Context, fn func(ctx context.Context) error) error {
+	recordControlPlane(ctx)
+	return s.withIndependentControlPlaneWrite(ctx, fn)
+}
+
 // WithControlPlane runs `fn` inside a transaction that assumes the named,
 // audited app_control_plane database role for the tx duration. Used ONLY for:
 //

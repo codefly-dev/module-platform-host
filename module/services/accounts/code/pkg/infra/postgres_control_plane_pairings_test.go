@@ -110,3 +110,48 @@ func TestAConsumedNonceStaysSpentWhenItsCallerRollsBack(t *testing.T) {
 	}
 	require.ErrorIs(t, replay.Consume(testCtx, nonce, time.Now().Add(time.Hour)), workcontext.ErrReplayed, "the nonce stays spent")
 }
+
+// An observation written in a transaction of its own outlives the
+// transaction it was observed under: an independent org write and an
+// independent control-plane write each commit inside a caller's transaction
+// that rolls back.
+func TestAnIndependentWriteOutlivesItsCallersRollback(t *testing.T) {
+	userID := seedUser(t)
+	orgID := seedOrg(t, userID)
+	failure := errors.New("the caller's mutation failed")
+	insert := func(id string) func(context.Context) error {
+		return func(ctx context.Context) error {
+			_, err := storetx.Tx(ctx).Exec(ctx,
+				`INSERT INTO audit_events (id, event_type, resource, org_id) VALUES ($1, $2, 'example', $3)`,
+				id, string(business.EventAPIKeyCreated), orgID)
+			return err
+		}
+	}
+	count := func(id string) int {
+		var n int
+		require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
+			return storetx.Tx(ctx).QueryRow(ctx, `SELECT count(*) FROM audit_events WHERE id = $1`, id).Scan(&n)
+		}))
+		return n
+	}
+
+	fromOrg := business.NewIDString()
+	err := testStore.WithOrgTx(testCtx, orgID, func(ctx context.Context) error {
+		if err := testStore.WithIndependentOrgTx(ctx, orgID, insert(fromOrg)); err != nil {
+			return err
+		}
+		return failure
+	})
+	require.ErrorIs(t, err, failure)
+	require.Equal(t, 1, count(fromOrg), "the independent org write committed though its caller rolled back")
+
+	fromControlPlane := business.NewIDString()
+	err = testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
+		if err := testStore.WithIndependentControlPlane(ctx, insert(fromControlPlane)); err != nil {
+			return err
+		}
+		return failure
+	})
+	require.ErrorIs(t, err, failure)
+	require.Equal(t, 1, count(fromControlPlane), "the independent control-plane write committed though its caller rolled back")
+}

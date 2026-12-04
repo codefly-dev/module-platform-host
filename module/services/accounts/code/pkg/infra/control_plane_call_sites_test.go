@@ -26,6 +26,7 @@ var controlPlaneEntries = map[string]bool{
 	"withControlPlaneTx":               true,
 	"withControlPlaneKind":             true,
 	"withIndependentControlPlaneWrite": true,
+	"WithIndependentControlPlane":      true,
 }
 
 // controlPlaneFields are the store's capabilities on the control-plane login;

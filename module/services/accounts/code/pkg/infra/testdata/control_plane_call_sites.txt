@@ -26,6 +26,7 @@ pkg/auth/pg/session_store.go: (*SessionStore).FindByRefreshHash: WithControlPlan
 pkg/auth/pg/session_store.go: (*SessionStore).RevokeFamily: WithControlPlane
 pkg/auth/pg/session_store.go: (*SessionStore).RotateRefresh: WithControlPlane
 pkg/business/audit.go: (*DurableAuditEmitter).Emit: WithControlPlane
+pkg/business/audit.go: (*DurableAuditEmitter).Emit: WithIndependentControlPlane
 pkg/business/audit.go: (*Service).AggregateAuditLog: WithControlPlane
 pkg/business/audit.go: (*Service).QueryAuditLog: WithControlPlane
 pkg/business/audit_archive.go: (*Service).archiveAuditDay: WithControlPlane
@@ -234,6 +235,8 @@ pkg/infra/postgres_work_context_seal.go: (*PostgresStore).sealRead: WithControlP
 pkg/infra/scoped.go: (*Scoped).Within: WithControlPlane
 pkg/infra/tenant_tx.go: (*PostgresStore).WithControlPlane: withControlPlaneTx
 pkg/infra/tenant_tx.go: (*PostgresStore).WithControlPlaneReadSnapshot: withControlPlaneTx
+pkg/infra/tenant_tx.go: (*PostgresStore).WithIndependentControlPlane: withIndependentControlPlaneWrite
+pkg/infra/tenant_tx.go: (*PostgresStore).WithIndependentOrgTx: txbind.BindRequest
 pkg/infra/tenant_tx.go: (*PostgresStore).WithOrgReadSnapshot: txbind.BindRequest
 pkg/infra/tenant_tx.go: (*PostgresStore).WithOrgTx: txbind.BindRequest
 pkg/infra/tenant_tx.go: (*PostgresStore).capability: controlPlane
