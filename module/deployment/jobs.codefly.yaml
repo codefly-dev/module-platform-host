@@ -6,7 +6,8 @@ version: v1
 deploy_jobs:
   # Seeds the composed built-in role catalog into the store after its migration.
   # Runs the accounts image (which carries the role-catalog-import binary and
-  # connects under the app_control_plane migration authority) but writes to the
+  # connects with the store's control-plane capability, control-plane-connection,
+  # as app_control_plane; the migration principal is refused) but writes to the
   # store dependency, so it is a module deploy Job, not a self-serving store
   # bootstrap Job. force applies the authoritative generated catalog past the
   # importer's empty-catalog truncation guard; re-runs of an unchanged catalog

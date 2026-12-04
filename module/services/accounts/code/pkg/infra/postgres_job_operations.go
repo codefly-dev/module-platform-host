@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/jobs"
 
@@ -31,6 +33,18 @@ const defaultJobPageSize = 50
 func (s *PostgresJobStore) GetJobOperations(
 	ctx context.Context,
 	request *jobsv1.GetJobOperationsRequest,
+) (response *jobsv1.GetJobOperationsResponse, err error) {
+	err = s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		response, err = s.getJobOperations(ctx, q, request)
+		return err
+	})
+	return response, err
+}
+
+func (s *PostgresJobStore) getJobOperations(
+	ctx context.Context,
+	q ReadQueryExecutor,
+	request *jobsv1.GetJobOperationsRequest,
 ) (*jobsv1.GetJobOperationsResponse, error) {
 	if err := jobs.ValidateCommand(request); err != nil {
 		return nil, err
@@ -39,11 +53,11 @@ func (s *PostgresJobStore) GetJobOperations(
 	defer end()
 	ctx = w.Context()
 	var observedAt time.Time
-	if err := s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&observedAt); err != nil {
+	if err := q.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&observedAt); err != nil {
 		return nil, fmt.Errorf("observe job operations clock: %w", err)
 	}
 
-	rows, err := s.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		SELECT queue,
 		       COUNT(*) FILTER (WHERE state = 'pending'),
 		       COUNT(*) FILTER (WHERE state = 'processing'),
@@ -161,6 +175,18 @@ func decodeJobPageToken(token string) (*jobPageCursor, error) {
 func (s *PostgresJobStore) ListJobs(
 	ctx context.Context,
 	request *jobsv1.ListJobsRequest,
+) (response *jobsv1.ListJobsResponse, err error) {
+	err = s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		response, err = s.listJobs(ctx, q, request)
+		return err
+	})
+	return response, err
+}
+
+func (s *PostgresJobStore) listJobs(
+	ctx context.Context,
+	q ReadQueryExecutor,
+	request *jobsv1.ListJobsRequest,
 ) (*jobsv1.ListJobsResponse, error) {
 	if err := jobs.ValidateCommand(request); err != nil {
 		return nil, err
@@ -211,7 +237,7 @@ func (s *PostgresJobStore) ListJobs(
 	}
 	args = append(args, pageSize+1)
 
-	rows, err := s.pool.Query(ctx, jobSummarySelect+`
+	rows, err := q.Query(ctx, jobSummarySelect+`
 		WHERE `+strings.Join(clauses, " AND ")+`
 		ORDER BY created_at DESC, id DESC
 		LIMIT $`+fmt.Sprint(len(args)), args...)
@@ -241,8 +267,21 @@ func (s *PostgresJobStore) ListJobs(
 	return response, nil
 }
 
+// GetJob reads one job, its attempts and its transitions from one snapshot.
 func (s *PostgresJobStore) GetJob(
 	ctx context.Context,
+	request *jobsv1.GetJobRequest,
+) (response *jobsv1.GetJobResponse, err error) {
+	err = s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		response, err = s.getJob(ctx, q, request)
+		return err
+	})
+	return response, err
+}
+
+func (s *PostgresJobStore) getJob(
+	ctx context.Context,
+	q ReadQueryExecutor,
 	request *jobsv1.GetJobRequest,
 ) (*jobsv1.GetJobResponse, error) {
 	if err := jobs.ValidateCommand(request); err != nil {
@@ -252,7 +291,7 @@ func (s *PostgresJobStore) GetJob(
 	defer end()
 	ctx = w.Context()
 
-	summary, err := scanJobSummaryRow(s.pool.QueryRow(
+	summary, err := scanJobSummaryRow(q.QueryRow(
 		ctx,
 		jobSummarySelect+" WHERE id = $1::uuid",
 		request.GetJobId(),
@@ -265,7 +304,7 @@ func (s *PostgresJobStore) GetJob(
 	}
 	response := &jobsv1.GetJobResponse{Job: summary}
 
-	attempts, err := s.pool.Query(ctx, `
+	attempts, err := q.Query(ctx, `
 		SELECT id::text, job_id::text, attempt_number, worker_id,
 		       lease_token::text, COALESCE(outcome, ''),
 		       COALESCE(error_code, ''), COALESCE(error_message, ''),
@@ -310,7 +349,7 @@ func (s *PostgresJobStore) GetJob(
 	}
 	attempts.Close()
 
-	transitions, err := s.pool.Query(ctx, `
+	transitions, err := q.Query(ctx, `
 		SELECT sequence, job_id::text, COALESCE(from_state, ''), to_state,
 		       state_version, attempt_count, actor,
 		       COALESCE(error_code, ''), COALESCE(error_message, ''), occurred_at
@@ -362,7 +401,13 @@ func (s *PostgresJobStore) ReplayJob(
 	ctx context.Context,
 	request *jobsv1.ReplayJobRequest,
 ) (*jobsv1.ReplayJobResponse, error) {
-	return replayJob(ctx, s.pool, request)
+	var response *jobsv1.ReplayJobResponse
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		var err error
+		response, err = replayJob(ctx, tx, request)
+		return err
+	})
+	return response, err
 }
 
 // replayJob also supports a lifecycle-owned transaction that must atomically

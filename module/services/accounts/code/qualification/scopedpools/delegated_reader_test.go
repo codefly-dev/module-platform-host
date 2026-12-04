@@ -17,17 +17,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The Postgres agent provisions the scoped reader's login one of two ways. Today
-// it grants the login SELECT of its own and no role. Once the store declares a
-// runtime-read-only role, it switches to exclusive reader delegation: it revokes
-// the login's own SELECT and grants it membership of that role, which the login
-// (NOINHERIT) must assume to read anything. A release has to serve on both sides
-// of that switch, because the agent makes it underneath a running process.
+// The store declares app_tenant_read as its runtime-read-only role, so the
+// Postgres agent provisions the scoped reader's login by exclusive reader
+// delegation: it revokes the login's own SELECT and grants it membership of
+// that role, which the login (NOINHERIT) must assume to read anything. Every
+// request read assumes that role (service-postgres, PrivilegedRead), so a
+// reader not yet delegated it — SELECT of its own and no role — is refused at
+// startup rather than served.
 //
 // This drives the production constructor and a production read
 // (GetOrgMembership, which reads through readAs) against both shapes on a
-// disposable native PostgreSQL, and proves in each that the reader reads its own
-// tenant's row, and that a write by the reader is refused.
+// disposable native PostgreSQL: the undelegated reader is refused, and the
+// delegated one reads its own tenant's row while a write by it is refused.
 //
 // Like connection_policy_test.go it creates organization_members in public —
 // where the store's tables live, and the only schema whose policies startup
@@ -42,7 +43,7 @@ const (
 	delegatedUserA = "60000000-0000-0000-0000-000000000001"
 )
 
-func TestScopedReaderServesBeforeAndAfterReadRoleDelegation(t *testing.T) {
+func TestScopedReaderServesOnlyThroughItsDelegatedReadRole(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	dsn := os.Getenv("ACCOUNTS_SCOPED_POOL_TEST_DSN")
@@ -75,7 +76,7 @@ func TestScopedReaderServesBeforeAndAfterReadRoleDelegation(t *testing.T) {
  ALTER ROLE dr_reader SET default_transaction_read_only = on;
  GRANT app_tenant TO dr_writer;
  ALTER ROLE dr_writer SET role = 'app_tenant';
- GRANT app_control_plane TO dr_control;
+ GRANT app_control_plane, app_job_worker TO dr_control;
  ALTER ROLE dr_control SET role = 'app_control_plane';
  DROP TABLE IF EXISTS organization_members CASCADE;
  GRANT USAGE ON SCHEMA public TO dr_reader;
@@ -96,8 +97,10 @@ func TestScopedReaderServesBeforeAndAfterReadRoleDelegation(t *testing.T) {
 		ctx := context.Background()
 		for _, statement := range []string{
 			"DROP TABLE IF EXISTS organization_members CASCADE",
-			"DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='" + delegatedReadRole + "') THEN " +
-				"EXECUTE 'DROP OWNED BY " + delegatedReadRole + "'; EXECUTE 'DROP ROLE " + delegatedReadRole + "'; END IF; END $$",
+			// The read role is store baseline (EnsureStoreBaseline) the other
+			// fixtures grant to their own readers; only this login's membership
+			// is undone.
+			"REVOKE " + delegatedReadRole + " FROM dr_reader",
 		} {
 			_, _ = admin.Exec(ctx, statement)
 		}
@@ -173,15 +176,17 @@ func TestScopedReaderServesBeforeAndAfterReadRoleDelegation(t *testing.T) {
 		}
 	}
 
-	t.Run("direct SELECT, no role", func(t *testing.T) {
-		requireServes(t)
+	t.Run("direct SELECT, no role: refused at startup", func(t *testing.T) {
+		_, err := open(t)
+		require.Error(t, err, "a reader that cannot assume the read role must not serve")
+		require.ErrorContains(t, err, delegatedReadRole)
 		requireWriteRefused(t)
 	})
 
-	// The agent's switch, as controlplane.ReconcileRuntimeAccess makes it for a
-	// declared reader role no migration created: a NOLOGIN NOINHERIT role holding
-	// USAGE and SELECT, the login's own SELECT revoked, and the login granted the
-	// role (INHERIT FALSE, from the login's NOINHERIT; SET TRUE).
+	// The agent's delegation, as controlplane.ReconcileRuntimeAccess makes it
+	// for a declared reader role no migration created: a NOLOGIN NOINHERIT role
+	// holding USAGE and SELECT, the login's own SELECT revoked, and the login
+	// granted the role (INHERIT FALSE, from the login's NOINHERIT; SET TRUE).
 	exec(t,
 		"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='"+delegatedReadRole+"') THEN CREATE ROLE "+delegatedReadRole+" NOLOGIN NOINHERIT; END IF; END $$",
 		"GRANT USAGE ON SCHEMA public TO "+delegatedReadRole,

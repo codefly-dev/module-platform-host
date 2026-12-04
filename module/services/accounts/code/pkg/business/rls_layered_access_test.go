@@ -63,7 +63,7 @@ func TestRLS_LayeredAccess_CrossTenantAndFailClosed(t *testing.T) {
 			return e
 		}
 		if unwrapped {
-			require.NoError(t, run(context.Background()))
+			requireRefusedOutsideScope(t, run(context.Background()))
 		} else {
 			require.NoError(t, testStore.WithOrgTx(ctx, orgScope, run))
 		}
@@ -83,9 +83,9 @@ func TestRLS_LayeredAccess_CrossTenantAndFailClosed(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, crossShares.GetShares(), "RLS must hide orgA's share from orgB")
 
-	// Fail-closed: an un-wrapped connection (no codefly.current_tenant_id) sees nothing.
+	// Fail-closed: an un-wrapped call (no transaction on its context) is refused.
 	require.False(t, access("", true), "un-wrapped CheckAccess must fail closed")
 	noWrapShares, err := testStore.ListShares(context.Background(), orgA, "doc", "shared-a")
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Empty(t, noWrapShares, "un-wrapped ListShares must return nothing (RLS fail-closed)")
 }

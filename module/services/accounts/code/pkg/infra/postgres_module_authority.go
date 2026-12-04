@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -28,15 +28,13 @@ func (s *PostgresStore) LiveModuleAuthority(ctx context.Context, principalID, or
 	use := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse)
 	if !use.locked {
 		recordControlPlane(ctx)
-		if _, err := use.tx.Exec(ctx, "SET LOCAL ROLE app_control_plane"); err != nil {
-			return nil, err
-		}
-		if _, err := use.tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended('module-envelope-installation',0))`); err != nil {
+		if _, err := use.held.Exec(use.fenced, `SELECT pg_advisory_xact_lock_shared(hashtextextended('module-envelope-installation',0))`); err != nil {
 			return nil, err
 		}
 		use.locked = true
 	}
-	tx := use.tx
+	tx := use.held
+	ctx = use.fenced
 	err = func() error {
 		var scope []byte
 		var revision, epoch, envelope uint64
@@ -89,14 +87,28 @@ var _ business.ModuleAuthorityStore = (*PostgresStore)(nil)
 // The shared envelope lock follows the envelope writer's lock order, before
 // installation/target row locks. Narrowing, uninstall and tenancy replacement
 // must wait until the capability's effect has committed and release is called.
+//
+// It is a service-postgres held transaction (Maintenance.Hold) on the
+// authority-fence capability: app_control_plane on the control-plane login,
+// every request setting cleared, kept open while the caller runs its effect in
+// transactions of its own and rolled back by release — or by the library when
+// the caller's context ends, so a fence nobody releases holds neither a
+// connection nor a lock past the request.
 type moduleAuthorityUseKey struct{}
 type moduleAuthorityUse struct {
-	closed        bool
-	locked        bool
-	tx            pgx.Tx
+	closed bool
+	locked bool
+	// held is the fence; fenced is the context its statements run on, which
+	// the library cancels when the hold ends.
+	held          *scopedpostgres.Held
+	fenced        context.Context
 	installations map[string]jobs.ModuleAuthority
 }
 
+// BeginModuleAuthorityUse takes the fence a module capability's effect runs
+// under. The context it returns carries the fence for LiveModuleAuthority and
+// the module job paths; it is the caller's own context otherwise, so work the
+// caller does after release is not cut short by the fence ending.
 func (s *PostgresStore) BeginModuleAuthorityUse(ctx context.Context) (context.Context, func(), error) {
 	if use, ok := ctx.Value(moduleAuthorityUseKey{}).(*moduleAuthorityUse); ok {
 		if use.closed {
@@ -104,24 +116,23 @@ func (s *PostgresStore) BeginModuleAuthorityUse(ctx context.Context) (context.Co
 		}
 		return ctx, func() {}, nil
 	}
+	if s.authorityUse == nil {
+		return ctx, nil, errors.New("module authority Postgres capability is unavailable")
+	}
 	// Reserve the fence connection before downstream transactions. Acquiring
 	// it while already holding an effect connection can deadlock two full
-	// pools against each other. Authority locks and the role are still taken
-	// only when the live read is reached for a known principal.
-	tx, err := s.authorityUse.Begin(ctx)
+	// pools against each other. Authority locks are still taken only when the
+	// live read is reached for a known principal.
+	fenced, held, err := s.authorityUse.Hold(ctx)
 	if err != nil {
 		return ctx, nil, err
 	}
-	use := &moduleAuthorityUse{tx: tx, installations: map[string]jobs.ModuleAuthority{}}
+	use := &moduleAuthorityUse{held: held, fenced: fenced, installations: map[string]jobs.ModuleAuthority{}}
 	release := func() {
 		use.closed = true
 		clear(use.installations)
-		if use.tx == nil {
-			return
-		}
-		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer cancel()
-		_ = use.tx.Rollback(cleanup)
+		// Rolls back unless committed; idempotent. The fence wrote nothing.
+		held.Release()
 	}
 	return context.WithValue(ctx, moduleAuthorityUseKey{}, use), release, nil
 }

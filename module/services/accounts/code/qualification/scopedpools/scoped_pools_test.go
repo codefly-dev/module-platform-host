@@ -44,18 +44,19 @@ func TestScopedPoolsIdentityRotationAndClosure(t *testing.T) {
  CREATE ROLE scoped_reader LOGIN PASSWORD 'scoped_reader-first';
  CREATE ROLE scoped_writer LOGIN NOINHERIT PASSWORD 'scoped_writer-first';
  CREATE ROLE scoped_control LOGIN NOINHERIT PASSWORD 'scoped_control-first';
+ GRANT app_tenant_read TO scoped_reader;
  GRANT app_tenant TO scoped_writer;
  ALTER ROLE scoped_writer SET role = 'app_tenant';
- GRANT app_control_plane TO scoped_control;
+ GRANT app_control_plane, app_job_worker TO scoped_control;
  ALTER ROLE scoped_control SET role = 'app_control_plane';
  CREATE TABLE organization_members(org_id uuid, user_id uuid, role text, joined_at timestamptz DEFAULT now());
  ALTER TABLE organization_members ENABLE ROW LEVEL SECURITY;
  ALTER TABLE organization_members FORCE ROW LEVEL SECURITY;
- CREATE POLICY request_scope ON organization_members TO scoped_reader,app_tenant
+ CREATE POLICY request_scope ON organization_members TO scoped_reader,app_tenant_read,app_tenant
  USING (org_id::text=current_setting('codefly.current_tenant_id',true)
     AND user_id::text=current_setting('codefly.current_user_id',true));
  CREATE POLICY control_scope ON organization_members TO app_control_plane USING (true);
- GRANT SELECT ON organization_members TO scoped_reader,app_tenant,app_control_plane;
+ GRANT SELECT ON organization_members TO scoped_reader,app_tenant_read,app_tenant,app_control_plane;
  INSERT INTO organization_members(org_id,user_id,role) VALUES
  ('10000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','member'),
  ('10000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','admin'),
@@ -131,19 +132,26 @@ func TestScopedPoolsIdentityRotationAndClosure(t *testing.T) {
 	require.ErrorIs(t, err, auth.ErrVerifiedDatabaseScopeMismatch)
 	_, err = store.GetOrgMembership(ctx, orgA, userA)
 	require.ErrorIs(t, err, auth.ErrVerifiedDatabaseIdentityRequired)
-	// The request pool starts as app_tenant without selecting it, cannot assume
-	// the control-plane role, and spans scopes only through the control-plane
-	// transaction, which runs on its own login.
+	// The request login starts as app_tenant without selecting it, cannot
+	// assume the control-plane role, and with nothing bound sees no row; the
+	// store spans scopes only through the control-plane transaction, which
+	// runs on its own login. The store exposes no unscoped request pool, so a
+	// raw connection on the same login observes it.
+	requestURL := *u
+	requestURL.User = url.UserPassword("scoped_writer", "scoped_writer-first")
+	requestConn, err := pgx.Connect(ctx, requestURL.String())
+	require.NoError(t, err)
 	var role string
-	require.NoError(t, store.Pool().QueryRow(ctx, "SELECT current_user").Scan(&role))
+	require.NoError(t, requestConn.QueryRow(ctx, "SELECT current_user").Scan(&role))
 	require.Equal(t, "app_tenant", role)
-	_, err = store.Pool().Exec(ctx, "SET ROLE app_control_plane")
+	_, err = requestConn.Exec(ctx, "SET ROLE app_control_plane")
 	var denied *pgconn.PgError
 	require.ErrorAs(t, err, &denied)
 	require.Equal(t, "42501", denied.Code)
 	var count int
-	require.NoError(t, store.Pool().QueryRow(ctx, "SELECT count(*) FROM organization_members").Scan(&count))
+	require.NoError(t, requestConn.QueryRow(ctx, "SELECT count(*) FROM organization_members").Scan(&count))
 	require.Zero(t, count)
+	require.NoError(t, requestConn.Close(ctx))
 	controlRead := func() error {
 		return store.WithControlPlane(ctx, func(txCtx context.Context) error {
 			tx := storetx.Tx(txCtx)
@@ -174,7 +182,9 @@ func TestScopedPoolsIdentityRotationAndClosure(t *testing.T) {
 		require.NoError(t, err)
 		require.Eventually(t, func() bool { return read() == nil }, 5*time.Second, 20*time.Millisecond)
 		require.Eventually(t, func() bool { return controlRead() == nil }, 5*time.Second, 20*time.Millisecond)
-		require.Eventually(t, func() bool { return store.Pool().Ping(ctx) == nil }, 5*time.Second, 20*time.Millisecond)
+		// Ping reads on the control plane and proves both request logins
+		// still assume their roles.
+		require.Eventually(t, func() bool { return store.Ping(ctx) == nil }, 5*time.Second, 20*time.Millisecond)
 		require.Equal(t, 3, count)
 	}
 	// A new constructor also proves startup pings authenticate every capability
@@ -186,7 +196,7 @@ func TestScopedPoolsIdentityRotationAndClosure(t *testing.T) {
 	store.Close()
 	store.Close()
 	require.Error(t, read())
-	require.Error(t, store.Pool().Ping(ctx))
+	require.Error(t, store.Ping(ctx))
 	assertNoPools := func() {
 		t.Helper()
 		require.Eventually(t, func() bool {

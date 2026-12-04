@@ -10,8 +10,6 @@ import (
 
 type Store interface {
 	// Transactions
-	RunInTransaction(ctx context.Context, fn func(ctx context.Context) error) error
-
 	// WithOrgTx wraps fn in a transaction that has codefly.current_tenant_id
 	// set, so RLS policies on per-tenant tables filter to that org.
 	// Empty orgID is rejected (loud, fail-closed). Wrap every

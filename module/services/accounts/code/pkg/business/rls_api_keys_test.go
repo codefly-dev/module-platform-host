@@ -79,9 +79,9 @@ func TestRLS_APIKeys_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, _, err := testStore.ListAPIKeys(context.Background(), orgA, 100, "")
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListAPIKeys must return ZERO rows (RLS fail-closed)")
 }

@@ -32,7 +32,7 @@ var retryableAuthBootstrapConstraints = map[string]struct{}{
 // therefore cannot be retried safely without an explicit contract.
 func (s *PostgresStore) WithAuthBootstrapTx(
 	ctx context.Context,
-	fn func(context.Context, pgx.Tx) error,
+	fn func(context.Context, storetx.Executor) error,
 ) error {
 	if fn == nil {
 		return errors.New("auth bootstrap transaction callback is required")
@@ -100,7 +100,7 @@ func waitForAuthBootstrapRetry(ctx context.Context, attempt int) error {
 // Exec method.
 func (s *PostgresStore) WithAuthLookupTx(
 	ctx context.Context,
-	fn func(context.Context, pgx.Tx) error,
+	fn func(context.Context, storetx.Executor) error,
 ) error {
 	if fn == nil {
 		return errors.New("auth lookup transaction callback is required")

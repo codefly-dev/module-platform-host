@@ -11,7 +11,7 @@ import (
 	eventsv1 "accounts/pkg/gen/saas/events/v1"
 
 	"github.com/codefly-dev/core/wool"
-	"github.com/jackc/pgx/v5/pgxpool"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -22,13 +22,13 @@ import (
 // reaching event payloads or cross-tenant subscriptions: only counts, timings,
 // and control-plane subscription metadata cross it.
 type PostgresEventOperations struct {
-	pool *pgxpool.Pool
+	pool *WorkerDatabase
 }
 
 // NewPostgresEventOperations wires the operations surface to the app_job_worker
 // pool, which holds BYPASSRLS and the SELECT grants on domain_events,
 // event_subscriptions, and job_messages that every query below relies on.
-func NewPostgresEventOperations(pool *pgxpool.Pool) *PostgresEventOperations {
+func NewPostgresEventOperations(pool *WorkerDatabase) *PostgresEventOperations {
 	return &PostgresEventOperations{pool: pool}
 }
 
@@ -63,25 +63,31 @@ func (s *PostgresEventOperations) GetEventOperations(
 	defer end()
 	ctx = w.Context()
 
-	var observedAt time.Time
-	if err := s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&observedAt); err != nil {
-		return nil, fmt.Errorf("observe event operations clock: %w", err)
-	}
-
-	runtime, err := s.aggregateByType(ctx)
-	if err != nil {
-		return nil, err
-	}
-	subscriptions, err := s.listLiveSubscriptions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	relay, err := s.relayHealth(ctx)
-	if err != nil {
-		return nil, err
-	}
-	deadLetters, err := s.deadLettersByQueue(ctx, distinctQueues(subscriptions))
-	if err != nil {
+	var (
+		observedAt    time.Time
+		runtime       map[string]*eventTypeAggregate
+		subscriptions []liveEventSubscription
+		relay         *eventsv1.EventRelayHealth
+		deadLetters   map[string]uint64
+	)
+	// One read of the job worker's capability: every figure is from one snapshot.
+	if err := s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		if err := q.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&observedAt); err != nil {
+			return fmt.Errorf("observe event operations clock: %w", err)
+		}
+		var err error
+		if runtime, err = s.aggregateByType(ctx, q); err != nil {
+			return err
+		}
+		if subscriptions, err = s.listLiveSubscriptions(ctx, q); err != nil {
+			return err
+		}
+		if relay, err = s.relayHealth(ctx, q); err != nil {
+			return err
+		}
+		deadLetters, err = s.deadLettersByQueue(ctx, q, distinctQueues(subscriptions))
+		return err
+	}); err != nil {
 		return nil, err
 	}
 
@@ -109,12 +115,18 @@ func (s *PostgresEventOperations) ListEventSubscriptions(
 	defer end()
 	ctx = w.Context()
 
-	subscriptions, err := s.listLiveSubscriptions(ctx)
-	if err != nil {
-		return nil, err
-	}
-	deadLetters, err := s.deadLettersByQueue(ctx, distinctQueues(subscriptions))
-	if err != nil {
+	var (
+		subscriptions []liveEventSubscription
+		deadLetters   map[string]uint64
+	)
+	if err := s.pool.Read(ctx, func(ctx context.Context, q scopedpostgres.ReadTx) error {
+		var err error
+		if subscriptions, err = s.listLiveSubscriptions(ctx, q); err != nil {
+			return err
+		}
+		deadLetters, err = s.deadLettersByQueue(ctx, q, distinctQueues(subscriptions))
+		return err
+	}); err != nil {
 		return nil, err
 	}
 
@@ -195,8 +207,8 @@ func countSubscribers(eventType string, subscriptions []liveEventSubscription) u
 	return n
 }
 
-func (s *PostgresEventOperations) aggregateByType(ctx context.Context) (map[string]*eventTypeAggregate, error) {
-	rows, err := s.pool.Query(ctx, `
+func (s *PostgresEventOperations) aggregateByType(ctx context.Context, q ReadQueryExecutor) (map[string]*eventTypeAggregate, error) {
+	rows, err := q.Query(ctx, `
 		SELECT type,
 		       COUNT(*),
 		       COUNT(*) FILTER (WHERE published_at IS NULL),
@@ -228,10 +240,10 @@ func (s *PostgresEventOperations) aggregateByType(ctx context.Context) (map[stri
 	return aggregates, nil
 }
 
-func (s *PostgresEventOperations) relayHealth(ctx context.Context) (*eventsv1.EventRelayHealth, error) {
+func (s *PostgresEventOperations) relayHealth(ctx context.Context, q ReadQueryExecutor) (*eventsv1.EventRelayHealth, error) {
 	var total, published, backlog int64
 	var oldestUnpublishedAt *time.Time
-	if err := s.pool.QueryRow(ctx, `
+	if err := q.QueryRow(ctx, `
 		SELECT COUNT(*),
 		       COUNT(*) FILTER (WHERE published_at IS NOT NULL),
 		       COUNT(*) FILTER (WHERE published_at IS NULL),
@@ -252,8 +264,8 @@ func (s *PostgresEventOperations) relayHealth(ctx context.Context) (*eventsv1.Ev
 // many subscriptions callers create, so without a bound one admin request loads
 // an unbounded result set into memory; the cap is far above any legitimate
 // working set, and reaching it is logged rather than hidden.
-func (s *PostgresEventOperations) listLiveSubscriptions(ctx context.Context) ([]liveEventSubscription, error) {
-	rows, err := s.pool.Query(ctx, `
+func (s *PostgresEventOperations) listLiveSubscriptions(ctx context.Context, q ReadQueryExecutor) ([]liveEventSubscription, error) {
+	rows, err := q.Query(ctx, `
 		SELECT id, COALESCE(subscriber_principal_id::text, ''), type_pattern, queue, delivery, created_at
 		FROM public.event_subscriptions
 		WHERE revoked_at IS NULL
@@ -288,12 +300,12 @@ func (s *PostgresEventOperations) listLiveSubscriptions(ctx context.Context) ([]
 // deadLettersByQueue counts inbox job_messages parked in dead_letter for the
 // given consumer queues. The relay delivers one inbox job per subscription, so a
 // dead-lettered delivery is a subscriber that could not accept an event.
-func (s *PostgresEventOperations) deadLettersByQueue(ctx context.Context, queues []string) (map[string]uint64, error) {
+func (s *PostgresEventOperations) deadLettersByQueue(ctx context.Context, q ReadQueryExecutor, queues []string) (map[string]uint64, error) {
 	counts := map[string]uint64{}
 	if len(queues) == 0 {
 		return counts, nil
 	}
-	rows, err := s.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		SELECT queue, COUNT(*)
 		FROM public.job_messages
 		WHERE direction = 'inbox' AND state = 'dead_letter' AND queue = ANY($1::text[])

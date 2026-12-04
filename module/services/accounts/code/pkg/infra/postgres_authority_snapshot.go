@@ -112,12 +112,12 @@ func (s *PostgresStore) WithAuthoritySnapshot(ctx context.Context, fn func(conte
 	recordControlPlane(ctx)
 	var answer error
 	var reads *snapshotReads
-	err := withControlPlaneTxOn(ctx, s.authorityRead, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(txCtx context.Context) error {
+	err := withControlPlaneTxOn(ctx, s.authorityRead, true, func(txCtx context.Context) error {
 		// txCtx carries the transaction for the core's Read alone; fn runs
 		// under ctx, so nothing else the question does joins a read-only
 		// transaction.
 		tx := storetx.Tx(txCtx)
-		reads = &snapshotReads{q: tx, typeMap: tx.Conn().TypeMap(), results: map[string]*snapshotResult{}}
+		reads = &snapshotReads{q: tx, typeMap: pgtype.NewMap(), results: map[string]*snapshotResult{}}
 		answer = fn(context.WithValue(ctx, authoritySnapshotKey{}, &authoritySnapshot{store: s, ctx: txCtx, reads: reads}))
 		return answer
 	})

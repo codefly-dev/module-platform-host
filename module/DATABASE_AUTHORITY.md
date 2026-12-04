@@ -32,16 +32,39 @@ and the runner refuses one it did not install.
 
 ## Request connection ownership
 
-The authenticated request boundary uses the published service-postgres `Open`
-constructor. That primitive owns the separate reader/writer pools, startup pings,
-failure cleanup and repeated-close safety, and it also owns the two
-transaction-local settings a scope is bound to: its defaults,
-`codefly.current_tenant_id` and `codefly.current_user_id`, are what the policies
-read, and accounts passes them back through `WithScopeSettings` from the same
-two constants its own hand-written SQL names, so the library's unexported
-default cannot drift away from the policies without a refusal. It supplies its
-verified identity adapter and nothing else. Its current request adapter issues Readers only;
-authentication alone does not grant a Writer.
+Every transaction accounts opens is opened by the published service-postgres
+library (`libs/go`); accounts opens no driver pool of its own for a
+transaction. Request work runs on its `Store`, opened with `OpenStore` from the
+read-only and read-write capabilities; cross-tenant work on `Maintenance`
+capabilities, opened with `OpenMaintenance` on the control-plane capability.
+The library owns the pools, startup pings, failure cleanup, repeated-close
+safety, the role a transaction assumes and the transaction-local settings it
+binds. Accounts passes it the two setting names the policies read,
+`codefly.current_tenant_id` and `codefly.current_user_id`, through
+`WithScopeSettings` from the same two constants its own SQL names, so the
+library's default cannot drift away from the policies without a refusal.
+
+Every request transaction carries a `Binding` the store mints from the scope
+its caller was admitted to (`Store.Capability` with a `RequestScope`):
+`WithOrgTx` binds the organization and no user, `WithUserTx` the user and no
+organization, `As(identity).Within` both halves the identity carries, and the
+verified-identity reads (`readAs`) the verified tenant and user together. The
+Store's binder refuses a call that carries no Binding. A write assumes
+`app_tenant` on the read-write login; a read — `WithOrgReadSnapshot`, the
+source-read snapshot, `readAs` — assumes `app_tenant_read` on the read-only
+login at `REPEATABLE READ`. A Store method called outside any transaction is
+refused (`ErrNoStoreTransaction`) before it reaches the database: there is no
+unscoped path. The global catalogs that carry no row security (plans, email
+templates, platform administrators, retention policies, identity providers)
+are read, when the caller holds no transaction, on an explicit control-plane
+read recorded at its call site.
+
+One pool is opened outside a Store or a Maintenance, through the library's
+`OpenPool`: the request login's session leases, for the connection a
+delegation subscription `LISTEN`s on and for the database/sql transactions the
+effect-receipts SDK owns. The SDK binds its tenant with `set_config` in its own
+transaction, which no library seam can yet do for it; that is the one scope this
+process still binds in its own SQL.
 
 External-identity deployments with separate logins configure
 `POSTGRES_TOKEN_FILES`: a JSON object mapping each exact database login name
@@ -68,31 +91,29 @@ bootstrap Job.
 
 | Capability | Login reaches | Used by |
 |---|---|---|
-| `read-only-connection` | its own `SELECT` grants, read-only by default, as the Postgres agent provisions it — or, once the store declares it a runtime read-only role, `app_tenant_read` alone; judged by [the read-only capability](#the-read-only-capability) | the scoped reader |
-| `read-write-connection` | `app_tenant` only | request traffic: `WithOrgTx`, `WithUserTx`, `As(identity)`, un-wrapped Store calls |
-| `control-plane-connection` | `app_control_plane` and the three worker roles | `WithControlPlane`, registration, identity resolution, and the billing, webhook-projection and job worker pools |
+| `read-only-connection` | `app_tenant_read` alone, which the store declares in `runtime-read-only-roles`; judged by [the read-only capability](#the-read-only-capability) | the request Store's reads: `WithOrgReadSnapshot`, the source-read snapshot, `readAs` |
+| `read-write-connection` | `app_tenant` only | the request Store's writes: `WithOrgTx`, `WithUserTx`, `As(identity)`; the session leases |
+| `control-plane-connection` | `app_control_plane` and the three worker roles | the control-plane Maintenances (`WithControlPlane`, registration, identity resolution, the module-authority fence and authority reads), and the billing, webhook-projection and job worker Maintenances |
 
 The store manifest declares this split: `runtime-read-write-roles` lists
 `app_tenant` alone, and `runtime-logins` declares the `control-plane` login with
 the cross-tenant roles. The request login starts as `app_tenant` — the first
-runtime-read-write role is the login's session default — so the request pool
-selects no role, and there is no wider role for a request connection to return
-to: `SET ROLE` to any cross-tenant role is refused by PostgreSQL, and `SET ROLE
-NONE` leaves the bare login, holding none of the privileges judged below. A
-request connection runs `RESET ROLE`, `RESET ALL` and `DISCARD TEMP` as it
-returns to the pool — back to that session default role, with
-`codefly.current_tenant_id` and `codefly.current_user_id` cleared and any temporary table
-dropped — and is discarded unless it comes back as
-`app_tenant` with neither set, so a borrower cannot hand the bare login, or its
-own request scope, to the next one. Every request transaction (`WithOrgTx`,
-`WithUserTx`, `As(identity)`, the source-read snapshot) binds both settings
-transaction-locally, the half it does not carry as the empty string, so a
-session-level binding is never visible inside one: an org transaction cannot
-read a previous user's `sessions` or `mfa_devices`.
+runtime-read-write role is the login's session default — and there is no wider
+role for a request connection to reach: `SET ROLE` to any cross-tenant role is
+refused by PostgreSQL, and `SET ROLE NONE` leaves the bare login, holding none
+of the privileges judged below. The library refuses `SET ROLE`, `RESET`,
+`COMMIT` and the other transaction-control statements sent through a
+transaction, assumes the transaction's role itself, and binds both settings
+transaction-locally in every transaction, the half it does not carry as the
+empty string, so a session-level binding is never visible inside one: an org
+transaction cannot read a previous user's `sessions` or `mfa_devices`. A
+connection whose session no longer starts as `app_tenant` is refused at its
+next checkout by the judgement below, before its transaction's callback runs.
 
 For the length of the scope-setting compatibility window it binds four: the
 host's retired `app.current_org_id` and `app.current_user_id` carry the same two
-values, and store migration 66's predicates read the library's name with the
+values (`WithTenantSettingAliases` and `WithUserSettingAliases`, on the Store
+and on every Maintenance, which clears them as it clears the live names), and store migration 66's predicates read the library's name with the
 retired one behind it. That is what makes a catalog and an image deployable
 independently — a rename applied in one step is zero rows on every scoped
 SELECT for whichever side lands first, silently. The retired half is bound to
@@ -138,11 +159,11 @@ request login or the reader, or whose login cannot assume `app_control_plane`,
 so a misprovisioned control plane fails at boot rather than on the first
 registration or login.
 
-Every new connection on the control-plane pool and on the billing,
-webhook-projection and job worker pools — which authenticate as the same
-login — is judged by the same queries against the roles the store declares for
-that login, `app_control_plane` and the three worker roles, before the pool
-hands it out and before a worker pool selects its role. It is refused if the
+Every new connection and every checkout on the control-plane Maintenances and
+on the billing, webhook-projection and job worker Maintenances — which
+authenticate as the same login — is judged by the same queries against the
+roles the store declares for that login, `app_control_plane` and the three
+worker roles (`WithMaintenanceConnectionPolicy`), before it serves. It is refused if the
 login reaches any other role, if the login or any role it reaches is a
 superuser, `BYPASSRLS`, `CREATEROLE`, `CREATEDB` or `REPLICATION` role or owns
 a relation, schema or database, if the login itself owns a function (a declared
@@ -151,10 +172,15 @@ owners of the `SECURITY DEFINER` operations they guard), or if the login
 holds a table, column, sequence, function, database, schema or parameter
 privilege that none of its declared roles holds, or is named by a
 default-privilege entry.
-Those connections return to the pool through the same reset as a request
-connection, and are discarded unless they come back as the role they started
-as with neither request setting set; a worker pool selects its role again on
-the next checkout.
+The library also qualifies each of them on every new connection: the role it
+assumes cannot log in, holds no elevated attribute, owns neither the database
+nor a table whose row security is not forced, and the login can assume it; and
+it assumes that role and clears both request settings in every transaction.
+The control-plane Maintenances declare `app_job_worker` too
+(`WithMaintenanceRoles`): the installation paths switch to it with `AsRole`,
+bound to the organization, to enqueue a tenant's job inside their own
+transaction, and the library restores `app_control_plane` and the empty scope
+when that step returns, on success and on error alike.
 
 Both judgements cover these privilege classes: table, column, sequence,
 function, database, schema and parameter privileges, and default-privilege
@@ -205,16 +231,18 @@ generation of the scope setting names (`app.current_`, `codefly.current_`) in
 any non-test file outside `pkg/infra`. Both are checks on
 the source, not capabilities.
 
-The store pins published Postgres agent 0.0.140, which provisions its declared
+The store pins published Postgres agent 0.0.164, which provisions its declared
 `runtime-logins` and projects `control-plane-connection`. The DB-backed accounts
 suites consume that real capability; they no longer synthesize a missing one.
 The remaining `internal/testdb.CreateLogin` helper creates deliberately
 misprovisioned logins only for adversarial authority tests.
 
-`NewPostgresStoreFromURL` remains a single-credential store for operator tools
-and disposable test databases. It needs a credential holding both roles — the
-migration principal does — selects `app_tenant` on checkout, and is never the
-served process.
+`NewPostgresStoreFromURL` opens a control-plane-only store for the operator
+tools (`role-catalog-import`, `membership-integrity-scan`): the same
+Maintenances on one URL, and no request boundary. The URL is the store's
+control-plane capability, or a login provisioned like it; the migration
+principal is refused, because it creates roles and owns the tables, which is
+exactly what `OpenMaintenance` will not run application work as.
 
 Accounts still validates its explicit verified-TLS/private-proxy transport policy
 before construction, including distinct reader/writer proxy sockets. Shared
@@ -224,10 +252,9 @@ control-plane authority.
 
 ## The read-only capability
 
-The scoped reader is the one served pool whose login holds no application role
-— until the store declares it one (exclusive reader delegation, below).
-The Postgres agent provisions it with `SELECT` grants of its own rather than
-membership in `app_tenant`, so the comparison the request and control-plane
+Before the store declared its read role, the reader's login held no
+application role: the Postgres agent provisioned it with `SELECT` grants of its
+own rather than membership in `app_tenant`, so the comparison the request and control-plane
 logins are judged by — a privilege the login holds that no role the store
 declares for it holds — says nothing here: with no declared role, every
 privilege the reader holds would read as excess. The reader is judged against
@@ -247,11 +274,11 @@ refusing it would refuse a correctly provisioned reader at startup.
 it: it revokes the login's own `SELECT` and grants it membership of the
 declared role, which the `NOINHERIT` login must assume to read anything. The
 one role this module admits there is `app_tenant_read`
-(`tenantReadDatabaseRole`). A scoped read assumes it for its transaction
-whenever the login is a member — `set_config('role', …, true)`, the
-transaction-local form the service-postgres Store binds a read role with — and
-reads as the bare login otherwise, so the same release serves on either side of
-the switch. The read role is judged with the login: every privilege below is
+(`tenantReadDatabaseRole`), and the store declares it, so the agent makes the
+switch. The request Store assumes it for every read transaction, and
+`VerifyRoles` refuses startup on a reader that cannot. (The previous release
+assumed it only when the login was a member, so it served on either side of the
+switch; that release ships before this one.) The read role is judged with the login: every privilege below is
 asked of the login **and** every role it reaches, because a `NOINHERIT` login's
 own privilege checks never count what assuming a role would give it.
 
@@ -392,7 +419,7 @@ at once, which is the store baseline's to answer for and not this pool's.
 
 ### Where the judgement runs
 
-`service-postgres` owns the scoped reader and writer pools and exposes a
+`service-postgres` owns the request Store's reader and writer pools and exposes a
 per-capability validation seam, so accounts' own policy runs on the same two
 boundaries as the library's:
 
@@ -404,15 +431,13 @@ boundaries as the library's:
   it cannot find — and then this module's own policy for that capability,
   installed through `WithConnectionPolicies`. The reader may hold at most
   the one read role `app_tenant_read` and is judged against what a read-only
-  login may legitimately hold; the scoped writer authenticates as the request login and is judged
-  against the request login's boundary, exactly as the request pool's own
-  connections are. A refusal destroys that connection before it serves and
+  login may legitimately hold; the writer authenticates as the request login and is judged
+  against the request login's boundary. A refusal destroys that connection before it serves and
   fails the acquisition with the policy's error.
-- **Startup** runs the reader policy once more, before the scoped boundary
-  opens, on a connection of the reader's own capability. That ordering is the
-  only reason it is not redundant: a misprovisioned reader is reported by the
-  judgement that names the offending role, attribute or grant rather than by a
-  pool refusing to hand out its first connection.
+- **Startup** opens and pings both pools, so a misprovisioned reader or writer
+  is refused there by the same policy, whose error names the offending role,
+  attribute or grant, and `VerifyRoles` then proves each login can assume its
+  role.
 
 So ownership of a relation, schema or function, excess grants, `SECURITY
 DEFINER` grants, sequence and parameter privileges and default ACLs are now

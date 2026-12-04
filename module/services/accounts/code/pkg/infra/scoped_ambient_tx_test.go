@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
@@ -38,9 +40,9 @@ func TestScopedWithinJoinsOnlyATransactionCarryingItsAuthority(t *testing.T) {
 	user := business.Identity{UserID: userU}
 	member := business.Identity{OrgID: orgA, UserID: userU}
 
-	type bind func(context.Context, pgx.Tx) context.Context
+	type bind func(context.Context, scopedpostgres.ReadTx) context.Context
 	request := func(orgID, userID string) bind {
-		return func(ctx context.Context, tx pgx.Tx) context.Context {
+		return func(ctx context.Context, tx scopedpostgres.ReadTx) context.Context {
 			return txbind.BindRequest(ctx, tx, orgID, userID)
 		}
 	}
@@ -77,7 +79,7 @@ func TestScopedWithinJoinsOnlyATransactionCarryingItsAuthority(t *testing.T) {
 			ran := false
 			err := store.As(tc.identity).Within(ctx, func(ctx context.Context) error {
 				ran = true
-				require.Equal(t, pgx.Tx(outer), storetx.Tx(ctx), "Within joins the ambient transaction rather than opening its own")
+				require.Equal(t, storetx.Executor(outer), storetx.Tx(ctx), "Within joins the ambient transaction rather than opening its own")
 				return nil
 			})
 			if tc.refusal == "" {

@@ -8,7 +8,6 @@ import (
 
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
-	"accounts/pkg/infra/storetx"
 
 	"github.com/codefly-dev/core/wool"
 	"github.com/jackc/pgx/v5"
@@ -246,27 +245,13 @@ func (s *PostgresStore) GetTeamMembership(ctx context.Context, orgID string, tea
 		return nil
 	}
 
-	if s.database != nil {
-		err := s.readAs(ctx, orgID, userID, func(ctx context.Context, executor ReadQueryExecutor) error {
-			return load(ctx, executor, `
-				SELECT team_id, user_id, role, joined_at
-				FROM team_members
-				WHERE team_id = $1
-				  AND user_id = current_setting('`+UserScopeSetting+`', true)::uuid`, teamID)
-		})
-		return membership, err
-	}
-
-	legacyRead := func(ctx context.Context) error {
-		return load(ctx, s.getQueryExecutor(ctx), `
+	err := s.readAs(ctx, orgID, userID, func(ctx context.Context, executor ReadQueryExecutor) error {
+		return load(ctx, executor, `
 			SELECT team_id, user_id, role, joined_at
 			FROM team_members
-			WHERE team_id = $1 AND user_id = $2`, teamID, userID)
-	}
-	if storetx.Tx(ctx) != nil {
-		return membership, legacyRead(ctx)
-	}
-	err := s.WithOrgTx(ctx, orgID, legacyRead)
+			WHERE team_id = $1
+			  AND user_id = current_setting('`+UserScopeSetting+`', true)::uuid`, teamID)
+	})
 	return membership, err
 }
 

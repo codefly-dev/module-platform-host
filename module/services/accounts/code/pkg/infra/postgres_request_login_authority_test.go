@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"sort"
 	"testing"
-	"time"
 
 	codefly "github.com/codefly-dev/sdk-go"
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
 	"accounts/internal/testdb"
@@ -69,40 +69,6 @@ func TestRequestLoginReachesOnlyTheTenantRole(t *testing.T) {
 	require.Equal(t, expected, got)
 }
 
-// A request connection comes back to the pool as app_tenant whatever role
-// change its borrower left behind. `SET ROLE NONE` at session level turns the
-// connection into the bare login, which holds no table privileges; without the
-// release check the next borrower would inherit that until the connection is
-// recycled.
-func TestRequestConnectionReturnsToTheTenantRoleOnRelease(t *testing.T) {
-	conn, err := testPool.Acquire(testCtx)
-	require.NoError(t, err)
-	pid := conn.Conn().PgConn().PID()
-	_, err = conn.Exec(testCtx, "SET ROLE NONE")
-	require.NoError(t, err)
-	var during string
-	require.NoError(t, conn.QueryRow(testCtx, `SELECT current_user::text`).Scan(&during))
-	require.NotEqual(t, "app_tenant", during, "the borrower really did leave the tenant role")
-	conn.Release()
-
-	require.Eventually(t, func() bool {
-		idle := testPool.AcquireAllIdle(testCtx)
-		defer func() {
-			for _, c := range idle {
-				c.Release()
-			}
-		}()
-		found := false
-		for _, c := range idle {
-			var current string
-			require.NoError(t, c.QueryRow(testCtx, `SELECT current_user::text`).Scan(&current))
-			require.Equal(t, "app_tenant", current, "an idle request connection must be app_tenant")
-			found = found || c.Conn().PgConn().PID() == pid
-		}
-		return found
-	}, 5*time.Second, 50*time.Millisecond, "the released connection returns to the pool as app_tenant")
-}
-
 // Startup refuses a control-plane capability whose login cannot assume
 // app_control_plane, instead of failing on the first registration or login.
 func TestStartupRefusesAControlPlaneLoginWithoutTheControlPlaneRole(t *testing.T) {
@@ -112,7 +78,8 @@ func TestStartupRefusesAControlPlaneLoginWithoutTheControlPlaneRole(t *testing.T
 	require.NoError(t, err)
 
 	_, err = infra.NewPostgresStoreWithCapabilities(testCtx, readOnly, readWrite, lacking)
-	require.ErrorContains(t, err, "cannot assume app_control_plane")
+	require.ErrorContains(t, err, "open the control-plane Postgres capability")
+	require.ErrorContains(t, err, "app_control_plane")
 }
 
 // Startup refuses a control-plane capability that authenticates as the reader.
@@ -162,7 +129,7 @@ func TestCrossTenantPathsUseADistinctLogin(t *testing.T) {
 	require.Equal(t, "app_control_plane", controlRole)
 	require.NotEqual(t, login, controlLogin, "control-plane work must not run on the request login")
 
-	for name, open := range map[string]func(context.Context) (*pgxpool.Pool, error){
+	for name, open := range map[string]func(context.Context) (*infra.WorkerDatabase, error){
 		"billing":            infra.NewBillingWorkerPool,
 		"webhook-projection": infra.NewWebhookProjectionPool,
 		"job":                infra.NewJobWorkerPool,
@@ -172,7 +139,9 @@ func TestCrossTenantPathsUseADistinctLogin(t *testing.T) {
 			require.NoError(t, err)
 			defer pool.Close()
 			var workerLogin string
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT session_user::text`).Scan(&workerLogin))
+			require.NoError(t, pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+				return tx.QueryRow(ctx, `SELECT session_user::text`).Scan(&workerLogin)
+			}))
 			require.NotEqual(t, login, workerLogin, "%s worker must not run on the request login", name)
 		})
 	}
@@ -385,11 +354,12 @@ func TestStartupRefusesARequestLoginHoldingACatalogGrant(t *testing.T) {
 	}
 }
 
-// Authority is judged on every new request connection, not once at boot: a
+// Authority is judged on every request checkout, not once at boot: a
 // membership granted to the request login after startup, or a session default
 // role that no longer applies — PostgreSQL only warns and leaves the session as
-// the bare login — refuses the connection instead of serving from it.
-func TestRequestPoolJudgesEveryNewConnection(t *testing.T) {
+// the bare login — refuses the next transaction, on a connection the pool
+// already held, before its callback runs.
+func TestRequestStoreJudgesEveryCheckout(t *testing.T) {
 	for name, tc := range map[string]struct {
 		change, restore, want string
 	}{
@@ -414,10 +384,13 @@ func TestRequestPoolJudgesEveryNewConnection(t *testing.T) {
 			asStoreOwner(t, fmt.Sprintf(tc.change, login))
 			t.Cleanup(func() { asStoreOwner(t, fmt.Sprintf(tc.restore, login)) })
 
-			// Reset closes every pooled connection, so the next query opens a new one.
-			store.Pool().Reset()
-			_, err = store.Pool().Exec(testCtx, "SELECT 1")
+			ran := false
+			err = store.WithOrgTx(testCtx, uuid.NewString(), func(context.Context) error {
+				ran = true
+				return nil
+			})
 			require.ErrorContains(t, err, tc.want)
+			require.False(t, ran, "the refusal must land before the callback runs")
 		})
 	}
 }

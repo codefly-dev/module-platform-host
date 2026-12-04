@@ -34,9 +34,10 @@ import (
 // per-method WithUserTx / WithControlPlane wraps exercise the production
 // RLS path.
 //
-// testPool is a raw *pgxpool.Pool for places we need direct DB
-// access (e.g. seedUser inserting a users row, which is in the
-// RLS skip-list anyway).
+// testPool is a raw test-only *pgxpool.Pool on the request login
+// (read-write-connection, session default app_tenant), for assertions that
+// need to observe what that login sees with no tenant or user bound. The
+// store itself exposes no unscoped pool.
 var (
 	testStore *infra.PostgresStore
 	testPool  *pgxpool.Pool
@@ -100,8 +101,22 @@ func runSessionStoreTests(m *testing.M) int {
 		return 1
 	}
 
+	// A raw pool on the request login, with its default role app_tenant and
+	// nothing bound: what an un-wrapped request connection would see.
+	requestConnection, err := codefly.For(ctx).Service("store").Secret("postgres", "read-write-connection")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read-write connection: %v\n", err)
+		return 1
+	}
+	pool, err := pgxpool.New(ctx, requestConnection)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "pgxpool: %v\n", err)
+		return 1
+	}
+	defer pool.Close()
+
 	testStore = store
-	testPool = store.Pool()
+	testPool = pool
 
 	executionDone := testdb.Measure("auth-db", "test-execution", nil, 0)
 	exitCode := m.Run()

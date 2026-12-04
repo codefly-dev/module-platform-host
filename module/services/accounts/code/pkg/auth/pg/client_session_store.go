@@ -1,6 +1,7 @@
 package pgauth
 
 import (
+	"accounts/pkg/infra/storetx"
 	"context"
 	"errors"
 	"time"
@@ -45,7 +46,7 @@ func (s *SessionStore) AuthorizeClientSession(
 	}
 
 	var outcome error
-	authorize := func(ctx context.Context, tx pgx.Tx) error {
+	authorize := func(ctx context.Context, tx storetx.Executor) error {
 		current, err := lockAuthorizingSession(ctx, tx, authorizingSessionID, userID)
 		if err != nil {
 			return err
@@ -164,7 +165,7 @@ func (s *SessionStore) AuthorizeClientSession(
 // from it exactly as a refresh would. Any other revocation (sign-out, reuse
 // detection, an administrator's kill) leaves the family no live row, and the
 // session is unavailable.
-func lockAuthorizingSession(ctx context.Context, tx pgx.Tx, sessionID, userID uuid.UUID) (*auth.SessionRecord, error) {
+func lockAuthorizingSession(ctx context.Context, tx storetx.Executor, sessionID, userID uuid.UUID) (*auth.SessionRecord, error) {
 	const columns = `
 			id, user_id, family_id,
 			created_at, last_active_at, idle_expires_at, expires_at, revoked_at, revoked_reason,

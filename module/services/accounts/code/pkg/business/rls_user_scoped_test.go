@@ -69,9 +69,9 @@ func TestRLS_Notifications_CrossUserBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows — fail-closed.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, _, err := testStore.ListNotifications(context.Background(), userA, 50, "")
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListNotifications must return ZERO rows (RLS fail-closed)")
 }
@@ -111,9 +111,9 @@ func TestRLS_MFADevices_CrossUserBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := mfaStore.ListMFADevices(context.Background(), userA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped ListMFADevices must return ZERO rows (RLS fail-closed)")
 }
@@ -144,9 +144,9 @@ func TestRLS_MFABackupCodes_CrossUserBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := mfaStore.GetUnusedBackupCodes(context.Background(), userA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0,
 		"un-wrapped GetUnusedBackupCodes must return ZERO rows (RLS fail-closed)")
 }

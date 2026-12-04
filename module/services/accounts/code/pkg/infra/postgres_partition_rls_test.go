@@ -15,6 +15,7 @@ import (
 
 	"accounts/pkg/business"
 	"accounts/pkg/infra"
+	"accounts/pkg/infra/storetx"
 	"accounts/pkg/relationcatalog"
 )
 
@@ -25,7 +26,7 @@ type storedPolicy struct {
 	permissive                         bool
 }
 
-func relationPolicies(t *testing.T, ctx context.Context, tx pgx.Tx, relation string) []storedPolicy {
+func relationPolicies(t *testing.T, ctx context.Context, tx storetx.Executor, relation string) []storedPolicy {
 	t.Helper()
 	rows, err := tx.Query(ctx, `
 		SELECT polname, polcmd::text, polpermissive, polroles::text,
@@ -51,7 +52,7 @@ func relationPolicies(t *testing.T, ctx context.Context, tx pgx.Tx, relation str
 // and exactly the parent's policies. PostgreSQL applies a partitioned table's
 // policies only to a query that names the parent, so a partition queried by
 // name is checked against its own policies alone.
-func requirePartitionsSecured(t *testing.T, ctx context.Context, tx pgx.Tx) (partitions int) {
+func requirePartitionsSecured(t *testing.T, ctx context.Context, tx storetx.Executor) (partitions int) {
 	t.Helper()
 	rows, err := tx.Query(ctx, `
 		SELECT parent.relname, child.oid::regclass::text, child.relrowsecurity, child.relforcerowsecurity
@@ -198,21 +199,25 @@ func TestReadOnlyLoginSeesOnlyTheBoundOrganizationInAnAuditPartition(t *testing.
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = reader.Close(context.Background()) })
 
-	// The premise: the login may read the partition, and is held by row-level
-	// security rather than bypassing it. Without both, an empty answer would
-	// prove nothing.
+	// The premise: the login's read role may read the partition, and neither
+	// is exempt from row-level security. Without both, an empty answer would
+	// prove nothing. The login reads only as app_tenant_read, the role the
+	// request Store assumes for every read.
 	var superuser, bypass, canSelect bool
 	require.NoError(t, reader.QueryRow(testCtx, `
-		SELECT rolsuper, rolbypassrls, has_table_privilege(current_user, $1, 'SELECT')
-		  FROM pg_roles WHERE rolname = current_user`, partition).Scan(&superuser, &bypass, &canSelect))
+		SELECT bool_or(rolsuper), bool_or(rolbypassrls), has_table_privilege('app_tenant_read', $1, 'SELECT')
+		  FROM pg_roles WHERE rolname IN (current_user, 'app_tenant_read')`, partition).Scan(&superuser, &bypass, &canSelect))
 	require.False(t, superuser)
 	require.False(t, bypass)
-	require.True(t, canSelect, "the read-only login holds SELECT on %s", partition)
+	require.True(t, canSelect, "app_tenant_read holds SELECT on %s", partition)
 
 	orgsVisible := func(relation, boundOrg string) []string {
 		t.Helper()
 		var orgs []string
 		require.NoError(t, pgx.BeginFunc(testCtx, reader, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(testCtx, `SELECT set_config('role', 'app_tenant_read', true)`); err != nil {
+				return err
+			}
 			if boundOrg != "" {
 				if _, err := tx.Exec(testCtx, `SELECT set_config('codefly.current_tenant_id', $1, true)`, boundOrg); err != nil {
 					return err

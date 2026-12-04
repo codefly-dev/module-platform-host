@@ -23,7 +23,6 @@ import (
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/codefly-dev/core/workcontext"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -97,7 +96,9 @@ func TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites(t *testing.T
 			ctx := business.WithSolutionInstallationPlan(testCtx, plan)
 			openPool := infra.NewJobWorkerPool
 			if raw := os.Getenv("ACCOUNTS_INSTALLER_TEST_DATABASE_URL"); raw != "" {
-				openPool = func(ctx context.Context) (*pgxpool.Pool, error) { return infra.NewJobWorkerPoolFromURL(ctx, raw) }
+				openPool = func(ctx context.Context) (*infra.WorkerDatabase, error) {
+					return infra.NewJobWorkerPoolFromURL(ctx, raw)
+				}
 			}
 			pool, err := openPool(testCtx)
 			require.NoError(t, err)
@@ -150,7 +151,7 @@ func TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites(t *testing.T
 					require.NotContains(t, projected.SetupMessage, "private")
 					return domain.NotNow("setup has not acknowledged")
 				case "setup canceled":
-					_, err := pool.Exec(ctx, `UPDATE public.job_messages SET state='canceled',completed_at=clock_timestamp(),lease_owner=NULL,lease_token=NULL,lease_expires_at=NULL,heartbeat_at=NULL WHERE id=$1::uuid`, jobID)
+					_, err := onWorker(pool).Exec(ctx, `UPDATE public.job_messages SET state='canceled',completed_at=clock_timestamp(),lease_owner=NULL,lease_token=NULL,lease_expires_at=NULL,heartbeat_at=NULL WHERE id=$1::uuid`, jobID)
 					require.NoError(t, err)
 					readOutcome("canceled")
 					return domain.NotNow("setup was canceled")

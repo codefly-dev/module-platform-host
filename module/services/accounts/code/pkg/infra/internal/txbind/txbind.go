@@ -19,7 +19,9 @@ package txbind
 import (
 	"context"
 
+	postgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Pool names the pool a store transaction was opened on, and so the database
@@ -54,8 +56,14 @@ func (p Pool) String() string {
 
 // Binding is a store transaction and the authority it runs with.
 type Binding struct {
-	Tx   pgx.Tx
-	Pool Pool
+	// Tx is the statement surface of the transaction: no commit, no rollback,
+	// no connection. The library that opened it owns its lifecycle.
+	Tx Executor
+	// Write is the same transaction as a library write transaction, for the
+	// operations only it offers (a savepoint, a switch to a declared
+	// maintenance role). It is nil for a read transaction.
+	Write postgres.WriteTx
+	Pool  Pool
 	// OrgID and UserID are the request scope a request transaction bound for
 	// itself — codefly.current_tenant_id and codefly.current_user_id, set transaction-
 	// locally — with "" for a half it cleared or never set. A control-plane or
@@ -70,22 +78,28 @@ type key struct{}
 
 // BindRequest returns ctx carrying tx as a request transaction whose request
 // scope is orgID and userID, either possibly empty. The caller states the scope
-// the transaction actually carries: the values it bound with set_config, or
-// both empty for a transaction on a fresh request connection that bound none —
-// the pool's release reset guarantees such a connection carries neither.
-func BindRequest(ctx context.Context, tx pgx.Tx, orgID, userID string) context.Context {
-	return context.WithValue(ctx, key{}, Binding{Tx: tx, Pool: Request, OrgID: orgID, UserID: userID})
+// the library bound for the transaction.
+func BindRequest(ctx context.Context, tx postgres.ReadTx, orgID, userID string) context.Context {
+	return bind(ctx, tx, Binding{Pool: Request, OrgID: orgID, UserID: userID})
 }
 
 // BindControlPlane returns ctx carrying tx as a transaction that has assumed
 // app_control_plane.
-func BindControlPlane(ctx context.Context, tx pgx.Tx) context.Context {
-	return context.WithValue(ctx, key{}, Binding{Tx: tx, Pool: ControlPlane})
+func BindControlPlane(ctx context.Context, tx postgres.ReadTx) context.Context {
+	return bind(ctx, tx, Binding{Pool: ControlPlane})
 }
 
 // BindWorker returns ctx carrying tx as a transaction on a worker pool.
-func BindWorker(ctx context.Context, tx pgx.Tx) context.Context {
-	return context.WithValue(ctx, key{}, Binding{Tx: tx, Pool: Worker})
+func BindWorker(ctx context.Context, tx postgres.ReadTx) context.Context {
+	return bind(ctx, tx, Binding{Pool: Worker})
+}
+
+func bind(ctx context.Context, tx postgres.ReadTx, binding Binding) context.Context {
+	binding.Tx = Query(tx)
+	if write, ok := tx.(postgres.WriteTx); ok {
+		binding.Write = write
+	}
+	return context.WithValue(ctx, key{}, binding)
 }
 
 // Lookup returns the store transaction ctx carries with the authority it runs
@@ -96,4 +110,28 @@ func Lookup(ctx context.Context) (Binding, bool) {
 		return Binding{}, false
 	}
 	return b, true
+}
+
+// Executor is the repository query surface of a store transaction, without
+// its lifecycle or its connection. A read transaction refuses Exec before any
+// SQL is sent.
+type Executor interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+type readExecutor struct{ postgres.ReadTx }
+
+func (readExecutor) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, postgres.ErrReadOnly
+}
+
+// Query returns tx as an Executor: a write transaction as itself, a read
+// transaction with an Exec that refuses.
+func Query(tx postgres.ReadTx) Executor {
+	if writer, ok := tx.(Executor); ok {
+		return writer
+	}
+	return readExecutor{ReadTx: tx}
 }

@@ -3,9 +3,11 @@
 package business_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/stretchr/testify/require"
 
 	"accounts/pkg/business"
@@ -48,9 +50,11 @@ func TestExternalTeeCommitsExportJobInAuditTx(t *testing.T) {
 	t.Cleanup(worker.Close)
 
 	var count int
-	require.NoError(t, worker.QueryRow(ctx, `
-		SELECT COUNT(*) FROM job_messages WHERE queue = $1 AND idempotency_key = $2`,
-		business.AuditExportQueue, id,
-	).Scan(&count))
+	require.NoError(t, worker.Read(ctx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		return tx.QueryRow(ctx, `
+			SELECT COUNT(*) FROM job_messages WHERE queue = $1 AND idempotency_key = $2`,
+			business.AuditExportQueue, id,
+		).Scan(&count)
+	}))
 	require.Equal(t, 1, count, "export job must commit in the same tx as the audit row")
 }

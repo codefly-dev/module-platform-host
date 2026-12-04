@@ -16,7 +16,10 @@ agent:
     # 0.0.152: the release every store and playground of the composition runs.
     # 0.0.155: the release built on Core v0.19.40.
     # 0.0.160: the release built on Core v0.19.41.
-    version: 0.0.160
+    # 0.0.164: creates a declared runtime-read-only role no migration made and
+    # switches the read-only login to it (app_tenant_read below); its libs/go
+    # (v0.0.165) is the library accounts opens every transaction through.
+    version: 0.0.164
     publisher: codefly.dev
 endpoints:
     - name: tcp
@@ -43,6 +46,13 @@ spec:
     # else, so no statement on a request connection can select a wider role.
     runtime-read-write-roles:
         - app_tenant
+    # The read-only login (read-only-connection) reaches app_tenant_read and
+    # nothing else: the agent creates the role with SELECT on the runtime
+    # schemas, revokes the login's own SELECT, and grants it membership, which
+    # the NOINHERIT login must assume to read. The request Store assumes it for
+    # every read transaction.
+    runtime-read-only-roles:
+        - app_tenant_read
     # Cross-tenant work authenticates as its own login (control-plane-connection),
     # which accounts uses only for WithControlPlane and the worker pools.
     runtime-logins:

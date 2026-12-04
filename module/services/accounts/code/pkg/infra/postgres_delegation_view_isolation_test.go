@@ -61,7 +61,7 @@ type viewProbe struct {
 func delegationProbes(t *testing.T) []viewProbe {
 	t.Helper()
 	probes := []viewProbe{
-		{name: "the scoped reader", conn: connectAs(t, readerConnection(t))},
+		{name: "the scoped reader (app_tenant_read)", conn: connectAsReader(t)},
 		{name: "the request login (app_tenant)", conn: connectAs(t, storeSecret(t, "read-write-connection"))},
 	}
 	for _, probe := range probes {
@@ -70,6 +70,16 @@ func delegationProbes(t *testing.T) []viewProbe {
 		t.Logf("%s connects as %q", probe.name, role)
 	}
 	return probes
+}
+
+// connectAsReader is the reader's capability as the request Store reads
+// through it: its login, assuming app_tenant_read, the only role it may.
+func connectAsReader(t *testing.T) *pgx.Conn {
+	t.Helper()
+	conn := connectAs(t, readerConnection(t))
+	_, err := conn.Exec(testCtx, `SET ROLE app_tenant_read`)
+	require.NoError(t, err)
+	return conn
 }
 
 func connectAs(t *testing.T, connection string) *pgx.Conn {

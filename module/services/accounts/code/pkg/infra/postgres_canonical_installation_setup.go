@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 
 	"accounts/pkg/business"
@@ -108,18 +109,19 @@ func (s *PostgresStore) EnqueueCanonicalInstallationStep(ctx context.Context, in
 				if err != nil {
 					return err
 				}
-				if _, err := q.Exec(ctx, "SET LOCAL ROLE app_job_worker"); err != nil {
-					return err
-				}
 				if state == "dead_letter" {
-					replayed, err := replayJob(ctx, q, &jobsv1.ReplayJobRequest{SourceJobId: jobID, IdempotencyKey: "installation-retry:" + jobID})
-					if err != nil {
+					// The replay is the job worker's, with no scope bound, as
+					// the setup job's read above is.
+					if err := asJobWorker(ctx, scopedpostgres.Scope{}, func(ctx context.Context, tx QueryExecutor) error {
+						replayed, err := replayJob(ctx, tx, &jobsv1.ReplayJobRequest{SourceJobId: jobID, IdempotencyKey: "installation-retry:" + jobID})
+						if err != nil {
+							return err
+						}
+						jobID, receipt.Plan.SetupJobID = replayed.GetJobId(), replayed.GetJobId()
+						return nil
+					}); err != nil {
 						return err
 					}
-					jobID, receipt.Plan.SetupJobID = replayed.GetJobId(), replayed.GetJobId()
-				}
-				if _, err := q.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole); err != nil {
-					return err
 				}
 				raw, err := json.Marshal(receipt)
 				if err != nil {
@@ -154,24 +156,19 @@ func (s *PostgresStore) EnqueueCanonicalInstallationStep(ctx context.Context, in
 
 // All canonical job consumers use this exact association inside their caller's
 // transaction. The share lock survives role restoration and fences final ACK.
-func readCanonicalSetupJob(ctx context.Context, q QueryExecutor, inst domain.Installation, jobID string) (state, code, reason string, err error) {
+func readCanonicalSetupJob(ctx context.Context, _ QueryExecutor, inst domain.Installation, jobID string) (state, code, reason string, err error) {
 	if jobID == "" {
 		return "", "", "", pgx.ErrNoRows
 	}
-	if _, err = q.Exec(ctx, "SET LOCAL ROLE app_job_worker"); err != nil {
-		return
-	}
-	defer func() {
-		_, restore := q.Exec(ctx, "SET LOCAL ROLE "+controlPlaneDatabaseRole)
-		if restore != nil {
-			err = restore
-		}
-	}()
-	err = q.QueryRow(ctx, `SELECT state,COALESCE(last_error_code,''),COALESCE(last_error_message,'') FROM public.job_messages
+	// The job is read as the job worker, which alone reads job_messages, with
+	// no scope bound, inside the caller's control-plane transaction.
+	err = asJobWorker(ctx, scopedpostgres.Scope{}, func(ctx context.Context, q QueryExecutor) error {
+		return q.QueryRow(ctx, `SELECT state,COALESCE(last_error_code,''),COALESCE(last_error_message,'') FROM public.job_messages
  WHERE id=$1::uuid AND organization_id=$2::uuid AND queue='installation-step' AND source='saas.installation'
  AND topic='installation.step' AND scope_kind='tenant' AND attributes->>'canonical.installation'='true'
  AND attributes->>'codefly.installation_id'=$3 AND attributes->>'codefly.installation_revision'=$4
  AND attributes->>'canonical.operation'=$5 AND attributes->>'canonical.intent'=$6 FOR SHARE`, jobID, inst.Organization, inst.ID,
-		fmt.Sprint(inst.Revision), inst.Consent.OperationID, inst.Consent.Intent).Scan(&state, &code, &reason)
+			fmt.Sprint(inst.Revision), inst.Consent.OperationID, inst.Consent.Intent).Scan(&state, &code, &reason)
+	})
 	return
 }

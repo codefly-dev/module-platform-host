@@ -13,7 +13,6 @@ import (
 	"accounts/pkg/infra/storetx"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -23,7 +22,7 @@ import (
 // transactional-outbox rule asks of a producer and what publish_domain_event
 // enforces — as app_tenant it refuses an event whose tenant is not the
 // transaction's signed scope.
-func publishEnvelope(transport *infra.PostgresEventTransport, ctx context.Context, tx pgx.Tx, id, tenantID, subject string) error {
+func publishEnvelope(transport *infra.PostgresEventTransport, ctx context.Context, tx storetx.Executor, id, tenantID, subject string) error {
 	return transport.Publish(ctx, tx, &eventsv1.EventEnvelope{
 		Id:              id,
 		Type:            "documents.entry.version_minted",

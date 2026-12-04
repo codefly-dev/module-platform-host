@@ -42,9 +42,9 @@ func TestRLS_Dashboards_CrossTenantBlocked(t *testing.T) {
 		return nil
 	}))
 
-	// Un-wrapped: zero rows.
+	// Un-wrapped: refused before the database, and nothing returned.
 	noWrap, err := testStore.ListDashboards(context.Background(), orgA, ownerA, business.DashboardListAll, 0, nil)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Len(t, noWrap, 0, "un-wrapped ListDashboards must return ZERO rows (RLS fail-closed)")
 }
 

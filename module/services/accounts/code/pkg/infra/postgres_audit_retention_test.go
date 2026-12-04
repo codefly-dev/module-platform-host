@@ -39,7 +39,7 @@ import (
 
 // retentionSetZone sets the session's time zone for the rest of the
 // transaction, the way a client's zone setting reaches the server.
-func retentionSetZone(t *testing.T, ctx context.Context, tx pgx.Tx, zone string) {
+func retentionSetZone(t *testing.T, ctx context.Context, tx storetx.Executor, zone string) {
 	t.Helper()
 	_, err := tx.Exec(ctx, `SELECT set_config('TimeZone', $1, true)`, zone)
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func retentionSetZone(t *testing.T, ctx context.Context, tx pgx.Tx, zone string)
 // retentionEnsureMonth provisions the monthly partition holding day, the way the
 // store does, from a session in zone: its bounds are UTC midnights whatever the
 // zone, met to any neighbour an earlier release cut at another zone's midnight.
-func retentionEnsureMonth(t *testing.T, ctx context.Context, tx pgx.Tx, zone, day string) {
+func retentionEnsureMonth(t *testing.T, ctx context.Context, tx storetx.Executor, zone, day string) {
 	t.Helper()
 	retentionSetZone(t, ctx, tx, zone)
 	_, err := tx.Exec(ctx, fmt.Sprintf(`SELECT audit_events_ensure_partition('%s'::date)`, day))

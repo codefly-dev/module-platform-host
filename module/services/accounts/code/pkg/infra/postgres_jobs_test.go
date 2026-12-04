@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"accounts/pkg/infra"
 	"accounts/pkg/jobs"
 
@@ -24,7 +26,7 @@ func TestJobWorkerPoolHasExactAuthority(t *testing.T) {
 	var bypassRLS, canSelectMessages, canInsertMessages, canUpdateMessages bool
 	var canDeleteMessages, canInsertAttempts, canUpdateAttempts, canReadTransitions bool
 	var canEnqueueMessages bool
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT current_user,
 		       rolbypassrls,
 		       has_table_privilege(current_user, 'job_messages', 'SELECT'),
@@ -66,7 +68,7 @@ func TestJobWorkerPoolHasExactAuthority(t *testing.T) {
 	require.True(t, canEnqueueMessages)
 
 	var forbiddenCount int
-	err = pool.QueryRow(testCtx, `SELECT COUNT(*) FROM api_keys`).Scan(&forbiddenCount)
+	err = onWorker(pool).QueryRow(testCtx, `SELECT COUNT(*) FROM api_keys`).Scan(&forbiddenCount)
 	require.Error(t, err, "generic workers must not inherit product-table authority")
 }
 
@@ -81,13 +83,13 @@ func TestJobEnqueueFunctionHasExactProducerRoles(t *testing.T) {
 	}
 	for role, want := range roles {
 		var got bool
-		require.NoError(t, testStore.Pool().QueryRow(testCtx, `
+		require.NoError(t, testPool.QueryRow(testCtx, `
 			SELECT has_function_privilege($1, $2, 'EXECUTE')`, role, signature,
 		).Scan(&got), role)
 		require.Equal(t, want, got, role)
 	}
 	var publicCanExecute bool
-	require.NoError(t, testStore.Pool().QueryRow(testCtx, `
+	require.NoError(t, testPool.QueryRow(testCtx, `
 		SELECT COALESCE(bool_or(
 			acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
 		), false)
@@ -140,7 +142,7 @@ func TestJobEnqueueRLSBindsTenantAndSubject(t *testing.T) {
 	require.Error(t, err, "request traffic emits outbox work; only workers ingest inbox work")
 
 	var count int
-	require.NoError(t, worker.QueryRow(testCtx, `
+	require.NoError(t, onWorker(worker).QueryRow(testCtx, `
 		SELECT COUNT(*) FROM job_messages WHERE id = ANY($1)`,
 		[]uuid.UUID{tenantJob, subjectJob},
 	).Scan(&count))
@@ -154,7 +156,7 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 
 	jobID := uuid.New()
 	idempotencyKey := uuid.NewString()
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		INSERT INTO job_messages (
 			id, direction, scope_kind, queue, topic, source,
 			idempotency_key, request_fingerprint, ordering_key, payload
@@ -164,14 +166,14 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET state = 'succeeded', completed_at = NOW()
 		WHERE id = $1`, jobID)
 	require.Error(t, err, "pending jobs cannot skip processing")
 
 	leaseOne := uuid.New()
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET state = 'processing',
 		    attempt_count = 1,
@@ -184,17 +186,17 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 	require.NoError(t, err)
 
 	attemptOne := uuid.New()
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		INSERT INTO job_attempts (
 			id, job_id, attempt_number, worker_id, lease_token
 		) VALUES ($1, $2, 1, 'worker-a', $3)`, attemptOne, jobID, leaseOne)
 	require.NoError(t, err)
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages SET payload = 'changed'::bytea WHERE id = $1`, jobID)
 	require.Error(t, err, "job payload must remain immutable")
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_attempts
 		SET outcome = 'retryable_failure',
 		    error_code = 'test.transient',
@@ -203,11 +205,11 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 		WHERE id = $1`, attemptOne)
 	require.NoError(t, err)
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_attempts SET error_message = 'rewritten' WHERE id = $1`, attemptOne)
 	require.Error(t, err, "completed job-attempt history must be immutable")
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET state = 'retrying',
 		    lease_owner = NULL,
@@ -221,7 +223,7 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 	require.NoError(t, err)
 
 	leaseTwo := uuid.New()
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET state = 'processing',
 		    attempt_count = 2,
@@ -233,7 +235,7 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 		WHERE id = $1`, jobID, leaseTwo)
 	require.NoError(t, err)
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET state = 'succeeded',
 		    lease_owner = NULL,
@@ -244,14 +246,14 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 		WHERE id = $1`, jobID)
 	require.NoError(t, err)
 
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages SET state = 'pending', completed_at = NULL WHERE id = $1`, jobID)
 	require.Error(t, err, "terminal jobs must not be rewritten for replay")
 
 	var state string
 	var attemptCount int
 	var stateVersion int64
-	require.NoError(t, pool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 		SELECT state, attempt_count, state_version
 		FROM job_messages
 		WHERE id = $1`, jobID,
@@ -262,14 +264,6 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 	require.Equal(t, 2, attemptCount)
 	require.EqualValues(t, 4, stateVersion)
 
-	rows, err := pool.Query(testCtx, `
-		SELECT from_state, to_state, state_version, actor
-		FROM job_state_transitions
-		WHERE job_id = $1
-		ORDER BY state_version`, jobID)
-	require.NoError(t, err)
-	defer rows.Close()
-
 	type transition struct {
 		from    *string
 		to      string
@@ -277,12 +271,25 @@ func TestJobDatabaseStateMachineAndTransitionHistory(t *testing.T) {
 		actor   string
 	}
 	var transitions []transition
-	for rows.Next() {
-		var item transition
-		require.NoError(t, rows.Scan(&item.from, &item.to, &item.version, &item.actor))
-		transitions = append(transitions, item)
-	}
-	require.NoError(t, rows.Err())
+	require.NoError(t, pool.Read(testCtx, func(ctx context.Context, tx scopedpostgres.ReadTx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT from_state, to_state, state_version, actor
+			FROM job_state_transitions
+			WHERE job_id = $1
+			ORDER BY state_version`, jobID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var item transition
+			if err := rows.Scan(&item.from, &item.to, &item.version, &item.actor); err != nil {
+				return err
+			}
+			transitions = append(transitions, item)
+		}
+		return rows.Err()
+	}))
 	require.Len(t, transitions, 5)
 	require.Nil(t, transitions[0].from)
 	require.Equal(t, "pending", transitions[0].to)
@@ -314,7 +321,7 @@ func TestJobProtoAndDatabaseStateMachinesMatch(t *testing.T) {
 			require.NoError(t, err)
 
 			var databaseAllows bool
-			require.NoError(t, pool.QueryRow(testCtx, `
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `
 				SELECT job_state_transition_is_valid($1, $2)`,
 				fromDatabase, toDatabase,
 			).Scan(&databaseAllows))

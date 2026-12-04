@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"accounts/pkg/analytics"
 )
 
@@ -17,7 +19,8 @@ func (s *PostgresJobStore) RecordDelivery(
 		record.DeliveredAt.IsZero() {
 		return errors.New("analytics: delivery record is incomplete")
 	}
-	_, err := s.pool.Exec(ctx, `
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		_, err := tx.Exec(ctx, `
 		INSERT INTO analytics_deliveries (
 			job_id,
 			command_id,
@@ -34,13 +37,15 @@ func (s *PostgresJobStore) RecordDelivery(
 		        analytics_deliveries.delivered_at,
 		        EXCLUDED.delivered_at
 		    )`,
-		record.JobID,
-		record.CommandID,
-		record.Kind,
-		record.ProviderReference,
-		record.Duplicate,
-		record.DeliveredAt,
-	)
+			record.JobID,
+			record.CommandID,
+			record.Kind,
+			record.ProviderReference,
+			record.Duplicate,
+			record.DeliveredAt,
+		)
+		return err
+	})
 	if err != nil {
 		return fmt.Errorf("record analytics delivery: %w", err)
 	}

@@ -39,7 +39,10 @@ const (
 // The four cross-tenant roles must all exist: accounts names them as the scoped
 // pools' denied roles, and the library's restricted-session policy fails closed
 // on a denied role it cannot find, so a fixture missing one refuses every
-// capability rather than admitting it. TEMPORARY is revoked from PUBLIC as the
+// capability rather than admitting it. app_tenant_read must exist too: every
+// request read assumes it on the reader login, so each fixture grants it to
+// its reader (NOLOGIN NOINHERIT, as the Postgres agent creates a declared
+// runtime-read-only role). TEMPORARY is revoked from PUBLIC as the
 // store baseline revokes it — PostgreSQL grants it to PUBLIC by default, and
 // pg_temp is searched before every other schema, so a reader holding it could
 // shadow the unqualified names its own queries resolve.
@@ -54,6 +57,9 @@ func EnsureStoreBaseline(t *testing.T, ctx context.Context, admin *pgx.Conn) {
        EXECUTE format('CREATE ROLE %I NOLOGIN', role_name);
      END IF;
    END LOOP;
+   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_tenant_read') THEN
+     CREATE ROLE app_tenant_read NOLOGIN NOINHERIT;
+   END IF;
  END $$;
  REVOKE TEMPORARY ON DATABASE scoped_pools_fixture FROM PUBLIC;`)
 	require.NoError(t, err)
@@ -91,18 +97,19 @@ func newReaderFixture(t *testing.T, ctx context.Context) readerFixture {
    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ra_writer') THEN CREATE ROLE ra_writer LOGIN NOINHERIT PASSWORD 'ra_writer-pw'; END IF;
    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ra_control') THEN CREATE ROLE ra_control LOGIN NOINHERIT PASSWORD 'ra_control-pw'; END IF;
  END $$;
+ GRANT app_tenant_read TO ra_reader;
  GRANT app_tenant TO ra_writer;
  ALTER ROLE ra_writer SET role = 'app_tenant';
- GRANT app_control_plane TO ra_control;
+ GRANT app_control_plane, app_job_worker TO ra_control;
  ALTER ROLE ra_control SET role = 'app_control_plane';
  DROP TABLE IF EXISTS reader_rows;
  CREATE TABLE reader_rows(org_id uuid, user_id uuid, secret text);
  ALTER TABLE reader_rows ENABLE ROW LEVEL SECURITY;
  ALTER TABLE reader_rows FORCE ROW LEVEL SECURITY;
- CREATE POLICY reader_scope ON reader_rows TO ra_reader, app_tenant
+ CREATE POLICY reader_scope ON reader_rows TO ra_reader, app_tenant_read, app_tenant
    USING (org_id::text = current_setting('codefly.current_tenant_id', true));
  CREATE POLICY reader_control ON reader_rows TO app_control_plane USING (true);
- GRANT SELECT ON reader_rows TO ra_reader, app_tenant, app_control_plane;
+ GRANT SELECT ON reader_rows TO ra_reader, app_tenant_read, app_tenant, app_control_plane;
  INSERT INTO reader_rows(org_id,user_id,secret) VALUES
    ('`+readerOrgA+`','`+readerUserA+`','tenant-a-secret'),
    ('`+readerOrgB+`','`+readerUserA+`','tenant-b-secret');

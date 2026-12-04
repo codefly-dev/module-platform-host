@@ -6,7 +6,6 @@ import (
 
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
-	"accounts/pkg/infra/internal/txbind"
 	"accounts/pkg/infra/storetx"
 
 	"time"
@@ -97,13 +96,7 @@ func (s *PostgresStore) CreateOrganization(ctx context.Context, org *gen.Organiz
 	if storetx.Tx(ctx) != nil {
 		return exec(ctx)
 	}
-	return pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{
-		IsoLevel: pgx.Serializable,
-	}, func(tx pgx.Tx) error {
-		// A fresh request connection carries no request scope.
-		ctx = txbind.BindRequest(ctx, tx, "", "")
-		return exec(ctx)
-	})
+	return ErrNoStoreTransaction
 }
 
 func (s *PostgresStore) GetOrganization(ctx context.Context, id string) (*gen.Organization, error) {
@@ -443,30 +436,13 @@ func (s *PostgresStore) GetOrgMembership(ctx context.Context, orgID string, user
 		return nil
 	}
 
-	if s.database != nil {
-		err := s.readAs(ctx, orgID, userID, func(ctx context.Context, executor ReadQueryExecutor) error {
-			return load(ctx, executor, `
-				SELECT org_id, user_id, role, joined_at
-				FROM organization_members
-				WHERE org_id = current_setting('`+TenantScopeSetting+`', true)::uuid
-				  AND user_id = current_setting('`+UserScopeSetting+`', true)::uuid`)
-		})
-		return membership, err
-	}
-
-	// Local/test compatibility while the remaining repository is migrated.
-	// Production never enters this branch: NewPostgresStore always installs
-	// the service-postgres boundary.
-	legacyRead := func(ctx context.Context) error {
-		return load(ctx, s.getQueryExecutor(ctx), `
+	err := s.readAs(ctx, orgID, userID, func(ctx context.Context, executor ReadQueryExecutor) error {
+		return load(ctx, executor, `
 			SELECT org_id, user_id, role, joined_at
 			FROM organization_members
-			WHERE org_id = $1 AND user_id = $2`, orgID, userID)
-	}
-	if storetx.Tx(ctx) != nil {
-		return membership, legacyRead(ctx)
-	}
-	err := s.WithOrgTx(ctx, orgID, legacyRead)
+			WHERE org_id = current_setting('`+TenantScopeSetting+`', true)::uuid
+			  AND user_id = current_setting('`+UserScopeSetting+`', true)::uuid`)
+	})
 	return membership, err
 }
 

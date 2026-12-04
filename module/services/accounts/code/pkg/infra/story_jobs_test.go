@@ -42,7 +42,7 @@ func TestStory_HOST_JOB_001(t *testing.T) {
 	require.EqualValues(t, 1, leased[0].GetAttemptCount())
 
 	// When the module crashes before acknowledging, its lease runs out.
-	_, err = pool.Exec(testCtx, `
+	_, err = onWorker(pool).Exec(testCtx, `
 		UPDATE job_messages
 		SET lease_expires_at = NOW() - INTERVAL '1 second'
 		WHERE id = $1`, jobID)

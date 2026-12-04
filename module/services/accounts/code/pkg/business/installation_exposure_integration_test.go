@@ -13,6 +13,7 @@ import (
 	"accounts/pkg/adapters"
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
+	"accounts/pkg/infra/storetx"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
@@ -276,7 +277,7 @@ func requireARowLockWaiter(t *testing.T, msg string) {
 	require.Eventually(t, func() bool {
 		var waiting bool
 		if err := testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
-			return testStore.Pool().QueryRow(ctx,
+			return storetx.Tx(ctx).QueryRow(ctx,
 				`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)`).Scan(&waiting)
 		}); err != nil {
 			return false

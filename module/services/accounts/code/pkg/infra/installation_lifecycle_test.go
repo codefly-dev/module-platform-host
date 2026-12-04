@@ -162,7 +162,7 @@ func TestInstallationStepCancellationAndAtomicEnqueue(t *testing.T) {
 			}
 			other := newDynamicInstall(t, i.target, i.binding, i.principal, true)
 			var jobID string
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT id::text FROM job_messages
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT id::text FROM job_messages
 			 WHERE attributes->>'codefly.installation_id'=$1 AND attributes->>'codefly.organization_id'=$2`, i.installation.Id, i.org).Scan(&jobID))
 			rollback := errors.New("roll back the lifecycle transaction")
 			err = testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
@@ -173,11 +173,11 @@ func TestInstallationStepCancellationAndAtomicEnqueue(t *testing.T) {
 			})
 			require.ErrorIs(t, err, rollback)
 			var count int
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT count(*) FROM job_messages
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT count(*) FROM job_messages
 			 WHERE attributes->>'codefly.installation_id'=$1`, i.installation.Id).Scan(&count))
 			require.Equal(t, 1, count, "rolled-back enqueue leaves no orphan job")
 			var current, foreign bool
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT public.installation_step_job_current(id,attributes),
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT public.installation_step_job_current(id,attributes),
 			 public.installation_step_job_current(id,attributes || jsonb_build_object('codefly.organization_id',$2::text))
 			 FROM job_messages WHERE id=$1`, jobID, other.org).Scan(&current, &foreign))
 			require.True(t, current, "rollback preserves the exact current run")
@@ -187,9 +187,9 @@ func TestInstallationStepCancellationAndAtomicEnqueue(t *testing.T) {
 				return err
 			}))
 			var got string
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, jobID).Scan(&got))
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, jobID).Scan(&got))
 			require.Equal(t, "canceled", got)
-			require.NoError(t, pool.QueryRow(testCtx, `SELECT state FROM job_messages
+			require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state FROM job_messages
 			 WHERE attributes->>'codefly.installation_id'=$1`, other.installation.Id).Scan(&got))
 			require.Equal(t, "pending", got, "revocation preserves another organization's setup")
 			if job != nil {
@@ -219,7 +219,7 @@ func TestInstallationStepNarrowingFencesActiveReplay(t *testing.T) {
 	scope.Resources = nil
 	narrow(scope, 2)
 	var state string
-	require.NoError(t, pool.QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, old.Id).Scan(&state))
+	require.NoError(t, onWorker(pool).QueryRow(testCtx, `SELECT state FROM job_messages WHERE id=$1`, old.Id).Scan(&state))
 	require.Equal(t, "canceled", state)
 	require.Error(t, worker.Complete(testCtx, &jobsv1.CompleteJobRequest{Lease: installationLease(old)}))
 	job := claimInstallationFor(t, worker, i.installation.Id)
@@ -247,7 +247,7 @@ func TestInstallationLifecycleExhaustion(t *testing.T) {
 		require.Equal(t, uint32(attempt), job.AttemptCount)
 		require.NoError(t, svc.FinishInstallationStep(testCtx, installationLease(job), job.AttemptCount, 503, "private diagnostic"))
 		if attempt < business.InstallationStepMaxAttempts {
-			_, err := pool.Exec(testCtx, `UPDATE job_messages SET available_at=clock_timestamp() WHERE id=$1 AND state='retrying'`, job.Id)
+			_, err := onWorker(pool).Exec(testCtx, `UPDATE job_messages SET available_at=clock_timestamp() WHERE id=$1 AND state='retrying'`, job.Id)
 			require.NoError(t, err)
 		}
 	}
@@ -269,7 +269,7 @@ func TestInstallationLifecycleFinalLeaseExpiry(t *testing.T) {
 	for attempt := 1; attempt <= business.InstallationStepMaxAttempts; attempt++ {
 		job := claimInstallationFor(t, worker, i.installation.Id)
 		require.Equal(t, uint32(attempt), job.AttemptCount)
-		_, err := pool.Exec(testCtx, `UPDATE job_messages SET lease_expires_at=now()-interval '1 second' WHERE id=$1`, job.Id)
+		_, err := onWorker(pool).Exec(testCtx, `UPDATE job_messages SET lease_expires_at=now()-interval '1 second' WHERE id=$1`, job.Id)
 		require.NoError(t, err)
 	}
 	// A claim pass recovers the exhausted lease even though it cannot claim it.

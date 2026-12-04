@@ -10,18 +10,18 @@ import (
 	jobsv1 "accounts/pkg/gen/saas/jobs/v1"
 	"accounts/pkg/jobs"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // PostgresJobStore implements the generic worker contract with database-clock
 // leases, row locking, and a fresh UUID fencing token for every attempt.
 type PostgresJobStore struct {
-	pool *pgxpool.Pool
+	pool *WorkerDatabase
 }
 
-func NewPostgresJobStore(pool *pgxpool.Pool) *PostgresJobStore {
+func NewPostgresJobStore(pool *WorkerDatabase) *PostgresJobStore {
 	return &PostgresJobStore{pool: pool}
 }
 
@@ -43,7 +43,7 @@ func (s *PostgresJobStore) Claim(
 	} else {
 		stamp = []byte("null")
 	}
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		if module {
 			if err := lockModuleJobAuthority(ctx, tx, stamp); err != nil {
 				return err
@@ -92,7 +92,7 @@ func (s *PostgresJobStore) Heartbeat(
 	}
 
 	var lease *jobsv1.JobLease
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		if _, module := jobs.ModuleClaim(ctx); module {
 			if err := lockModuleJobAuthority(ctx, tx, moduleClaimStamp(ctx)); err != nil {
 				return err
@@ -207,7 +207,7 @@ func (s *PostgresJobStore) finalizeRetry(
 	request *jobsv1.RetryJobRequest,
 ) (jobsv1.JobState, error) {
 	state := jobsv1.JobState_JOB_STATE_UNSPECIFIED
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		if _, module := jobs.ModuleClaim(ctx); module {
 			if err := lockModuleJobAuthority(ctx, tx, moduleClaimStamp(ctx)); err != nil {
 				return err
@@ -240,7 +240,7 @@ func (s *PostgresJobStore) finalize(
 	lease *jobsv1.JobLeaseReference,
 	finalization jobFinalization,
 ) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
 		if _, module := jobs.ModuleClaim(ctx); module {
 			if err := lockModuleJobAuthority(ctx, tx, moduleClaimStamp(ctx)); err != nil {
 				return err
@@ -259,7 +259,7 @@ func (s *PostgresJobStore) finalize(
 
 func lockLiveJobLease(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	lease *jobsv1.JobLeaseReference,
 ) (int, int, error) {
 	var attemptCount, maxAttempts int
@@ -283,7 +283,7 @@ func lockLiveJobLease(
 
 func finalizeLockedJob(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx scopedpostgres.WriteTx,
 	lease *jobsv1.JobLeaseReference,
 	finalization jobFinalization,
 ) error {
@@ -358,7 +358,7 @@ func finalizeLockedJob(
 	return nil
 }
 
-func recoverExpiredJobLeases(ctx context.Context, tx pgx.Tx, queue string, limit uint32) error {
+func recoverExpiredJobLeases(ctx context.Context, tx scopedpostgres.WriteTx, queue string, limit uint32) error {
 	_, err := tx.Exec(ctx, `
 		WITH expired AS (
 			SELECT id, lease_token, attempt_count, max_attempts
@@ -610,7 +610,7 @@ func optionalTimestamp(value *time.Time) *timestamppb.Timestamp {
 
 // Unleased cancellation: stale work must release its ordering key even when no
 // worker may claim it. Revocation's trigger normally already did this.
-func cancelRevokedModuleJobs(ctx context.Context, tx pgx.Tx, queue string) error {
+func cancelRevokedModuleJobs(ctx context.Context, tx scopedpostgres.WriteTx, queue string) error {
 	_, err := tx.Exec(ctx, `WITH canceled AS (
  UPDATE public.job_messages SET state='canceled', completed_at=clock_timestamp(),
  lease_owner=NULL, lease_token=NULL, lease_expires_at=NULL, heartbeat_at=NULL,

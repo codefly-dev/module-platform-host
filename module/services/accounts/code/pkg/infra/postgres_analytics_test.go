@@ -78,7 +78,7 @@ func TestAnalyticsOutboxCommitsAndRollsBackWithDomainTransaction(t *testing.T) {
 		require.NotEqual(t, rolledBackEventID, event.GetEventId(), "rolled-back event must never reach the queue")
 	}
 	var commandID, kind, providerReference string
-	require.NoError(t, workerPool.QueryRow(testCtx, `
+	require.NoError(t, onWorker(workerPool).QueryRow(testCtx, `
 		SELECT command_id::text, kind, provider_reference
 		FROM analytics_deliveries
 		WHERE command_id = $1`,

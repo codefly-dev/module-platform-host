@@ -1,10 +1,10 @@
 package pgauth
 
 import (
+	"accounts/pkg/infra/storetx"
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"accounts/pkg/auth"
 )
@@ -32,7 +32,7 @@ import (
 // consumer falls back to CheckPermission rather than the mint failing outright
 // and locking the user out of authentication. Callers must run inside the same
 // locked, RLS-bypassed transaction that resolves org/platform authorization.
-func resolveScopedRoles(ctx context.Context, tx pgx.Tx, userID, orgID uuid.UUID) (scoped map[string][]string, truncated bool, err error) {
+func resolveScopedRoles(ctx context.Context, tx storetx.Executor, userID, orgID uuid.UUID) (scoped map[string][]string, truncated bool, err error) {
 	if orgID == uuid.Nil {
 		return nil, false, nil
 	}

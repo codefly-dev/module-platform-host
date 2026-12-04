@@ -1,6 +1,7 @@
 package infra
 
 import (
+	"accounts/pkg/infra/internal/txbind"
 	"context"
 	"errors"
 	"strings"
@@ -321,9 +322,12 @@ func (s *PostgresStore) SolutionRuntimeBoundarySeeds(ctx context.Context) ([]str
 // so its boundary still has to be protected from a caller naming it — but its
 // audience must not survive the withdrawal that took the consumer away, or a
 // capability could be minted for a solution delivery has removed.
+//
+// It reads on the control-plane transaction its caller already holds, when it
+// holds one, rather than opening a second one beside it.
 func (s *PostgresStore) LiveDeclaredBindings(ctx context.Context) ([]business.LiveDeclaredBinding, error) {
 	var bindings []business.LiveDeclaredBinding
-	err := s.WithControlPlane(ctx, func(ctx context.Context) error {
+	read := func(ctx context.Context) error {
 		rows, err := s.getQueryExecutor(ctx).Query(ctx,
 			`SELECT declared_binding_id, declared_kind, solution_id FROM public.solution_registrations
 			 WHERE declared_binding_id IS NOT NULL AND tombstoned_at IS NULL`)
@@ -343,7 +347,13 @@ func (s *PostgresStore) LiveDeclaredBindings(ctx context.Context) ([]business.Li
 			bindings = append(bindings, binding)
 		}
 		return rows.Err()
-	})
+	}
+	var err error
+	if bound, ok := txbind.Lookup(ctx); ok && bound.Pool == txbind.ControlPlane {
+		err = read(ctx)
+	} else {
+		err = s.WithControlPlane(ctx, read)
+	}
 	if err != nil {
 		return nil, err
 	}

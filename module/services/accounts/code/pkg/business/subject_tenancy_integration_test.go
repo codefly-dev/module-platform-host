@@ -88,7 +88,7 @@ func awaitBlockedTransaction(t *testing.T, msg string) {
 	require.Eventually(t, func() bool {
 		var waiting bool
 		if err := testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
-			return testStore.Pool().QueryRow(ctx,
+			return storetx.Tx(ctx).QueryRow(ctx,
 				`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted)`).Scan(&waiting)
 		}); err != nil {
 			return false

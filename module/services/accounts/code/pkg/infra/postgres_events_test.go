@@ -4,6 +4,7 @@ package infra_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
@@ -91,10 +93,12 @@ func TestPostgresEventTransportPublishJoinsCallerTransaction(t *testing.T) {
 		Data:          []byte("payload"),
 	}
 
-	tx, err := pool.Begin(testCtx)
-	require.NoError(t, err)
-	require.NoError(t, transport.Publish(testCtx, tx, event), "publish within a caller tx writes the event-of-record into it")
-	require.NoError(t, tx.Rollback(testCtx), "the producer transaction rolls back")
+	errRollBack := errors.New("the producer transaction rolls back")
+	err = pool.Write(testCtx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		require.NoError(t, transport.Publish(ctx, tx, event), "publish within a caller tx writes the event-of-record into it")
+		return errRollBack
+	})
+	require.ErrorIs(t, err, errRollBack, "the producer transaction rolls back")
 
 	replayed, err := transport.Replay(testCtx, events.ReplaySelector{Type: event.GetType(), TenantID: tenant})
 	require.NoError(t, err)
@@ -141,18 +145,19 @@ func TestDomainEventsTenantIsolationUnderRLS(t *testing.T) {
 	// worker's BYPASSRLS role, the only role that may publish for an arbitrary
 	// tenant. Committing makes the rows the durable event-of-record the tenant
 	// read below resolves under RLS.
-	seedTx, err := pool.Begin(testCtx)
-	require.NoError(t, err)
-	require.NoError(t, transport.Publish(testCtx, seedTx, eventA))
-	require.NoError(t, transport.Publish(testCtx, seedTx, eventB))
-	require.NoError(t, seedTx.Commit(testCtx))
+	require.NoError(t, pool.Write(testCtx, func(ctx context.Context, seedTx scopedpostgres.WriteTx) error {
+		if err := transport.Publish(ctx, seedTx, eventA); err != nil {
+			return err
+		}
+		return transport.Publish(ctx, seedTx, eventB)
+	}))
 
 	seeded := []string{eventA.GetId(), eventB.GetId()}
 
 	// Sanity: both rows are durably present. The BYPASSRLS relay role sees the
 	// whole relation, so the fail-closed assertions below cannot be vacuous.
 	var total int
-	require.NoError(t, pool.QueryRow(testCtx,
+	require.NoError(t, onWorker(pool).QueryRow(testCtx,
 		`SELECT count(*) FROM public.domain_events WHERE id = ANY($1::uuid[])`, seeded,
 	).Scan(&total))
 	require.Equal(t, 2, total, "both tenants' events must be durably seeded")
@@ -176,7 +181,7 @@ func TestDomainEventsTenantIsolationUnderRLS(t *testing.T) {
 	// unset). The policy's USING clause is then undefined, and the fail-closed
 	// contract at 114:77-79 must yield zero rows — never every row.
 	var leaked int
-	require.NoError(t, testStore.Pool().QueryRow(testCtx,
+	require.NoError(t, testPool.QueryRow(testCtx,
 		`SELECT count(*) FROM public.domain_events WHERE id = ANY($1::uuid[])`, seeded,
 	).Scan(&leaked))
 	require.Zero(t, leaked, "an unset codefly.current_tenant_id must fail closed, not expose every tenant's events")

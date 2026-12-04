@@ -26,8 +26,12 @@ import (
 )
 
 // testPool arranges and observes across tenants as the control plane;
-// workerPool is the billing worker's, which the store under test runs on.
-var testPool, workerPool *pgxpool.Pool
+// workerPool is the billing worker's capability, which the store under test
+// runs on.
+var (
+	testPool   *pgxpool.Pool
+	workerPool *infra.WorkerDatabase
+)
 
 func TestMain(m *testing.M) {
 	exitCode, err := testdb.RunWithPackageLock(func() int {

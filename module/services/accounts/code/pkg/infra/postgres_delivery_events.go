@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"accounts/pkg/email"
 
 	"github.com/google/uuid"
@@ -30,18 +32,20 @@ func (s *PostgresJobStore) RecordDeliveryEvent(
 		status = string(event.Status)
 	}
 	var inserted bool
-	err := s.pool.QueryRow(ctx, `
+	err := s.pool.Write(ctx, func(ctx context.Context, tx scopedpostgres.WriteTx) error {
+		return tx.QueryRow(ctx, `
 		SELECT public.record_delivery_event(
 			$1, $2, $3, $4, $5, $6, $7
 		)`,
-		event.Provider,
-		event.EventID,
-		event.ProviderMessageID,
-		event.EventType,
-		status,
-		event.OccurredAt,
-		invitationID,
-	).Scan(&inserted)
+			event.Provider,
+			event.EventID,
+			event.ProviderMessageID,
+			event.EventType,
+			status,
+			event.OccurredAt,
+			invitationID,
+		).Scan(&inserted)
+	})
 	if err != nil {
 		return false, fmt.Errorf("record delivery event: %w", err)
 	}

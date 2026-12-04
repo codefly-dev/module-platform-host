@@ -52,7 +52,19 @@ func (s *PostgresStore) SetOrgStripeCustomerID(ctx context.Context, orgID, strip
 // id. Used by StartCheckout to map "pro" / "enterprise" / etc. onto
 // a Stripe line item.
 func (s *PostgresStore) GetPlanByName(ctx context.Context, name string) (*business.PlanFull, error) {
-	q := s.getQueryExecutor(ctx)
+	var result *business.PlanFull
+	err := s.readGlobalCatalog(ctx, func(ctx context.Context, q QueryExecutor) error {
+		var err error
+		result, err = s.getPlanByNameIn(ctx, q, name)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (s *PostgresStore) getPlanByNameIn(ctx context.Context, q QueryExecutor, name string) (*business.PlanFull, error) {
 	var (
 		p               business.PlanFull
 		stripeProductID *string

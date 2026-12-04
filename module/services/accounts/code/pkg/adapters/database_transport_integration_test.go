@@ -73,12 +73,18 @@ func TestAccountsLocalProxyStore(t *testing.T) {
 		require.NoError(t, err, filepath.Base(path))
 	}
 	// The request writer reaches app_tenant alone and starts there; cross-tenant
-	// roles belong to the separate control-plane identity.
+	// roles belong to the separate control-plane identity. The reader is
+	// delegated app_tenant_read as the Postgres agent delegates a declared
+	// runtime-read-only role no migration creates: the role holds the SELECT,
+	// the NOINHERIT login holds none of its own, and every request read
+	// assumes the role.
 	_, err = admin.Exec(ctx, `CREATE ROLE proxy_reader LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 CREATE ROLE proxy_writer LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
 CREATE ROLE proxy_control LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS;
-GRANT USAGE ON SCHEMA public TO proxy_reader,proxy_writer,proxy_control;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO proxy_reader;
+CREATE ROLE app_tenant_read NOLOGIN NOINHERIT;
+GRANT USAGE ON SCHEMA public TO proxy_reader,proxy_writer,proxy_control,app_tenant_read;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_tenant_read;
+GRANT app_tenant_read TO proxy_reader;
 GRANT app_tenant TO proxy_writer;
 ALTER ROLE proxy_writer SET role = 'app_tenant';
 GRANT app_control_plane,app_job_worker,app_webhook_worker,app_billing_worker TO proxy_control;
@@ -110,10 +116,10 @@ ALTER ROLE proxy_control SET role = 'app_control_plane';`)
 	require.Error(t, err, "identity sockets must be distinct")
 	_, err = infra.NewPostgresStoreWithCapabilities(ctx, reader, writer, connection("proxy_control", writerSocket))
 	require.Error(t, err, "the control-plane identity needs a socket of its own")
-	for _, makePool := range []func(context.Context, string) (*pgxpool.Pool, error){infra.NewJobWorkerPoolFromURL, infra.NewWebhookProjectionPoolFromURL, infra.NewBillingWorkerPoolFromURL} {
-		pool, err := makePool(ctx, control)
+	for _, makePool := range []func(context.Context, string) (*infra.WorkerDatabase, error){infra.NewJobWorkerPoolFromURL, infra.NewWebhookProjectionPoolFromURL, infra.NewBillingWorkerPoolFromURL} {
+		worker, err := makePool(ctx, control)
 		require.NoError(t, err)
-		pool.Close()
+		worker.Close()
 	}
 	t.Log("Accounts three-socket identities, full migrations and three fixed worker pools passed")
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	scopedpostgres "github.com/codefly-dev/service-postgres/libs/go"
+
 	"accounts/pkg/business"
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/internal/txbind"
@@ -30,8 +32,8 @@ func (absentDeclaredAuditRow) Scan(...any) error { return pgx.ErrNoRows }
 // check missed txbind's private key, opening another control-plane transaction
 // on each recursive call. Even a tenant lookup must stay on its existing tx.
 func TestDeclaredAuditLookupJoinsEveryBoundTransaction(t *testing.T) {
-	for name, bind := range map[string]func(context.Context, pgx.Tx) context.Context{
-		"request": func(ctx context.Context, tx pgx.Tx) context.Context {
+	for name, bind := range map[string]func(context.Context, scopedpostgres.ReadTx) context.Context{
+		"request": func(ctx context.Context, tx scopedpostgres.ReadTx) context.Context {
 			return txbind.BindRequest(ctx, tx, "tenant-a", "user-a")
 		},
 		"control": txbind.BindControlPlane,

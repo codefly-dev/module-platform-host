@@ -61,24 +61,31 @@ func TestProvisionedReaderHoldsNothingBeyondAReadOnlyCapability(t *testing.T) {
 		"the provisioned read-only login %q must hold nothing beyond a read-only capability", authority.Login)
 	require.Equal(t, authority.Login, authority.CurrentRole,
 		"the scoped reader starts as the bare login and assumes its read role per transaction")
-	require.Len(t, authority.Reachable, 1, "the reader reaches only itself")
-	require.Equal(t, authority.Login, authority.Reachable[0].Name)
-	for _, held := range []struct {
-		attribute bool
-		name      string
-	}{
-		{authority.Reachable[0].Superuser, "SUPERUSER"},
-		{authority.Reachable[0].BypassRLS, "BYPASSRLS"},
-		{authority.Reachable[0].CreateRole, "CREATEROLE"},
-		{authority.Reachable[0].CreateDB, "CREATEDB"},
-		{authority.Reachable[0].Replication, "REPLICATION"},
-		{authority.Reachable[0].OwnsRelation, "ownership of a relation"},
-		{authority.Reachable[0].OwnsSchema, "ownership of a schema"},
-		{authority.Reachable[0].OwnsFunction, "ownership of a function"},
-		{authority.Reachable[0].OwnsDatabase, "ownership of the database"},
-	} {
-		require.Falsef(t, held.attribute, "the provisioned reader must not hold %s", held.name)
+	// The store declares app_tenant_read in runtime-read-only-roles, so the
+	// agent has switched the login to it: the login reaches itself and that
+	// role, and nothing else.
+	var reached []string
+	for _, role := range authority.Reachable {
+		reached = append(reached, role.Name)
+		for _, held := range []struct {
+			attribute bool
+			name      string
+		}{
+			{role.Superuser, "SUPERUSER"},
+			{role.BypassRLS, "BYPASSRLS"},
+			{role.CreateRole, "CREATEROLE"},
+			{role.CreateDB, "CREATEDB"},
+			{role.Replication, "REPLICATION"},
+			{role.OwnsRelation, "ownership of a relation"},
+			{role.OwnsSchema, "ownership of a schema"},
+			{role.OwnsFunction, "ownership of a function"},
+			{role.OwnsDatabase, "ownership of the database"},
+		} {
+			require.Falsef(t, held.attribute, "the provisioned reader must not reach %s through %s", held.name, role.Name)
+		}
 	}
+	require.ElementsMatch(t, []string{authority.Login, "app_tenant_read"}, reached,
+		"the reader reaches itself and its read role only")
 
 	// And the judgement startup applies agrees.
 	require.NoError(t, infra.RequireReaderLoginAuthority(testCtx, conn))

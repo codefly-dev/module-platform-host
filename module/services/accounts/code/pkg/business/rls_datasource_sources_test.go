@@ -82,9 +82,9 @@ func TestRLS_DatasourceSources_CrossTenantBlocked(t *testing.T) {
 	require.Len(t, listB, 1)
 	require.Equal(t, "acme/b-docs", listB[0].Repo)
 
-	// Un-wrapped read (no org transaction) fails closed to zero rows.
+	// Un-wrapped read (no org transaction) is refused and returns nothing.
 	bare, err := testStore.ListDatasourceSources(ctx, orgA)
-	require.NoError(t, err)
+	requireRefusedOutsideScope(t, err)
 	require.Empty(t, bare)
 
 	// The unauthenticated webhook path resolves the row via the control plane.

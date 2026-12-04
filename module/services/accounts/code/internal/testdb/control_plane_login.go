@@ -10,6 +10,7 @@ import (
 	"regexp"
 
 	codefly "github.com/codefly-dev/sdk-go"
+	postgres "github.com/codefly-dev/service-postgres/libs/go"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -62,12 +63,15 @@ func CreateLogin(ctx context.Context, name string, roles ...string) (string, err
 	}
 	password := hex.EncodeToString(secret)
 
-	conn, err := pgx.Connect(ctx, owner)
+	// One connection as the store owner, opened by the Postgres library's
+	// plain pool: this fixture administers roles, which no Store or
+	// Maintenance may do.
+	pool, closePool, err := postgres.OpenPool(ctx, owner, postgres.ConnectionProfile{}, postgres.WithMaxConnections(1))
 	if err != nil {
 		return "", fmt.Errorf("connect as the store owner: %w", err)
 	}
-	defer conn.Close(context.Background()) //nolint:errcheck // closing a test fixture connection
-	tx, err := conn.Begin(ctx)
+	defer closePool()
+	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return "", err
 	}
