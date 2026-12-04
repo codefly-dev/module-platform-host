@@ -10,6 +10,7 @@ import (
 	"github.com/codefly-dev/core/wool"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Module identity: how a composed module proves which module it is, once per
@@ -85,6 +86,22 @@ type ModuleWorkContextAuthority struct {
 func (s *Service) ModuleAuthorizeWorkContext(
 	ctx context.Context, prefix, serviceAccountToken string, requestedOrganization ...string,
 ) (ModuleWorkContextAuthority, error) {
+	return s.moduleAuthorizeWorkContext(ctx, prefix, serviceAccountToken, "", requestedOrganization)
+}
+
+// ErrModuleQueueIdle means the authenticated workload currently has no eligible work.
+var ErrModuleQueueIdle = errors.New("module queue is idle")
+
+// ModuleAuthorizeQueueWorkContext assigns an organization from queued work only
+// after authenticating the projected workload against the declared principal.
+func (s *Service) ModuleAuthorizeQueueWorkContext(ctx context.Context, prefix, token, queue string) (ModuleWorkContextAuthority, error) {
+	if queue == "" {
+		return ModuleWorkContextAuthority{}, status.Error(codes.InvalidArgument, "queue is required")
+	}
+	return s.moduleAuthorizeWorkContext(ctx, prefix, token, queue, nil)
+}
+
+func (s *Service) moduleAuthorizeWorkContext(ctx context.Context, prefix, serviceAccountToken, queue string, requestedOrganization []string) (ModuleWorkContextAuthority, error) {
 	ctx, releaseAuthority, fenceErr := s.BeginModuleAuthorityUse(ctx)
 	if fenceErr != nil {
 		return ModuleWorkContextAuthority{}, fenceErr
@@ -95,6 +112,25 @@ func (s *Service) ModuleAuthorizeWorkContext(
 	identity, grant, err := s.authorizeModuleIdentity(ctx, snapshot, prefix, serviceAccountToken)
 	if err != nil {
 		return identity, err
+	}
+	if queue != "" {
+		if !grant.allowsQueue(queue) {
+			return ModuleWorkContextAuthority{}, status.Error(codes.PermissionDenied, "queue is outside the workload grant")
+		}
+		locator, ok := s.moduleJobStore.(interface {
+			NextModuleQueueOrganization(context.Context, string, string, string, string) (string, error)
+		})
+		if !ok {
+			return ModuleWorkContextAuthority{}, status.Error(codes.Unavailable, "queue assignment unavailable")
+		}
+		org, err := locator.NextModuleQueueOrganization(ctx, queue, identity.PrincipalID, grant.PresenceBinding, grant.Tenant)
+		if err != nil {
+			return ModuleWorkContextAuthority{}, status.Errorf(codes.Unavailable, "read queue assignment: %v", err)
+		}
+		if org == "" {
+			return ModuleWorkContextAuthority{}, ErrModuleQueueIdle
+		}
+		requestedOrganization = []string{org}
 	}
 	identity.Tenant, err = moduleMintOrganization(grant, requestedOrganization)
 	if err != nil {
@@ -111,6 +147,9 @@ func (s *Service) ModuleAuthorizeWorkContext(
 				"principal %s in organization %s", identity.PrincipalID, identity.Tenant)
 		}
 		return ModuleWorkContextAuthority{}, err
+	}
+	if queue != "" && !installed.Grant.allowsQueue(queue) {
+		return ModuleWorkContextAuthority{}, status.Error(codes.PermissionDenied, "queue is outside installation consent")
 	}
 	identity.InstallationID, identity.InstallationRevision, identity.ProducerEpoch = installed.InstallationID, installed.InstallationRevision, installed.ProducerEpoch
 	return identity, nil

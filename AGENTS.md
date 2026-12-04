@@ -234,7 +234,10 @@ Skills in `.claude/skills/`, loaded when the task calls for them:
 - `main` merges through a **GitHub merge queue**, not by pressing Merge. A
   successful `gh pr merge` proves neither queue membership nor merge, and every
   required check must report on `merge_group` or it stalls the whole queue
-  (`land-a-pull-request` skill).
+  (`land-a-pull-request` skill). The required checks are exactly
+  `REQUIRED_CONTEXTS` in `scripts/ci/release-gates.mjs` — only jobs that run on
+  every pull request and queue entry — and `release-gates.mjs contexts`
+  reconciles that list with the live ruleset.
 
 ## Cutting a release
 

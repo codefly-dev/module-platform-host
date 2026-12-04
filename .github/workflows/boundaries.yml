@@ -22,6 +22,9 @@ permissions:
 
 jobs:
   boundaries:
+    # The required context the ruleset names; release-gates.mjs holds this job
+    # to it, so renaming it fails `check` instead of stranding the queue.
+    name: boundaries
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

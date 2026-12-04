@@ -295,7 +295,13 @@ it, and entries merge in order, so a single missing context stalls every merge i
 the repository. No pull request run reveals this, because the same job is green
 there.
 
-`REQUIRED_CONTEXTS` names those contexts as the ruleset spells them. The check
+`REQUIRED_CONTEXTS` names those contexts as the ruleset spells them. A context
+is required only if its job runs on **every** pull request and queue entry: the
+mandatory gates that always run, the `release-gates` aggregate, and the
+`boundaries` job in `boundaries.yml`. The three affected-scoped Codefly gates
+(`codefly-quality`, `codefly-supply-chain`, `codefly-build`) are deliberately
+not required contexts — a plan with no affected service skips them — so they
+gate the merge only through the aggregate, which judges their skips. The check
 fails if a workflow holding one of the jobs that report them has no
 `merge_group:` trigger; if `cancel-in-progress` is unconditionally `true` at
 either the workflow or the job level, since a cancelled `merge_group` run never

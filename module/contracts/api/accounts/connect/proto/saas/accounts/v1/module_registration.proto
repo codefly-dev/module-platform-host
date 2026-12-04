@@ -68,6 +68,9 @@ message ModuleMintWorkContextRequest {
   // running process. Reserved by number and name, never reused.
   reserved 5, 6;
   reserved "upstream", "manifest";
+  // Select the tenant from eligible work on this installed queue. A worker
+  // supplies either queue or organization_id. An idle queue mints no token.
+  string queue = 7 [(buf.validate.field).string.max_len = 128];
 }
 
 // ModuleMintWorkContextResponse carries the signed capability plus the identity
@@ -77,6 +80,10 @@ message ModuleMintWorkContextResponse {
   google.protobuf.Timestamp expires_at = 2;
   string principal_id = 3;
   string tenant = 4;
+  // True only for a queue selector when there is currently no assigned work.
+  bool queue_idle = 5;
+  // Echoes the queue selected by Accounts for compatibility across upgrades.
+  string assigned_queue = 6;
 }
 
 // ModuleMintOperationContextRequest asks for a Work Context addressed to one of

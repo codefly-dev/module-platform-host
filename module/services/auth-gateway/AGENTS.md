@@ -472,13 +472,16 @@ anywhere.
 
 `POST /modules/_work-context`, on the workload endpoint, takes the module
 pod's **projected ServiceAccount token** as `Authorization: Bearer <token>`
-(exactly one header, that scheme), body `{prefix, organization_id?}`, bounded
+(exactly one header, that scheme), body `{prefix, organization_id?, queue?}`, bounded
 at 4 KiB. Nothing is reported with it: a solution's address is resolved and its
 manifest comes from its presence
 ([SOLUTION_REGISTRATION.md](../../SOLUTION_REGISTRATION.md#7-declared-presence-one-signed-module-manifest-per-binding)).
 Accounts answers `FailedPrecondition`
-for a workload that is admitted and installed nowhere, relayed as `412`. A shared module selects an organization; accounts
-requires its live installation and the envelope's `cross_tenant` grant. A
+for a workload that is admitted and installed nowhere, relayed as `412`. A shared module may select a known organization or ask Accounts to assign
+one from work on its registered queue. A queue request cannot include an
+organization. An idle queue returns 204; an assignment returns the confirmed
+queue and a capability for a single tenant. Accounts checks the live installation
+and queue consent. A
 tenant-pinned module may omit the selector or name only its pinned tenant.
 No secret header is read: `X-Codefly-Module-Secret` is deleted with
 the secret (#1056) and only stays on the strip list. The gateway forwards the

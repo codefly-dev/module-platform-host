@@ -150,3 +150,38 @@ func claimModuleJobs(
 	require.NoError(t, err)
 	return response
 }
+
+// A lower-priority valid delivery and hostile lookalikes coexist so a correct
+// discovery followed by an overly broad claim cannot accidentally pass.
+func TestQueueAssignmentClaimsOnlyCorroboratedDatasourceWork(t *testing.T) {
+	queue := business.DatasourceIngestQueue
+	pool, store := newJobExecutionHarness(t)
+	svc, caller := moduleJobSurface(t, store, queue)
+	binding := svc.ModulePrincipals()[caller.PrincipalID].PresenceBinding
+	owner := seedUser(t)
+	otherOrg := seedOrg(t, owner)
+	foreignSource := seedDatasourceSource(t, otherOrg)
+	source := seedDatasourceSource(t, caller.BoundOrg)
+	next := func(principal, org string) string {
+		t.Helper()
+		selected, err := store.NextModuleQueueOrganization(testCtx, queue, principal, binding, org)
+		require.NoError(t, err)
+		return selected
+	}
+	put := func(src, org string) uuid.UUID {
+		return insertExecutionJob(t, pool, executionJob{queue: queue, attributes: map[string]string{"datasource.source_id": src, "datasource.org_id": org}})
+	}
+	put(foreignSource, caller.BoundOrg)
+	insertExecutionJob(t, pool, executionJob{queue: queue, attributes: map[string]any{"datasource.org_id": caller.BoundOrg, "datasource.source_id": nil}})
+	require.Empty(t, next(caller.PrincipalID, caller.BoundOrg))
+	valid := put(source, caller.BoundOrg)
+	require.Empty(t, next(uuid.NewString(), caller.BoundOrg))
+	require.Empty(t, next(caller.PrincipalID, otherOrg))
+	require.Equal(t, caller.BoundOrg, next(caller.PrincipalID, ""))
+	leased, err := svc.ModuleClaimJobs(testCtx, caller, claimExecutionRequest(queue, "assignment-test", 10))
+	require.NoError(t, err)
+	require.Len(t, leased.Jobs, 1)
+	require.Equal(t, valid.String(), leased.Jobs[0].Id)
+	require.NoError(t, svc.ModuleAckJob(testCtx, caller, executionLease(leased.Jobs[0]), "", ""))
+	require.Empty(t, next(caller.PrincipalID, caller.BoundOrg))
+}

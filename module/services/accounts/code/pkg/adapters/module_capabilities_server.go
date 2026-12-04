@@ -87,7 +87,19 @@ func (s *ModuleCapabilitiesServer) MintModuleWorkContext(ctx context.Context, re
 	if err := Validate(req); err != nil {
 		return nil, err
 	}
-	authority, err := service.ModuleAuthorizeWorkContext(ctx, req.GetPrefix(), req.GetServiceAccountToken(), req.GetOrganizationId())
+	var authority business.ModuleWorkContextAuthority
+	var err error
+	if req.GetQueue() != "" {
+		if req.GetOrganizationId() != "" {
+			return nil, status.Error(codes.InvalidArgument, "queue and organization are mutually exclusive")
+		}
+		authority, err = service.ModuleAuthorizeQueueWorkContext(ctx, req.GetPrefix(), req.GetServiceAccountToken(), req.GetQueue())
+		if errors.Is(err, business.ErrModuleQueueIdle) {
+			return &gen.ModuleMintWorkContextResponse{QueueIdle: true, AssignedQueue: req.GetQueue()}, nil
+		}
+	} else {
+		authority, err = service.ModuleAuthorizeWorkContext(ctx, req.GetPrefix(), req.GetServiceAccountToken(), req.GetOrganizationId())
+	}
 	if err != nil {
 		if mapped := moduleIdentityError(err, codes.PermissionDenied, "module work context denied"); mapped != nil {
 			return nil, mapped
@@ -125,10 +137,11 @@ func (s *ModuleCapabilitiesServer) MintModuleWorkContext(ctx context.Context, re
 		return nil, err
 	}
 	return &gen.ModuleMintWorkContextResponse{
-		Token:       token,
-		ExpiresAt:   timestamppb.New(time.Unix(signed.GetExpiresAtUnix(), 0).UTC()),
-		PrincipalId: authority.PrincipalID,
-		Tenant:      authority.Tenant,
+		Token:         token,
+		ExpiresAt:     timestamppb.New(time.Unix(signed.GetExpiresAtUnix(), 0).UTC()),
+		PrincipalId:   authority.PrincipalID,
+		Tenant:        authority.Tenant,
+		AssignedQueue: req.GetQueue(),
 	}, nil
 }
 

@@ -553,3 +553,19 @@ ever claim them, and whether their adapter already produced an external effect
 is unknown. They are deliberately **not** replayed: an operator reviews each
 one — against the adapter's own provider records for the deletion case — and
 has the subject submit a fresh request where re-running is the right answer.
+
+### Assigning shared workload consumers
+
+A worker presents its projected workload credential to the workload listener's
+`POST /modules/_work-context` with its prefix and queue. Accounts checks the
+workload, the queue grant and installation consent, then selects an organization
+from eligible ready work. A successful idle poll returns HTTP 204. A selection
+returns the queue, organization, expiry and signed module Work Context. The
+worker uses this assignment through claim, heartbeat and settlement. Each batch
+asks for its own assignment. An explicit organization and a queue are mutually
+exclusive.
+
+Historical global datasource deliveries carry an organization attribute.
+Assignment and claim both require their source to exist in that organization.
+Producer and consumer stamps are checked independently. A dedicated worker's
+tenant pin further restricts which organizations it can receive.

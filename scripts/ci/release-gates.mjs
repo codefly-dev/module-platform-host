@@ -380,9 +380,22 @@ function contractErrors(path, document) {
 // arrives until the queue evicts it — and since entries merge in order, a
 // single missing context stalls every merge in the repository.
 
-// The jobs that report a required context: every mandatory gate, plus the
-// aggregate that authorizes publication.
-export const QUEUED_CONTEXTS = [...REQUIRED_GATES, AGGREGATE_JOB];
+// A required context must report on EVERY pull request and queue entry. The
+// affected-scoped gates do not: a plan with no affected service skips them, so
+// they stay mandatory for publication (the aggregate judges them) but are not
+// contexts the ruleset requires.
+//
+// Required jobs outside ci.yml's release graph: the boundary gate in
+// boundaries.yml.
+export const STANDALONE_CONTEXT_JOBS = ["boundaries"];
+
+// The jobs that report a required context: every mandatory gate that always
+// runs, the aggregate that authorizes publication, and the standalone jobs.
+export const QUEUED_CONTEXTS = [
+  ...REQUIRED_GATES.filter((gate) => !AFFECTED_SCOPED_GATES.includes(gate)),
+  AGGREGATE_JOB,
+  ...STANDALONE_CONTEXT_JOBS,
+];
 
 // What those jobs are called where the ruleset names them. A required context
 // is matched by a job's `name:`, not by its id, so renaming a job here without
@@ -397,11 +410,9 @@ export const QUEUED_CONTEXTS = [...REQUIRED_GATES, AGGREGATE_JOB];
 export const REQUIRED_CONTEXTS = [
   "Authorization coverage",
   "Base manifest integrity",
-  "Codefly build",
+  "boundaries",
   "Codefly CI plan",
-  "Codefly quality",
   "Codefly SDK boundary",
-  "Codefly supply chain",
   "Frontend kit version",
   "Host interface conformance (authority main)",
   "Immutable module package",
