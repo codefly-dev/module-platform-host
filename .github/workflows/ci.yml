@@ -1249,6 +1249,43 @@ jobs:
   # `!cancelled()` rather than `always()`: both reach this job when a gate
   # failed, but a run superseded by `cancel-in-progress` skips it instead of
   # recording a failure nobody should read.
+  # Every service with code, checked against the usage contract of each agent
+  # it consumes (`codefly lint usage`): the postgres agent's rules among them,
+  # so a direct driver open (PG-OPEN-001) is reported where it is written. The
+  # CLI exits non-zero on any finding of severity error, and on a check that
+  # could not read everything a rule might match in; a warning is printed and
+  # passes. Severity is the agent's: when the pinned postgres agent raises a
+  # rule to error, this job fails on it with no edit here.
+  #
+  # Not linted:
+  #   store   the postgres agent's own service: migrations, and tests of them
+  #           that open the database directly on purpose; the agent answers
+  #           the code index with Unimplemented
+  #   cache, object-storage, vault
+  #           an agent and its manifest, with no code here to check
+  usage-lint:
+    # Agent release resolution uses the authenticated GitHub API.
+    env:
+      GH_TOKEN: ${{ github.token }}
+    name: Usage lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Codefly
+        run: bash scripts/ci/install-codefly.sh
+      - name: Every service against the usage rules of what it consumes
+        # Every service is checked before the step fails, so one red run names
+        # every service that broke a rule.
+        run: |
+          status=0
+          for service in accounts auth-gateway frontend marketing; do
+            codefly lint usage "saas-starter/$service" || status=1
+          done
+          exit "$status"
+
   release-gates:
     name: Release gates
     if: ${{ !cancelled() }}
