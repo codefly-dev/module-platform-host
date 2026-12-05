@@ -48,7 +48,12 @@ import {
 	setRefreshHandler,
 } from "./connect/token-store";
 import { apiTransport } from "./connect/transport";
-import { type Reopen, renewWhileActive, reopenOf } from "./narrowed-renewal";
+import {
+	personInput,
+	type Reopen,
+	renewWhileActive,
+	reopenOf,
+} from "./narrowed-renewal";
 
 const authClient = createClient(AuthService, apiTransport);
 const platformAdminClient = createClient(PlatformAdminService, apiTransport);
@@ -752,6 +757,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	} | null>(null);
 	// Narrowed bearers whose end the host already said: never renewed after.
 	const endedRef = useRef(new Set<string>());
+	// The person's input in this tab, heard for the provider's life: what
+	// says a narrowed session was used since it was installed, however late
+	// its renewal is armed (narrowed-renewal).
+	const [input] = useState(personInput);
+	useEffect(() => input.listen(), [input]);
 
 	// The host's answer to Session.Current, keyed by the token it was read for
 	// (see sessionRead below).
@@ -1178,7 +1188,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		// The bearer the logout is presented with: none once End ended it, since
 		// an ended bearer is unauthenticated everywhere and End already revoked
 		// what the logout would revoke for it.
-		let present = state.accessToken;
+		// Read from the token store at the call, as the way back from a cast
+		// reads it: the bearer installed NOW, never the one a caller's render
+		// captured. A sign-out through a closure from before the session was
+		// installed presented no bearer, so End was never asked and every cast
+		// opened from the session stayed live.
+		let present = getConnectToken();
 		if (present) {
 			const installed = present;
 			let own: string | null = isNarrowed(installed) ? null : installed;
@@ -1242,7 +1257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			isAuthenticated: false,
 		});
 		return { complete };
-	}, [state.accessToken]);
+	}, []);
 
 	const enterImpersonation = useCallback(
 		(accessToken: string) => {
@@ -1804,10 +1819,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		const installed = installedRef.current;
 		if (!bearer || !reopenKey || installed?.bearer !== bearer) return;
 		const what = JSON.parse(reopenKey) as Reopen;
-		return renewWhileActive(bearer, installed, (live) =>
+		return renewWhileActive(bearer, installed, input, (live) =>
 			renewNarrowed(bearer, what, live),
 		);
-	}, [state.accessToken, reopenKey, renewNarrowed]);
+	}, [state.accessToken, reopenKey, renewNarrowed, input]);
 	const rolesHidden =
 		!!state.accessToken && (sessionRead !== "confirmed" || !!castTeamId);
 

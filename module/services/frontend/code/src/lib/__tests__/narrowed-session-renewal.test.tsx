@@ -314,6 +314,21 @@ describe("a narrowed session the person is using", () => {
 		expect(tabMounts).toBe(before);
 	});
 
+	// Red before: the renewal heard input only once it was armed, which waits
+	// for the host's reading of the session, so input given in between was
+	// lost and a cast the person had been using lapsed under them.
+	it("input given before the host has said what the session is still counts", async () => {
+		await boot();
+		act(() => handles.enter(castBearer(), "team Stewards"));
+		input();
+		await waitFor(() =>
+			expect(screen.getByTestId("authed").textContent).toBe(`yes cast:${TEAM}`),
+		);
+		next.push(castBearer());
+		await advance(4 * MINUTE + 1000);
+		await waitFor(() => expect(opens).toHaveLength(1));
+	});
+
 	it("input in the last minute opens it again then", async () => {
 		await openCast();
 		next.push(castBearer());
