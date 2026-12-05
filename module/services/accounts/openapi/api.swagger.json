@@ -12999,7 +12999,7 @@
     }
   ],
   "x-codefly-owner": {
-    "module": "saas-starter",
+    "module": "host",
     "service": "accounts"
   },
   "x-codefly-rest-schema": "saas.rest.surface.v1"

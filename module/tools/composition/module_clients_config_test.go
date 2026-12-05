@@ -152,7 +152,7 @@ func TestModuleClientsConfigMatchesTheExportedContracts(t *testing.T) {
 		endpoint, isExported := exported[key]
 		if !isExported {
 			t.Errorf(
-				"%s configures clients for %s, which the package does not export; run `codefly generate contracts saas-starter` or drop the entry",
+				"%s configures clients for %s, which the package does not export; run `codefly generate contracts host` or drop the entry",
 				moduleClientsConfigFileName, key,
 			)
 			continue

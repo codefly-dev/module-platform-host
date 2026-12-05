@@ -524,11 +524,11 @@ test("each artifact-writing signal marks a job as a publisher", () => {
     // `codefly publish` authenticates with GH_TOKEN / NODE_AUTH_TOKEN from
     // `env:`, so it holds no publication permission and no publishing `uses:`.
     // Client libraries go to public repositories and GitHub Packages.
-    { steps: [{ run: "codefly publish clients saas-starter" }] },
+    { steps: [{ run: "codefly publish clients host" }] },
     { steps: [{ run: "codefly publish library saas-starter-accounts-connect-client" }] },
     { steps: [{ run: "codefly publish minor" }] },
     // Checking first and then publishing still publishes.
-    { steps: [{ run: "codefly publish clients saas-starter --check\ncodefly publish clients saas-starter" }] },
+    { steps: [{ run: "codefly publish clients host --check\ncodefly publish clients host" }] },
   ];
   for (const job of signals) {
     assert.ok(publicationReasons(job, { contents: "read" }).length > 0, JSON.stringify(job));
@@ -540,10 +540,10 @@ test("each artifact-writing signal marks a job as a publisher", () => {
 // `needs`, and nothing can depend on the aggregate that depends on it.
 test("a codefly publish gate that writes nothing is not a publisher", () => {
   const jobs = [
-    { steps: [{ run: "codefly publish clients saas-starter --check" }] },
-    { steps: [{ run: "codefly publish clients saas-starter --dry-run" }] },
-    { steps: [{ run: "codefly publish clients saas-starter \\\n  --check" }] },
-    { steps: [{ run: "codefly generate contracts saas-starter --check" }] },
+    { steps: [{ run: "codefly publish clients host --check" }] },
+    { steps: [{ run: "codefly publish clients host --dry-run" }] },
+    { steps: [{ run: "codefly publish clients host \\\n  --check" }] },
+    { steps: [{ run: "codefly generate contracts host --check" }] },
     { steps: [{ run: "codefly ci run --all" }] },
   ];
   for (const job of jobs) assert.deepEqual(publicationReasons(job, { contents: "read" }), []);
@@ -1511,7 +1511,7 @@ test("the prose counts of repository-specific gates match the enforced set", () 
 //
 // AGENTS.md § Cutting a release says client libraries are not published by
 // cutting a tag here: the per-language SDK repositories distribute them. The
-// release job disagreed — it ran `codefly publish clients saas-starter
+// release job disagreed — it ran `codefly publish clients host
 // --check`, gating `module/contracts/clients.codefly.json`, a file no document
 // tells anyone to produce and that this repository has never carried. No
 // `module-package/v*` tag has ever been pushed, so the step had never run: the

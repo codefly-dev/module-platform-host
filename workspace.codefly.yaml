@@ -1,7 +1,7 @@
-name: saas-starter-dev
+name: host-dev
 layout: modules
 modules:
-    - name: saas-starter
+    - name: host
 
 # Durable stores `codefly publish clients` / `codefly publish library` publish
 # generated client libraries to, and `codefly install library` resolves from.
@@ -10,7 +10,7 @@ modules:
 # missing repository on first publish and create it PUBLIC — a consumer must be
 # able to `go get` it without codefly or credentials — and a client's bindings
 # always carry the WHOLE contract (`services:` in module/clients.codefly.yaml
-# trims only the facade). So a single `codefly publish clients saas-starter`,
+# trims only the facade). So a single `codefly publish clients host`,
 # run to see what it does, would disclose an endpoint's full message graph
 # under an org repository nobody agreed to create. Clients are distributed
 # through the per-language SDK repositories instead (AGENTS.md, "Cutting a

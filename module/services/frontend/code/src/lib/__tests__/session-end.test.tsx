@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { server } from "@/test/setup";
 import { AuthProvider, type SignOutResult, useAuth } from "../auth";
@@ -31,7 +31,8 @@ const handles: {
 };
 function Probe() {
 	const { isAuthenticated, isLoading, logout, enterRoleView, exitRoleView } = useAuth();
-	useEffect(() => {
+	// Expose the callbacks from the same commit as the visible session.
+	useLayoutEffect(() => {
 		Object.assign(handles, { logout, enter: enterRoleView, exit: exitRoleView });
 	});
 	return <span data-testid="authed">{isLoading ? "loading" : isAuthenticated ? "yes" : "no"}</span>;

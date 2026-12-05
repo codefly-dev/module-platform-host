@@ -10,6 +10,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -1797,7 +1798,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			? reopenOf(answered)
 			: null;
 	const reopenKey = reopen ? JSON.stringify(reopen) : "";
-	useEffect(() => {
+	// Capture input as soon as the confirmed session is visible.
+	useLayoutEffect(() => {
 		const bearer = state.accessToken;
 		const installed = installedRef.current;
 		if (!bearer || !reopenKey || installed?.bearer !== bearer) return;

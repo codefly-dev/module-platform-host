@@ -80,7 +80,7 @@ func TestRegisteredHTTPRoutesAreRoutedAtTheGateway(t *testing.T) {
 		t.Fatalf(
 			"accounts registers %d HTTP route(s) the gateway does not route, so each 404s at the public edge "+
 				"however correct its handler is:\n    %s\n\nAdd the path to "+
-				"services/auth-gateway/routing/rest/saas-starter/accounts/non-protobuf-extensions.rest.codefly.yaml, "+
+				"services/auth-gateway/routing/rest/host/accounts/non-protobuf-extensions.rest.codefly.yaml, "+
 				"or mark the call site `// %s <reason>` if it is deliberately not public.",
 			len(missing), strings.Join(missing, "\n    "), gatewayRouteExemption,
 		)

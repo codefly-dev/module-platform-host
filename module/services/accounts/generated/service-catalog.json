@@ -1,7 +1,7 @@
 {
   "schema_version": "saas.catalog.v1",
   "owner": {
-    "module": "saas-starter",
+    "module": "host",
     "service": "accounts"
   },
   "api_package": "saas.accounts.v1",
@@ -608,7 +608,7 @@
       "policy_tier": "public",
       "description": "Record a person's consent to an exact artifact a module runs, for one installation, under one of its installed artifact policies.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -651,7 +651,7 @@
       "policy_tier": "public",
       "description": "Answer whether a standing approval covers an artifact for a run, under the policy's run permission.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -696,7 +696,7 @@
       "policy_tier": "public",
       "description": "Withdraw a person's approval of an artifact, for the person present.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -741,7 +741,7 @@
       "policy_tier": "public",
       "description": "Record that one resource created through an installation belongs to it; the kind's serving module asks.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -786,7 +786,7 @@
       "policy_tier": "public",
       "description": "Decide whether an existing resource may join an installed solution's principal, and record it.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -837,7 +837,7 @@
       "policy_tier": "public",
       "description": "Verify a presented Work Context for the audience the caller is, re-checking the revision and the seal live.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -882,7 +882,7 @@
       "policy_tier": "auth",
       "description": "Record a signed-in person's grant to a module, within what they hold.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -927,7 +927,7 @@
       "policy_tier": "public",
       "description": "Release one deleted resource from the installation that owns it; the kind's serving module asks.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -970,7 +970,7 @@
       "policy_tier": "auth",
       "description": "Read whether one delegation still stands, for its module or its grantor.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1024,7 +1024,7 @@
       "policy_tier": "org_member",
       "description": "Issue a Work Context for one owner shape, one audience and the scopes asked for, bounded by what the owner holds.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1067,7 +1067,7 @@
       "policy_tier": "public",
       "description": "Return the issuer and the public keys a verifier pins: the Work Context keys and, apart from them, the hop's admission keys.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1110,7 +1110,7 @@
       "policy_tier": "public",
       "description": "Answer which resources of one kind a checked capability covers for one action, from its owner's current grants.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1155,7 +1155,7 @@
       "policy_tier": "public",
       "description": "Publish the hop's admission public key in Keys for one lease; only the hop's workload registers one.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1200,7 +1200,7 @@
       "policy_tier": "auth",
       "description": "End a delegation; every capability issued from it is refused from then on.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1243,7 +1243,7 @@
       "policy_tier": "public",
       "description": "Deliver one module instance's manifest at one generation; the ceiling is the manifest.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1286,7 +1286,7 @@
       "policy_tier": "public",
       "description": "Read the authenticated module's own active installation in the tenant of a current parent addressed to it.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1331,7 +1331,7 @@
       "policy_tier": "auth",
       "description": "Grant a person or a team one of an installed solution's roles.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1378,7 +1378,7 @@
       "policy_tier": "org_member",
       "description": "Install one solution at one organisation under the consent its administrator reviewed; pending until its install step converges.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1421,7 +1421,7 @@
       "policy_tier": "org_admin",
       "description": "List what one organisation has installed.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1464,7 +1464,7 @@
       "policy_tier": "auth",
       "description": "List the installations of the caller's organisation they hold a role on, with those roles: their own navigation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1507,7 +1507,7 @@
       "policy_tier": "auth",
       "description": "List who holds which role on one installation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1550,7 +1550,7 @@
       "policy_tier": "org_member",
       "description": "Read the exact authority offer an administrator consents to, without recording consent.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1595,7 +1595,7 @@
       "policy_tier": "auth",
       "description": "Revoke one role grant; its subject's capabilities through the installation end.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1638,7 +1638,7 @@
       "policy_tier": "org_admin",
       "description": "List the solutions delivered to this host that one organisation's administrator may install.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1681,7 +1681,7 @@
       "policy_tier": "auth",
       "description": "Read one delivered solution's offer as the core holds it: each role's scopes, the operations and tools they reach, and the permission ceiling; the consent tuple for an administrator alone.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1732,7 +1732,7 @@
       "policy_tier": "auth",
       "description": "Answer the session the caller's bearer belongs to, without the bearer: who it is, when it ends on its own and the grant epoch of what it holds.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1785,7 +1785,7 @@
       "policy_tier": "auth",
       "description": "End the caller's session and every role view and cast opened from it; each of those bearers is unauthenticated from then on.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1836,7 +1836,7 @@
       "policy_tier": "auth",
       "description": "List the teams the caller may act as now, each with what it holds, by the rule that decides OpenTeamCast.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1887,7 +1887,7 @@
       "policy_tier": "public",
       "description": "List the people fixture sign-in admits, in the fixture's order; none where it is not enabled.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1940,7 +1940,7 @@
       "policy_tier": "auth",
       "description": "Open a session that acts as some of the roles the caller holds on one installation; it only narrows.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -1993,7 +1993,7 @@
       "policy_tier": "auth",
       "description": "Open a session that acts as one team and nothing else, for a caller who could grant that team's roles.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2046,7 +2046,7 @@
       "policy_tier": "public",
       "description": "Open a session for a fixture person by their fixture token.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2107,7 +2107,7 @@
       "policy_tier": "mfa",
       "description": "Mint an API key for an administered organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2168,7 +2168,7 @@
       "policy_tier": "org_member",
       "description": "List org's API keys.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2231,7 +2231,7 @@
       "policy_tier": "org_admin",
       "description": "Revoke an API key in an administered organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2274,7 +2274,7 @@
       "policy_tier": "internal",
       "description": "Internal: plaintext key → key + org id.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2331,7 +2331,7 @@
       "policy_tier": "org_member",
       "description": "List the scope nodes the authenticated caller may act on (bearer-derived subject).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2392,7 +2392,7 @@
       "policy_tier": "org_member",
       "description": "Record an assigned approver decision bound to the exact subject reviewed.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2449,7 +2449,7 @@
       "policy_tier": "org_member",
       "description": "Read the immutable subject, assigned approvers and decisions for a request visible to the caller.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2510,7 +2510,7 @@
       "policy_tier": "org_member",
       "description": "Aggregate audit events (counts, time buckets, group-by) for analytics.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2571,7 +2571,7 @@
       "policy_tier": "org_admin",
       "description": "Download audit log as CSV/JSON.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2626,7 +2626,7 @@
       "policy_tier": "auth",
       "description": "List the registered audit event-type catalog for search facets.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2687,7 +2687,7 @@
       "policy_tier": "org_member",
       "description": "Read audit events (org member sees own org; platform admin sees all).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2741,7 +2741,7 @@
       "policy_tier": "public",
       "description": "Exchange typed OAuth-code or explicit fixture credentials for tokens.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2792,7 +2792,7 @@
       "policy_tier": "public",
       "description": "Mint signed OAuth state for an allowlisted redirect.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2843,7 +2843,7 @@
       "policy_tier": "public",
       "description": "Begin a WebAuthn assertion bound to an MFA login transaction.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2898,7 +2898,7 @@
       "policy_tier": "public",
       "description": "Consume a one-use MFA login transaction and issue the session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -2953,7 +2953,7 @@
       "policy_tier": "public",
       "description": "Verify WebAuthn and atomically consume the MFA login transaction.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3006,7 +3006,7 @@
       "policy_tier": "public",
       "description": "Exchange a registered client's authorization code or rotating refresh token for tokens.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3057,7 +3057,7 @@
       "policy_tier": "public",
       "description": "Public JWKS for JWT signature verification.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3108,7 +3108,7 @@
       "policy_tier": "public",
       "description": "The identity provider's RP-initiated logout URL, for a client to end the provider's own session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3161,7 +3161,7 @@
       "policy_tier": "auth",
       "description": "Issue the one-time code the host redirects back to a registered client with.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3212,7 +3212,7 @@
       "policy_tier": "public",
       "description": "Revoke the caller's session and its refresh-token family.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3263,7 +3263,7 @@
       "policy_tier": "public",
       "description": "Exchange a refresh token for a new access token, rotating the refresh token.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3316,7 +3316,7 @@
       "policy_tier": "auth",
       "description": "Exchange the active device session for an access token scoped to another current membership.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3367,7 +3367,7 @@
       "policy_tier": "public",
       "description": "Check a registered client's authorization request before any sign-in UI is shown.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3428,7 +3428,7 @@
       "policy_tier": "org_admin",
       "description": "List the organization's past billing invoices.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3479,7 +3479,7 @@
       "policy_tier": "public",
       "description": "Sanitized public pricing and entitlement catalog.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3542,7 +3542,7 @@
       "policy_tier": "mfa",
       "description": "Stripe billing-portal session; requires billing:write and recent MFA.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3585,7 +3585,7 @@
       "policy_tier": "internal",
       "description": "Read the declared first-party clients the gateway resolves origins from.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3638,7 +3638,7 @@
       "policy_tier": "auth",
       "description": "Record acceptance of the exact Terms version presented.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3689,7 +3689,7 @@
       "policy_tier": "auth",
       "description": "Read TOS acceptance state.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3742,7 +3742,7 @@
       "policy_tier": "auth",
       "description": "Persist purpose-based optional tracking choices and withdrawals.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3795,7 +3795,7 @@
       "policy_tier": "org_member",
       "description": "Create a named, user-owned dashboard from a validated spec.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3848,7 +3848,7 @@
       "policy_tier": "org_member",
       "description": "Delete a dashboard the caller owns or administers.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3899,7 +3899,7 @@
       "policy_tier": "org_member",
       "description": "Open one dashboard the caller owns or that is shared to the org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -3950,7 +3950,7 @@
       "policy_tier": "org_member",
       "description": "List the caller's own and org-shared dashboards.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4003,7 +4003,7 @@
       "policy_tier": "org_admin",
       "description": "Change a dashboard's visibility between private and org-shared.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4056,7 +4056,7 @@
       "policy_tier": "org_member",
       "description": "Rename or replace the spec of a dashboard the caller owns or administers.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4107,7 +4107,7 @@
       "policy_tier": "org_member",
       "description": "Connect a GitHub repository as a datasource, storing its access token and optional webhook secret encrypted.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4158,7 +4158,7 @@
       "policy_tier": "org_member",
       "description": "Connect a datasource for any provider, storing its config and encrypted credential.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4209,7 +4209,7 @@
       "policy_tier": "org_member",
       "description": "Start linking the caller's own provider account by signing in to the provider.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4260,7 +4260,7 @@
       "policy_tier": "org_admin",
       "description": "Start GitHub App onboarding: mint a one-time, tenant-bound setup state and return the App's install URL.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4311,7 +4311,7 @@
       "policy_tier": "org_admin",
       "description": "Bind a provider group to a team of the org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4362,7 +4362,7 @@
       "policy_tier": "org_admin",
       "description": "Claim a domain for the org and get the DNS TXT record that proves it.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4413,7 +4413,7 @@
       "policy_tier": "org_member",
       "description": "Finish an account link from the provider's sign-in and link the account it proves.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4464,7 +4464,7 @@
       "policy_tier": "org_admin",
       "description": "Redeem a setup state once, verify the returned GitHub App installation server-side, and list the repositories it grants.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4523,7 +4523,7 @@
       "policy_tier": "org_member",
       "description": "Atomically replace an API source's declared operations as an organization administrator.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4575,7 +4575,7 @@
       "policy_tier": "org_member",
       "description": "Record the delegation a declared release's triggers run under for a source.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4626,7 +4626,7 @@
       "policy_tier": "org_member",
       "description": "Remove a linked provider account: one's own, or any as an administrator.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4677,7 +4677,7 @@
       "policy_tier": "org_admin",
       "description": "Remove a claimed domain.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4728,7 +4728,7 @@
       "policy_tier": "org_member",
       "description": "Remove a connected datasource and its stored credentials.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4771,7 +4771,7 @@
       "policy_tier": "auth",
       "description": "List the available datasource provider types and their connect metadata.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4820,7 +4820,7 @@
       "policy_tier": "org_admin",
       "description": "Read the org's account links, group bindings, claimed domains and bindable teams.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4869,7 +4869,7 @@
       "policy_tier": "org_member",
       "description": "Read one connected datasource in the org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4918,7 +4918,7 @@
       "policy_tier": "org_member",
       "description": "Read one source sync's typed stages, durable lifecycle and module-reported execution references; with no job id, the source's latest sync.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -4967,7 +4967,7 @@
       "policy_tier": "org_admin",
       "description": "Read the reconcile schedule this host declares for a source, and the identity its occurrences run under.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5030,7 +5030,7 @@
       "policy_tier": "org_member",
       "description": "Call a declared source operation under current authority and an effect receipt.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5079,7 +5079,7 @@
       "policy_tier": "org_member",
       "description": "List the caller's own linked provider accounts.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5128,7 +5128,7 @@
       "policy_tier": "org_admin",
       "description": "List the organization's source delegations, with who delegated each source to which module binding and why a revoked one ended.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5189,7 +5189,7 @@
       "policy_tier": "org_member",
       "description": "Read an API source's declared operations under current source authority.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5238,7 +5238,7 @@
       "policy_tier": "org_member",
       "description": "List the org's connected datasources.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5299,7 +5299,7 @@
       "policy_tier": "org_member",
       "description": "Read the current authorized outcome of a source effect without redispatching it.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5352,7 +5352,7 @@
       "policy_tier": "org_member",
       "description": "Read an authorized source receipt-cleanup result.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5405,7 +5405,7 @@
       "policy_tier": "org_member",
       "description": "Read back the receipt of one reconcile pass.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5456,7 +5456,7 @@
       "policy_tier": "org_admin",
       "description": "Re-point a token-backed GitHub source at the deployment's GitHub App in place, keeping its identity and history.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5511,7 +5511,7 @@
       "policy_tier": "org_member",
       "description": "Expire old source receipt output while retaining effect tombstones.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5566,7 +5566,7 @@
       "policy_tier": "org_member",
       "description": "Reconcile one data source: the operation a declared schedule's occurrence admits.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5617,7 +5617,7 @@
       "policy_tier": "org_admin",
       "description": "Revoke one of the organization's source delegations.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5668,7 +5668,7 @@
       "policy_tier": "org_member",
       "description": "Pull the source's current contents and enqueue ingestion deliveries.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5719,7 +5719,7 @@
       "policy_tier": "org_admin",
       "description": "Remove a provider group binding.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5770,7 +5770,7 @@
       "policy_tier": "org_member",
       "description": "Change what a connected source fetches — its branch and path and file-type filters — keeping its credential, history and collection.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5821,7 +5821,7 @@
       "policy_tier": "org_admin",
       "description": "Verify a claimed domain by its DNS TXT record.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5881,7 +5881,7 @@
       "policy_tier": "org_admin",
       "description": "Approve or deny a delegation request.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5938,7 +5938,7 @@
       "policy_tier": "org_member",
       "description": "List pending organization delegations.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -5998,7 +5998,7 @@
       "policy_tier": "org_member",
       "description": "Request a scoped authority delegation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6055,7 +6055,7 @@
       "policy_tier": "org_member",
       "description": "Stream the terminal delegation decision.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6112,7 +6112,7 @@
       "policy_tier": "org_member",
       "description": "List an organization's members (read-only directory).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6169,7 +6169,7 @@
       "policy_tier": "org_member",
       "description": "List a team's members (read-only directory).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6226,7 +6226,7 @@
       "policy_tier": "org_member",
       "description": "List an organization's teams (read-only directory).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6277,7 +6277,7 @@
       "policy_tier": "auth",
       "description": "Status of a GDPR deletion request.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6328,7 +6328,7 @@
       "policy_tier": "auth",
       "description": "Status of a GDPR export request.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6381,7 +6381,7 @@
       "policy_tier": "mfa",
       "description": "Request account deletion when a complete privacy workflow is configured. Requires MFA.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6434,7 +6434,7 @@
       "policy_tier": "auth",
       "description": "Request data export when a complete privacy workflow is configured.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6477,7 +6477,7 @@
       "policy_tier": "internal",
       "description": "Internal: provider id → user/org/roles.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6534,7 +6534,7 @@
       "policy_tier": "org_member",
       "description": "Get one installation and its live health.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6593,7 +6593,7 @@
       "policy_tier": "org_admin",
       "description": "Expose an installation to a team: grant a role permitting solution use at the installation's authority root.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6650,7 +6650,7 @@
       "policy_tier": "org_member",
       "description": "Install the unchanged reviewed solution and supporting modules; activate only after setup acknowledgement and final prerequisite checks.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6709,7 +6709,7 @@
       "policy_tier": "org_admin",
       "description": "Install a solution: compose its agent principal, scope node, standing grant, and installation row.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6766,7 +6766,7 @@
       "policy_tier": "org_admin",
       "description": "List the solution targets an administrator may install: accepted applied presence, never a refused desired generation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6809,7 +6809,7 @@
       "policy_tier": "internal",
       "description": "List one organization's installations with their live health.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6866,7 +6866,7 @@
       "policy_tier": "org_admin",
       "description": "List the caller's organization's active installations with health, installed target, authority root and the teams it is exposed to.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6925,7 +6925,7 @@
       "policy_tier": "org_admin",
       "description": "Narrow an installation's scope, bump its revision and cancel the organization's affected work.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -6984,7 +6984,7 @@
       "policy_tier": "org_admin",
       "description": "Run a failed installation's install step again; the installation is pending until the solution acknowledges.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7041,7 +7041,7 @@
       "policy_tier": "org_member",
       "description": "Review a delivered solution release and the exact supporting module consent before installation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7100,7 +7100,7 @@
       "policy_tier": "org_admin",
       "description": "Remove a team's grant at an installation's authority root.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7161,7 +7161,7 @@
       "policy_tier": "org_admin",
       "description": "Set up who may use a module page: each declared role to a team on its composition installation, the administrator joining the teams of the roles they take.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7220,7 +7220,7 @@
       "policy_tier": "org_admin",
       "description": "Reassign an installation's accountable owner of record.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7279,7 +7279,7 @@
       "policy_tier": "org_admin",
       "description": "Uninstall a solution and reverse its composition.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7330,7 +7330,7 @@
       "policy_tier": "public",
       "description": "Self-describing service catalog (this RPC).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7383,7 +7383,7 @@
       "policy_tier": "auth",
       "description": "Accept an invite by token.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7446,7 +7446,7 @@
       "policy_tier": "org_admin",
       "description": "Invite a user to an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7497,7 +7497,7 @@
       "policy_tier": "public",
       "description": "Resolve a privacy-limited invitation summary from a secret credential.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7548,7 +7548,7 @@
       "policy_tier": "auth",
       "description": "Resolve an authenticated invitee's invitation summary.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7603,7 +7603,7 @@
       "policy_tier": "org_admin",
       "description": "Rotate a pending invitation's token and hand its accept link to the administrator, without email.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7664,7 +7664,7 @@
       "policy_tier": "org_admin",
       "description": "List pending invites for an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7727,7 +7727,7 @@
       "policy_tier": "org_admin",
       "description": "Rotate and requeue a pending invitation after its cooldown.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7790,7 +7790,7 @@
       "policy_tier": "org_admin",
       "description": "Revoke a pending invite.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7843,7 +7843,7 @@
       "policy_tier": "auth",
       "description": "Begin passkey registration with server-side ceremony state.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7896,7 +7896,7 @@
       "policy_tier": "auth",
       "description": "Verify and persist a passkey credential.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -7949,7 +7949,7 @@
       "policy_tier": "auth",
       "description": "Mint backup codes (one-time view).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8000,7 +8000,7 @@
       "policy_tier": "auth",
       "description": "List user's MFA devices.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8053,7 +8053,7 @@
       "policy_tier": "auth",
       "description": "Remove an MFA device.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8106,7 +8106,7 @@
       "policy_tier": "auth",
       "description": "Begin TOTP enrollment for the caller and return the shared secret.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8159,7 +8159,7 @@
       "policy_tier": "auth",
       "description": "Confirm TOTP code; activate device.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8202,7 +8202,7 @@
       "policy_tier": "internal",
       "description": "Complete a leased job successfully.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8247,7 +8247,7 @@
       "policy_tier": "internal",
       "description": "Record explicit current-admin consent for an exact executable identity within installed source and contract ceilings.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8290,7 +8290,7 @@
       "policy_tier": "internal",
       "description": "Authorize an exact previously approved executable identity using current authority and revocation.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8333,7 +8333,7 @@
       "policy_tier": "internal",
       "description": "Withdraw a still-open approval request.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8376,7 +8376,7 @@
       "policy_tier": "internal",
       "description": "Check exact placed-record access under current delegated viewer authority.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8419,7 +8419,7 @@
       "policy_tier": "internal",
       "description": "Lease a bounded batch of ready jobs from an allowed queue.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8464,7 +8464,7 @@
       "policy_tier": "internal",
       "description": "Declare the audit event types a composed module owns, in the namespaces bound to it.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8507,7 +8507,7 @@
       "policy_tier": "internal",
       "description": "Emit a registered audit event on the tenant's spine.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8550,7 +8550,7 @@
       "policy_tier": "internal",
       "description": "Enqueue durable work for a tenant- or subject-scoped queue.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8595,7 +8595,7 @@
       "policy_tier": "internal",
       "description": "Exchange a current signed parent through one installed operation binding.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8640,7 +8640,7 @@
       "policy_tier": "internal",
       "description": "Exchange a current signed parent through an installed read-only module binding.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8683,7 +8683,7 @@
       "policy_tier": "internal",
       "description": "Stream a datasource file blob referenced by a change set.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8726,7 +8726,7 @@
       "policy_tier": "internal",
       "description": "Stream a batch of a datasource's files at one pinned version.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8769,7 +8769,7 @@
       "policy_tier": "internal",
       "description": "Read one approval request on the caller's tenant.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8812,7 +8812,7 @@
       "policy_tier": "internal",
       "description": "Read current active installation identity as a verified organization member through an authenticated module.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8855,7 +8855,7 @@
       "policy_tier": "internal",
       "description": "Renew a live job lease by its fencing token.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8898,7 +8898,7 @@
       "policy_tier": "internal",
       "description": "List source collections the verified viewer may currently read.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8941,7 +8941,7 @@
       "policy_tier": "internal",
       "description": "List the subjects whose rows a viewer may read in a tenant.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -8984,7 +8984,7 @@
       "policy_tier": "internal",
       "description": "List the calling principal's live event subscriptions.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9029,7 +9029,7 @@
       "policy_tier": "internal",
       "description": "Issue a composed module, with no person present, a Work Context for one of its installed operation audiences.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9074,7 +9074,7 @@
       "policy_tier": "internal",
       "description": "Issue a composed module the Work Context its service principal calls this surface with.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9119,7 +9119,7 @@
       "policy_tier": "internal",
       "description": "Issue a composed module the Work Context a datasource source's sync runs with, from the delegation the person who connected it made.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9162,7 +9162,7 @@
       "policy_tier": "internal",
       "description": "Fail a leased job as retryable or permanent.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9207,7 +9207,7 @@
       "policy_tier": "internal",
       "description": "Notify a tenant's administrators, resolved at send time.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9250,7 +9250,7 @@
       "policy_tier": "internal",
       "description": "Notify a user subject to category policy.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9293,7 +9293,7 @@
       "policy_tier": "internal",
       "description": "Place one of the caller's own records at a scope node.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9336,7 +9336,7 @@
       "policy_tier": "internal",
       "description": "Publish one domain event to the outbox for the caller's tenant.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9379,7 +9379,7 @@
       "policy_tier": "internal",
       "description": "Re-deliver durable events to the caller's own subscriptions.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9422,7 +9422,7 @@
       "policy_tier": "internal",
       "description": "Open a pending approval whose resume job the module claims.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9465,7 +9465,7 @@
       "policy_tier": "internal",
       "description": "Answer one live value a callee verifier holds a capability's seal against.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9510,7 +9510,7 @@
       "policy_tier": "internal",
       "description": "Permanently revoke consent for an exact executable identity.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9553,7 +9553,7 @@
       "policy_tier": "internal",
       "description": "Create or re-affirm a durable event subscription for the caller.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9596,7 +9596,7 @@
       "policy_tier": "internal",
       "description": "Revoke one of the caller's own event subscriptions.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9647,7 +9647,7 @@
       "policy_tier": "auth",
       "description": "Delete one of the caller's notifications.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9698,7 +9698,7 @@
       "policy_tier": "auth",
       "description": "Count the caller's unread notifications.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9749,7 +9749,7 @@
       "policy_tier": "auth",
       "description": "List the caller's notifications.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9800,7 +9800,7 @@
       "policy_tier": "auth",
       "description": "Mark every one of the caller's notifications as read.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9851,7 +9851,7 @@
       "policy_tier": "auth",
       "description": "Mark one of the caller's notifications as read.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9894,7 +9894,7 @@
       "policy_tier": "auth",
       "description": "Re-authorize one of the caller's notification deep links and return its destination.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -9953,7 +9953,7 @@
       "policy_tier": "org_member",
       "description": "Confirm a step only after its represented product state exists.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10010,7 +10010,7 @@
       "policy_tier": "org_member",
       "description": "Versioned organization activation checklist for the caller.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10069,7 +10069,7 @@
       "policy_tier": "org_member",
       "description": "Record an explicit skip for an optional step.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10128,7 +10128,7 @@
       "policy_tier": "org_admin",
       "description": "Add a user to an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10181,7 +10181,7 @@
       "policy_tier": "auth",
       "description": "Create a new org; caller becomes owner.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10232,7 +10232,7 @@
       "policy_tier": "mfa",
       "description": "Archive an organization: revoke its credentials and grants, remove its members; owner or platform super admin.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10289,7 +10289,7 @@
       "policy_tier": "org_member",
       "description": "Read the organization's branding settings.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10346,7 +10346,7 @@
       "policy_tier": "org_member",
       "description": "Read one organization the caller belongs to.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10403,7 +10403,7 @@
       "policy_tier": "org_member",
       "description": "Read generic typed org settings (composed JSONB blob).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10454,7 +10454,7 @@
       "policy_tier": "org_member",
       "description": "Remove the caller's own membership; refused for the sole member and the last administrator.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10511,7 +10511,7 @@
       "policy_tier": "org_member",
       "description": "List members of an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10562,7 +10562,7 @@
       "policy_tier": "auth",
       "description": "Orgs the caller belongs to.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10621,7 +10621,7 @@
       "policy_tier": "org_admin",
       "description": "Remove a member; last-admin guard.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10680,7 +10680,7 @@
       "policy_tier": "org_admin",
       "description": "Update branding (logo, color, custom domain).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10731,7 +10731,7 @@
       "policy_tier": "org_admin",
       "description": "Rename an organization or change its slug.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10790,7 +10790,7 @@
       "policy_tier": "org_admin",
       "description": "Patch generic typed org settings; clear_mask resets fields.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10843,7 +10843,7 @@
       "policy_tier": "auth",
       "description": "Grant a role to a principal/team.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10886,7 +10886,7 @@
       "policy_tier": "internal",
       "description": "Internal hierarchical + per-record authz decision.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10929,7 +10929,7 @@
       "policy_tier": "internal",
       "description": "Internal authz decision (auth-gateway caller).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -10982,7 +10982,7 @@
       "policy_tier": "auth",
       "description": "Create a role (org-scoped or platform).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11025,7 +11025,7 @@
       "policy_tier": "internal",
       "description": "Internal principal-aware authz decision (successor to CheckPermission).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11078,7 +11078,7 @@
       "policy_tier": "platform_admin",
       "description": "Delete a custom role.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11127,7 +11127,7 @@
       "policy_tier": "org_admin",
       "description": "Ask the authorization service whether a subject may act in this organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11186,7 +11186,7 @@
       "policy_tier": "org_admin",
       "description": "Grant a role at a scope node (inherits to subtree).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11229,7 +11229,7 @@
       "policy_tier": "internal",
       "description": "Internal list of scope nodes a subject may act on (list-objects companion to CheckAccess).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11286,7 +11286,7 @@
       "policy_tier": "org_admin",
       "description": "Inspect collection boundaries and active inherited documents/read grants.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11337,7 +11337,7 @@
       "policy_tier": "auth",
       "description": "List assignments in an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11388,7 +11388,7 @@
       "policy_tier": "auth",
       "description": "List built-in + org-scoped roles.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11445,7 +11445,7 @@
       "policy_tier": "org_admin",
       "description": "List the shares on a specific record.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11504,7 +11504,7 @@
       "policy_tier": "org_admin",
       "description": "Register a scope node or place a record at one.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11557,7 +11557,7 @@
       "policy_tier": "auth",
       "description": "Revoke a role assignment.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11616,7 +11616,7 @@
       "policy_tier": "org_admin",
       "description": "Revoke a hierarchical scope grant.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11675,7 +11675,7 @@
       "policy_tier": "org_admin",
       "description": "Revoke a per-record share.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11734,7 +11734,7 @@
       "policy_tier": "org_admin",
       "description": "Share a record with a principal/team.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11787,7 +11787,7 @@
       "policy_tier": "auth",
       "description": "Replace a custom role's description and permission set.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11838,7 +11838,7 @@
       "policy_tier": "platform_admin",
       "description": "Domain-event type counters, outbox relay lag, and dead-letter snapshots.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11889,7 +11889,7 @@
       "policy_tier": "platform_admin",
       "description": "Payload-free job metadata, attempts, and state history.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11940,7 +11940,7 @@
       "policy_tier": "platform_admin",
       "description": "Durable queue depth, readiness, and lease-health snapshots.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -11993,7 +11993,7 @@
       "policy_tier": "platform_admin",
       "description": "Read the current module envelope, the authority ceiling every module principal is derived inside.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12050,7 +12050,7 @@
       "policy_tier": "org_member",
       "description": "Plan + overrides + usage.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12093,7 +12093,7 @@
       "policy_tier": "platform_admin",
       "description": "List any organization's members for the platform view.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12146,7 +12146,7 @@
       "policy_tier": "platform_admin",
       "description": "Grant a platform role.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12199,7 +12199,7 @@
       "policy_tier": "platform_admin",
       "description": "Mint an impersonation session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12250,7 +12250,7 @@
       "policy_tier": "platform_admin",
       "description": "Active sessions for a user.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12293,7 +12293,7 @@
       "policy_tier": "platform_admin",
       "description": "List every organization on the platform, with member counts.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12344,7 +12344,7 @@
       "policy_tier": "platform_admin",
       "description": "Live domain-event subscriptions across all principals.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12395,7 +12395,7 @@
       "policy_tier": "platform_admin",
       "description": "Seek-paginated payload-free job operations view.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12446,7 +12446,7 @@
       "policy_tier": "platform_admin",
       "description": "List the platform administrators and their granted roles.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12497,7 +12497,7 @@
       "policy_tier": "platform_admin",
       "description": "List every composed module and solution with its declared, running and installed state.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12550,7 +12550,7 @@
       "policy_tier": "platform_admin",
       "description": "Override one entitlement limit for a single organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12605,7 +12605,7 @@
       "policy_tier": "platform_admin",
       "description": "Write the next revision of the module envelope; it takes effect at the next check.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12658,7 +12658,7 @@
       "policy_tier": "platform_admin",
       "description": "Idempotently copy dead-lettered work for another attempt.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12711,7 +12711,7 @@
       "policy_tier": "platform_admin",
       "description": "Revoke a platform role.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12764,7 +12764,7 @@
       "policy_tier": "platform_admin",
       "description": "Revoke a single session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12815,7 +12815,7 @@
       "policy_tier": "platform_admin",
       "description": "Search across all users.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12868,7 +12868,7 @@
       "policy_tier": "auth",
       "description": "End the caller's own impersonation session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12921,7 +12921,7 @@
       "policy_tier": "platform_admin",
       "description": "Suspend a user account.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -12974,7 +12974,7 @@
       "policy_tier": "platform_admin",
       "description": "Restore a suspended user.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13033,7 +13033,7 @@
       "policy_tier": "org_admin",
       "description": "Create an agent principal in an organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13078,7 +13078,7 @@
       "policy_tier": "internal",
       "description": "Reversibly suspend an agent principal.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13123,7 +13123,7 @@
       "policy_tier": "internal",
       "description": "Lift a reversible suspension on an agent principal.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13166,7 +13166,7 @@
       "policy_tier": "internal",
       "description": "Internal agent-principal lookup.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13209,7 +13209,7 @@
       "policy_tier": "internal",
       "description": "Internal principal lookup.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13266,7 +13266,7 @@
       "policy_tier": "org_member",
       "description": "List principals in an organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13325,7 +13325,7 @@
       "policy_tier": "auth",
       "description": "Revoke an organization or platform principal.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13376,7 +13376,7 @@
       "policy_tier": "org_member",
       "description": "Follow one resource instance the caller can see, to be told when it changes.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13427,7 +13427,7 @@
       "policy_tier": "org_member",
       "description": "Stop following one resource instance the caller follows.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13486,7 +13486,7 @@
       "policy_tier": "org_admin",
       "description": "Pause SSO; preserves WorkOS state for re-enable.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13543,7 +13543,7 @@
       "policy_tier": "org_admin",
       "description": "Read org SSO state.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13602,7 +13602,7 @@
       "policy_tier": "org_admin",
       "description": "Mint WorkOS portal link.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13645,7 +13645,7 @@
       "policy_tier": "internal",
       "description": "List the installed solutions a subject may use in one organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13688,7 +13688,7 @@
       "policy_tier": "internal",
       "description": "Read one retained frontend identity for a live declared target; grants no installation or API access.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13731,7 +13731,7 @@
       "policy_tier": "internal",
       "description": "Read the declared solution bindings: desired, applied and why they differ.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13774,7 +13774,7 @@
       "policy_tier": "internal",
       "description": "Read the solution registry snapshot a replica rebuilds its cache from.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13833,7 +13833,7 @@
       "policy_tier": "org_admin",
       "description": "Add a user to a team.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13892,7 +13892,7 @@
       "policy_tier": "org_admin",
       "description": "Create a team within an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -13951,7 +13951,7 @@
       "policy_tier": "org_admin",
       "description": "Delete a team and its memberships.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14008,7 +14008,7 @@
       "policy_tier": "org_member",
       "description": "List the members of one team.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14065,7 +14065,7 @@
       "policy_tier": "org_member",
       "description": "List teams in an org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14124,7 +14124,7 @@
       "policy_tier": "org_admin",
       "description": "Remove a user from a team.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14183,7 +14183,7 @@
       "policy_tier": "org_admin",
       "description": "Update a team's name or description.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14226,7 +14226,7 @@
       "policy_tier": "internal",
       "description": "Atomically consume a monthly meter with an idempotent receipt.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14287,7 +14287,7 @@
       "policy_tier": "org_member",
       "description": "Current monthly meter total and effective limit.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14348,7 +14348,7 @@
       "policy_tier": "org_member",
       "description": "UTC hourly, daily, or monthly usage buckets for a bounded range.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14409,7 +14409,7 @@
       "policy_tier": "org_member",
       "description": "Customer-visible meter catalog with current totals and limits.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14462,7 +14462,7 @@
       "policy_tier": "auth",
       "description": "Link an additional auth provider.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14517,7 +14517,7 @@
       "policy_tier": "auth",
       "description": "Soft-delete a user (self or platform admin).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14568,7 +14568,7 @@
       "policy_tier": "platform_admin",
       "description": "Look up a user by external identity, for platform administrators.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14619,7 +14619,7 @@
       "policy_tier": "auth",
       "description": "Authenticated user + their orgs.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14676,7 +14676,7 @@
       "policy_tier": "auth",
       "description": "Look up a user (self or platform admin).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14727,7 +14727,7 @@
       "policy_tier": "auth",
       "description": "List a user's auth methods.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14782,7 +14782,7 @@
       "policy_tier": "platform_admin",
       "description": "Paginated user list (platform admin).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14835,7 +14835,7 @@
       "policy_tier": "public",
       "description": "Bootstrap a new user + personal org.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14890,7 +14890,7 @@
       "policy_tier": "auth",
       "description": "Update profile (self or platform admin).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14941,7 +14941,7 @@
       "policy_tier": "public",
       "description": "Service version (smoke test).",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -14992,7 +14992,7 @@
       "policy_tier": "auth",
       "description": "Read the caller's stored user preferences.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15045,7 +15045,7 @@
       "policy_tier": "auth",
       "description": "Patch the caller's stored user preferences.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15096,7 +15096,7 @@
       "policy_tier": "public",
       "description": "Read the configured signup and waitlist mode.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15149,7 +15149,7 @@
       "policy_tier": "platform_admin",
       "description": "Queue the approved signup handoff for one waitlist entry.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15200,7 +15200,7 @@
       "policy_tier": "public",
       "description": "Submit an enumeration-safe public waitlist request.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15251,7 +15251,7 @@
       "policy_tier": "platform_admin",
       "description": "Search and filter the waitlist as a platform administrator.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15304,7 +15304,7 @@
       "policy_tier": "platform_admin",
       "description": "Approve or reject a waitlist entry with audit context.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15355,7 +15355,7 @@
       "policy_tier": "public",
       "description": "Verify a waitlist email using an expiring hashed credential.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15418,7 +15418,7 @@
       "policy_tier": "org_admin",
       "description": "Create a public-HTTPS endpoint and reveal its encrypted-at-rest signing secret once.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15481,7 +15481,7 @@
       "policy_tier": "org_admin",
       "description": "Delete a webhook subscription in the organization.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15542,7 +15542,7 @@
       "policy_tier": "org_member",
       "description": "Read one webhook delivery attempt and its response.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15603,7 +15603,7 @@
       "policy_tier": "org_member",
       "description": "List past delivery attempts for a webhook subscription.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15664,7 +15664,7 @@
       "policy_tier": "org_member",
       "description": "List the organization's webhook subscriptions.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15727,7 +15727,7 @@
       "policy_tier": "org_admin",
       "description": "Create and audit a new attempt for a past delivery using its stable event ID.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15790,7 +15790,7 @@
       "policy_tier": "mfa",
       "description": "Rotate the reveal-once signing secret with bounded dual-signature overlap. Requires recent MFA.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15851,7 +15851,7 @@
       "policy_tier": "org_admin",
       "description": "Send a test ping.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15894,7 +15894,7 @@
       "policy_tier": "internal",
       "description": "Answer whether a capability presented with no bearer at a module route is a module operation context for it, consuming nothing.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15937,7 +15937,7 @@
       "policy_tier": "internal",
       "description": "Authorize a filtered Evidence read from current tenant membership and RBAC facts.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -15980,7 +15980,7 @@
       "policy_tier": "internal",
       "description": "Revalidate every subject and scope in a signed Work Context against current authority.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16023,7 +16023,7 @@
       "policy_tier": "internal",
       "description": "Claim a single-use Work Context exactly once; replays of the same context id fail closed.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16082,7 +16082,7 @@
       "policy_tier": "org_member",
       "description": "Reissue one Task and Session lineage for another audience with attenuated authority.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16125,7 +16125,7 @@
       "policy_tier": "internal",
       "description": "Record in the audit journal one call the hop's front door refused itself, for the gateway that is the hop.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16184,7 +16184,7 @@
       "policy_tier": "org_member",
       "description": "Let the current delegated actor extend its own Work Context past the TTL cap, attenuation-preserving.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16243,7 +16243,7 @@
       "policy_tier": "org_member",
       "description": "Exchange a current Work Context for an attenuated child-agent Session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16286,7 +16286,7 @@
       "policy_tier": "internal",
       "description": "Headlessly mint a Work Context for an installation's agent principal under its owner of record.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16345,7 +16345,7 @@
       "policy_tier": "org_member",
       "description": "Exchange a current Work Context for another root Session under the same Task.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     },
@@ -16404,7 +16404,7 @@
       "policy_tier": "org_member",
       "description": "Issue a signed Work Context for a new Task and root Session.",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       }
     }

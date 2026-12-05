@@ -1,7 +1,7 @@
 {
   "schema_version": "saas.authz.methods.v1",
   "owner": {
-    "module": "saas-starter",
+    "module": "host",
     "service": "accounts"
   },
   "methods": [
@@ -37,7 +37,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/artifact/v1/artifact.proto",
@@ -74,7 +74,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/artifact/v1/artifact.proto",
@@ -113,7 +113,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/artifact/v1/artifact.proto",
@@ -152,7 +152,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -191,7 +191,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -228,7 +228,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -267,7 +267,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -306,7 +306,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -343,7 +343,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -383,7 +383,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -420,7 +420,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -457,7 +457,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -496,7 +496,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -535,7 +535,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/authority/v1/authority.proto",
@@ -572,7 +572,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/composition/v1/composition.proto",
@@ -609,7 +609,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -648,7 +648,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -689,7 +689,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -726,7 +726,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -763,7 +763,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -800,7 +800,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -837,7 +837,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -876,7 +876,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -913,7 +913,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -950,7 +950,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/installation/v1/installation.proto",
@@ -987,7 +987,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1026,7 +1026,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1063,7 +1063,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1100,7 +1100,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1139,7 +1139,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1178,7 +1178,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1217,7 +1217,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "host/session/v1/session.proto",
@@ -1264,7 +1264,7 @@
       },
       "policy_tier": "mfa",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/api_keys.proto",
@@ -1311,7 +1311,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/api_keys.proto",
@@ -1360,7 +1360,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/api_keys.proto",
@@ -1397,7 +1397,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/api_keys.proto",
@@ -1440,7 +1440,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/accessible_scopes.proto",
@@ -1487,7 +1487,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/approvals.proto",
@@ -1530,7 +1530,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/approvals.proto",
@@ -1577,7 +1577,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/audit.proto",
@@ -1624,7 +1624,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/audit.proto",
@@ -1665,7 +1665,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/audit.proto",
@@ -1712,7 +1712,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/audit.proto",
@@ -1752,7 +1752,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1789,7 +1789,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1826,7 +1826,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1867,7 +1867,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1908,7 +1908,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1947,7 +1947,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -1984,7 +1984,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2021,7 +2021,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2060,7 +2060,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2097,7 +2097,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2134,7 +2134,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2173,7 +2173,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2210,7 +2210,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authentication.proto",
@@ -2257,7 +2257,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/billing.proto",
@@ -2294,7 +2294,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/billing.proto",
@@ -2343,7 +2343,7 @@
       },
       "policy_tier": "mfa",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/billing.proto",
@@ -2380,7 +2380,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/clients_service.proto",
@@ -2419,7 +2419,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/consent.proto",
@@ -2456,7 +2456,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/consent.proto",
@@ -2495,7 +2495,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/consent.proto",
@@ -2542,7 +2542,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2589,7 +2589,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2634,7 +2634,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2679,7 +2679,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2726,7 +2726,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2773,7 +2773,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/dashboards.proto",
@@ -2818,7 +2818,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -2863,7 +2863,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -2908,7 +2908,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -2953,7 +2953,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -2998,7 +2998,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3043,7 +3043,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3088,7 +3088,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3133,7 +3133,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3178,7 +3178,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3224,7 +3224,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3269,7 +3269,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3314,7 +3314,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3359,7 +3359,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3396,7 +3396,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3439,7 +3439,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3482,7 +3482,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3525,7 +3525,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3568,7 +3568,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3617,7 +3617,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3660,7 +3660,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3703,7 +3703,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3750,7 +3750,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3793,7 +3793,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3840,7 +3840,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3887,7 +3887,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3934,7 +3934,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -3979,7 +3979,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4028,7 +4028,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4077,7 +4077,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4122,7 +4122,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4167,7 +4167,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4212,7 +4212,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4257,7 +4257,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4302,7 +4302,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/datasource.proto",
@@ -4348,7 +4348,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/delegations.proto",
@@ -4391,7 +4391,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/delegations.proto",
@@ -4437,7 +4437,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/delegations.proto",
@@ -4480,7 +4480,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/delegations.proto",
@@ -4523,7 +4523,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/directory.proto",
@@ -4566,7 +4566,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/directory.proto",
@@ -4609,7 +4609,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/directory.proto",
@@ -4646,7 +4646,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/privacy.proto",
@@ -4683,7 +4683,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/privacy.proto",
@@ -4722,7 +4722,7 @@
       },
       "policy_tier": "mfa",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/privacy.proto",
@@ -4761,7 +4761,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/privacy.proto",
@@ -4798,7 +4798,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -4841,7 +4841,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -4886,7 +4886,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -4929,7 +4929,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -4974,7 +4974,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5017,7 +5017,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5054,7 +5054,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5097,7 +5097,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5142,7 +5142,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5187,7 +5187,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5230,7 +5230,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5275,7 +5275,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5322,7 +5322,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5367,7 +5367,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5412,7 +5412,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/installations.proto",
@@ -5449,7 +5449,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/introspection.proto",
@@ -5488,7 +5488,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5537,7 +5537,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5574,7 +5574,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5611,7 +5611,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5660,7 +5660,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5707,7 +5707,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5756,7 +5756,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5805,7 +5805,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/invitations.proto",
@@ -5844,7 +5844,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -5883,7 +5883,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -5922,7 +5922,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -5959,7 +5959,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -5998,7 +5998,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -6037,7 +6037,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -6076,7 +6076,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/mfa.proto",
@@ -6113,7 +6113,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6152,7 +6152,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6189,7 +6189,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6226,7 +6226,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6263,7 +6263,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6300,7 +6300,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6339,7 +6339,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6376,7 +6376,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6413,7 +6413,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6452,7 +6452,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6491,7 +6491,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6528,7 +6528,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6565,7 +6565,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6602,7 +6602,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6639,7 +6639,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6676,7 +6676,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6713,7 +6713,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6750,7 +6750,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6787,7 +6787,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6826,7 +6826,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6865,7 +6865,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6904,7 +6904,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6941,7 +6941,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -6980,7 +6980,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7017,7 +7017,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7054,7 +7054,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7091,7 +7091,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7128,7 +7128,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7165,7 +7165,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7202,7 +7202,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7241,7 +7241,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7278,7 +7278,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7315,7 +7315,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/module_capabilities.proto",
@@ -7352,7 +7352,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7389,7 +7389,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7426,7 +7426,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7463,7 +7463,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7500,7 +7500,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7537,7 +7537,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/notifications.proto",
@@ -7582,7 +7582,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/onboarding.proto",
@@ -7625,7 +7625,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/onboarding.proto",
@@ -7670,7 +7670,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/onboarding.proto",
@@ -7715,7 +7715,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7754,7 +7754,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7799,7 +7799,7 @@
       },
       "policy_tier": "mfa",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7842,7 +7842,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7885,7 +7885,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7928,7 +7928,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -7973,7 +7973,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8016,7 +8016,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8053,7 +8053,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8098,7 +8098,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8143,7 +8143,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8188,7 +8188,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8233,7 +8233,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/organizations.proto",
@@ -8272,7 +8272,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8309,7 +8309,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8346,7 +8346,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8385,7 +8385,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8422,7 +8422,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8461,7 +8461,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8504,7 +8504,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8549,7 +8549,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8586,7 +8586,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8629,7 +8629,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8666,7 +8666,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8703,7 +8703,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8746,7 +8746,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8791,7 +8791,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8830,7 +8830,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8875,7 +8875,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8920,7 +8920,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -8965,7 +8965,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -9004,7 +9004,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -9041,7 +9041,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9078,7 +9078,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9115,7 +9115,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9154,7 +9154,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9197,7 +9197,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9234,7 +9234,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9273,7 +9273,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9312,7 +9312,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9349,7 +9349,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9386,7 +9386,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9423,7 +9423,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9460,7 +9460,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9497,7 +9497,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9534,7 +9534,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9573,7 +9573,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9614,7 +9614,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9653,7 +9653,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9692,7 +9692,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9731,7 +9731,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9768,7 +9768,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9807,7 +9807,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9846,7 +9846,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9885,7 +9885,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/platform_admin.proto",
@@ -9930,7 +9930,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -9969,7 +9969,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10008,7 +10008,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10045,7 +10045,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10082,7 +10082,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10125,7 +10125,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10170,7 +10170,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/authorization.proto",
@@ -10207,7 +10207,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/resource_follows.proto",
@@ -10244,7 +10244,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/resource_follows.proto",
@@ -10289,7 +10289,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/sso.proto",
@@ -10332,7 +10332,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/sso.proto",
@@ -10377,7 +10377,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/sso.proto",
@@ -10414,7 +10414,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/solution_entitlements_service.proto",
@@ -10451,7 +10451,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/solution_registry_service.proto",
@@ -10488,7 +10488,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/solution_registry_service.proto",
@@ -10525,7 +10525,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/solution_registry_service.proto",
@@ -10570,7 +10570,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10615,7 +10615,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10660,7 +10660,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10703,7 +10703,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10746,7 +10746,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10791,7 +10791,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10836,7 +10836,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/teams.proto",
@@ -10873,7 +10873,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/usage.proto",
@@ -10920,7 +10920,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/usage.proto",
@@ -10967,7 +10967,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/usage.proto",
@@ -11014,7 +11014,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/usage.proto",
@@ -11053,7 +11053,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11094,7 +11094,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11131,7 +11131,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11168,7 +11168,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11205,7 +11205,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11242,7 +11242,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11283,7 +11283,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11322,7 +11322,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11363,7 +11363,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11400,7 +11400,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/identity.proto",
@@ -11437,7 +11437,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/user_settings.proto",
@@ -11476,7 +11476,7 @@
       },
       "policy_tier": "auth",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/user_settings.proto",
@@ -11513,7 +11513,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11552,7 +11552,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11589,7 +11589,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11626,7 +11626,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11665,7 +11665,7 @@
       },
       "policy_tier": "platform_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11702,7 +11702,7 @@
       },
       "policy_tier": "public",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/waitlist.proto",
@@ -11751,7 +11751,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -11800,7 +11800,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -11847,7 +11847,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -11894,7 +11894,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -11941,7 +11941,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -11990,7 +11990,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -12039,7 +12039,7 @@
       },
       "policy_tier": "mfa",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -12086,7 +12086,7 @@
       },
       "policy_tier": "org_admin",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/webhooks.proto",
@@ -12123,7 +12123,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12160,7 +12160,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12197,7 +12197,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12234,7 +12234,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12279,7 +12279,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12316,7 +12316,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12361,7 +12361,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12406,7 +12406,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12443,7 +12443,7 @@
       },
       "policy_tier": "internal",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12488,7 +12488,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",
@@ -12533,7 +12533,7 @@
       },
       "policy_tier": "org_member",
       "owner": {
-        "module": "saas-starter",
+        "module": "host",
         "service": "accounts"
       },
       "source_proto": "saas/accounts/v1/work_contexts.proto",

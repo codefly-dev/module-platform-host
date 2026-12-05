@@ -110,7 +110,10 @@ export function renewWhileActive(
 		active = true;
 		attempt();
 	};
-	const timer = setTimeout(attempt, Math.max(0, dueAt - performance.now()));
+	// Browser timers truncate fractional milliseconds. Schedule on the first
+	// whole tick at or after the deadline that attempt checks.
+	const delay = Math.max(0, Math.ceil(dueAt - performance.now()));
+	const timer = setTimeout(attempt, delay);
 	const options = { capture: true, passive: true } as const;
 	for (const event of ACTIVITY)
 		window.addEventListener(event, onActivity, options);

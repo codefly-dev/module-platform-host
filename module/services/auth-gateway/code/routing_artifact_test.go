@@ -46,14 +46,14 @@ func TestRESTArtifactMatchesCompiledCatalog(t *testing.T) {
 func TestRESTArtifactAddsRouteWithoutRebuild(t *testing.T) {
 	doc := routeCatalogDocument{
 		SchemaVersion: restSurfaceSchemaVersion,
-		Owner:         &routeCatalogOwner{Module: "saas-starter", Service: "accounts"},
+		Owner:         &routeCatalogOwner{Module: "host", Service: "accounts"},
 		Routes: []routeCatalogItem{{
 			Protocol:         gatewayProtocolREST,
 			Method:           "GET",
 			Path:             "/v2/public/plans",
 			Match:            "GATEWAY_MATCH_EXACT",
 			Procedure:        "/saas.accounts.v1.BillingService/ListPublicPlans",
-			Owner:            &routeCatalogOwner{Module: "saas-starter", Service: "accounts"},
+			Owner:            &routeCatalogOwner{Module: "host", Service: "accounts"},
 			UpstreamEndpoint: "rest",
 			Exposure:         exposurePublic,
 			Source:           "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
@@ -80,7 +80,7 @@ func TestRouteArtifactFailsClosed(t *testing.T) {
 		Path:             "/v1/public/plans",
 		Match:            matchExact,
 		Procedure:        "/saas.accounts.v1.BillingService/ListPublicPlans",
-		Owner:            &routeCatalogOwner{Module: "saas-starter", Service: "accounts"},
+		Owner:            &routeCatalogOwner{Module: "host", Service: "accounts"},
 		UpstreamEndpoint: "rest",
 		Exposure:         exposurePublic,
 		Source:           routeSourceDescriptor,
@@ -161,7 +161,7 @@ func TestRouteArtifactFailsClosed(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			doc := routeCatalogDocument{
 				SchemaVersion: restSurfaceSchemaVersion,
-				Owner:         &routeCatalogOwner{Module: "saas-starter", Service: "accounts"},
+				Owner:         &routeCatalogOwner{Module: "host", Service: "accounts"},
 				Routes:        []routeCatalogItem{valid},
 			}
 			test.mutate(&doc)
@@ -273,9 +273,9 @@ func routeBehaviorEntries(entries []*RouteEntry) []*RouteEntry {
 func TestRouteArtifactToleratesUnknownField(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "rest-surface.json")
 	route := `{"protocol":"GATEWAY_PROTOCOL_REST","method":"GET","path":"/v1/public/plans","match":"GATEWAY_MATCH_EXACT",` +
-		`"procedure":"/saas.accounts.v1.BillingService/ListPublicPlans","owner":{"module":"saas-starter","service":"accounts"},` +
+		`"procedure":"/saas.accounts.v1.BillingService/ListPublicPlans","owner":{"module":"host","service":"accounts"},` +
 		`"upstream_endpoint":"rest","exposure":"EXPOSURE_PUBLIC","source":"GATEWAY_ROUTE_SOURCE_DESCRIPTOR","future_field":42}`
-	body := `{"schema_version":"saas.rest.surface.v1","owner":{"module":"saas-starter","service":"accounts"},"routes":[` + route + `]}`
+	body := `{"schema_version":"saas.rest.surface.v1","owner":{"module":"host","service":"accounts"},"routes":[` + route + `]}`
 	require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 
 	entries, err := loadRESTRoutesFromArtifact(path)

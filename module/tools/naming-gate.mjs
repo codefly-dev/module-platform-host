@@ -514,7 +514,7 @@ function check() {
 // node resolves the main module through symlinks but leaves argv[1] exactly as written, so
 // comparing the two literally makes every command silently do nothing — exit 0, print nothing,
 // indistinguishable from a clean run — whenever the invoking path crosses a symlink. That is
-// reachable here, not theoretical: `modules/saas-starter` is a symlink to `module/`, which is the
+// reachable here, not theoretical: `modules/host` is a symlink to `module/`, which is the
 // composed view Codefly runs against, and /tmp is a symlink on macOS.
 const realPath = (path) => {
   try {

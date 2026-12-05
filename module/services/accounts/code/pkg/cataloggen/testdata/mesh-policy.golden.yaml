@@ -3,8 +3,8 @@
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
-  name: saas-starter-mtls
-  namespace: saas-starter
+  name: host-mtls
+  namespace: host
 spec:
   mtls:
     mode: STRICT
@@ -13,7 +13,7 @@ apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: allow-accounts-internal-authority
-  namespace: saas-starter
+  namespace: host
 spec:
   targetRefs:
     - kind: Service
@@ -24,7 +24,7 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/saas-starter/sa/auth-gateway
+              - cluster.local/ns/host/sa/auth-gateway
       to:
         - operation:
             paths:
@@ -89,7 +89,7 @@ apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
   name: deny-frontend-internal-http
-  namespace: saas-starter
+  namespace: host
 spec:
   targetRefs:
     - kind: Service
@@ -113,7 +113,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: waypoint
-  namespace: saas-starter
+  namespace: host
   labels:
     istio.io/waypoint-for: service
 spec:

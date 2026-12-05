@@ -20,7 +20,7 @@ func TestServiceCatalogCompilation(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, business.ValidateServiceCatalog(catalog))
 	require.Equal(t, business.ServiceCatalogSchemaVersion, catalog.GetSchemaVersion())
-	require.Equal(t, "saas-starter", catalog.GetOwner().GetModule())
+	require.Equal(t, "host", catalog.GetOwner().GetModule())
 	require.Equal(t, "accounts", catalog.GetOwner().GetService())
 	require.Equal(t, "saas.accounts.v1", catalog.GetApiPackage())
 	require.Equal(t, business.ServiceVersion, catalog.GetApiVersion())

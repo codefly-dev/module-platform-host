@@ -8,7 +8,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.1
 // - protoc             (unknown)
-// source: saas-starter_object-storage_grpc.proto
+// source: host_object-storage_grpc.proto
 
 // Package codefly.storage.v1 is the generic object-storage data plane: one
 // uniform API a client speaks, that a single server translates to S3, GCS,
@@ -684,5 +684,5 @@ var ObjectStorage_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "saas-starter_object-storage_grpc.proto",
+	Metadata: "host_object-storage_grpc.proto",
 }

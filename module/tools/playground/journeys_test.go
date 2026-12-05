@@ -55,7 +55,7 @@ func origin(t *testing.T) string {
 	if cli == "" {
 		cli = "codefly"
 	}
-	args := []string{"endpoint", "saas-starter/frontend", "--require-up"}
+	args := []string{"endpoint", "host/frontend", "--require-up"}
 	if scope := os.Getenv("PLAYGROUND_SCOPE"); scope != "" {
 		args = append(args, "--naming-scope", scope)
 	}

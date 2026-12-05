@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: saas-starter_accounts_grpc.proto
+// source: host_accounts_grpc.proto
 
 package accountsv1
 
@@ -56,11 +56,11 @@ func (x APIKeyEnvironment) String() string {
 }
 
 func (APIKeyEnvironment) Descriptor() protoreflect.EnumDescriptor {
-	return file_saas_starter_accounts_grpc_proto_enumTypes[0].Descriptor()
+	return file_host_accounts_grpc_proto_enumTypes[0].Descriptor()
 }
 
 func (APIKeyEnvironment) Type() protoreflect.EnumType {
-	return &file_saas_starter_accounts_grpc_proto_enumTypes[0]
+	return &file_host_accounts_grpc_proto_enumTypes[0]
 }
 
 func (x APIKeyEnvironment) Number() protoreflect.EnumNumber {
@@ -69,7 +69,7 @@ func (x APIKeyEnvironment) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use APIKeyEnvironment.Descriptor instead.
 func (APIKeyEnvironment) EnumDescriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{0}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{0}
 }
 
 type FixtureAuthentication struct {
@@ -81,7 +81,7 @@ type FixtureAuthentication struct {
 
 func (x *FixtureAuthentication) Reset() {
 	*x = FixtureAuthentication{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[0]
+	mi := &file_host_accounts_grpc_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -93,7 +93,7 @@ func (x *FixtureAuthentication) String() string {
 func (*FixtureAuthentication) ProtoMessage() {}
 
 func (x *FixtureAuthentication) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[0]
+	mi := &file_host_accounts_grpc_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -106,7 +106,7 @@ func (x *FixtureAuthentication) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FixtureAuthentication.ProtoReflect.Descriptor instead.
 func (*FixtureAuthentication) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{0}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *FixtureAuthentication) GetToken() string {
@@ -119,11 +119,11 @@ func (x *FixtureAuthentication) GetToken() string {
 type AuthenticateRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Provider string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
-	// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+	// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 	ProviderId string `protobuf:"bytes,2,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
-	// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+	// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 	ProviderEmail string `protobuf:"bytes,3,opt,name=provider_email,json=providerEmail,proto3" json:"provider_email,omitempty"`
-	// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+	// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 	EmailVerified bool              `protobuf:"varint,4,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	Profile       map[string]string `protobuf:"bytes,5,rep,name=profile,proto3" json:"profile,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	DeviceInfo    string            `protobuf:"bytes,6,opt,name=device_info,json=deviceInfo,proto3" json:"device_info,omitempty"`
@@ -137,7 +137,7 @@ type AuthenticateRequest struct {
 
 func (x *AuthenticateRequest) Reset() {
 	*x = AuthenticateRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[1]
+	mi := &file_host_accounts_grpc_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -149,7 +149,7 @@ func (x *AuthenticateRequest) String() string {
 func (*AuthenticateRequest) ProtoMessage() {}
 
 func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[1]
+	mi := &file_host_accounts_grpc_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -162,7 +162,7 @@ func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateRequest.ProtoReflect.Descriptor instead.
 func (*AuthenticateRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{1}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *AuthenticateRequest) GetProvider() string {
@@ -172,7 +172,7 @@ func (x *AuthenticateRequest) GetProvider() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 func (x *AuthenticateRequest) GetProviderId() string {
 	if x != nil {
 		return x.ProviderId
@@ -180,7 +180,7 @@ func (x *AuthenticateRequest) GetProviderId() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 func (x *AuthenticateRequest) GetProviderEmail() string {
 	if x != nil {
 		return x.ProviderEmail
@@ -188,7 +188,7 @@ func (x *AuthenticateRequest) GetProviderEmail() string {
 	return ""
 }
 
-// Deprecated: Marked as deprecated in saas-starter_accounts_grpc.proto.
+// Deprecated: Marked as deprecated in host_accounts_grpc.proto.
 func (x *AuthenticateRequest) GetEmailVerified() bool {
 	if x != nil {
 		return x.EmailVerified
@@ -245,7 +245,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[2]
+	mi := &file_host_accounts_grpc_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -257,7 +257,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[2]
+	mi := &file_host_accounts_grpc_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -270,7 +270,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{2}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *User) GetUuid() string {
@@ -292,7 +292,7 @@ type AuthenticateResponse struct {
 
 func (x *AuthenticateResponse) Reset() {
 	*x = AuthenticateResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[3]
+	mi := &file_host_accounts_grpc_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -304,7 +304,7 @@ func (x *AuthenticateResponse) String() string {
 func (*AuthenticateResponse) ProtoMessage() {}
 
 func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[3]
+	mi := &file_host_accounts_grpc_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -317,7 +317,7 @@ func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthenticateResponse.ProtoReflect.Descriptor instead.
 func (*AuthenticateResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{3}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AuthenticateResponse) GetAccessToken() string {
@@ -357,7 +357,7 @@ type RefreshTokenRequest struct {
 
 func (x *RefreshTokenRequest) Reset() {
 	*x = RefreshTokenRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[4]
+	mi := &file_host_accounts_grpc_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -369,7 +369,7 @@ func (x *RefreshTokenRequest) String() string {
 func (*RefreshTokenRequest) ProtoMessage() {}
 
 func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[4]
+	mi := &file_host_accounts_grpc_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -382,7 +382,7 @@ func (x *RefreshTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenRequest.ProtoReflect.Descriptor instead.
 func (*RefreshTokenRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{4}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RefreshTokenRequest) GetRefreshToken() string {
@@ -403,7 +403,7 @@ type RefreshTokenResponse struct {
 
 func (x *RefreshTokenResponse) Reset() {
 	*x = RefreshTokenResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[5]
+	mi := &file_host_accounts_grpc_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -415,7 +415,7 @@ func (x *RefreshTokenResponse) String() string {
 func (*RefreshTokenResponse) ProtoMessage() {}
 
 func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[5]
+	mi := &file_host_accounts_grpc_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -428,7 +428,7 @@ func (x *RefreshTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshTokenResponse.ProtoReflect.Descriptor instead.
 func (*RefreshTokenResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{5}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RefreshTokenResponse) GetAccessToken() string {
@@ -461,7 +461,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[6]
+	mi := &file_host_accounts_grpc_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -473,7 +473,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[6]
+	mi := &file_host_accounts_grpc_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -486,7 +486,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{6}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LogoutRequest) GetRefreshToken() string {
@@ -505,7 +505,7 @@ type JWKSResponse struct {
 
 func (x *JWKSResponse) Reset() {
 	*x = JWKSResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[7]
+	mi := &file_host_accounts_grpc_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -517,7 +517,7 @@ func (x *JWKSResponse) String() string {
 func (*JWKSResponse) ProtoMessage() {}
 
 func (x *JWKSResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[7]
+	mi := &file_host_accounts_grpc_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +530,7 @@ func (x *JWKSResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JWKSResponse.ProtoReflect.Descriptor instead.
 func (*JWKSResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{7}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *JWKSResponse) GetKeysJson() string {
@@ -548,7 +548,7 @@ type ListOrganizationsRequest struct {
 
 func (x *ListOrganizationsRequest) Reset() {
 	*x = ListOrganizationsRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[8]
+	mi := &file_host_accounts_grpc_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +560,7 @@ func (x *ListOrganizationsRequest) String() string {
 func (*ListOrganizationsRequest) ProtoMessage() {}
 
 func (x *ListOrganizationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[8]
+	mi := &file_host_accounts_grpc_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +573,7 @@ func (x *ListOrganizationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrganizationsRequest.ProtoReflect.Descriptor instead.
 func (*ListOrganizationsRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{8}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{8}
 }
 
 type Organization struct {
@@ -585,7 +585,7 @@ type Organization struct {
 
 func (x *Organization) Reset() {
 	*x = Organization{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[9]
+	mi := &file_host_accounts_grpc_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -597,7 +597,7 @@ func (x *Organization) String() string {
 func (*Organization) ProtoMessage() {}
 
 func (x *Organization) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[9]
+	mi := &file_host_accounts_grpc_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -610,7 +610,7 @@ func (x *Organization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Organization.ProtoReflect.Descriptor instead.
 func (*Organization) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{9}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Organization) GetId() string {
@@ -629,7 +629,7 @@ type ListOrganizationsResponse struct {
 
 func (x *ListOrganizationsResponse) Reset() {
 	*x = ListOrganizationsResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[10]
+	mi := &file_host_accounts_grpc_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -641,7 +641,7 @@ func (x *ListOrganizationsResponse) String() string {
 func (*ListOrganizationsResponse) ProtoMessage() {}
 
 func (x *ListOrganizationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[10]
+	mi := &file_host_accounts_grpc_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -654,7 +654,7 @@ func (x *ListOrganizationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrganizationsResponse.ProtoReflect.Descriptor instead.
 func (*ListOrganizationsResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{10}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListOrganizationsResponse) GetOrganizations() []*Organization {
@@ -674,7 +674,7 @@ type ResolveIdentityRequest struct {
 
 func (x *ResolveIdentityRequest) Reset() {
 	*x = ResolveIdentityRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[11]
+	mi := &file_host_accounts_grpc_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +686,7 @@ func (x *ResolveIdentityRequest) String() string {
 func (*ResolveIdentityRequest) ProtoMessage() {}
 
 func (x *ResolveIdentityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[11]
+	mi := &file_host_accounts_grpc_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +699,7 @@ func (x *ResolveIdentityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveIdentityRequest.ProtoReflect.Descriptor instead.
 func (*ResolveIdentityRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{11}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ResolveIdentityRequest) GetProvider() string {
@@ -730,7 +730,7 @@ type ResolveIdentityResponse struct {
 
 func (x *ResolveIdentityResponse) Reset() {
 	*x = ResolveIdentityResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[12]
+	mi := &file_host_accounts_grpc_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +742,7 @@ func (x *ResolveIdentityResponse) String() string {
 func (*ResolveIdentityResponse) ProtoMessage() {}
 
 func (x *ResolveIdentityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[12]
+	mi := &file_host_accounts_grpc_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +755,7 @@ func (x *ResolveIdentityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveIdentityResponse.ProtoReflect.Descriptor instead.
 func (*ResolveIdentityResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{12}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ResolveIdentityResponse) GetUserId() string {
@@ -809,7 +809,7 @@ type ValidateAPIKeyRequest struct {
 
 func (x *ValidateAPIKeyRequest) Reset() {
 	*x = ValidateAPIKeyRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[13]
+	mi := &file_host_accounts_grpc_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -821,7 +821,7 @@ func (x *ValidateAPIKeyRequest) String() string {
 func (*ValidateAPIKeyRequest) ProtoMessage() {}
 
 func (x *ValidateAPIKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[13]
+	mi := &file_host_accounts_grpc_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -834,7 +834,7 @@ func (x *ValidateAPIKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateAPIKeyRequest.ProtoReflect.Descriptor instead.
 func (*ValidateAPIKeyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{13}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ValidateAPIKeyRequest) GetKey() string {
@@ -860,7 +860,7 @@ type ValidateAPIKeyResponse struct {
 
 func (x *ValidateAPIKeyResponse) Reset() {
 	*x = ValidateAPIKeyResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[14]
+	mi := &file_host_accounts_grpc_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -872,7 +872,7 @@ func (x *ValidateAPIKeyResponse) String() string {
 func (*ValidateAPIKeyResponse) ProtoMessage() {}
 
 func (x *ValidateAPIKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[14]
+	mi := &file_host_accounts_grpc_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -885,7 +885,7 @@ func (x *ValidateAPIKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateAPIKeyResponse.ProtoReflect.Descriptor instead.
 func (*ValidateAPIKeyResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{14}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ValidateAPIKeyResponse) GetValid() bool {
@@ -954,7 +954,7 @@ type Permission struct {
 
 func (x *Permission) Reset() {
 	*x = Permission{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[15]
+	mi := &file_host_accounts_grpc_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +966,7 @@ func (x *Permission) String() string {
 func (*Permission) ProtoMessage() {}
 
 func (x *Permission) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[15]
+	mi := &file_host_accounts_grpc_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +979,7 @@ func (x *Permission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Permission.ProtoReflect.Descriptor instead.
 func (*Permission) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{15}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Permission) GetResource() string {
@@ -1008,7 +1008,7 @@ type CreateAPIKeyRequest struct {
 
 func (x *CreateAPIKeyRequest) Reset() {
 	*x = CreateAPIKeyRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[16]
+	mi := &file_host_accounts_grpc_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1020,7 +1020,7 @@ func (x *CreateAPIKeyRequest) String() string {
 func (*CreateAPIKeyRequest) ProtoMessage() {}
 
 func (x *CreateAPIKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[16]
+	mi := &file_host_accounts_grpc_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1033,7 +1033,7 @@ func (x *CreateAPIKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAPIKeyRequest.ProtoReflect.Descriptor instead.
 func (*CreateAPIKeyRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{16}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CreateAPIKeyRequest) GetOrganizationId() string {
@@ -1073,7 +1073,7 @@ type CreateAPIKeyResponse struct {
 
 func (x *CreateAPIKeyResponse) Reset() {
 	*x = CreateAPIKeyResponse{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[17]
+	mi := &file_host_accounts_grpc_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1085,7 +1085,7 @@ func (x *CreateAPIKeyResponse) String() string {
 func (*CreateAPIKeyResponse) ProtoMessage() {}
 
 func (x *CreateAPIKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[17]
+	mi := &file_host_accounts_grpc_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1098,7 +1098,7 @@ func (x *CreateAPIKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAPIKeyResponse.ProtoReflect.Descriptor instead.
 func (*CreateAPIKeyResponse) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{17}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateAPIKeyResponse) GetPlaintextKey() string {
@@ -1122,7 +1122,7 @@ type WorkContextScope struct {
 
 func (x *WorkContextScope) Reset() {
 	*x = WorkContextScope{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[18]
+	mi := &file_host_accounts_grpc_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1134,7 +1134,7 @@ func (x *WorkContextScope) String() string {
 func (*WorkContextScope) ProtoMessage() {}
 
 func (x *WorkContextScope) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[18]
+	mi := &file_host_accounts_grpc_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1147,7 +1147,7 @@ func (x *WorkContextScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkContextScope.ProtoReflect.Descriptor instead.
 func (*WorkContextScope) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{18}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *WorkContextScope) GetResourceKind() string {
@@ -1181,7 +1181,7 @@ type WorkContextRevisionSubject struct {
 
 func (x *WorkContextRevisionSubject) Reset() {
 	*x = WorkContextRevisionSubject{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[19]
+	mi := &file_host_accounts_grpc_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1193,7 +1193,7 @@ func (x *WorkContextRevisionSubject) String() string {
 func (*WorkContextRevisionSubject) ProtoMessage() {}
 
 func (x *WorkContextRevisionSubject) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[19]
+	mi := &file_host_accounts_grpc_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1206,7 +1206,7 @@ func (x *WorkContextRevisionSubject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkContextRevisionSubject.ProtoReflect.Descriptor instead.
 func (*WorkContextRevisionSubject) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{19}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WorkContextRevisionSubject) GetPrincipalId() string {
@@ -1237,7 +1237,7 @@ type CheckAuthorizationRevisionRequest struct {
 
 func (x *CheckAuthorizationRevisionRequest) Reset() {
 	*x = CheckAuthorizationRevisionRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[20]
+	mi := &file_host_accounts_grpc_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1249,7 +1249,7 @@ func (x *CheckAuthorizationRevisionRequest) String() string {
 func (*CheckAuthorizationRevisionRequest) ProtoMessage() {}
 
 func (x *CheckAuthorizationRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[20]
+	mi := &file_host_accounts_grpc_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1262,7 +1262,7 @@ func (x *CheckAuthorizationRevisionRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use CheckAuthorizationRevisionRequest.ProtoReflect.Descriptor instead.
 func (*CheckAuthorizationRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{20}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CheckAuthorizationRevisionRequest) GetOrgId() string {
@@ -1320,7 +1320,7 @@ type AuthorizeEvidenceReadRequest struct {
 
 func (x *AuthorizeEvidenceReadRequest) Reset() {
 	*x = AuthorizeEvidenceReadRequest{}
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[21]
+	mi := &file_host_accounts_grpc_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1332,7 @@ func (x *AuthorizeEvidenceReadRequest) String() string {
 func (*AuthorizeEvidenceReadRequest) ProtoMessage() {}
 
 func (x *AuthorizeEvidenceReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_starter_accounts_grpc_proto_msgTypes[21]
+	mi := &file_host_accounts_grpc_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1345,7 @@ func (x *AuthorizeEvidenceReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeEvidenceReadRequest.ProtoReflect.Descriptor instead.
 func (*AuthorizeEvidenceReadRequest) Descriptor() ([]byte, []int) {
-	return file_saas_starter_accounts_grpc_proto_rawDescGZIP(), []int{21}
+	return file_host_accounts_grpc_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AuthorizeEvidenceReadRequest) GetOrgId() string {
@@ -1383,11 +1383,11 @@ func (x *AuthorizeEvidenceReadRequest) GetSessionId() string {
 	return ""
 }
 
-var File_saas_starter_accounts_grpc_proto protoreflect.FileDescriptor
+var File_host_accounts_grpc_proto protoreflect.FileDescriptor
 
-const file_saas_starter_accounts_grpc_proto_rawDesc = "" +
+const file_host_accounts_grpc_proto_rawDesc = "" +
 	"\n" +
-	" saas-starter_accounts_grpc.proto\x12\x10saas.accounts.v1\x1a\x1bgoogle/protobuf/empty.proto\"-\n" +
+	"\x18host_accounts_grpc.proto\x12\x10saas.accounts.v1\x1a\x1bgoogle/protobuf/empty.proto\"-\n" +
 	"\x15FixtureAuthentication\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\"\xae\x03\n" +
 	"\x13AuthenticateRequest\x12\x1a\n" +
@@ -1513,24 +1513,24 @@ const file_saas_starter_accounts_grpc_proto_rawDesc = "" +
 	"\x0eValidateAPIKey\x12'.saas.accounts.v1.ValidateAPIKeyRequest\x1a(.saas.accounts.v1.ValidateAPIKeyResponse2\xe0\x01\n" +
 	"\x12WorkContextService\x12i\n" +
 	"\x1aCheckAuthorizationRevision\x123.saas.accounts.v1.CheckAuthorizationRevisionRequest\x1a\x16.google.protobuf.Empty\x12_\n" +
-	"\x15AuthorizeEvidenceRead\x12..saas.accounts.v1.AuthorizeEvidenceReadRequest\x1a\x16.google.protobuf.EmptyB\xe7\x01\n" +
-	"\x14com.saas.accounts.v1B\x1cSaasStarterAccountsGrpcProtoP\x01ZOgithub.com/codefly-dev/cli/pkg/builder/clients/saas-starter/accounts;accountsv1\xa2\x02\x03SAX\xaa\x02\x10Saas.Accounts.V1\xca\x02\x10Saas\\Accounts\\V1\xe2\x02\x1cSaas\\Accounts\\V1\\GPBMetadata\xea\x02\x12Saas::Accounts::V1b\x06proto3"
+	"\x15AuthorizeEvidenceRead\x12..saas.accounts.v1.AuthorizeEvidenceReadRequest\x1a\x16.google.protobuf.EmptyB\xd8\x01\n" +
+	"\x14com.saas.accounts.v1B\x15HostAccountsGrpcProtoP\x01ZGgithub.com/codefly-dev/cli/pkg/builder/clients/host/accounts;accountsv1\xa2\x02\x03SAX\xaa\x02\x10Saas.Accounts.V1\xca\x02\x10Saas\\Accounts\\V1\xe2\x02\x1cSaas\\Accounts\\V1\\GPBMetadata\xea\x02\x12Saas::Accounts::V1b\x06proto3"
 
 var (
-	file_saas_starter_accounts_grpc_proto_rawDescOnce sync.Once
-	file_saas_starter_accounts_grpc_proto_rawDescData []byte
+	file_host_accounts_grpc_proto_rawDescOnce sync.Once
+	file_host_accounts_grpc_proto_rawDescData []byte
 )
 
-func file_saas_starter_accounts_grpc_proto_rawDescGZIP() []byte {
-	file_saas_starter_accounts_grpc_proto_rawDescOnce.Do(func() {
-		file_saas_starter_accounts_grpc_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_saas_starter_accounts_grpc_proto_rawDesc), len(file_saas_starter_accounts_grpc_proto_rawDesc)))
+func file_host_accounts_grpc_proto_rawDescGZIP() []byte {
+	file_host_accounts_grpc_proto_rawDescOnce.Do(func() {
+		file_host_accounts_grpc_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_host_accounts_grpc_proto_rawDesc), len(file_host_accounts_grpc_proto_rawDesc)))
 	})
-	return file_saas_starter_accounts_grpc_proto_rawDescData
+	return file_host_accounts_grpc_proto_rawDescData
 }
 
-var file_saas_starter_accounts_grpc_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_saas_starter_accounts_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
-var file_saas_starter_accounts_grpc_proto_goTypes = []any{
+var file_host_accounts_grpc_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_host_accounts_grpc_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_host_accounts_grpc_proto_goTypes = []any{
 	(APIKeyEnvironment)(0),                    // 0: saas.accounts.v1.APIKeyEnvironment
 	(*FixtureAuthentication)(nil),             // 1: saas.accounts.v1.FixtureAuthentication
 	(*AuthenticateRequest)(nil),               // 2: saas.accounts.v1.AuthenticateRequest
@@ -1558,7 +1558,7 @@ var file_saas_starter_accounts_grpc_proto_goTypes = []any{
 	nil,                                       // 24: saas.accounts.v1.ValidateAPIKeyResponse.AttributesEntry
 	(*emptypb.Empty)(nil),                     // 25: google.protobuf.Empty
 }
-var file_saas_starter_accounts_grpc_proto_depIdxs = []int32{
+var file_host_accounts_grpc_proto_depIdxs = []int32{
 	23, // 0: saas.accounts.v1.AuthenticateRequest.profile:type_name -> saas.accounts.v1.AuthenticateRequest.ProfileEntry
 	1,  // 1: saas.accounts.v1.AuthenticateRequest.fixture:type_name -> saas.accounts.v1.FixtureAuthentication
 	3,  // 2: saas.accounts.v1.AuthenticateResponse.user:type_name -> saas.accounts.v1.User
@@ -1595,32 +1595,32 @@ var file_saas_starter_accounts_grpc_proto_depIdxs = []int32{
 	0,  // [0:9] is the sub-list for field type_name
 }
 
-func init() { file_saas_starter_accounts_grpc_proto_init() }
-func file_saas_starter_accounts_grpc_proto_init() {
-	if File_saas_starter_accounts_grpc_proto != nil {
+func init() { file_host_accounts_grpc_proto_init() }
+func file_host_accounts_grpc_proto_init() {
+	if File_host_accounts_grpc_proto != nil {
 		return
 	}
-	file_saas_starter_accounts_grpc_proto_msgTypes[1].OneofWrappers = []any{
+	file_host_accounts_grpc_proto_msgTypes[1].OneofWrappers = []any{
 		(*AuthenticateRequest_Fixture)(nil),
 	}
-	file_saas_starter_accounts_grpc_proto_msgTypes[20].OneofWrappers = []any{}
-	file_saas_starter_accounts_grpc_proto_msgTypes[21].OneofWrappers = []any{}
+	file_host_accounts_grpc_proto_msgTypes[20].OneofWrappers = []any{}
+	file_host_accounts_grpc_proto_msgTypes[21].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_saas_starter_accounts_grpc_proto_rawDesc), len(file_saas_starter_accounts_grpc_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_accounts_grpc_proto_rawDesc), len(file_host_accounts_grpc_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   5,
 		},
-		GoTypes:           file_saas_starter_accounts_grpc_proto_goTypes,
-		DependencyIndexes: file_saas_starter_accounts_grpc_proto_depIdxs,
-		EnumInfos:         file_saas_starter_accounts_grpc_proto_enumTypes,
-		MessageInfos:      file_saas_starter_accounts_grpc_proto_msgTypes,
+		GoTypes:           file_host_accounts_grpc_proto_goTypes,
+		DependencyIndexes: file_host_accounts_grpc_proto_depIdxs,
+		EnumInfos:         file_host_accounts_grpc_proto_enumTypes,
+		MessageInfos:      file_host_accounts_grpc_proto_msgTypes,
 	}.Build()
-	File_saas_starter_accounts_grpc_proto = out.File
-	file_saas_starter_accounts_grpc_proto_goTypes = nil
-	file_saas_starter_accounts_grpc_proto_depIdxs = nil
+	File_host_accounts_grpc_proto = out.File
+	file_host_accounts_grpc_proto_goTypes = nil
+	file_host_accounts_grpc_proto_depIdxs = nil
 }

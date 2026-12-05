@@ -9,7 +9,7 @@ languages:
 sources:
     - package: local
       version: 0.0.0
-      module: saas-starter
+      module: host
       service: accounts
       endpoint: authority
       contract-digest: sha256:1f91d640a6882a9f46139747b72a9f5cd48b006028aaf606e99ff27fcdf1b861

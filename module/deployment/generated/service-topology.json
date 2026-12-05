@@ -1,7 +1,7 @@
 {
   "schema_version": "saas.deployment.topology.v1",
-  "module": "saas-starter",
-  "namespace": "saas-starter",
+  "module": "host",
+  "namespace": "host",
   "services": [
     {
       "name": "accounts",
