@@ -1546,7 +1546,7 @@ violation, why the rule exists and what to do instead.
 - **OS-PRESIGN-001** Bound every presigned URL and check what an upload left. Do: Ask for the shortest lifetime the transfer needs; the Store refuses one over its limit (15 minutes unless WithPresignLimit says otherwise). Write through Put when the object is small or a Watch consumer must hear of it. After a presigned upload, Head the object and check its size and type before recording it. On MinIO, bind the type with PresignPutTyped and the size with PresignPost. Don't: Record a presigned upload as stored without reading it back, hand out a URL as a long-lived link, or expect a size or type bound on S3, GCS or Azure: the gateway answers UNIMPLEMENTED rather than sign one unbounded.
 - **OS-WATCH-001** Treat Watch as a hint and reconcile against List. Do: Use an event to react sooner, and List the prefix periodically and after every dropped or ended stream to find what was missed, then watch again. A consumer that needs every write across replicas subscribes to the backing store's own notifications. Don't: Treat Watch as a log, or delete or skip work because no event arrived.
 
-### codefly.dev/postgres:0.0.164 (dependency saas-starter/store)
+### codefly.dev/postgres:0.0.166 (dependency saas-starter/store)
 
 **Summary** Reach Postgres only through the service library (libs/go for Go, libs/python for Python). Store owns the separate read and write connections, role selection, tenant binding and transaction lifecycle. Maintenance owns cross-tenant background transactions. OpenPool (Python: open_pool) opens connections for SDK-owned transactions or session leases without adding tenant, role or transaction confinement.
 

@@ -19,7 +19,7 @@ agent:
     # 0.0.164: creates a declared runtime-read-only role no migration made and
     # switches the read-only login to it (app_tenant_read below); its libs/go
     # (v0.0.165) is the library accounts opens every transaction through.
-    version: 0.0.164
+    version: 0.0.166
     publisher: codefly.dev
 endpoints:
     - name: tcp
