@@ -4,9 +4,10 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"testing"
+
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
-	"testing"
 
 	accountsv1 "auth-gateway/pkg/gen/saas/accounts/v1"
 
