@@ -12,7 +12,7 @@ sources:
       module: host
       service: accounts
       endpoint: authority
-      contract-digest: sha256:1f91d640a6882a9f46139747b72a9f5cd48b006028aaf606e99ff27fcdf1b861
+      contract-digest: sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379
       services:
         - ModuleCapabilitiesService
 generated-by:
