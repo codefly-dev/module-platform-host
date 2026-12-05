@@ -92,7 +92,7 @@ an older Core drops any manifest carrying a field it does not know and reports
 SDK revision for tracing startup and shutdown. Before a host release, move to
 a tagged Core release that contains the qualified commit. Run qualification
 with `GOWORK=off` so a workspace cannot mask the pins.
-Accounts requires Go 1.27.4. All go-grpc services pin agent 0.1.78,
+Accounts requires Go 1.27.4. All go-grpc services pin agent 0.1.80,
 whose builder uses Go 1.27.4 under `GOTOOLCHAIN=local`; CI uses the same patch.
 Go 1.27.0 is affected by [GO-2026-6613](https://pkg.go.dev/vuln/GO-2026-6613),
 and Go 1.27.2 by [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809).
@@ -108,7 +108,7 @@ that image, so the module pins the released agent rather than restating the dige
 An empty legacy response is not evidence that tests passed; do not bypass that
 check or disable the service's test phase to accept it.
 
-CI selects released Codefly CLI **v0.1.261** in
+CI selects released Codefly CLI **v0.1.266** in
 `scripts/ci/install-codefly.sh` for every planner/executor job. The service jobs provision the v1 agent
 revisions in `scripts/ci/agent-sources.tsv`. Use that CLI
 for local runtime qualification too: the accounts service declares Codefly's
