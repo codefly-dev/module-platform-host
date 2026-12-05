@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
 	"testing"
 
 	accountsv1 "auth-gateway/pkg/gen/saas/accounts/v1"
@@ -99,5 +102,20 @@ func TestAModuleIsRoutedToTheEndpointTheCompositionAddressed(t *testing.T) {
 			}
 			require.Equal(t, tc.want, upstreams["documents"].String())
 		})
+	}
+}
+
+func TestAdmittedHTTPOriginKeepsTheSDKTransport(t *testing.T) {
+	target := "accounts.example.test"
+	for _, test := range []struct {
+		transport credentials.TransportCredentials
+		want      string
+	}{
+		{insecure.NewCredentials(), "http://" + target},
+		{credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12}), "https://" + target},
+	} {
+		if got := admittedHTTPOrigin(target, test.transport); got != test.want {
+			t.Fatalf("admittedHTTPOrigin(%v) = %q; want %q", test.transport.Info(), got, test.want)
+		}
 	}
 }

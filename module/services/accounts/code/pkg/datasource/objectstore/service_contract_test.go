@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"google.golang.org/grpc/credentials/insecure"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -172,7 +173,7 @@ func startGateway(t *testing.T, store *httptest.Server) storagev1.ObjectStorageC
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	cc, err := Dial(listen, "contract-token")
+	cc, err := Dial(listen, insecure.NewCredentials(), "contract-token")
 	if err != nil {
 		t.Fatal(err)
 	}

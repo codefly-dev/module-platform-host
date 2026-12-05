@@ -2,10 +2,13 @@ package objectstore
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 	"net"
+	"net/http/httptest"
 	"sort"
 	"strings"
 	"sync"
@@ -17,7 +20,11 @@ import (
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/health"
+	healthv1 "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/protoadapt"
@@ -540,5 +547,41 @@ func TestFilesConnectorOverTheService(t *testing.T) {
 	}
 	if len(next.Changes) != 1 || next.Changes[0].Kind != connector.ChangeDeleted || next.Changes[0].Locator != "kb/2026-b.md" {
 		t.Fatalf("after a delete, changes = %+v, want kb/2026-b.md deleted", next.Changes)
+	}
+}
+
+// Dial must honor the credentials selected at admission. A plaintext client
+// cannot complete this RPC. The receiver also verifies the per-call credential.
+func TestDialCarriesTheServiceTokenOverTheAdmittedTLSConnection(t *testing.T) {
+	const token = "test-only-storage-token"
+	srv := grpc.NewServer(grpc.UnaryInterceptor(func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
+		values := metadata.ValueFromIncomingContext(ctx, "x-codefly-token")
+		if len(values) != 1 || values[0] != token {
+			return nil, status.Error(codes.Unauthenticated, "missing service credential")
+		}
+		return next(ctx, req)
+	}))
+	t.Cleanup(srv.Stop)
+	healthv1.RegisterHealthServer(srv, health.NewServer())
+	listener := httptest.NewUnstartedServer(srv)
+	listener.EnableHTTP2 = true
+	listener.StartTLS()
+	t.Cleanup(listener.Close)
+	roots := x509.NewCertPool()
+	roots.AddCert(listener.Certificate())
+	transport := credentials.NewTLS(&tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12})
+	conn, err := Dial(listener.Listener.Addr().String(), transport, token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	answer, err := healthv1.NewHealthClient(conn).Check(ctx, &healthv1.HealthCheckRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if answer.GetStatus() != healthv1.HealthCheckResponse_SERVING {
+		t.Fatalf("unexpected status %v", answer.GetStatus())
 	}
 }

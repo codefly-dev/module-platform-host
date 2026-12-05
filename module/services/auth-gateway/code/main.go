@@ -23,7 +23,7 @@ import (
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 )
 
@@ -92,21 +92,16 @@ func main() {
 
 	// Upstream HTTP URLs used by the gateway listener.
 	apiRestNet := codefly.For(ctx).Service("accounts").API("rest").NetworkInstance()
-	apiHTTPURL := ""
-	internalAPIAddr := ""
-	if apiRestNet != nil {
-		apiHTTPURL = fmt.Sprintf("http://%s:%d", apiRestNet.Hostname, apiRestNet.Port)
-		internalAPIAddr = fmt.Sprintf("%s:%d", apiRestNet.Hostname, apiRestNet.Port)
+	if apiRestNet == nil {
+		panic("accounts private REST/internal-gRPC endpoint not available")
 	}
-	if internalAPIAddr == "" {
-		panic("api private REST/internal-gRPC endpoint not available")
+	internalAPIAddr, internalTransport, err := host.Endpoint(ctx, apiRestNet.Address)
+	if err != nil {
+		panic(fmt.Sprintf("accounts private REST/internal-gRPC endpoint: %v", err))
 	}
+	apiHTTPURL := admittedHTTPOrigin(internalAPIAddr, internalTransport)
 	apiConnectNet := codefly.For(ctx).Service("accounts").API("connect").NetworkInstance()
-	apiConnectURL := ""
-	if apiConnectNet != nil {
-		apiConnectURL = fmt.Sprintf("http://%s:%d", apiConnectNet.Hostname, apiConnectNet.Port)
-	}
-	internalAPIConn, err := grpc.NewClient(internalAPIAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	internalAPIConn, err := grpc.NewClient(internalAPIAddr, host.DialOptions(internalTransport)...)
 	if err != nil {
 		panic(fmt.Sprintf("cannot connect to internal api at %s: %v", internalAPIAddr, err))
 	}
@@ -119,10 +114,11 @@ func main() {
 	if apiConnectNet == nil {
 		panic("accounts' connect endpoint is not available: the hop asks the authority interface there")
 	}
-	authorityTarget, authorityTransport, err := host.Endpoint(ctx, fmt.Sprintf("http://%s:%d", apiConnectNet.Hostname, apiConnectNet.Port))
+	authorityTarget, authorityTransport, err := host.Endpoint(ctx, apiConnectNet.Address)
 	if err != nil {
 		panic(fmt.Sprintf("accounts' authority interface: %v", err))
 	}
+	apiConnectURL := admittedHTTPOrigin(authorityTarget, authorityTransport)
 	authorityConn, err := grpc.NewClient(authorityTarget, host.DialOptions(authorityTransport)...)
 	if err != nil {
 		panic(fmt.Sprintf("cannot connect to accounts' authority interface at %s: %v", authorityTarget, err))
@@ -510,4 +506,13 @@ func warmWorkContextKeys(ctx context.Context, verifier *workContextVerifier) {
 		}
 	}
 	log.Printf("WARNING: could not warm Work Context keys: %v (presented Work Contexts fail closed until keys load)", err)
+}
+
+// admittedHTTPOrigin uses the same transport for the HTTP and gRPC faces of
+// each SDK-selected Accounts endpoint.
+func admittedHTTPOrigin(target string, transport credentials.TransportCredentials) string {
+	if transport.Info().SecurityProtocol == "tls" {
+		return "https://" + target
+	}
+	return "http://" + target
 }
