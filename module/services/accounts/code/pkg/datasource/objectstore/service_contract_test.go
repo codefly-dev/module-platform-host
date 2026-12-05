@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/grpc/credentials/insecure"
+
 	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
 
 	"accounts/pkg/datasource/connector"
@@ -172,7 +174,7 @@ func startGateway(t *testing.T, store *httptest.Server) storagev1.ObjectStorageC
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	cc, err := Dial(listen, "contract-token")
+	cc, err := Dial(listen, insecure.NewCredentials(), "contract-token")
 	if err != nil {
 		t.Fatal(err)
 	}

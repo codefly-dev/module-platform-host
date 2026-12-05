@@ -41,6 +41,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/codefly-dev/authority/libraries/authority-client/go/host"
 	"github.com/codefly-dev/authority/libraries/solutionhost/go/workloadidentity/native"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/wool"
@@ -3230,7 +3231,11 @@ func dialObjectStorage(ctx context.Context) (*grpc.ClientConn, error) {
 		return nil, nil
 	}
 	token, _ := codefly.For(ctx).Service("object-storage").Secret("object-storage", "token")
-	conn, err := objectstore.Dial(network.Address, token)
+	target, transport, err := host.Endpoint(ctx, network.Address)
+	if err != nil {
+		return nil, fmt.Errorf("object-storage transport: %w", err)
+	}
+	conn, err := objectstore.Dial(target, transport, token)
 	if err != nil {
 		return nil, fmt.Errorf("dial object-storage: %w", err)
 	}

@@ -9,11 +9,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/codefly-dev/authority/libraries/authority-client/go/host"
 	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 
 	"accounts/pkg/datasource/connector"
@@ -329,12 +330,10 @@ func CheckService(ctx context.Context, client storagev1.ObjectStorageClient) err
 	return nil
 }
 
-// Dial opens a connection to the object-storage service at addr, presenting
-// token as x-codefly-token on every call. The service is reached in plaintext
-// inside the cell, where the mesh secures the hop; an empty token dials
-// without one, which is a deployed cell's profile.
-func Dial(addr, token string) (*grpc.ClientConn, error) {
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+// Dial connects the generated storage client using the transport admitted for
+// the SDK-resolved service, with the optional per-run credential on every call.
+func Dial(addr string, transport credentials.TransportCredentials, token string) (*grpc.ClientConn, error) {
+	opts := host.DialOptions(transport)
 	if token != "" {
 		opts = append(opts, grpc.WithPerRPCCredentials(serviceToken(token)))
 	}
