@@ -1416,11 +1416,16 @@ test("the reader and an independent text scan agree on every workflow's job set"
   }
 });
 
-test("every job in the shipped workflows reads back with usable steps", () => {
+test("every shipped job reads back with usable steps or its reusable workflow", () => {
   const workflows = join(REPOSITORY_ROOT, ".github", "workflows");
   for (const file of readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f))) {
     const document = parseWorkflowYaml(readFileSync(join(workflows, file), "utf8"));
     for (const [name, job] of Object.entries(document.jobs)) {
+      if (typeof job.uses === "string") {
+        assert.match(job.uses, /(?:^|\/)\.github\/workflows\/[^@]+\.ya?ml(?:@[^ ]+)?$/);
+        assert.equal(job.steps, undefined);
+        continue;
+      }
       assert.ok(Array.isArray(job.steps) && job.steps.length > 0, `${file}: ${name} lost its steps`);
       for (const step of job.steps) {
         assert.ok(

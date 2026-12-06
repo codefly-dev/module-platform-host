@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   networking:
-    uses: codefly-dev/.github/.github/workflows/networking.yml@5193c3f3db806bda45bef85854bc021692e5eb29
+    uses: codefly-dev/.github/.github/workflows/networking.yml@5193c3f3db806bda45bef85854bc021692e5eb29 # codefly-dev/.github PR 17, SDK netguard ef3d1e45
