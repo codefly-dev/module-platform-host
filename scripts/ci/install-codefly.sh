@@ -2,9 +2,13 @@
 # The hosted CI runner is Linux x64. Keep the release and archive digest paired.
 set -euo pipefail
 
-version="${CODEFLY_VERSION:-0.1.266}"
+version="${CODEFLY_VERSION:-0.1.267}"
 source_revision=""
 case "${version}" in
+  0.1.267)
+    # Core v0.20.5 fixes native service port handoff on macOS.
+    checksum=4d3ea69d2d433153106eacc5a3ed02adf5eb382e0b7cd6ccd080a140a82f66e1
+    ;;
   0.1.266)
     # Built on Core v0.20.2 at source commit
     # fecc2773a993e92e959ac59006c2bd4665c2a857. Usage lint resolves calls made

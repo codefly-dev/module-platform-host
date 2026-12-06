@@ -3,7 +3,7 @@ version: 0.0.0
 agent:
     kind: codefly:service
     name: object-storage
-    version: 0.0.25
+    version: 0.0.26
     publisher: codefly.dev
 endpoints:
     - name: grpc
