@@ -26,7 +26,7 @@ type otelMetrics struct {
 // environment names. It is only for a process that was given one: with no
 // OTEL_EXPORTER_OTLP_ENDPOINT it refuses rather than build an exporter, because
 // an otlpmetricgrpc exporter with nothing configured dials its own default,
-// localhost:4317 over TLS, and a process that exports to nowhere reports success.
+// the default loopback collector over TLS, and a process that exports to nowhere reports success.
 func enableOTELMetrics(ctx context.Context) (*otelMetrics, error) {
 	if err := requireMetricsEndpoint(); err != nil {
 		return nil, err

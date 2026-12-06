@@ -1,53 +1,84 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 
-const port = 4317;
-const origin = `http://127.0.0.1:${port}`;
-const child = spawn(process.execPath, [".next/standalone/server.js"], {
-  env: {
-    ...process.env,
-    HOSTNAME: "127.0.0.1",
-    MARKETING_CATALOG_URL: "http://localhost:9",
-    MARKETING_ENABLED: "true",
-    MARKETING_INDEXABLE: "false",
-    MARKETING_RELEASE: "smoke-test",
-    MARKETING_STRICT_READINESS: "0",
-    NODE_ENV: "production",
-    PORT: String(port),
-  },
-  stdio: ["ignore", "pipe", "pipe"],
-});
-
-let output = "";
-child.stdout.on("data", (chunk) => {
-  output += chunk;
-});
-child.stderr.on("data", (chunk) => {
-  output += chunk;
-});
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    if (child.exitCode !== null) throw new Error(output);
-    try {
-      const response = await fetch(`${origin}/api/health`);
-      if (response.ok) return;
-    } catch {}
-    await delay(250);
-  }
-  throw new Error(`marketing server did not become healthy\n${output}`);
+// Next's standalone entry point treats zero as its default port. Ask the OS
+// for a candidate and retry if another listener binds it during the handoff.
+async function candidatePort() {
+  const reservation = createServer();
+  reservation.listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const { port } = reservation.address();
+  await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
+  return port;
 }
 
+const release = `smoke-${randomUUID()}`;
+
+async function startStandalone() {
+  for (let retry = 0; retry < 5; retry += 1) {
+    const port = await candidatePort();
+    const origin = `http://127.0.0.1:${port}`;
+    const child = spawn(process.execPath, [".next/standalone/server.js"], {
+      env: {
+        ...process.env,
+        HOSTNAME: "127.0.0.1",
+        MARKETING_CATALOG_URL: "https://catalog.invalid",
+        MARKETING_ENABLED: "true",
+        MARKETING_INDEXABLE: "false",
+        MARKETING_RELEASE: release,
+        MARKETING_STRICT_READINESS: "0",
+        NODE_ENV: "production",
+        PORT: String(port),
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    let output = "";
+    child.stdout.on("data", (chunk) => {
+      output += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      output += chunk;
+    });
+
+    let childError;
+    child.once("error", error => { childError = error; });
+    try {
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        if (childError) throw childError;
+        if (child.exitCode !== null || child.signalCode !== null) {
+          if (output.includes("EADDRINUSE")) break;
+          throw new Error(output);
+        }
+        try {
+          const response = await fetch(`${origin}/api/health`);
+          // Confirm the process behind the response is this run's child.
+          if (response.ok && (await response.json()).release === release) return { child, origin };
+        } catch {}
+        await delay(250);
+      }
+      if (!output.includes("EADDRINUSE")) throw new Error(`marketing server did not become healthy\n${output}`);
+    } catch (error) {
+      child.kill("SIGTERM");
+      throw error;
+    }
+  }
+  throw new Error("marketing smoke could not bind a listener after five attempts");
+}
+
+const { child, origin } = await startStandalone();
 try {
-  await waitForServer();
   const healthResponse = await fetch(`${origin}/api/health`);
   assert.match(healthResponse.headers.get("cache-control") ?? "", /no-store/);
   const health = await healthResponse.json();
   assert.deepEqual(health, {
     status: "ok",
     service: "marketing",
-    release: "smoke-test",
+    release,
     enabled: true,
   });
 

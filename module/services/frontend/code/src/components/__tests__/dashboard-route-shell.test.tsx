@@ -52,7 +52,7 @@ describe("the dashboard shell", () => {
 	it("offers no second way to narrow the view beside casting", async () => {
 		server.use(
 			http.post(
-				"http://localhost:3000/host.installation.v1.InstallationService/ListHeld",
+				"/host.installation.v1.InstallationService/ListHeld",
 				() =>
 					HttpResponse.json({
 						installations: [

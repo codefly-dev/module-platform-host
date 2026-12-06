@@ -20,6 +20,10 @@ import (
 	"testing"
 	"time"
 
+	resourcev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	"github.com/codefly-dev/core/network"
+	"github.com/codefly-dev/core/resources"
+
 	"accounts/fixtures"
 	"accounts/internal/deliverytest"
 	"accounts/pkg/auth"
@@ -37,7 +41,6 @@ import (
 	codefly "github.com/codefly-dev/sdk-go"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -109,7 +112,7 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 	require.NoError(t, err)
 	go func() { _ = server.Serve(listener) }()
 	defer server.Stop()
-	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := network.NativeGRPC(&resourcev1.NetworkInstance{Address: listener.Addr().String(), Access: resources.NewNativeNetworkAccess()}, nil)
 	require.NoError(t, err)
 	defer func() { _ = conn.Close() }()
 	queue := httptest.NewServer(NewInstallationStepHandler(svc))

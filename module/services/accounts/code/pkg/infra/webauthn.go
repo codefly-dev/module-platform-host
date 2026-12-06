@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -123,11 +122,11 @@ func (e *webAuthnEngine) FinishRegistration(ctx context.Context, user business.W
 	if err := json.Unmarshal(sessionJSON, &session); err != nil {
 		return nil, fmt.Errorf("decode WebAuthn registration state: %w", err)
 	}
-	req, err := credentialRequest(ctx, responseJSON)
+	response, err := protocol.ParseCredentialCreationResponseBody(bytes.NewReader(responseJSON))
 	if err != nil {
 		return nil, err
 	}
-	credential, err := inner.FinishRegistration(wu, session, req)
+	credential, err := inner.CreateCredential(wu, session, response)
 	if err != nil {
 		return nil, err
 	}
@@ -171,11 +170,11 @@ func (e *webAuthnEngine) FinishLogin(ctx context.Context, user business.WebAuthn
 	if err := json.Unmarshal(sessionJSON, &session); err != nil {
 		return nil, fmt.Errorf("decode WebAuthn login state: %w", err)
 	}
-	req, err := credentialRequest(ctx, responseJSON)
+	response, err := protocol.ParseCredentialRequestResponseBody(bytes.NewReader(responseJSON))
 	if err != nil {
 		return nil, err
 	}
-	credential, err := inner.FinishLogin(wu, session, req)
+	credential, err := inner.ValidateLogin(wu, session, response)
 	if err != nil {
 		return nil, err
 	}
@@ -209,15 +208,6 @@ func decodeWebAuthnUser(user business.WebAuthnUser) (*webAuthnLibraryUser, error
 		out.credentials = append(out.credentials, credential)
 	}
 	return out, nil
-}
-
-func credentialRequest(ctx context.Context, body []byte) (*http.Request, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://webauthn.invalid/finish", bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	return req, nil
 }
 
 func encodeCredentialResult(credential *webauthnlib.Credential) (*business.WebAuthnCredentialResult, error) {

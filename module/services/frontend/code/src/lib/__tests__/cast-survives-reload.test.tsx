@@ -56,9 +56,9 @@ function refreshAnswers(queue: string[]) {
 	server.use(
 		// The host's reading of the session, which the provider asks for every
 		// installed token; what it says is not under test here.
-		http.post("http://localhost:3000/host.session.v1.SessionService/Current", () => HttpResponse.json({})),
+		http.post("/host.session.v1.SessionService/Current", () => HttpResponse.json({})),
 		// The way back ends the cast on the host, which ends it.
-		http.post("http://localhost:3000/host.session.v1.SessionService/End", () => HttpResponse.json({})),
+		http.post("/host.session.v1.SessionService/End", () => HttpResponse.json({})),
 		http.post("/v1/auth/refresh", () => {
 			exchanges += 1;
 			return HttpResponse.json({ accessToken: queue.shift(), refreshToken: "r" });
@@ -138,7 +138,7 @@ describe("a team cast across a reload", () => {
 	it("once the host refuses the cast (401), a reload does not boot into it again, but still says it ended", async () => {
 		const cast = await castOpen(600);
 		server.use(
-			http.post("http://localhost:3000/host.session.v1.SessionService/Current", () =>
+			http.post("/host.session.v1.SessionService/Current", () =>
 				HttpResponse.json({ code: "unauthenticated", message: "session expired" }, { status: 401 }),
 			),
 		);

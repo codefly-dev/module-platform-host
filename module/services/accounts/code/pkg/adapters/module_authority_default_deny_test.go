@@ -2,9 +2,10 @@ package adapters
 
 import (
 	"context"
-	"net"
 	"strings"
 	"testing"
+
+	agenttesting "github.com/codefly-dev/core/agents/testing"
 
 	"accounts/pkg/business"
 	gen "accounts/pkg/gen/saas/accounts/v1"
@@ -12,10 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
@@ -36,25 +35,17 @@ func TestEveryModuleAuthorityProcedureRefusesAnUnidentifiedCaller(t *testing.T) 
 	SetInternalToken("default-deny-test-token")
 	t.Cleanup(func() { SetInternalToken(previousToken) })
 
-	server := grpc.NewServer(
+	conn := agenttesting.GRPCConnection(t, func(server grpc.ServiceRegistrar) {
+		registerCatalogGRPCServices(server, &GrpcServer{
+			User: &UserServer{}, Org: &OrgServer{}, Team: &TeamServer{}, Perm: &PermServer{},
+			Ident: &IdentServer{}, APIKey: &APIKeyServer{}, Auth: &AuthServer{}, MFA: &MFAServer{},
+			Audit: &AuditServer{}, Invitation: &InvitationServer{}, PlatformAdmin: &PlatformAdminServer{},
+			Introspection: &IntrospectionServer{},
+		})
+	},
 		grpc.ChainUnaryInterceptor(grpcRefusalInterceptor(), grpcAuthInterceptor(nil, rpcExposureModule)),
 		grpc.ChainStreamInterceptor(grpcStreamAuthInterceptor(nil, rpcExposureModule)),
 	)
-	registerCatalogGRPCServices(server, &GrpcServer{
-		User: &UserServer{}, Org: &OrgServer{}, Team: &TeamServer{}, Perm: &PermServer{},
-		Ident: &IdentServer{}, APIKey: &APIKeyServer{}, Auth: &AuthServer{}, MFA: &MFAServer{},
-		Audit: &AuditServer{}, Invitation: &InvitationServer{}, PlatformAdmin: &PlatformAdminServer{},
-		Introspection: &IntrospectionServer{},
-	})
-	listener := bufconn.Listen(1 << 20)
-	go func() { _ = server.Serve(listener) }()
-	t.Cleanup(server.Stop)
-	conn, err := grpc.NewClient("passthrough:///module-authority",
-		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }),
-		grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
-
 	callers := map[string]context.Context{
 		"no credential":            context.Background(),
 		"the internal token alone": metadata.AppendToOutgoingContext(context.Background(), "x-codefly-internal-token", "default-deny-test-token"),

@@ -151,8 +151,8 @@ security bar and hold independently of who composes it.
 ### M1 — Signing key silently falls back to an ephemeral key
 
 - **Location:** `module/services/accounts/code/work.go` — `loadSigningKey`
-  (`:1294`); ephemeral generation at `:1307` after a Vault-load warning
-  (`:1305`).
+  (line 1294); ephemeral generation at line 1307 after a Vault-load warning
+  (line 1305).
 - **Exploit:** a transient Vault blip at boot makes each replica sign with a
   different key → intermittent auth failures, existing sessions become
   unverifiable, and the sidecar's pinned public key stops matching:
@@ -280,7 +280,7 @@ Tracked historically as #209 (closed).
 ### M9 — Platform-admin handlers gate only in the business layer
 
 - **Location:** `module/services/accounts/code/pkg/adapters/rpcs.go` — 14
-  `PlatformAdminService` handlers (`:1252`–`:1506`: `SearchUsers`,
+  `PlatformAdminService` handlers (line 1252–line 1506: `SearchUsers`,
   `SuspendUser`, `UnsuspendUser`, `ImpersonateUser`, `ListActiveSessions`,
   `RevokeSession`, `GrantPlatformRole`, `RevokePlatformRole`,
   `ListPlatformAdmins`, `ListFeatureFlags`, `GetJobOperations`, `ListJobs`,

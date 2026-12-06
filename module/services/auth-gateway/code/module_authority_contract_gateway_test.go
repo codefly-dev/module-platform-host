@@ -14,9 +14,11 @@ import (
 	"testing"
 	"time"
 
+	resourcev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	"github.com/codefly-dev/core/network"
+	"github.com/codefly-dev/core/resources"
+
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // The gateway half of the module-authority contract host
@@ -70,7 +72,7 @@ func TestModuleAuthorityContractGateway(t *testing.T) {
 
 	// The accounts connection main builds: plaintext gRPC to the internal
 	// listener.
-	conn, err := grpc.NewClient(input.Accounts, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := network.NativeGRPC(&resourcev1.NetworkInstance{Address: input.Accounts, Access: resources.NewNativeNetworkAccess()}, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 

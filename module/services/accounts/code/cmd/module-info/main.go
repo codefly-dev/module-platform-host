@@ -5,8 +5,8 @@
 // Usage:
 //
 //	module-info \
-//	    --service api=http://localhost:5962/v1/.well-known/service-info \
-//	    [--service auth-gateway=http://localhost:7000/v1/.well-known/service-info]
+//	    --service api=${API_ORIGIN}/v1/.well-known/service-info \
+//	    [--service auth-gateway=${WEB_ORIGIN}/v1/.well-known/service-info]
 //
 // Today saas-starter has only the accounts service exposing
 // IntrospectionService — the loop below works on a single endpoint.

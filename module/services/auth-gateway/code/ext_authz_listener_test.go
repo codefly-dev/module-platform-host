@@ -2,17 +2,17 @@ package main
 
 import (
 	"context"
-	"net"
 	"strings"
 	"testing"
 	"time"
+
+	agenttesting "github.com/codefly-dev/core/agents/testing"
 
 	apigen "auth-gateway/external/host/accounts"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 // validAPIKeyClient admits every key, standing in for accounts' ValidateAPIKey.
@@ -34,16 +34,9 @@ func TestExtAuthzListener_NeverReturnsTheGatewayCredential(t *testing.T) {
 	s, priv := newTestExtAuthz(t)
 	s.apiKey = validAPIKeyClient{}
 
-	server := grpc.NewServer()
-	authv3.RegisterAuthorizationServer(server, s)
-	lis, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	go func() { _ = server.Serve(lis) }()
-	t.Cleanup(server.Stop)
-
-	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
+	conn := agenttesting.GRPCConnection(t, func(server grpc.ServiceRegistrar) {
+		authv3.RegisterAuthorizationServer(server, s)
+	})
 	client := authv3.NewAuthorizationClient(conn)
 
 	for name, bearer := range map[string]string{

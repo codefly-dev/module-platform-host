@@ -124,7 +124,7 @@ Compose validates, reusing the rules in `tools/composition/composition_events.go
 parsing: `subject` is a CloudEvents core attribute already on `EventEnvelope`
 (field 4), and it round-trips end to end — `eventAttributes` writes it at
 `pkg/infra/postgres_events.go:988` and the consumer's envelope is rebuilt from
-`attributes[attrSubject]` at `:1018`. The host matches on
+`attributes[attrSubject]` at line 1018. The host matches on
 `(resource_type, subject)` and never decodes `data`. A declared followable event
 published with an empty `subject` is a publish-time error, not a silent
 non-match.

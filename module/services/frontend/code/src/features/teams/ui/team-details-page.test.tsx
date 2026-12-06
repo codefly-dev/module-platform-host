@@ -44,10 +44,10 @@ beforeEach(() => {
 			HttpResponse.json({ teams: [team] }),
 		),
 		http.post(
-			"http://localhost:3000/host.installation.v1.InstallationService/List",
+			"/host.installation.v1.InstallationService/List",
 			() => HttpResponse.json({ installations: [] }),
 		),
-		http.get("http://localhost:3000/api/solutions", () =>
+		http.get("/api/solutions", () =>
 			HttpResponse.json({ solutions: [] }),
 		),
 		http.post(rpc("TeamService", "ListMembers"), () =>

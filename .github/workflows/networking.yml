@@ -1,0 +1,13 @@
+name: Networking
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  networking:
+    uses: codefly-dev/.github/.github/workflows/networking.yml@5193c3f3db806bda45bef85854bc021692e5eb29

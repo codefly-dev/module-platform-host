@@ -92,7 +92,7 @@ export interface BrowserTracingOptions {
 	deniedAttributeKeys?: readonly string[];
 	/**
 	 * Origins a `<meta name="trace-export">` may name, beyond the page's own
-	 * (e.g. `http://localhost:4318`). Merged with the build-time
+	 * for this installation. Merged with the build-time
 	 * `PUBLIC_TRACE_EXPORT_ALLOWED_ORIGINS`.
 	 */
 	allowedEndpointOrigins?: readonly string[];

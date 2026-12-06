@@ -337,8 +337,10 @@ addresses in `datasource-oauth/local_egress`, a configuration value
 ([configuration groups](configurations/README.md#datasource-oauth)):
 
 ```
-local_egress=127.0.0.1:18080,[::1]:18081
+local_egress=127.0.0.1:<provider-port>,[::1]:<api-port>
 ```
+
+Replace each placeholder with the port reported by its listener.
 
 The allowance holds to these rules:
 

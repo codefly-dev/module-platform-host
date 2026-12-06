@@ -13,12 +13,13 @@ import (
 	"testing"
 	"time"
 
+	agenttesting "github.com/codefly-dev/core/agents/testing"
+
 	accountsv1 "auth-gateway/pkg/gen/saas/accounts/v1"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -216,27 +217,19 @@ func newWorkContextExchangeHarness(t *testing.T) (*Gateway, *fakeAccountsWorkCon
 	gw, _, _, _ := newGatewayHarness(t)
 	mint := &fakeAccountsWorkContextMint{}
 
-	server := grpc.NewServer()
-	server.RegisterService(&grpc.ServiceDesc{
-		ServiceName: "saas.accounts.v1.ModuleCapabilitiesService",
-		HandlerType: (*any)(nil),
-		Methods: []grpc.MethodDesc{{
-			MethodName: "MintModuleWorkContext",
-			Handler: func(_ any, ctx context.Context, dec func(any) error, _ grpc.UnaryServerInterceptor) (any, error) {
-				return mint.handle(ctx, dec)
-			},
-		}},
-		Metadata: "saas/accounts/v1/module_registration.proto",
-	}, mint)
-
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	go func() { _ = server.Serve(listener) }()
-	t.Cleanup(server.Stop)
-
-	conn, err := grpc.NewClient(listener.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
+	conn := agenttesting.GRPCConnection(t, func(server grpc.ServiceRegistrar) {
+		server.RegisterService(&grpc.ServiceDesc{
+			ServiceName: "saas.accounts.v1.ModuleCapabilitiesService",
+			HandlerType: (*any)(nil),
+			Methods: []grpc.MethodDesc{{
+				MethodName: "MintModuleWorkContext",
+				Handler: func(_ any, ctx context.Context, dec func(any) error, _ grpc.UnaryServerInterceptor) (any, error) {
+					return mint.handle(ctx, dec)
+				},
+			}},
+			Metadata: "saas/accounts/v1/module_registration.proto",
+		}, mint)
+	})
 	gw.authz.backendConn = conn
 	return gw, mint
 }

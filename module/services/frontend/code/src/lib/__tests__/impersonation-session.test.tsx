@@ -82,7 +82,7 @@ async function renderAsAdmin() {
 		// The host ends no session for an impersonated one (SessionService.End
 		// refuses it, as it refuses it a role view): stopping the window is
 		// what ends it, and the logout what signs the operator out.
-		http.post("http://localhost:3000/host.session.v1.SessionService/End", () =>
+		http.post("/host.session.v1.SessionService/End", () =>
 			HttpResponse.json(
 				{ code: "permission_denied", message: "an impersonated session cannot end a session" },
 				{ status: 403 },
@@ -92,7 +92,7 @@ async function renderAsAdmin() {
 		// the impersonation session itself for the server to derive which window
 		// to close.
 		http.post(
-			"http://localhost:3000/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+			"/saas.accounts.v1.PlatformAdminService/StopImpersonation",
 			({ request }) => {
 				stopCalls.push(request.headers.get("Authorization"));
 				return stopResponse();

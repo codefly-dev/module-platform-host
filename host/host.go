@@ -83,7 +83,7 @@ type Backend struct {
 }
 
 // NewBackend constructs a Backend. baseURL is the saas-starter
-// API base (e.g. "http://localhost:21931"). auth supplies the
+// API base reported by the running host. auth supplies the
 // credentials the host calls with.
 func NewBackend(baseURL string, auth Auth) *Backend {
 	return &Backend{

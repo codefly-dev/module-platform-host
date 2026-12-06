@@ -135,12 +135,12 @@ function serve(installationsBody: JsonBodyType, catalogue: unknown[] = []) {
 		// The authority offers nothing an administrator chooses unless a test
 		// says so: a module here is a supporting one.
 		http.post(
-			"http://localhost:3000/host.installation.v1.OfferService/ListOffers",
+			"/host.installation.v1.OfferService/ListOffers",
 			() => HttpResponse.json({ offers: [] }),
 		),
 		// The shared Setup UI's read; a test about it answers it itself.
 		http.post(
-			"http://localhost:3000/host.installation.v1.OfferService/ReviewOffer",
+			"/host.installation.v1.OfferService/ReviewOffer",
 			() =>
 				HttpResponse.json(
 					{ code: "not_found", message: '"suite" is not delivered here' },
@@ -348,7 +348,7 @@ it("shows the solution's roles, what they grant and who holds them, from the aut
 	const asked: { procedure: string; body: unknown }[] = [];
 	const host = (procedure: string, answer: JsonBodyType) =>
 		http.post(
-			`http://localhost:3000/host.installation.v1.${procedure}`,
+			`/host.installation.v1.${procedure}`,
 			async ({ request }) => {
 				asked.push({ procedure, body: await request.json() });
 				return HttpResponse.json(answer);
@@ -435,7 +435,7 @@ it("names a required module in the ceiling, explains roles that cover no operati
 	});
 	server.use(
 		http.post(
-			"http://localhost:3000/host.installation.v1.OfferService/ReviewOffer",
+			"/host.installation.v1.OfferService/ReviewOffer",
 			() =>
 				HttpResponse.json({
 					target: "suite",
@@ -466,7 +466,7 @@ it("names a required module in the ceiling, explains roles that cover no operati
 				}),
 		),
 		http.post(
-			"http://localhost:3000/host.installation.v1.InstallationService/ListRoleGrants",
+			"/host.installation.v1.InstallationService/ListRoleGrants",
 			() => HttpResponse.json({ grants: [] }),
 		),
 	);
@@ -671,7 +671,7 @@ it("says what an update asks and what can't be reached, and reviews the update f
 			}),
 		),
 		http.post(
-			"http://localhost:3000/host.installation.v1.OfferService/ReviewOffer",
+			"/host.installation.v1.OfferService/ReviewOffer",
 			() =>
 				HttpResponse.json({
 					target: "suite",
@@ -689,7 +689,7 @@ it("says what an update asks and what can't be reached, and reviews the update f
 				}),
 		),
 		http.post(
-			"http://localhost:3000/host.installation.v1.InstallationService/ListRoleGrants",
+			"/host.installation.v1.InstallationService/ListRoleGrants",
 			() => HttpResponse.json({ grants: [] }),
 		),
 	);

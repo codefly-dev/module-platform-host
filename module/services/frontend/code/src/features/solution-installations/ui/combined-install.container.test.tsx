@@ -168,7 +168,7 @@ beforeEach(() => {
 			},
 		),
 		http.post(
-			"http://localhost:3000/host.installation.v1.OfferService/ReviewOffer",
+			"/host.installation.v1.OfferService/ReviewOffer",
 			({ request }) => {
 				readOnlyRequests.push(request.headers.get("Authorization") ?? "");
 				return HttpResponse.json(
