@@ -54,7 +54,7 @@ beforeEach(() => {
 	auth.exitRoleView.mockClear();
 	router.push.mockReset();
 	server.use(
-		http.get("http://localhost:3000/api/solutions", () =>
+		http.get("/api/solutions", () =>
 			HttpResponse.json({ solutions: [{ id: "records", nav: { title: "Records" } }] }),
 		),
 		http.post(session("Current"), () => {

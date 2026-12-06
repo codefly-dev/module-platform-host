@@ -69,7 +69,7 @@ beforeEach(() => {
 	auth.orgRole = undefined;
 	sessionStorage.clear();
 	server.use(
-		http.get("http://localhost:3000/api/solutions", () =>
+		http.get("/api/solutions", () =>
 			HttpResponse.json({
 				solutions: [{ id: "records", nav: { title: "Records" } }],
 			}),

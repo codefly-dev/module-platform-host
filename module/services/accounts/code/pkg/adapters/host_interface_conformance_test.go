@@ -23,6 +23,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/codefly-dev/core/network"
+
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
 
@@ -37,9 +39,7 @@ import (
 	codefly "github.com/codefly-dev/sdk-go"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -240,7 +240,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	// The Connect listener is the catalog-complete one and speaks the gRPC
 	// protocol over h2c, so the suite dials it with a plain gRPC client.
 	port := serveConnect(t, ctx, grpcServer)
-	conn, err := grpc.NewClient(fmt.Sprintf("127.0.0.1:%d", port), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 

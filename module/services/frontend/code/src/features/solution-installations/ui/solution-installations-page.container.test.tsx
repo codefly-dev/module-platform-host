@@ -1661,7 +1661,7 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 				HttpResponse.json({ offers: [{ target: "payroll", generation: "5" }] }),
 			),
 			http.post(
-				"http://localhost:3000/host.installation.v1.InstallationService/List",
+				"/host.installation.v1.InstallationService/List",
 				() =>
 					HttpResponse.json({
 						installations: [
@@ -1673,7 +1673,7 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 					}),
 			),
 			http.post(
-				"http://localhost:3000/host.installation.v1.InstallationService/ListRoleGrants",
+				"/host.installation.v1.InstallationService/ListRoleGrants",
 				async ({ request }) => {
 					const { installationId } = (await request.json()) as {
 						installationId: string;
@@ -1730,7 +1730,7 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 				HttpResponse.json({ offers: [{ target: "payroll", generation: "5" }] }),
 			),
 			http.post(
-				"http://localhost:3000/host.installation.v1.InstallationService/List",
+				"/host.installation.v1.InstallationService/List",
 				() =>
 					HttpResponse.json({
 						installations: [
@@ -1739,7 +1739,7 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 					}),
 			),
 			http.post(
-				"http://localhost:3000/host.installation.v1.InstallationService/ListRoleGrants",
+				"/host.installation.v1.InstallationService/ListRoleGrants",
 				() =>
 					HttpResponse.json({
 						grants: [{ role: "user", teamId: FINANCE_TEAM }],

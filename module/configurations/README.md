@@ -198,7 +198,7 @@ configuration cannot replace a connector-owned linker:
 | `local_egress` | value | Local runtime only: loopback `ip:port` entries a callable source may dial. Empty by default |
 
 `local_egress` lets a host booted on a developer's machine reach a stub OAuth
-provider and API beside it, for example `127.0.0.1:18080,[::1]:18081`. Each
+provider and API beside it. Use the addresses reported by those listeners. Each
 entry is one loopback IP literal and one port, written canonically: no hostname,
 range, CIDR, wildcard, zone or port 0. It applies to every callable-source dial,
 both the token exchange and the operation call. Any non-empty value refuses

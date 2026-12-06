@@ -104,7 +104,7 @@ type ModuleView struct {
 // informational (used in error messages); URL is where to GET.
 type Endpoint struct {
 	Name string
-	URL  string // e.g. "http://localhost:5962/v1/.well-known/service-info"
+	URL  string // the resolved service URL including its well-known path
 }
 
 // Aggregate calls each endpoint's introspection RPC in parallel and

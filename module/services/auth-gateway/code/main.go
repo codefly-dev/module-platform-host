@@ -95,15 +95,9 @@ func main() {
 	if apiRestNet == nil {
 		panic("accounts private REST/internal-gRPC endpoint not available")
 	}
-	internalAPIAddr, internalTransport, err := host.Endpoint(ctx, apiRestNet.Address)
+	internalAPIConn, apiHTTPURL, err := dialAccountsEndpoint(ctx, apiRestNet.Address)
 	if err != nil {
 		panic(fmt.Sprintf("accounts private REST/internal-gRPC endpoint: %v", err))
-	}
-	apiHTTPURL := admittedHTTPOrigin(internalAPIAddr, internalTransport)
-	apiConnectNet := codefly.For(ctx).Service("accounts").API("connect").NetworkInstance()
-	internalAPIConn, err := grpc.NewClient(internalAPIAddr, host.DialOptions(internalTransport)...)
-	if err != nil {
-		panic(fmt.Sprintf("cannot connect to internal api at %s: %v", internalAPIAddr, err))
 	}
 	defer func() { _ = internalAPIConn.Close() }()
 
@@ -111,17 +105,13 @@ func main() {
 	// which serves the interface over gRPC too: what the hop asks (Check,
 	// RegisterAdmissionKey) and what a browser's module call is issued from
 	// (Issue). Dialled under the same transport rule every module dials it by.
+	apiConnectNet := codefly.For(ctx).Service("accounts").API("connect").NetworkInstance()
 	if apiConnectNet == nil {
 		panic("accounts' connect endpoint is not available: the hop asks the authority interface there")
 	}
-	authorityTarget, authorityTransport, err := host.Endpoint(ctx, apiConnectNet.Address)
+	authorityConn, apiConnectURL, err := dialAccountsEndpoint(ctx, apiConnectNet.Address)
 	if err != nil {
 		panic(fmt.Sprintf("accounts' authority interface: %v", err))
-	}
-	apiConnectURL := admittedHTTPOrigin(authorityTarget, authorityTransport)
-	authorityConn, err := grpc.NewClient(authorityTarget, host.DialOptions(authorityTransport)...)
-	if err != nil {
-		panic(fmt.Sprintf("cannot connect to accounts' authority interface at %s: %v", authorityTarget, err))
 	}
 	defer func() { _ = authorityConn.Close() }()
 	// What the hop's front door refuses itself is recorded in accounts'
@@ -186,7 +176,7 @@ func main() {
 	}
 
 	fmt.Printf("auth-gateway gRPC (ext_authz) listening on :%d (api: %s, jwks: %s)\n",
-		grpcPort, internalAPIAddr, apiHTTPURL+accountsJWKSPath)
+		grpcPort, internalAPIConn.Target(), apiHTTPURL+accountsJWKSPath)
 
 	// Load generated descriptor REST routes plus explicit YAML extensions.
 	routingDir := DefaultRoutingDir()
@@ -506,6 +496,19 @@ func warmWorkContextKeys(ctx context.Context, verifier *workContextVerifier) {
 		}
 	}
 	log.Printf("WARNING: could not warm Work Context keys: %v (presented Work Contexts fail closed until keys load)", err)
+}
+
+// dialAccountsEndpoint uses the admitted transport for both faces of the resolved endpoint.
+func dialAccountsEndpoint(ctx context.Context, address string) (*grpc.ClientConn, string, error) {
+	target, transport, err := host.Endpoint(ctx, address)
+	if err != nil {
+		return nil, "", err
+	}
+	conn, err := grpc.NewClient(target, host.DialOptions(transport)...)
+	if err != nil {
+		return nil, "", err
+	}
+	return conn, admittedHTTPOrigin(target, transport), nil
 }
 
 // admittedHTTPOrigin uses the same transport for the HTTP and gRPC faces of

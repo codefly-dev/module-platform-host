@@ -14,8 +14,6 @@ import (
 	"time"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -69,9 +67,7 @@ func runExtAuthzIntegrationTests(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "backend gRPC endpoint not available\n")
 		return 1
 	}
-	apiAddr := fmt.Sprintf("%s:%d", apiNet.Hostname, apiNet.Port)
-
-	apiConn, err := grpc.NewClient(apiAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	apiConn, _, err := dialAccountsEndpoint(ctx, apiNet.Address)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cannot connect to backend: %v\n", err)
 		return 1
@@ -83,7 +79,7 @@ func runExtAuthzIntegrationTests(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "backend internal gRPC endpoint not available\n")
 		return 1
 	}
-	internalConn, err := grpc.NewClient(fmt.Sprintf("%s:%d", internalNet.Hostname, internalNet.Port), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	internalConn, internalOrigin, err := dialAccountsEndpoint(ctx, internalNet.Address)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cannot connect to internal backend: %v\n", err)
 		return 1
@@ -94,7 +90,7 @@ func runExtAuthzIntegrationTests(m *testing.M) int {
 	// accounts publishes, so this exercises the real fetch/cache path rather
 	// than a single key pinned at boot. accounts may still be starting, so warm
 	// with a bounded retry.
-	accessKeySet := newAccessJWKS(fmt.Sprintf("http://%s:%d", internalNet.Hostname, internalNet.Port))
+	accessKeySet := newAccessJWKS(internalOrigin)
 	// Same lifetime as main: the warm loop runs for the whole process, so the
 	// suite exercises a gateway whose key set is kept current rather than one
 	// warmed once and then left to age.

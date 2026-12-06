@@ -67,7 +67,7 @@ describe("viewing as a team from the list", () => {
 		const session = "http://localhost:3000/host.session.v1.SessionService";
 		let asked = "";
 		server.use(
-			http.get("http://localhost:3000/api/solutions", () =>
+			http.get("/api/solutions", () =>
 				HttpResponse.json({ solutions: [] }),
 			),
 			http.post(rpc("TeamService", "ListTeams"), () =>

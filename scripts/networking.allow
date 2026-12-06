@@ -1,0 +1,464 @@
+# External protocol adapters, restricted to each file and underlying transport symbol.
+transport	module/frontendpayload/registry.go	net/http.RoundTripper.RoundTrip	The registry protocol adapter delegates authenticated OCI requests to its underlying transport.
+transport	module/frontendpayload/workload.go	net/http.Client.Do	The workload adapter requests an access token from the cloud metadata service using its required metadata header.
+transport	module/frontendpayload/workload.go	net/http.NewRequestWithContext	The workload adapter requests an access token from the cloud metadata service using its required metadata header.
+transport	module/services/accounts/code/pkg/abuse/turnstile.go	net/http.Client.Do	The anti-abuse adapter submits a challenge token to its configured Turnstile verifier.
+transport	module/services/accounts/code/pkg/abuse/turnstile.go	net/http.NewRequestWithContext	The anti-abuse adapter submits a challenge token to its configured Turnstile verifier.
+transport	module/services/accounts/code/pkg/analytics/posthog.go	net/http.Client.Do	The analytics exporter submits batches and erasure requests to the configured analytics provider.
+transport	module/services/accounts/code/pkg/analytics/posthog.go	net/http.NewRequestWithContext	The analytics exporter submits batches and erasure requests to the configured analytics provider.
+transport	module/services/accounts/code/pkg/auth/headerjwt/validator.go	net/http.Client.Do	The header-token verifier obtains signing keys from its trusted external issuer.
+transport	module/services/accounts/code/pkg/auth/headerjwt/validator.go	net/http.NewRequestWithContext	The header-token verifier obtains signing keys from its trusted external issuer.
+transport	module/services/accounts/code/pkg/auth/oidc/discovery.go	net/http.Client.Do	The identity provider adapter retrieves the external issuer discovery document.
+transport	module/services/accounts/code/pkg/auth/oidc/discovery.go	net/http.NewRequestWithContext	The identity provider adapter retrieves the external issuer discovery document.
+transport	module/services/accounts/code/pkg/auth/oidc/exchanger.go	net/http.Client.Do	The identity provider adapter exchanges an authorization code at the issuer token endpoint.
+transport	module/services/accounts/code/pkg/auth/oidc/exchanger.go	net/http.NewRequestWithContext	The identity provider adapter exchanges an authorization code at the issuer token endpoint.
+transport	module/services/accounts/code/pkg/auth/oidc/validator.go	net/http.Client.Do	The identity provider adapter obtains signing keys from the discovered issuer key endpoint.
+transport	module/services/accounts/code/pkg/auth/oidc/validator.go	net/http.NewRequestWithContext	The identity provider adapter obtains signing keys from the discovered issuer key endpoint.
+transport	module/services/accounts/code/pkg/auth/workos/exchanger.go	net/http.Client.Do	The identity provider adapter exchanges an authorization code with WorkOS.
+transport	module/services/accounts/code/pkg/auth/workos/exchanger.go	net/http.NewRequestWithContext	The identity provider adapter exchanges an authorization code with WorkOS.
+transport	module/services/accounts/code/pkg/billing/client.go	net/http.Client.Do	The billing adapter implements Stripe requests with the configured account credentials and idempotency policy.
+transport	module/services/accounts/code/pkg/billing/client.go	net/http.NewRequestWithContext	The billing adapter implements Stripe requests with the configured account credentials and idempotency policy.
+transport	module/services/accounts/code/pkg/business/audit_http_sink.go	net/http.Client.Do	The audit sink streams events to the operator-configured external collector.
+transport	module/services/accounts/code/pkg/business/audit_http_sink.go	net/http.NewRequestWithContext	The audit sink streams events to the operator-configured external collector.
+transport	module/services/accounts/code/pkg/business/slack.go	net/http.Client.Do	The notification adapter calls the configured Slack service.
+transport	module/services/accounts/code/pkg/business/slack.go	net/http.NewRequestWithContext	The notification adapter calls the configured Slack service.
+transport	module/services/accounts/code/pkg/business/sso_admin.go	net/http.Client.Do	The SSO administration adapter requests organizations and admin links from WorkOS.
+transport	module/services/accounts/code/pkg/business/sso_admin.go	net/http.NewRequestWithContext	The SSO administration adapter requests organizations and admin links from WorkOS.
+transport	module/services/accounts/code/pkg/business/webhook_sender.go	net/http.Client.Do	The webhook sender posts a signed event to a subscriber-selected external destination.
+transport	module/services/accounts/code/pkg/business/webhook_sender.go	net/http.NewRequestWithContext	The webhook sender posts a signed event to a subscriber-selected external destination.
+transport	module/services/accounts/code/pkg/datasource/apisource/client.go	net/http.Client.Do	The datasource adapter loads records from the configured external HTTP API.
+transport	module/services/accounts/code/pkg/datasource/apisource/client.go	net/http.NewRequestWithContext	The datasource adapter loads records from the configured external HTTP API.
+transport	module/services/accounts/code/pkg/datasource/crawler/client.go	net/http.Client.Do	The crawler loads externally supplied pages and robots rules under its egress policy.
+transport	module/services/accounts/code/pkg/datasource/crawler/client.go	net/http.NewRequestWithContext	The crawler loads externally supplied pages and robots rules under its egress policy.
+transport	module/services/accounts/code/pkg/email/resend.go	net/http.Client.Do	The email adapter delivers messages to the configured Resend API.
+transport	module/services/accounts/code/pkg/email/resend.go	net/http.NewRequestWithContext	The email adapter delivers messages to the configured Resend API.
+transport	module/services/accounts/code/pkg/githubconnector/auth.go	net/http.NewRequestWithContext	The GitHub App adapter issues explicitly scoped app and installation requests.
+transport	module/services/accounts/code/pkg/githubconnector/client.go	net/http.NewRequestWithContext	The GitHub connector reads the external GitHub API under its credential and pagination policy.
+transport	module/services/accounts/code/pkg/githubconnector/installations.go	net/http.NewRequestWithContext	The GitHub App adapter reads app installations from GitHub.
+transport	module/services/accounts/code/pkg/githubconnector/oauth.go	net/http.NewRequestWithContext	The GitHub OAuth adapter exchanges codes and reads the authenticated GitHub identity.
+transport	module/services/accounts/code/pkg/infra/kubernetes_token_review.go	net/http.Client.Do	The projected-token verifier submits a TokenReview to the Kubernetes control plane.
+transport	module/services/accounts/code/pkg/infra/kubernetes_token_review.go	net/http.NewRequestWithContext	The projected-token verifier submits a TokenReview to the Kubernetes control plane.
+transport	module/services/accounts/code/pkg/keyservice/kms.go	net/http.Client.Do	The managed key adapter obtains its workload credential and calls Google Cloud KMS.
+transport	module/services/accounts/code/pkg/keyservice/kms.go	net/http.NewRequestWithContext	The managed key adapter obtains its workload credential and calls Google Cloud KMS.
+transport	module/services/accounts/code/pkg/notificationdelivery/slack.go	net/http.Client.Do	The delivery adapter sends messages to the configured external Slack webhook.
+transport	module/services/accounts/code/pkg/notificationdelivery/slack.go	net/http.NewRequestWithContext	The delivery adapter sends messages to the configured external Slack webhook.
+transport	module/services/accounts/code/pkg/auth/client_metadata.go	net/http.Client.Do	The OAuth client metadata adapter retrieves the external client identifier document through its guarded metadata transport.
+transport	module/services/accounts/code/pkg/auth/client_metadata.go	net/http.NewRequestWithContext	The OAuth client metadata adapter retrieves the external client identifier document through its guarded metadata transport.
+transport	module/services/accounts/code/pkg/auth/mesh_egress.go	net.Dialer.DialContext	The egress guard dials the precise resolved address it validated to prevent DNS rebinding.
+transport	module/services/accounts/code/pkg/datasource/objectstore/service.go	google.golang.org/grpc.NewClient	The generated storage client connects with the credentials and dial policy admitted by the authority SDK.
+transport	module/services/auth-gateway/code/main.go	google.golang.org/grpc.NewClient	Gateway startup connects the generated Accounts clients with the authority SDK transport and dial policy.
+
+# Explicit inputs to endpoint admission, origin comparison and normalization tests.
+vector	module/services/accounts/code/pkg/adapters/cors_test.go	http://localhost:3000	Credentialed CORS checks explicitly admitted and refused request origins.
+vector	module/services/accounts/code/pkg/adapters/cors_test.go	http://localhost:3001	Credentialed CORS checks explicitly admitted and refused request origins.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	0.0.0.0:443	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	127.0.0.1:443	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	[::1]:443	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://127.0.0.1:8976	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://[::1]:54321	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://localhost:1	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://localhost:3000	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://localhost:3001	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://localhost:49152	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	http://localhost:54321	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	https://localhost:3000	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	https://localhost:54321	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/client_metadata_test.go	localhost:3000	Metadata-client validation compares registered redirect origins, DNS answers and loopback port combinations.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://10.0.0.5:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault.example.svc.cluster.local:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault.example.svc:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault.internal:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault.vault.svc.cluster.local:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault.vault.svc:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/ed25519/vault_key_test.go	http://vault:8200	Signing-key loading checks the permitted Vault origin and refuses cleartext externally.
+vector	module/services/accounts/code/pkg/auth/oauth_policy_test.go	http://frontend.ns.svc.cluster.local:8080	OAuth redirect validation checks loopback port matching and rejects internal-network redirect targets.
+vector	module/services/accounts/code/pkg/auth/oauth_policy_test.go	http://localhost:3000	OAuth redirect validation checks loopback port matching and rejects internal-network redirect targets.
+vector	module/services/accounts/code/pkg/auth/oauth_policy_test.go	http://localhost:54321	OAuth redirect validation checks loopback port matching and rejects internal-network redirect targets.
+vector	module/services/accounts/code/pkg/auth/oauth_policy_test.go	http://localhost:54322	OAuth redirect validation checks loopback port matching and rejects internal-network redirect targets.
+vector	module/services/accounts/code/pkg/auth/public_origin_configured_test.go	http://127.0.0.1:3000	Configured public-origin checks compare canonical origins and reject differing schemes or authorities.
+vector	module/services/accounts/code/pkg/auth/public_origin_configured_test.go	http://127.0.0.1:80	Configured public-origin checks compare canonical origins and reject differing schemes or authorities.
+vector	module/services/accounts/code/pkg/auth/public_origin_configured_test.go	http://frontend.ns.svc.cluster.local:8080	Configured public-origin checks compare canonical origins and reject differing schemes or authorities.
+vector	module/services/accounts/code/pkg/auth/public_origin_configured_test.go	http://localhost:3000	Configured public-origin checks compare canonical origins and reject differing schemes or authorities.
+vector	module/services/accounts/code/pkg/auth/public_origin_configured_test.go	http://localhost:80	Configured public-origin checks compare canonical origins and reject differing schemes or authorities.
+vector	module/services/accounts/code/pkg/auth/public_origin_vectors_test.go	http://127.0.0.1:3000	Shared normalization cases compare the browser and Go spellings for public origins.
+vector	module/services/accounts/code/pkg/auth/public_origin_vectors_test.go	http://[::1]:80	Shared normalization cases compare the browser and Go spellings for public origins.
+vector	module/services/accounts/code/pkg/auth/public_origin_vectors_test.go	http://localhost:80	Shared normalization cases compare the browser and Go spellings for public origins.
+vector	module/services/accounts/code/pkg/auth/public_origin_vectors_test.go	https://[::1]:443	Shared normalization cases compare the browser and Go spellings for public origins.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://10.0.0.7:9000	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://127.0.0.1:8080	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://127.0.0.1:9000	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://169.254.169.254:80	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://[::1]:9000	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://api.platform-acme-test-billing.svc.cluster.local:8080	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://api.platform-acme-test-reports.svc.cluster.local:8080	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://api.reports.svc.cluster.local:8080	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://localhost:9000	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	http://worker.platform-acme-test-reports.svc.cluster.local:8080	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/business/module_manifest_host_rules_test.go	https://api.platform-acme-test-reports.svc.cluster.local:8443	Manifest ingestion checks allowed workload endpoints against other workloads, namespaces and metadata addresses.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	0.0.0.0:18080	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	127.0.0.1:18080	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	127.0.0.1:18081	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	[::1]:18080	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	[::1]:18081	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/datasource/apisource/local_egress_test.go	localhost:18080	The local egress policy compares a precisely admitted loopback address with refused ports and hosts.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://10.0.0.5:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://127.0.0.1:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://[::1]:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://a.b.c.d.svc:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://localhost:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://vault..svc:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://vault.vault.svc.cluster.local:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://vault.vault.svc:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/pkg/vaultconnection/connection_test.go	http://vault:8200	Vault address admission distinguishes loopback, mesh and untrusted plaintext origins.
+vector	module/services/accounts/code/work_local_egress_test.go	127.0.0.1:18080	Startup tests constrain the development loopback exception to the declared runtime and address.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	:8080	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	http://8.8.8.8:80	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	http://documents.documents.svc.cluster.local:8080	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	http://documents:8080	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	http://localhost:8080	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/auth-gateway/code/gateway_module_endpoint_test.go	http://localhost:9090	Gateway module routing checks the scheme and address admitted for in-cluster and loopback transports.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing-hardening.test.ts	443	Telemetry export tests control which collector destinations and attributes may be emitted.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing-hardening.test.ts	http://localhost:4318	Telemetry export tests control which collector destinations and attributes may be emitted.
+
+# Ports carried in the rendered network policies and their snapshot.
+protocol	gitops.go	15008	The waypoint Gateway and its ingress and egress policies specify the Istio HBONE listener.
+protocol	gitops.go	15012	The Istiod egress rule admits its secure discovery port.
+protocol	gitops.go	15014	The Istiod egress rule admits its configured monitoring port.
+protocol	gitops.go	53	The DNS egress rule specifies the kube-dns protocol port for both TCP and UDP.
+protocol	gitops.go	80	The workload identity egress rule admits HTTP only to the instance metadata CIDR.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	15012	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	15014	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	3000	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	443	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	53	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	5432	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	6379	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	8080	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	8081	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	8200	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/network-policy.golden.yaml	9090	The expected rendered Kubernetes NetworkPolicy includes this port from the test service catalog or mesh protocol.
+protocol	module/services/accounts/code/pkg/cataloggen/deployment_topology.go	15008	The generated Istio waypoint listens for the HBONE protocol.
+protocol	module/services/accounts/code/pkg/cataloggen/deployment_topology.go	53	The generated kube-dns egress policy admits standard TCP and UDP DNS.
+protocol	module/services/accounts/code/pkg/cataloggen/deployment_topology.go	15012	The generated egress policy admits the Istio control-plane discovery port.
+protocol	module/services/accounts/code/pkg/cataloggen/deployment_topology.go	15014	The generated egress policy admits the Istio control-plane monitoring port.
+external	module/services/accounts/code/pkg/billing/client.go	https://api.stripe.com	The Stripe provider client uses the public Stripe API origin.
+external	module/services/accounts/code/pkg/business/datasource_github_setup.go	https://github.com	The GitHub connector registers the public GitHub OAuth endpoint.
+external	module/services/accounts/code/pkg/datasource/github/client.go	https://api.github.com	The GitHub source client implements the public GitHub API.
+external	module/services/accounts/code/pkg/email/resend.go	https://api.resend.com	The Resend email client submits messages to its public API.
+external	module/services/accounts/code/pkg/githubconnector/connector.go	https://api.github.com	The GitHub connector uses the public GitHub API.
+external	module/services/accounts/code/pkg/githubconnector/connector.go	https://github.com	The GitHub connector uses the public GitHub web origin.
+external	module/services/accounts/code/pkg/notificationdelivery/slack.go	https://slack.com	The Slack adapter posts notifications through the Slack Web API.
+transport	module/services/accounts/code/pkg/auth/ed25519/vault_key.go	net/http.NewRequestWithContext	The Vault KV v2 signing-key loader reads the deployment-selected secret over its validated Vault connection.
+transport	module/services/accounts/code/pkg/auth/ed25519/vault_key.go	net/http.Client.Do	The Vault KV v2 signing-key loader reads the deployment-selected secret over its validated Vault connection.
+transport	module/services/accounts/code/pkg/keyservice/vault.go	net/http.NewRequestWithContext	The Vault Transit adapter implements health, signing and sealing against the resolved Vault service.
+transport	module/services/accounts/code/pkg/keyservice/vault.go	net/http.Client.Do	The Vault Transit adapter implements health, signing and sealing against the resolved Vault service.
+transport	module/services/accounts/code/pkg/vaultconnection/approle.go	net/http.NewRequestWithContext	The Vault AppRole client implements login and token renewal on its configured Vault connection.
+transport	module/services/accounts/code/pkg/vaultconnection/approle.go	net/http.Client.Do	The Vault AppRole client implements login and token renewal on its configured Vault connection.
+transport	module/services/accounts/code/pkg/moduleinfo/aggregator.go	net/http.NewRequestWithContext	The module-info diagnostic reads the well-known service-info document at each endpoint supplied by the operator.
+transport	module/services/accounts/code/pkg/moduleinfo/aggregator.go	net/http.DefaultClient.Do	The module-info diagnostic reads the well-known service-info document at each endpoint supplied by the operator.
+transport	module/services/auth-gateway/code/gateway.go	net.DialTimeout	The gateway readiness probe measures TCP reachability of its configured required upstreams.
+transport	module/services/auth-gateway/code/gateway_modules.go	net.Dialer.DialContext	The registered reverse proxy dials the admitted IP for the resolved upstream.
+transport	module/services/auth-gateway/code/jwks_cache.go	net/http.NewRequestWithContext	The gateway retrieves the published JWKS from the configured signing issuer.
+transport	module/services/auth-gateway/code/jwks_cache.go	net/http.Client.Do	The gateway retrieves the published JWKS from the configured signing issuer.
+transport	scripts/ci/install-codefly.sh	curl	The release installer downloads the pinned CLI distribution.
+transport	module/services/marketing/code/scripts/smoke.mjs	fetch	The standalone release smoke test exercises the HTTP server it started and identified by its unique release value.
+transport	module/services/marketing/code/scripts/readiness.mjs	fetch	The publication check probes the public plan catalog URL supplied by the deployment.
+transport	module/services/marketing/code/src/lib/catalog.ts	fetch	The public catalog adapter reads the configured pricing projection with caching and a bounded deadline.
+transport	host/host.go	net/http.NewRequestWithContext	The public policy backend implements the Host REST and streaming JSON bindings over the HTTP client supplied by its caller.
+transport	host/host.go	net/http.Client.Do	The public policy backend executes requests on its caller-supplied HTTP transport and propagates response-body close failures.
+transport	module/services/auth-gateway/code/gateway_installation_jobs.go	net/http.NewRequestWithContext	The installation worker implements the Accounts claim protocol and the HTTP installation notification on the registered solution route.
+transport	module/services/auth-gateway/code/gateway_installation_jobs.go	net/http.Client.Do	The installation worker uses its configured Accounts client and guarded registered solution transport for delivery.
+protocol	module/services/accounts/code/pkg/auth/mesh_egress.go	443	The egress declaration defaults an HTTPS authority with no explicit port to the HTTPS protocol port.
+doc	MODULE.md	http://localhost:3000	The RFC 8252 example explains the effect of a previously registered explicit port on loopback redirect matching.
+doc	module/deployment/README.md	8080	The example deployment document illustrates the product REST ingress port field.
+doc	module/deployment/README.md	5432	The example deployment document illustrates a migration job targeting its PostgreSQL endpoint.
+agent	module/services/accounts/builder/Dockerfile	8080	The service agent emits this container listener in the build recipe.
+agent	module/services/accounts/builder/Dockerfile	9090	The service agent emits this container listener in the build recipe.
+agent	module/services/auth-gateway/builder/Dockerfile	8080	The service agent emits this container listener in the build recipe.
+agent	module/services/auth-gateway/builder/Dockerfile	9090	The service agent emits this container listener in the build recipe.
+agent	module/services/frontend/builder/Dockerfile	3000	The service agent emits this container listener in the build recipe.
+agent	module/services/marketing/builder/Dockerfile	3000	The service agent emits this container listener in the build recipe.
+external	workspace.codefly.yaml	localhost:5001	The local k3d environments declare their registry here so the CLI can resolve image names from the environment.
+external	module/services/store/dns/localkube/dns.codefly.yaml	9160	The localkube environment declares the address of the host PostgreSQL listener for the store TCP endpoint.
+transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.DefaultClient.Do	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.Get	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.NewRequest	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/rest_internal_grpc_test.go	net/http.Get	This check submits HTTP to the internal gRPC listener and asserts protocol separation.
+transport	module/services/accounts/code/pkg/adapters/rest_refresh_cookie_chain_test.go	net/http.DefaultClient.Do	The refresh fixture submits and inspects cookies across the real REST response chain.
+transport	module/services/accounts/code/pkg/adapters/rest_refresh_cookie_chain_test.go	net/http.NewRequest	The refresh fixture submits and inspects cookies across the real REST response chain.
+transport	module/services/accounts/code/pkg/billing/handler_test.go	net/http.DefaultClient.Do	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/billing/handler_test.go	net/http.Get	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/billing/handler_test.go	net/http.NewRequest	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/business/source_operation_invoke_test.go	net/http.Client.Do	The external source test adapter captures outbound method, headers and request body.
+transport	module/services/accounts/code/pkg/business/source_operation_invoke_test.go	net/http.NewRequestWithContext	The external source test adapter captures outbound method, headers and request body.
+transport	module/services/accounts/code/pkg/datasource/app_handler_test.go	net/http.NewRequest	The webhook delivery fixture constructs a request with the provider signature over the exact request body.
+transport	module/services/accounts/code/pkg/datasource/handler_test.go	net/http.DefaultClient.Do	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/datasource/handler_test.go	net/http.Get	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/datasource/handler_test.go	net/http.NewRequest	The webhook protocol fixture sends the signed HTTP body to the test handler and inspects the response.
+transport	module/services/accounts/code/pkg/infra/postgres_module_installations_test.go	net/http.NewRequest	The installation protocol fixture checks POST wire responses from the test HTTP server.
+transport	module/services/accounts/code/pkg/vaultconnection/connection_test.go	net.Dialer.DialContext	The test vault adapter exercises redirect and credential transport against its test server.
+transport	module/services/accounts/code/pkg/vaultconnection/connection_test.go	net/http.NewRequest	The test vault adapter exercises redirect and credential transport against its test server.
+transport	module/services/auth-gateway/code/gateway_cors_test.go	net/http.DefaultClient.Do	The CORS conformance client inspects headers on the streaming edge response.
+transport	module/services/auth-gateway/code/gateway_cors_test.go	net/http.NewRequest	The CORS conformance client inspects headers on the streaming edge response.
+transport	module/services/auth-gateway/code/gateway_hop_test.go	net/http.DefaultClient.Do	The module fixture verifies the HTTP operation and its credential metadata across the authorization hop.
+transport	module/services/auth-gateway/code/gateway_hop_test.go	net/http.NewRequest	The module fixture verifies the HTTP operation and its credential metadata across the authorization hop.
+transport	module/services/auth-gateway/code/gateway_integration_test.go	net/http.DefaultClient.Do	The gateway wire fixture inspects REST response status, headers and authentication cookies.
+transport	module/services/auth-gateway/code/gateway_integration_test.go	net/http.NewRequest	The gateway wire fixture inspects REST response status, headers and authentication cookies.
+transport	module/services/auth-gateway/code/gateway_mcp_resource_test.go	net/http.NewRequest	The client reads OAuth protected-resource metadata from the test edge over HTTP.
+transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/http.DefaultClient.Do	The client checks the CORS headers actually forwarded from upstream.
+transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/http.NewRequest	The client checks the CORS headers actually forwarded from upstream.
+transport	module/services/auth-gateway/code/telemetry_metrics_test.go	net/http.Get	The metrics scrape reads the HTTP exposition output and verifies the published series.
+transport	module/services/auth-gateway/code/work_context_test.go	net/http.NewRequestWithContext	The client checks work context forwarding through its test gateway.
+transport	module/services/frontend/code/src/features/onboarding/application/trust-boundary.pipeline.test.ts	fetch	The pipeline fixture submits the operation to the test gateway and inspects the returned authority result.
+transport	module/services/frontend/code/tests/e2e/auth-boundary.spec.ts	fetch	The browser test inspects session cookies and authorization responses at the host wire boundary.
+transport	module/services/frontend/code/tests/e2e/fixture-session.ts	fetch	The browser fixture establishes the test session through the public cookie-setting authentication route.
+transport	module/services/frontend/code/tests/e2e/revocation.spec.ts	fetch	The browser probe reads raw logout and refresh response statuses while testing session revocation.
+transport	module/services/frontend/code/tests/sdk-smoke.mjs	fetch	The SDK qualification fixture probes the login page served by the selected frontend.
+transport	module/tools/playground/journeys_test.go	net/http.Client.Do	The acceptance client preserves raw HTTP session cookies and statuses across its sequence of gateway requests.
+transport	module/tools/playground/journeys_test.go	net/http.NewRequest	The acceptance client preserves raw HTTP session cookies and statuses across its sequence of gateway requests.
+transport	qualification/external-mcp/scenario.test.mjs	fetch	The external MCP client checks interoperable HTTP challenges, discovery documents and resource responses.
+transport	qualification/module-authority/contract_test.go	net/http.DefaultClient.Do	The external conformance probe inspects HTTP status and headers from the supplied gateway.
+transport	qualification/module-authority/contract_test.go	net/http.NewRequestWithContext	The external conformance probe inspects HTTP status and headers from the supplied gateway.
+vector	.github/workflows/ci.yml	postgres://postgres:audit-test-only@127.0.0.1:${{	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	gitops_test.go	15008	The composition fixture compares rendered service and network policy ports.
+vector	gitops_test.go	3000	The composition fixture compares rendered service and network policy ports.
+vector	gitops_test.go	8080	The composition fixture compares rendered service and network policy ports.
+vector	module/services/accounts/code/cmd/role-catalog-import/main_test.go	postgres://x	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/internal/testdb/migration_lock_test.go	5432	The migration lock fixture supplies this protocol value for TestMigrationRunnerLockIDRefusesANonURLConnectionString.
+vector	module/services/accounts/code/internal/testdb/migration_lock_test.go	postgres://postgres:example@127.0.0.1:32770/postgres?sslmode=disable	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/accounts/code/internal/testdb/migration_lock_test.go	postgres://user:password@127.0.0.1:5432	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/accounts/code/internal/testdb/migration_lock_test.go	postgres://user:password@127.0.0.1:5432/users?sslmode=disable	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/accounts/code/pkg/adapters/billing_authorization_test.go	https://billing.stripe.test	The billing authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/adapters/billing_authorization_test.go	https://checkout.stripe.test	The billing authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/adapters/connect_access_matrix_test.go	https://hooks.example.com	The connect access matrix fixture supplies this protocol value for TestConnectAccessMatrix.
+vector	module/services/accounts/code/pkg/adapters/personal_source_conformance_test.go	https://api.example.test	The personal source conformance fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/adapters/rest_extras_test.go	http://localhost:21931	The rest extras fixture supplies this protocol value for TestRefreshCookieSecureFlagComesFromTheRuntimeNotTheRequest.
+vector	module/services/accounts/code/pkg/adapters/rest_internal_grpc_test.go	http://localhost:54321	The rest internal grpc fixture supplies this protocol value for TestRESTAnnotatorCarriesOnlyGatewayVerifiablePublicOrigin.
+vector	module/services/accounts/code/pkg/adapters/rpc_policy_interceptor_test.go	http://localhost:54321	The rpc policy interceptor fixture supplies this protocol value for TestPublicOriginRequiresGatewayCredential.
+vector	module/services/accounts/code/pkg/adapters/solution_delivery_http_test.go	http://reports.platform-acme-staging-reports.svc.cluster.local:8080	The solution delivery http fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/adapters/source_governance_conformance_test.go	https://api.example.test	The source governance conformance fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/adapters/webhook_attribution_test.go	https://93.184.216.34	The webhook attribution fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/auth/clients_test.go	http://127.0.0.1:7890	The clients fixture supplies this protocol value for TestLoopbackRedirectsMayUsePlaintextHTTP.
+vector	module/services/accounts/code/pkg/auth/clients_test.go	http://localhost:7890	The clients fixture supplies this protocol value for TestLoopbackRedirectsMayUsePlaintextHTTP.
+vector	module/services/accounts/code/pkg/auth/clients_test.go	https://localhost:3000	The clients fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/auth/ed25519/resource_audience_test.go	http://localhost:3000	The resource audience fixture supplies this protocol value for TestAReadableResourceAudienceStillVerifies.
+vector	module/services/accounts/code/pkg/auth/exchangeprobe/exchangeprobe_test.go	https://idp.example	The exchangeprobe fixture supplies this protocol value for TestClassifyReadsClientAuthenticationFromTheProvidersAnswer.
+vector	module/services/accounts/code/pkg/auth/oidc/discovery_test.go	http://localhost:8080	The discovery fixture supplies this protocol value for TestDiscoveryURLRejectsUnusableIssuers.
+vector	module/services/accounts/code/pkg/auth/public_origin_test.go	http://localhost:54321	The public origin fixture supplies this protocol value for TestVerifiedPublicOriginContext.
+vector	module/services/accounts/code/pkg/auth/public_origin_test.go	localhost:54321	The public origin fixture supplies this protocol value for TestCanonicalPublicOriginRejectsUnsafeValues.
+vector	module/services/accounts/code/pkg/auth/resource_test.go	http://localhost:3000	The resource fixture supplies this protocol value for TestAResourceIndicatorNamesOneSolutionsMCPEndpoint.
+vector	module/services/accounts/code/pkg/auth/workos/exchanger_test.go	http://localhost:21931	The exchanger fixture supplies this protocol value for TestExchangeJoinsVerifiedTokenAndWorkOSUser.
+vector	module/services/accounts/code/pkg/business/auth_oauth_test.go	http://localhost:54321	The auth oauth fixture supplies this protocol value for TestBeginOAuth_UsesVerifiedCodeflyPublicOriginWithoutStaticPort.
+vector	module/services/accounts/code/pkg/business/auth_oauth_test.go	http://localhost:54322	The auth oauth fixture supplies this protocol value for TestBeginOAuth_UsesVerifiedCodeflyPublicOriginWithoutStaticPort.
+vector	module/services/accounts/code/pkg/business/billing_ops_test.go	http://localhost:54321	The billing ops fixture supplies this protocol value for TestStartCheckoutUsesVerifiedCodeflyOrigin.
+vector	module/services/accounts/code/pkg/business/billing_ops_test.go	https://billing.stripe.test	The billing ops fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/billing_ops_test.go	https://checkout.stripe.test	The billing ops fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/client_authorization_test.go	http://localhost:7890	The client authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/client_authorization_test.go	https://localhost:3000	The client authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/datasource_connectors_test.go	https://store.example.com	The datasource connectors fixture supplies this protocol value for TestObjectStorageIsAdmittedOnlyWhereAServiceCanReadIt.
+vector	module/services/accounts/code/pkg/business/datasource_oauth_integration_test.go	https://api.example.com	The datasource oauth integration fixture supplies this protocol value for TestAuthorizationCodeRealVaultPersonalSourceAndReplay.
+vector	module/services/accounts/code/pkg/business/datasource_oauth_test.go	https://api.example.com	The datasource oauth fixture supplies this protocol value for TestAPICredentialBudgetIsSharedAndOpaque.
+vector	module/services/accounts/code/pkg/business/datasources_test.go	https://api.example.com	The datasources fixture supplies this protocol value for TestSyncDatasourceSource_GitHubSchedulesForcedSnapshot.
+vector	module/services/accounts/code/pkg/business/datasources_test.go	https://docs.example.com	The datasources fixture supplies this protocol value for TestRunDatasourceSync_CrawlerStreamsPerPage.
+vector	module/services/accounts/code/pkg/business/datasources_test.go	https://s3.example.com	The datasources fixture supplies this protocol value for TestAddSource_NewProviderValidation.
+vector	module/services/accounts/code/pkg/business/datasources_test.go	https://s3.us-east-1.amazonaws.com	The datasources fixture supplies this protocol value for TestAddSource_GitHubBranchThroughGenericCall.
+vector	module/services/accounts/code/pkg/business/legacy_token_endpoint_test.go	http://127.0.0.1:4000	The legacy token endpoint fixture supplies this protocol value for TestTheLegacyTokenEndpointNeverFetchesAMetadataDocument.
+vector	module/services/accounts/code/pkg/business/oauth_authorization_server_test.go	http://localhost:54321	The oauth authorization server fixture supplies this protocol value for TestAMetadataClientIsRefusedWhenTheDeploymentHasNotEnabledThem.
+vector	module/services/accounts/code/pkg/business/oauth_mcp_story_test.go	http://localhost:54321	The oauth mcp story fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/oauth_redemption_bindings_test.go	http://localhost:54321	The oauth redemption bindings fixture supplies this protocol value for TestEveryRedemptionBindingMustHold.
+vector	module/services/accounts/code/pkg/business/oauth_request_validation_test.go	http://localhost:21931	The oauth request validation fixture supplies this protocol value for TestValidateOAuthRequestBindsRedirectToVerifiedOrigin.
+vector	module/services/accounts/code/pkg/business/org_lifecycle_test.go	http://localhost:54321	The org lifecycle fixture supplies this protocol value for TestInvitationLinksAreHandedToTheAdministratorAndRotate.
+vector	module/services/accounts/code/pkg/business/rls_webhooks_test.go	https://a.example.com	The rls webhooks fixture supplies this protocol value for TestRLS_WebhookSubscriptions_CrossTenantBlocked.
+vector	module/services/accounts/code/pkg/business/rls_webhooks_test.go	https://b.example.com	The rls webhooks fixture supplies this protocol value for TestRLS_WebhookSubscriptions_CrossTenantBlocked.
+vector	module/services/accounts/code/pkg/business/service_test.go	http://localhost:21931	The service fixture supplies this protocol value for TestMain.
+vector	module/services/accounts/code/pkg/business/testdata/execution-inventory-base.json	8080	The execution inventory base fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/webauthn_integration_test.go	http://localhost:21931	The webauthn integration fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/business/webhook_security_test.go	https://EXAMPLE.COM.:443	The webhook security fixture supplies this protocol value for TestWebhookEndpointPolicyNormalizesAndRejectsMixedDNS.
+vector	module/services/accounts/code/pkg/business/webhook_sender_test.go	http://127.0.0.1:1	The webhook sender fixture supplies this protocol value for TestWebhookSender_FailedOnConnectionError.
+vector	module/services/accounts/code/pkg/cataloggen/testdata/mesh-policy.golden.yaml	15008	The mesh policy.golden fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/datasource/github/git_test.go	http://127.0.0.1:8080	The git fixture supplies this protocol value for TestGitBaseURLFor.
+vector	module/services/accounts/code/pkg/datasource/objectstore/connector_conformance_test.go	https://store.example.com	The connector conformance fixture supplies this protocol value for TestFilesConnectorConformance.
+vector	module/services/accounts/code/pkg/datasource/objectstore/service_test.go	https://store.example.com	The service fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/infra/database_transport_test.go	5432	The database transport fixture supplies this protocol value for TestAccountsExplicitProxyTransport.
+vector	module/services/accounts/code/pkg/infra/database_transport_test.go	5433	The database transport fixture supplies this protocol value for TestAccountsExplicitProxyTransport.
+vector	module/services/accounts/code/pkg/infra/database_transport_test.go	postgresql://fixture@/accounts?	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/database_transport_test.go	postgresql://fixture@localhost/accounts?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/keyservice_migration_sweep_test.go	https://example.com	The keyservice migration sweep fixture supplies this protocol value for TestMigrateLegacyWebhookSecretsLeavesAnotherBackendsEnvelopeAlone.
+vector	module/services/accounts/code/pkg/infra/kubernetes_execution_review_test.go	https://api.example	The kubernetes execution review fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/infra/local_cluster_test.go	127.0.0.1:6443	The local cluster fixture supplies this protocol value for TestALocalStandInIsAnHTTPSOriginInAnAbsoluteDirectory.
+vector	module/services/accounts/code/pkg/infra/local_cluster_test.go	http://127.0.0.1:6443	The local cluster fixture supplies this protocol value for TestALocalStandInIsAnHTTPSOriginInAnAbsoluteDirectory.
+vector	module/services/accounts/code/pkg/infra/local_cluster_test.go	https://127.0.0.1:6443	The local cluster fixture supplies this protocol value for TestAPodMayNotNameALocalStandInForItsCluster.
+vector	module/services/accounts/code/pkg/infra/postgres_client_authorization_test.go	https://localhost:3000	The postgres client authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/infra/postgres_login_authority_unit_test.go	127.0.0.1:5432	The postgres login authority unit fixture supplies this protocol value for TestControlPlaneLoginMustBeDistinctFromReaderAndRequest.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgres://localhost/test?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgresql://app:embedded@localhost:5432/db?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgresql://app:pw@localhost:5432/db?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgresql://app:stale-embedded@localhost:5432/db?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgresql://app@localhost:5432/db?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_token_file_test.go	postgresql://same@localhost/database?sslmode=disable	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/accounts/code/pkg/infra/postgres_webhooks_test.go	https://example.com	The postgres webhooks fixture supplies this protocol value for TestCreateAndListWebhookSubscriptions.
+vector	module/services/accounts/code/pkg/infra/postgres_webhooks_test.go	https://hooks.example.com	The postgres webhooks fixture supplies this protocol value for TestManualWebhookCommandsUseTransactionalGenericOutbox.
+vector	module/services/accounts/code/pkg/infra/reviewer_verdicts_test.go	https://api.example	The reviewer verdicts fixture uses this value in its network contract inputs or expected output.
+vector	module/services/accounts/code/pkg/infra/solution_delivery_production_path_test.go	http://169.254.169.254:80	The solution delivery production path fixture supplies this protocol value for TestTheHostsRulesAreEnforcedAtDelivery.
+vector	module/services/accounts/code/pkg/infra/webauthn_test.go	http://localhost:54321	The webauthn fixture supplies this protocol value for TestWebAuthnEngineUsesVerifiedCodeflyOrigin.
+vector	module/services/accounts/code/pkg/meshtransport/meshtransport_test.go	http://10.0.0.5:8200	The meshtransport fixture supplies this protocol value for TestAdmitsRequiresBoth.
+vector	module/services/accounts/code/pkg/meshtransport/meshtransport_test.go	http://vault.vault.svc.cluster.local:8200	The meshtransport fixture supplies this protocol value for TestAdmitsRequiresBoth.
+vector	module/services/accounts/code/pkg/meshtransport/meshtransport_test.go	http://vault:8200	The meshtransport fixture supplies this protocol value for TestAdmitsRequiresBoth.
+vector	module/services/accounts/code/pkg/moduleinfo/aggregator_test.go	http://127.0.0.1:1	The aggregator fixture supplies this protocol value for TestAggregate_PartialFailure.
+vector	module/services/accounts/code/tools/test_module_installer.py	postgres://postgres@127.0.0.1:{port}/installer_test_repeatable?sslmode=disable	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/accounts/code/work_analytics_test.go	http://localhost:8080	The work analytics fixture supplies this protocol value for TestConfiguredAnalyticsSinkRequiresExplicitValidPostHogConfig.
+vector	module/services/accounts/code/work_analytics_test.go	http://localhost:8081	The work analytics fixture supplies this protocol value for TestConfiguredAnalyticsSinkRequiresExplicitValidPostHogConfig.
+vector	module/services/accounts/code/work_auth_test.go	http://app.example.com	The work auth fixture supplies this protocol value for TestConfiguredBillingBaseURLRequiresExactSafeOrigin.
+vector	module/services/accounts/code/work_auth_test.go	http://localhost:21931	The work auth fixture supplies this protocol value for TestConfiguredBillingBaseURLRequiresExactSafeOrigin.
+vector	module/services/accounts/code/work_auth_test.go	http://localhost:54321	The work auth fixture supplies this protocol value for TestConfiguredApplicationBaseURLPrefersCodeflyConfiguration.
+vector	module/services/accounts/code/work_auth_test.go	https://app.example.com	The work auth fixture supplies this protocol value for TestConfiguredBillingBaseURLRequiresExactSafeOrigin.
+vector	module/services/accounts/code/work_oidc_test.go	http://localhost:21931	The work oidc fixture supplies this protocol value for TestGenericOIDCStackDrivesAWorkingLogin.
+vector	module/services/accounts/code/work_provider_test.go	http://localhost:9999	The work provider fixture supplies this protocol value for TestConfiguredEmailFailsClosed.
+vector	module/services/auth-gateway/code/envoy_test.go	5962	The envoy fixture uses this value in its network contract inputs or expected output.
+vector	module/services/auth-gateway/code/envoy_test.go	5963	The envoy fixture supplies this protocol value for TestGenerateEnvoyConfig_SeparateConnectUpstreams.
+vector	module/services/auth-gateway/code/envoy_test.go	9000	The envoy fixture uses this value in its network contract inputs or expected output.
+vector	module/services/auth-gateway/code/envoy_test.go	9090	The envoy fixture supplies this protocol value for TestGenerateEnvoyConfig_ListenPort.
+vector	module/services/auth-gateway/code/gateway_applied_principal_owner_test.go	http://localhost:8080	The gateway applied principal owner fixture supplies this protocol value for TestAppliedPrincipalAddressesTheRealAuthority.
+vector	module/services/auth-gateway/code/gateway_applied_principal_test.go	http://localhost:8080	The gateway applied principal fixture supplies this protocol value for TestPrincipalTravelsWithOneLeasedRoutingSnapshot.
+vector	module/services/auth-gateway/code/gateway_applied_principal_test.go	http://localhost:9090	The gateway applied principal fixture supplies this protocol value for TestPrincipalTravelsWithOneLeasedRoutingSnapshot.
+vector	module/services/auth-gateway/code/gateway_cors_test.go	https://host.example	The gateway cors fixture supplies this protocol value for TestCORS_BootstrapGrantDoesNotExtendToCredentialedCallers.
+vector	module/services/auth-gateway/code/gateway_hop_browser_test.go	http://127.0.0.1:2	The gateway hop browser fixture uses this value in its network contract inputs or expected output.
+vector	module/services/auth-gateway/code/gateway_installation_jobs_test.go	http://example.svc:8080	The gateway installation jobs fixture supplies this protocol value for TestInstallationDeliveryRefusesMissingRouteWithoutPanicking.
+vector	module/services/auth-gateway/code/gateway_manifest_refusal_test.go	http://documents:8080	The gateway manifest refusal fixture supplies this protocol value for TestARefusalProjectsNoAddress.
+vector	module/services/auth-gateway/code/gateway_mcp_resource_test.go	http://localhost:3000	The gateway mcp resource fixture supplies this protocol value for TestGateway_WithNoConfiguredAddressAResourceBoundTokenIsRefused.
+vector	module/services/auth-gateway/code/gateway_solutions_test.go	http://10.0.0.7:8080	The gateway solutions fixture supplies this protocol value for TestGateway_Solution_RestartRebuildsFromRegistry.
+vector	module/services/auth-gateway/code/gateway_test.go	http://localhost:54321	The gateway fixture supplies this protocol value for TestGateway_PublicAuthPath_NoToken_Forwarded.
+vector	module/services/auth-gateway/code/gateway_test.go	localhost:54321	The gateway fixture supplies this protocol value for TestCanonicalPublicOriginAcceptsCodeflyEndpointAddress.
+vector	module/services/auth-gateway/code/redis_backend_test.go	localhost:6379	The redis backend fixture supplies this protocol value for TestRedisClientOptionsAcceptCodeflyHostPortAndRejectInvalidURL.
+vector	module/services/auth-gateway/code/redis_backend_test.go	redis://:secret@cache.internal:6379/3	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/auth-gateway/code/redis_backend_test.go	rediss://cache.internal:6380	The database configuration fixture checks parsing, identity or credential handling for this connection string.
+vector	module/services/auth-gateway/code/routing_artifact_test.go	http://accounts:8080	The routing artifact fixture supplies this protocol value for TestRuntimeArtifactAddsItsTypedCodeflyUpstream.
+vector	module/services/auth-gateway/code/routing_artifact_test.go	http://widgets:9090	The routing artifact fixture supplies this protocol value for TestRuntimeArtifactAddsItsTypedCodeflyUpstream.
+vector	module/services/frontend/code/packages/saas-plugin-contract/test/allowlist.test.ts	https://example.invalid	The allowlist fixture supplies this protocol value for rejects bindings that are extra or duplicated.
+vector	module/services/frontend/code/packages/saas-plugin-contract/test/capabilities.test.ts	http://backend.internal	The capabilities fixture supplies this protocol value for rejects unknown ProtoJSON fields and unsupported schema versions.
+vector	module/services/frontend/code/packages/saas-plugin-contract/test/composition.test.ts	https://example.invalid	The composition fixture supplies this protocol value for composes a deterministic serializable service inventory.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/api-source-card.test.tsx	https://api.example.com	The api source card fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/api-source-card.test.tsx	https://other.example.com	The api source card fixture supplies this protocol value for does not treat another API.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/connect-object-storage-form.test.tsx	https://store.example.com	The connect object storage form fixture supplies this protocol value for takes key patterns and file types, one pattern per line.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/gateway.test.tsx	https://a.example.com	The gateway fixture supplies this protocol value for names an api source.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/gateway.test.tsx	https://api.example.com	The gateway fixture supplies this protocol value for routes every datasource operation emitted by the SDK.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/gateway.test.tsx	https://b.example.com	The gateway fixture supplies this protocol value for names an api source.
+vector	module/services/frontend/code/packages/saas-ui/src/datasources/__tests__/gateway.test.tsx	https://store.example.com	The gateway fixture supplies this protocol value for routes every datasource operation emitted by the SDK.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing-hardening.test.ts	https://collector.example.com	The tracing hardening fixture supplies this protocol value for pins the exact @opentelemetry/api version the package resolves.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing-hardening.test.ts	literal-endpoint	The tracing hardening fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing.test.ts	https://collector.example.com	The tracing fixture supplies this protocol value for is idempotent: the first caller wins and later options are ignored.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing.test.ts	https://other.example.com	The tracing fixture supplies this protocol value for prefers the explicit option, then the page.
+vector	module/services/frontend/code/packages/saas-ui/src/solution/__tests__/tracing.test.ts	literal-endpoint	The tracing fixture supplies this protocol value for exports to the endpoint when one resolves.
+vector	module/services/frontend/code/src/app/(auth)/invitations/accept/api/route.test.ts	http://auth-gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/(auth)/waitlist/verify/api/route.test.ts	http://auth-gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/internal/solutions/__tests__/route.test.ts	http://gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/notifications/stream/__tests__/route.test.ts	http://accounts.internal:9000	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/plugins/\[plugin\]/\[alias\]/\[...path\]/__tests__/route.test.ts	http://localhost:3000	The route fixture supplies this protocol value for awaits the route params and forwards request + params verbatim.
+vector	module/services/frontend/code/src/app/api/solutions/\[id\]/installation/__tests__/route.test.ts	http://gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/solutions/\[id\]/proxy/\[...path\]/__tests__/route.test.ts	http://frontend	The route fixture supplies this protocol value for merges multiple tracestate header values with a comma.
+vector	module/services/frontend/code/src/app/api/solutions/\[id\]/proxy/\[...path\]/__tests__/route.test.ts	http://gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/solutions/\[id\]/proxy/\[...path\]/__tests__/stream.test.ts	http://frontend	The stream fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/app/api/solutions/surfaces/__tests__/route.test.ts	http://gateway.internal:8080	The route fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/components/__tests__/cast-admin-menu.test.tsx	http://localhost:3000	The cast admin menu fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/auth/model/__tests__/wire-contract.test.ts	http://localhost:54321	The wire contract fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/auth/model/client-authorization.test.ts	http://localhost:54321	The client authorization fixture supplies this protocol value for carries the resource indicator and the scope.
+vector	module/services/frontend/code/src/features/auth/model/client-authorization.test.ts	https://localhost:3000	The client authorization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/auth/model/step-up.test.ts	https://host.example.com	The step up fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/auth/ui/consent-page.test.tsx	http://localhost:54321	The consent page fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/auth/ui/login-page.test.tsx	https://localhost:3000	The login page fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/billing/service/mutations.test.ts	https://checkout.example	The mutations fixture supplies this protocol value for starts checkout through the server-owned plan catalog.
+vector	module/services/frontend/code/src/features/role-view/role-view.test.tsx	http://localhost:3000	The role view fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/role-view/team-casting.test.tsx	http://localhost:3000	The team casting fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/solution-installations/ui/installation-setup-page.container.test.tsx	http://localhost:3000	The installation setup page.container fixture supplies this protocol value for a set-up module page.
+vector	module/services/frontend/code/src/features/solution-installations/ui/solution-installations-page.container.test.tsx	http://localhost:3000	The solution installations page.container fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/teams/ui/team-details-page.test.tsx	http://localhost:3000	The team details page fixture supplies this protocol value for says a refused roster is refused, not that the team is empty.
+vector	module/services/frontend/code/src/features/teams/ui/teams-page.test.tsx	http://localhost:3000	The teams page fixture supplies this protocol value for says what each team holds and views as one from its row; the host decides.
+vector	module/services/frontend/code/src/features/webhooks/model/transforms.test.ts	https://example.com	The transforms fixture supplies this protocol value for converts generated timestamps into serializable domain values.
+vector	module/services/frontend/code/src/features/webhooks/ui/webhook-deliveries-panel.test.tsx	https://example.com	The webhook deliveries panel fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/features/webhooks/ui/webhooks-page.test.tsx	https://example.com	The webhooks page fixture supplies this protocol value for renders the webhook subscriptions the service returns.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://accounts-connect.internal	The accounts bindings fixture supplies this protocol value for server-only accounts bindings.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://accounts-rest.internal	The accounts bindings fixture supplies this protocol value for server-only accounts bindings.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://auth-gateway-a.internal	The accounts bindings fixture supplies this protocol value for refuses an ambiguous gateway rather than picking one.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://auth-gateway-b.internal	The accounts bindings fixture supplies this protocol value for refuses an ambiguous gateway rather than picking one.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://auth-gateway.internal	The accounts bindings fixture supplies this protocol value for routes both REST and Connect through the discovered gateway.
+vector	module/services/frontend/code/src/lib/__tests__/accounts-bindings.test.ts	http://localhost:21999	The accounts bindings fixture supplies this protocol value for accepts an explicit gateway override outside the module graph.
+vector	module/services/frontend/code/src/lib/__tests__/cast-session-roles.test.tsx	http://localhost:3000	The cast session roles fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/codefly-gateway-context.test.ts	http://frontend.acme-staging.svc.cluster.local:8080	The codefly gateway context fixture supplies this protocol value for refuses, by name, a cluster-internal own endpoint on a deployed build.
+vector	module/services/frontend/code/src/lib/__tests__/codefly-gateway-context.test.ts	http://frontend:8080	The codefly gateway context fixture supplies this protocol value for refuses, by name, a cluster-internal own endpoint on a deployed build.
+vector	module/services/frontend/code/src/lib/__tests__/codefly-gateway-context.test.ts	http://localhost:42152	The codefly gateway context fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/gateway-endpoint.test.ts	http://127.0.0.1:12345	The gateway endpoint fixture supplies this protocol value for gateway destination through the actual Codefly SDK.
+vector	module/services/frontend/code/src/lib/__tests__/narrowed-session-401.test.tsx	http://localhost:3000	The narrowed session 401 fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/narrowed-session-renewal.test.tsx	http://localhost:3000	The narrowed session renewal fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/plugin-bff.test.ts	http://10.0.0.7:3000	The plugin bff fixture supplies this protocol value for admits the browser.
+vector	module/services/frontend/code/src/lib/__tests__/plugin-bff.test.ts	http://example-api.internal	The plugin bff fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/plugin-service-bindings.test.ts	http://example-api.internal	The plugin service bindings fixture supplies this protocol value for reads declared dependency endpoints through the Codefly SDK.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-product-api.test.ts	http://127.0.0.1:50187	The proxy product api fixture supplies this protocol value for prefers the auth-gateway/rest the composition injected over the override.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-product-api.test.ts	http://auth-gateway.internal:8080	The proxy product api fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-product-api.test.ts	http://auth-gateway.other:9090	The proxy product api fixture supplies this protocol value for follows the running composition when the gateway address changes.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-secret-return.test.ts	http://localhost:42152	The proxy secret return fixture supplies this protocol value for authenticates the actual frontend origin on proxied API requests.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-solution-csp.test.ts	4711	The proxy solution csp fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-solution-csp.test.ts	http://localhost:34041	The proxy solution csp fixture supplies this protocol value for admits every registered solution, deduplicated by origin.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-solution-csp.test.ts	http://localhost:8080	The proxy solution csp fixture supplies this protocol value for admits a registered origin when the public origin cannot be resolved.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-solution-csp.test.ts	http://localhost:8091	The proxy solution csp fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/__tests__/proxy-solution-csp.test.ts	https://169.254.169.254:1337	The proxy solution csp fixture supplies this protocol value for targets loopback at the server PORT regardless of the request Host.
+vector	module/services/frontend/code/src/lib/__tests__/session-authority.test.tsx	http://localhost:3000	The session authority fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/lib/analytics/browser.test.ts	https://app.example	The browser fixture supplies this protocol value for preserves first and last touch separately and stores only the referrer host.
+vector	module/services/frontend/code/src/lib/analytics/posthog-browser.test.ts	http://localhost:8000	The posthog browser fixture supplies this protocol value for maps the canonical event without importing a vendor SDK.
+vector	module/services/frontend/code/src/lib/auth-provider.test.ts	http://localhost:21931	The auth provider fixture supplies this protocol value for defaults the authorize scope so a minimally-configured provider returns email.
+vector	module/services/frontend/code/src/lib/identity-config.test.ts	http://plain.example.test	The identity config fixture supplies this protocol value for refuses a discovered endpoint that is not https.
+vector	module/services/frontend/code/src/lib/identity-config.test.ts	https://flaky.example.test	The identity config fixture supplies this protocol value for offers no endpoint when discovery fails, and retries on the next request.
+vector	module/services/frontend/code/src/lib/identity-config.test.ts	https://idp.example.test	The identity config fixture supplies this protocol value for discovers the authorize endpoint from the issuer when none is configured.
+vector	module/services/frontend/code/src/plugins/__tests__/boundaries.test.ts	http://localhost:5962	The boundaries fixture supplies this protocol value for forbids legacy browser service origins and direct backend URLs.
+vector	module/services/frontend/code/src/plugins/__tests__/boundaries.test.ts	http://localhost:8080	The boundaries fixture supplies this protocol value for forbids legacy browser service origins and direct backend URLs.
+vector	module/services/frontend/code/src/solutions/__tests__/registry.test.ts	http://gateway.internal:8080	The registry fixture supplies this protocol value for registry snapshot.
+vector	module/services/frontend/code/src/solutions/__tests__/registry.test.ts	literal-endpoint	The registry fixture supplies this protocol value for gives an applied generation its own asset directory for the complete relative federation graph.
+vector	module/services/frontend/code/src/test/development-origins.test.ts	http://127.0.0.1:3000	The development origins fixture supplies this protocol value for normalizes explicit origins and deduplicates hostnames.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:21931	The pipeline gateway fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:30000	The pipeline gateway fixture supplies this protocol value for fails closed when Codefly injects more than one frontend/http endpoint.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:30001	The pipeline gateway fixture supplies this protocol value for fails closed when Codefly injects more than one auth-gateway/rest endpoint.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:38311	The pipeline gateway fixture supplies this protocol value for ignores endpoints from other services when selecting the origin.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:42152	The pipeline gateway fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/pipeline-gateway.test.ts	http://localhost:9999	The pipeline gateway fixture supplies this protocol value for fails closed when Codefly injects more than one frontend/http endpoint.
+vector	module/services/frontend/code/src/test/public-origin-canonicalization.test.ts	http://127.0.0.1:3000	The public origin canonicalization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/public-origin-canonicalization.test.ts	http://[::1]:80	The public origin canonicalization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/public-origin-canonicalization.test.ts	http://localhost:80	The public origin canonicalization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/public-origin-canonicalization.test.ts	https://[::1]:443	The public origin canonicalization fixture uses this value in its network contract inputs or expected output.
+vector	module/services/frontend/code/src/test/security-headers.test.ts	http://localhost:8091	The security headers fixture supplies this protocol value for allowlists runtime-derived solution origins without a build-time env.
+vector	module/services/frontend/code/src/test/security-headers.test.ts	http://localhost:8093	The security headers fixture supplies this protocol value for admits a remote.
+vector	module/services/frontend/code/tests/e2e/auth-boundary.spec.ts	https://example.com	The auth boundary fixture supplies this protocol value for member cannot substitute tenant/resource IDs into admin mutations.
+vector	module/services/frontend/code/tests/e2e/webhooks.spec.ts	https://example.com	The webhooks fixture supplies this protocol value for Replay re-fires the delivery and a new attempt row appears.
+vector	module/services/store/code/migration_23_consent_replay_test.go	postgres://postgres:example@127.0.0.1:	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/store/code/migration_names_test.go	postgres://postgres:example@127.0.0.1:	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/services/store/code/migration_upgrade_test.go	postgres://postgres:example@127.0.0.1:	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	module/tools/generate-public-config.test.mjs	https://customer.test	The generate public config fixture supplies this protocol value for accepts reviewed production claims and rejects them in fixtures.
+vector	qualification/managed-database/run.py	postgres://{user}@/users?host=/var/run/postgresql&sslmode=disable	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	scripts/ci/test-source-read.sh	postgres://postgres:source-read-local@127.0.0.1:$port/postgres?sslmode=disable	The database fixture passes the provisioned test database address to the migration or qualification client.
+vector	testdata/acme-bundle.golden.json	8080	The acme bundle.golden fixture uses this value in its network contract inputs or expected output.
+vector	testdata/example-bundle.golden.json	8080	The example bundle.golden fixture uses this value in its network contract inputs or expected output.
+bind	module/services/frontend/builder/Dockerfile	3000	Frontend image declares its own Next.js listener and default PORT.
+protocol	module/services/frontend/code/explorer/transport.ts	https://preview.example.invalid	Component explorer Connect transport intercepts every request in memory and serves preview fixtures.
+transport	module/services/frontend/code/packages/saas-plugin-react/src/runtime.tsx	globalThis.fetch	Plugin SDK implements the injectable HTTP transport of its browser runtime.
+transport	module/services/frontend/code/packages/saas-sdk/src/browser-oauth.ts	fetch	Browser OAuth SDK owns the consent gateway HTTP contract for authorizing and granting a request.
+transport	module/services/frontend/code/packages/saas-ui/src/casting/host.ts	fetch	Edge casting adapter exchanges the acting identity with its same-origin cookie endpoint.
+doc	module/services/frontend/code/packages/saas-ui/stories/datasources.stories.tsx	https://api.example.com	Storybook renders an example data-source URL.
+transport	module/services/frontend/code/src/app/(auth)/invitations/accept/api/route.ts	fetch	Server-side invitation adapter forwards the protected token from its HTTP-only cookie to the composed gateway.
+transport	module/services/frontend/code/src/app/(auth)/waitlist/verify/api/route.ts	fetch	Server-side waitlist adapter exchanges the verification cookie with its composed gateway.
+transport	module/services/frontend/code/src/app/(dashboard)/docs/api-docs-frame.tsx	fetch	API documentation viewer retrieves the OpenAPI document exposed by its own frontend.
+transport	module/services/frontend/code/src/app/api/solutions/[id]/proxy/[...path]/route.ts	fetch	Solution reverse proxy forwards the incoming HTTP method, selected headers and response stream to the resolved gateway.
+transport	module/services/frontend/code/src/features/auth/ui/login-page.tsx	fetch	Login fixture picker reads the frontend-local opt-in fixtures catalog.
+transport	module/services/frontend/code/src/features/billing/service/mutations.ts	fetch	Browser adapter submits checkout and free-plan actions to the billing REST endpoints with bearer and idempotency headers.
+transport	module/services/frontend/code/src/features/invitations/ui/invitation-acceptance.tsx	fetch	Browser submits preview and acceptance to its frontend invitation cookie handler.
+protocol	module/services/frontend/code/src/features/notifications/model/transforms.ts	https://notification.invalid	Synthetic origin validates a stored relative action URL without making a request.
+transport	module/services/frontend/code/src/features/notifications/ui/notification-bell.tsx	fetch	Notification stream transport reads the same-origin SSE response with the caller bearer header and cancellation.
+transport	module/services/frontend/code/src/features/waitlist/ui/waitlist-verification.tsx	fetch	Browser requests verification from its same-origin HTTP-only cookie handler.
+transport	module/services/frontend/code/src/lib/analytics/posthog-browser.ts	fetch	PostHog analytics adapter delivers events to its configured ingestion endpoint.
+protocol	module/services/frontend/code/src/lib/auth-return.ts	https://return.invalid	Synthetic URL base confines auth returns to relative paths without issuing a request.
+transport	module/services/frontend/code/src/lib/auth.tsx	fetch	Browser authentication adapter owns the gateway REST cookie and MFA challenge exchanges including refresh and logout.
+transport	module/services/frontend/code/src/lib/connect/token-store.ts	fetch	Shared authenticated browser HTTP transport handles authorization headers and a single refresh retry.
+transport	module/services/frontend/code/src/lib/identity-config.ts	fetch	Server-side OIDC discovery transport reads the configured issuer metadata.
+protocol	module/services/frontend/code/src/lib/identity-config.ts	literal-endpoint	Checks the required HTTPS scheme of an issuer-supplied authorization endpoint.
+protocol	module/services/frontend/code/src/lib/public-handoff.ts	https://product.invalid	Synthetic URL base validates same-origin redirect paths without issuing a request.
+protocol	module/services/frontend/code/src/proxy.ts	literal-endpoint	Private CSP listing must reach only loopback at the Next standalone server's own PORT before attaching its internal credential.
+transport	module/services/frontend/code/src/proxy.ts	fetch	Server middleware loads the protected frontend-local solution listing to derive per-document CSP.
+transport	module/services/frontend/code/src/solutions/entitlements.ts	fetch	Server entitlement adapter forwards viewer credentials to the composed gateway and distinguishes upstream error classes.
+transport	module/services/frontend/code/src/solutions/registry.ts	fetch	Registry adapter reads the gateway registry snapshot using its internal credential and validates the result.

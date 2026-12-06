@@ -3,8 +3,8 @@
     {
       "options": {
         "grpc": {
-          "endpoint": "http://localhost:30703",
-          "disableServerCertificateValidation": true
+          "endpoint": "{{ env.accountsEndpoint }}",
+          "disableServerCertificateValidation": false
         }
       }
     }

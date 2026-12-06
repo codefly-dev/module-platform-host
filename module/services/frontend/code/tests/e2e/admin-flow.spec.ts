@@ -5,7 +5,7 @@ import { signInForScenario } from "./fixture-session";
 // already up, so all the dependencies are live and answering.
 //
 // Using the `codefly` TS SDK for endpoint resolution: Playwright's
-// baseURL comes from PLAYWRIGHT_BASE_URL (or localhost:21931 default),
+// baseURL comes from PLAYWRIGHT_BASE_URL,
 // but when codefly is driving the test run it injects
 // CODEFLY__ENDPOINT__... env vars that the SDK parses. This way the
 // same spec runs in local dev AND under `codefly test service frontend`

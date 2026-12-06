@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 // Connect RPC endpoint URL under the happy-dom origin. The shared apiTransport
 // uses baseUrl "/", so MSW intercepts requests at this same-origin shape.
 export function rpc(service: string, method: string): string {
-	return `http://localhost:3000/saas.accounts.v1.${service}/${method}`;
+	return `/saas.accounts.v1.${service}/${method}`;
 }
 
 // Render an admin feature container with the single provider its data hooks

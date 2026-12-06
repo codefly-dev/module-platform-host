@@ -1,37 +1,7 @@
-/**
- * SSE endpoint that proxies notification unread counts from the backend.
- *
- * The browser connects with a streaming fetch carrying Authorization; we poll the Connect RPC
- * endpoint server-side every 5 seconds and push updates. Using plain
- * fetch avoids a dependency on @connectrpc/connect-node which is not
- * installed.
- */
-
+import { ConnectError, createClient } from "@connectrpc/connect";
+import { createConnectTransport } from "@connectrpc/connect-web";
+import { NotificationService } from "@/gen/saas/accounts/v1/notifications_pb";
 import { requireAccountsConnect } from "../../../../../server/accounts-bindings.mjs";
-
-async function getUnreadCount(
-	connectURL: string,
-	authHeader: string | null,
-): Promise<number> {
-	const headers: Record<string, string> = {
-		"Content-Type": "application/json",
-	};
-	if (authHeader) {
-		headers["Authorization"] = authHeader;
-	}
-	// Connect protocol: unary POST with JSON body to the RPC method URL.
-	const res = await fetch(
-		`${connectURL}/saas.accounts.v1.NotificationService/GetUnreadCount`,
-		{
-			method: "POST",
-			headers,
-			body: "{}",
-		},
-	);
-	if (!res.ok) return 0;
-	const data = (await res.json()) as { count?: number };
-	return data.count ?? 0;
-}
 
 export async function GET(req: Request) {
 	let connectURL: string;
@@ -46,6 +16,10 @@ export async function GET(req: Request) {
 	// Never accept credentials in URLs; query strings leak through logs, traces,
 	// history, and referrer metadata.
 	const authHeader = req.headers.get("Authorization");
+	const notifications = createClient(
+		NotificationService,
+		createConnectTransport({ baseUrl: connectURL, useBinaryFormat: false }),
+	);
 	const encoder = new TextEncoder();
 
 	const stream = new ReadableStream({
@@ -56,10 +30,22 @@ export async function GET(req: Request) {
 
 			const poll = async () => {
 				try {
-					const count = await getUnreadCount(connectURL, authHeader);
+					const { count } = await notifications.getUnreadCount(
+						{},
+						{
+							headers: authHeader ? { Authorization: authHeader } : {},
+							signal: req.signal,
+						},
+					);
 					push({ unreadCount: count });
-				} catch {
-					// Swallow errors — client will reconnect on stream close.
+				} catch (error) {
+					if (
+						!req.signal.aborted &&
+						error instanceof ConnectError &&
+						!error.cause
+					) {
+						push({ unreadCount: 0 });
+					}
 				}
 			};
 

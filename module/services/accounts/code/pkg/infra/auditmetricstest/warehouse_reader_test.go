@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"net"
 	"testing"
+
+	agenttesting "github.com/codefly-dev/core/agents/testing"
 
 	"accounts/pkg/adapters"
 	"accounts/pkg/auth"
@@ -20,8 +21,6 @@ import (
 	wh "github.com/codefly-dev/service-warehouse/gen/codefly/warehouse/v0"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/test/bufconn"
 )
 
 type warehouseRows struct {
@@ -54,18 +53,9 @@ func warehouseAuditFixture(t *testing.T, values ...string) (*business.Service, *
 	// IPC's continuation token and metadata length prefix are each four bytes.
 	endSchema := 8 + int(binary.LittleEndian.Uint32(wire[4:8]))
 	server := &warehouseRows{header: wire[:endSchema], batch: wire[endSchema : len(wire)-8], requests: make(chan *wh.QueryRequest, 1)}
-	listener := bufconn.Listen(1 << 20)
-	s := grpc.NewServer()
-	wh.RegisterWarehouseServer(s, server)
-	served := make(chan error, 1)
-	go func() { served <- s.Serve(listener) }()
-	t.Cleanup(func() {
-		s.Stop()
-		require.NoError(t, <-served)
+	cc := agenttesting.GRPCConnection(t, func(registrar grpc.ServiceRegistrar) {
+		wh.RegisterWarehouseServer(registrar, server)
 	})
-	cc, err := grpc.NewClient("passthrough:///warehouse-test", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, cc.Close()) })
 	reader, err := infra.NewWarehouseAuditReader(wh.NewWarehouseClient(cc), "audit_test")
 	require.NoError(t, err)
 	host, err := business.NewService(&auditAPIStore{readerStore{allowed: true}})

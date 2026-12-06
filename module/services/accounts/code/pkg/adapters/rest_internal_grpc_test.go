@@ -4,7 +4,12 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	resourcev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
+	"github.com/codefly-dev/core/network"
+	"github.com/codefly-dev/core/resources"
 
 	gen "accounts/pkg/gen/saas/accounts/v1"
 
@@ -13,7 +18,6 @@ import (
 	"golang.org/x/net/http2/h2c" //nolint:staticcheck // SA1019: h2c drives cleartext HTTP/2 for this multiplexing test; migration tracked with the generated listeners
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
@@ -53,7 +57,7 @@ func TestPrivateRESTListenerMultiplexesInternalGRPC(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, httpResp.StatusCode)
 	require.NoError(t, httpResp.Body.Close())
 
-	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := network.NativeGRPC(&resourcev1.NetworkInstance{Address: lis.Addr().String(), Access: resources.NewNativeNetworkAccess()}, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 	client := gen.NewAPIKeyServiceClient(conn)
@@ -68,8 +72,7 @@ func TestPrivateRESTListenerMultiplexesInternalGRPC(t *testing.T) {
 }
 
 func TestRESTAnnotatorCarriesOnlyGatewayVerifiablePublicOrigin(t *testing.T) {
-	req, err := http.NewRequest(http.MethodPost, "http://accounts/v1/auth/oauth/begin", nil)
-	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/v1/auth/oauth/begin", nil)
 	req.Header.Set("X-Codefly-Gateway-Token", "test-gateway-token")
 	req.Header.Set(publicOriginHeader, "http://localhost:54321")
 

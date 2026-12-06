@@ -65,7 +65,7 @@ type RegisteredClient struct {
 // the request, so it cannot have registered the port it will listen on, and the
 // authorization server MUST allow any port to be specified at request time. The
 // rule therefore applies whether or not the registration names a port —
-// `http://127.0.0.1:3000/callback` and `http://127.0.0.1/callback` both match
+// a loopback callback with or without an explicit port matches
 // the same path on any port.
 //
 // The port is the ONLY component this relaxes. Scheme, host, path and query

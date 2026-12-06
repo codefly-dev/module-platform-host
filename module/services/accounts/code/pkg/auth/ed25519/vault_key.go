@@ -44,7 +44,7 @@ import (
 
 // VaultKeyLoaderConfig is the minimum input to fetch the signing key.
 type VaultKeyLoaderConfig struct {
-	// Address is the Vault base URL, e.g. "http://localhost:8200".
+	// Address is the Vault base URL supplied by the installation.
 	Address string
 	// Token is the Vault auth token with read permission on the secret.
 	Token string
@@ -136,7 +136,7 @@ func LoadKeyFromVault(ctx context.Context, cfg VaultKeyLoaderConfig) (ed25519.Pr
 // where the X-Vault-Token and the returned Ed25519 private key would travel the
 // wire in the clear. Over http:// two destinations stay allowed:
 //
-//   - loopback, always, so the dev fixture (http://localhost:8200) keeps
+//   - loopback, always, so the loopback development fixture keeps
 //     working — traffic to 127.0.0.0/8 or ::1 never leaves the host; and
 //   - an in-cluster Kubernetes Service address, when meshProtected is set —
 //     the composition's explicit assertion that a mutually authenticated mesh

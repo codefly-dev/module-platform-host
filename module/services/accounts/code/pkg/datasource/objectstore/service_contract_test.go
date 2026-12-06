@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/grpc"
+
 	"google.golang.org/grpc/credentials/insecure"
 
 	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
@@ -162,24 +164,18 @@ func startGateway(t *testing.T, store *httptest.Server) storagev1.ObjectStorageC
 			t.Logf("gateway output:\n%s", logs.String())
 		}
 	})
-	deadline := time.Now().Add(20 * time.Second)
-	for {
-		c, err := net.DialTimeout("tcp", listen, 200*time.Millisecond)
-		if err == nil {
-			_ = c.Close()
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the pinned gateway never listened on %s:\n%s", listen, logs.String())
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
 	cc, err := Dial(listen, insecure.NewCredentials(), "contract-token")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cc.Close() })
-	return storagev1.NewObjectStorageClient(cc)
+	client := storagev1.NewObjectStorageClient(cc)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	if _, err := client.Capabilities(ctx, &storagev1.CapabilitiesRequest{}, grpc.WaitForReady(true)); err != nil {
+		t.Fatalf("pinned gateway capabilities: %v", err)
+	}
+	return client
 }
 
 func contractBucket(client storagev1.ObjectStorageClient, store *httptest.Server, prefix string) *ServiceBucket {

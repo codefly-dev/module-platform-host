@@ -15,6 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/codefly-dev/core/network"
+	"github.com/codefly-dev/core/resources"
+
 	authorityv1 "github.com/codefly-dev/authority/libraries/authority-client/go/gen/host/authority/v1"
 	"github.com/codefly-dev/authority/libraries/authority-client/go/stamp"
 	hop "github.com/codefly-dev/authority/libraries/hop/go"
@@ -25,7 +28,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
@@ -328,7 +330,7 @@ func TestHopAGRPCCallOnTheHopEndpointIsAdmitted(t *testing.T) {
 	hopServer.Config.Protocols.SetUnencryptedHTTP2(true)
 	hopServer.Start()
 	t.Cleanup(hopServer.Close)
-	conn, err := grpc.NewClient(strings.TrimPrefix(hopServer.URL, "http://"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := network.NativeGRPC(&basev1.NetworkInstance{Address: strings.TrimPrefix(hopServer.URL, "http://"), Access: resources.NewNativeNetworkAccess()}, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
 

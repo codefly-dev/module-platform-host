@@ -17,11 +17,11 @@ import {
 
 // happy-dom's browser origin. Connect uses baseUrl "/", so tests intercept the
 // same-origin URL shape used in production rather than a legacy backend origin.
-const BASE = "http://localhost:3000";
+
 
 // Helper: Connect RPC endpoint path
 function rpc(service: string, method: string) {
-	return `${BASE}/saas.accounts.v1.${service}/${method}`;
+	return `/saas.accounts.v1.${service}/${method}`;
 }
 
 export const handlers = [
@@ -166,13 +166,13 @@ export const handlers = [
 	http.post(rpc("InvitationService", "CreateInvitation"), () =>
 		HttpResponse.json({
 			invitation: mockInvitation(),
-			acceptUrl: "http://localhost:3000/invitations/accept?token=inv_test",
+			acceptUrl: new URL("/invitations/accept?token=inv_test", window.location.origin).href,
 		}),
 	),
 	http.post(rpc("InvitationService", "IssueInvitationLink"), () =>
 		HttpResponse.json({
 			invitation: mockInvitation(),
-			acceptUrl: "http://localhost:3000/invitations/accept?token=inv_rotated",
+			acceptUrl: new URL("/invitations/accept?token=inv_rotated", window.location.origin).href,
 		}),
 	),
 	http.post(rpc("InvitationService", "AcceptInvitation"), () =>

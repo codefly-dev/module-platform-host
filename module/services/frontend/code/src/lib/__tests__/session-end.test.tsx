@@ -67,8 +67,8 @@ function host(refreshes: string[]) {
 			calls.push(`refresh ${accessToken}`);
 			return HttpResponse.json({ accessToken, refreshToken: "r" });
 		}),
-		http.post("http://localhost:3000/host.session.v1.SessionService/Current", () => HttpResponse.json({})),
-		http.post("http://localhost:3000/host.session.v1.SessionService/End", ({ request }) => {
+		http.post("/host.session.v1.SessionService/Current", () => HttpResponse.json({})),
+		http.post("/host.session.v1.SessionService/End", ({ request }) => {
 			const bearer = bearerOf(request);
 			calls.push(`end ${bearer}`);
 			if (endUnavailableFor.has(bearer))

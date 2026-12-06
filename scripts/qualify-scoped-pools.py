@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "module/services/accounts/code/qualification/scopedpools"
@@ -63,7 +64,7 @@ def main():
         data = fixture / "data"
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
-            port = reservation.getsockname()[1]
+            host, port = reservation.getsockname()
 
         def run(command, **kwargs):
             return subprocess.run([str(v) for v in command], check=True, env=env,
@@ -77,11 +78,12 @@ def main():
             "host all postgres 127.0.0.1/32 trust\n"
             "host all all 127.0.0.1/32 scram-sha-256\n")
         run([postgres / "pg_ctl", "-D", data, "-l", fixture / "postgres.log",
-             "-o", f"-h 127.0.0.1 -p {port} -k '' -c password_encryption=scram-sha-256", "-w", "start"])
+             "-o", f"-h {host} -p {port} -k '' -c password_encryption=scram-sha-256", "-w", "start"])
         try:
-            run([postgres / "createdb", "-h", "127.0.0.1", "-p", str(port), "-U", "postgres", "scoped_pools_fixture"])
-            env["ACCOUNTS_SCOPED_POOL_TEST_DSN"] = (
-                f"postgres://postgres@127.0.0.1:{port}/scoped_pools_fixture?sslmode=disable")
+            run([postgres / "createdb", "-h", host, "-p", str(port), "-U", "postgres", "scoped_pools_fixture"])
+            env["ACCOUNTS_SCOPED_POOL_TEST_DSN"] = urlunsplit((
+                "postgres", f"postgres@{host}:{port}", "/scoped_pools_fixture", "sslmode=disable", "",
+            ))
             declared = declared_tests()
             # GOPROXY is off below, so the module cache must already hold
             # everything the package needs; warm it while the network is still

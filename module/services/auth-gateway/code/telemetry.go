@@ -27,14 +27,14 @@ const otlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT"
 // otlpEndpointConfigured reports whether the process was given a collector. A
 // whitespace-only value is none: the OpenTelemetry metrics exporter trims what it
 // reads and treats an empty result as unset, and an exporter with nothing
-// configured dials its own default, localhost:4317.
+// configured dials its default loopback collector.
 func otlpEndpointConfigured() bool {
 	return strings.TrimSpace(os.Getenv(otlpEndpointVariable)) != ""
 }
 
 // requireMetricsEndpoint refuses what the metrics exporter cannot read. It reads
 // the variable only as an http:// or https:// URL, and on anything else keeps its
-// default and dials localhost:4317 without saying so, so a value of another shape
+// default and dials its loopback collector without saying so, so a value of another shape
 // is rejected here instead of creating a metrics exporter at a default address.
 func requireMetricsEndpoint() error {
 	if !otlpEndpointConfigured() {

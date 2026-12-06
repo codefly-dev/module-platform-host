@@ -14,7 +14,7 @@ const CONNECT = "http://accounts.internal:9000";
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-	fetchMock = vi.fn(async () => new Response(JSON.stringify({ count: 3 })));
+	fetchMock = vi.fn(async () => Response.json({ count: 3 }));
 	vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -85,16 +85,14 @@ describe("notifications SSE stream", () => {
 		await firstFrame(res);
 		controller.abort();
 
-		expect(fetchMock).toHaveBeenCalledWith(
+		const [url, init] = fetchMock.mock.calls[0];
+		const request = new Request(url, init);
+		expect(request.url).toBe(
 			`${CONNECT}/saas.accounts.v1.NotificationService/GetUnreadCount`,
-			expect.objectContaining({
-				method: "POST",
-				headers: expect.objectContaining({
-					Authorization: "Bearer caller-token",
-				}),
-				body: "{}",
-			}),
 		);
+		expect(request.method).toBe("POST");
+		expect(request.headers.get("Authorization")).toBe("Bearer caller-token");
+		await expect(request.json()).resolves.toEqual({});
 	});
 
 	it("reports zero unread when the backend rejects the poll", async () => {

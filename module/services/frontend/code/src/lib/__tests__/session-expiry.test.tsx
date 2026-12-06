@@ -57,7 +57,7 @@ function host(queue: string[]) {
 			if (!accessToken) return new HttpResponse(null, { status: 401 });
 			return HttpResponse.json({ accessToken, refreshToken: "r" });
 		}),
-		http.post("http://localhost:3000/host.session.v1.SessionService/Current", ({ request }) => {
+		http.post("/host.session.v1.SessionService/Current", ({ request }) => {
 			const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
 			const at = endsAt.get(bearer);
 			return HttpResponse.json(at ? { expiresAtUnix: String(at) } : {});

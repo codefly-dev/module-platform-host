@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	agenttesting "github.com/codefly-dev/core/agents/testing"
+
 	wooltel "github.com/codefly-dev/core/wool/otel"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
@@ -17,7 +19,6 @@ import (
 	metricsv1 "go.opentelemetry.io/proto/otlp/metrics/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/health"
 	healthv1 "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/status"
@@ -164,7 +165,7 @@ func TestEnableOTELMetricsDerivesTransportFromTheURLScheme(t *testing.T) {
 
 // A process with no collector configured builds no exporter: an
 // otlpmetricgrpc exporter with nothing configured dials its own default,
-// localhost:4317, so the call refuses instead.
+// the default loopback collector, so the call refuses instead.
 func TestEnableOTELMetricsRefusesWithoutAnEndpoint(t *testing.T) {
 	for name, value := range map[string]string{"unset": "", "blank": "   "} {
 		t.Run(name, func(t *testing.T) {
@@ -178,7 +179,7 @@ func TestEnableOTELMetricsRefusesWithoutAnEndpoint(t *testing.T) {
 }
 
 // The exporter reads the variable only as an http:// or https:// URL. Any other
-// form keeps its default, localhost:4317, without a word, so it is refused here,
+// form keeps its default loopback collector without a word, so it is refused here,
 // and the refusal does not echo the value, which may carry credentials.
 func TestEnableOTELMetricsRefusesAnEndpointTheExporterCannotRead(t *testing.T) {
 	for _, value := range []string{"collector.example:4317", "ftp://collector.example:4317", "://bad", "secret-user:secret-pass@collector.example:4317"} {
@@ -221,30 +222,17 @@ func startAuthMetricCapture(t *testing.T) (string, *authMetricCapture) {
 
 func recordAuthGRPCRequests(t *testing.T) {
 	t.Helper()
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	server := grpc.NewServer(wooltel.GRPCServerOptions()...)
-	healthServer := health.NewServer()
-	healthServer.SetServingStatus("", healthv1.HealthCheckResponse_SERVING)
-	healthv1.RegisterHealthServer(server, healthServer)
-	go func() { _ = server.Serve(listener) }()
-	t.Cleanup(func() {
-		server.Stop()
-		_ = listener.Close()
-	})
-
-	connection, err := grpc.NewClient(
-		listener.Addr().String(),
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, connection.Close()) })
+	connection := agenttesting.GRPCConnection(t, func(server grpc.ServiceRegistrar) {
+		healthServer := health.NewServer()
+		healthServer.SetServingStatus("", healthv1.HealthCheckResponse_SERVING)
+		healthv1.RegisterHealthServer(server, healthServer)
+	}, wooltel.GRPCServerOptions()...)
 	client := healthv1.NewHealthClient(connection)
 	for range 2 {
-		_, err = client.Check(t.Context(), &healthv1.HealthCheckRequest{})
+		_, err := client.Check(t.Context(), &healthv1.HealthCheckRequest{})
 		require.NoError(t, err)
 	}
-	_, err = client.Check(t.Context(), &healthv1.HealthCheckRequest{Service: "missing"})
+	_, err := client.Check(t.Context(), &healthv1.HealthCheckRequest{Service: "missing"})
 	require.Equal(t, codes.NotFound, status.Code(err))
 }
 

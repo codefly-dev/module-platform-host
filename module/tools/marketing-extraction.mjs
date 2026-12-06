@@ -32,7 +32,7 @@ try {
   });
   const code = path.join(target, "code");
   const environment = {
-    MARKETING_CATALOG_URL: "http://localhost:9",
+    MARKETING_CATALOG_URL: "https://catalog.invalid",
     MARKETING_ENABLED: "true",
     MARKETING_INDEXABLE: "false",
     MARKETING_STRICT_READINESS: "0",
