@@ -26,7 +26,6 @@ async function startStandalone() {
       env: {
         ...process.env,
         HOSTNAME: "127.0.0.1",
-        MARKETING_CATALOG_URL: "https://catalog.invalid",
         MARKETING_ENABLED: "true",
         MARKETING_INDEXABLE: "false",
         MARKETING_RELEASE: release,
@@ -107,7 +106,14 @@ try {
 
   const pricing = await fetch(`${origin}/pricing`);
   assert.equal(pricing.status, 200);
-  assert.match(await pricing.text(), /Pricing is temporarily unavailable/);
+  const pricingDocument = await pricing.text();
+  assert.match(pricingDocument, /Plans from the checkout catalog/);
+  // Next prerenders pricing. Run smoke with the catalog settings used for the build.
+  if (!process.env.MARKETING_CATALOG_URL) {
+    assert.match(pricingDocument, /Public pricing is not configured/);
+  } else if (process.env.MARKETING_CATALOG_URL === "https://catalog.invalid") {
+    assert.match(pricingDocument, /Pricing is temporarily unavailable/);
+  }
 
   const readiness = await fetch(`${origin}/api/readiness`);
   assert.equal(readiness.status, 200);
