@@ -606,6 +606,13 @@ jobs:
         run: python3 -m pip install --quiet ".[test]"
       - name: Clean-install frontend dependencies
         run: npm ci --prefix module/services/frontend/code
+      - name: Test the browser OAuth SDK against the Accounts HTTP handler
+        env:
+          GOWORK: "off"
+        run: |
+          npm run build --workspace @codefly-dev/saas-sdk --prefix module/services/frontend/code
+          cd module/services/accounts/code
+          go test -tags 'pure browsersdk' -count=1 ./pkg/adapters -run '^TestBrowserSDKAndAccountsAgreeOnTheAuthorizationRequest$'
       - name: Validate the package contract
         working-directory: module/tools
         env:

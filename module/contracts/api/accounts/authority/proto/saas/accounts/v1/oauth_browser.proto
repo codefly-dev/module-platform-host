@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package saas.accounts.v1;
+
+option go_package = "accounts/pkg/gen/saas/accounts/v1";
+
+// The authorization server's JSON request at the browser validate and grant
+// endpoints. Both operations resolve the same client, PKCE, resource and scope.
+// The grant additionally requires the authenticated person and their consent.
+message BrowserOAuthAuthorization {
+  string response_type = 1;
+  string client_id = 2;
+  string redirect_uri = 3;
+  string code_challenge = 4;
+  string code_challenge_method = 5;
+  string state = 6;
+  string scope = 7;
+  string resource = 8;
+  bool consent_granted = 9;
+}

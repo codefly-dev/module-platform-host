@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contracts/api/accounts/authority/contract.binpb",
-      "digest": "sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379",
+      "digest": "sha256:e5b434546580ae16ba20c63cb022386a0c13402f6097fcf68f8445991a94c16f",
       "services": [
         {
           "name": "ModuleCapabilitiesService",
@@ -66,7 +66,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contracts/api/accounts/connect/contract.binpb",
-      "digest": "sha256:acf04667575414292c9803bcd25b2d06d9325e0426afff05111f480fefa69379",
+      "digest": "sha256:e5b434546580ae16ba20c63cb022386a0c13402f6097fcf68f8445991a94c16f",
       "services": [
         {
           "name": "ArtifactService",

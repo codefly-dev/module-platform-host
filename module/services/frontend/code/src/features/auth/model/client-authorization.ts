@@ -21,10 +21,8 @@ import {
 	type OAuthAuthorizationRequest,
 	type OAuthAuthorizationResolution,
 	oauthRedirect,
-	oauthWireFormat,
-	parseOAuthGrant,
-	parseOAuthRefusal,
-	parseOAuthResolution,
+	validateOAuthAuthorization,
+	grantOAuthAuthorization,
 	readLegacyLoginAuthorizationRequest,
 } from "./oauth-authorization";
 
@@ -63,15 +61,10 @@ export const readClientAuthorizationRequest =
 export async function validateClientAuthorization(
 	request: ClientAuthorizationRequest,
 ): Promise<OAuthAuthorizationResolution> {
-	const response = await fetch("/v1/oauth2/authorize/validate", {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(oauthWireFormat(request)),
-	});
-	const body = await response.json().catch(() => null);
-	if (!response.ok) {
+	const result = await validateOAuthAuthorization(request);
+	if (!result.ok) {
 		throw new Error(
-			parseOAuthRefusal(body)?.errorDescription ??
+			result.refusal?.errorDescription ??
 				"This application is not registered to sign in here, or asked to be returned to an address it has not registered.",
 		);
 	}
@@ -80,11 +73,7 @@ export async function validateClientAuthorization(
 	// field — and a falsy `requiresConsent` is indistinguishable from a host
 	// that said no approval was required. A response this cannot decode is one
 	// whose meaning is unknown, and the only safe reading of that is to refuse.
-	const resolved = parseOAuthResolution(body);
-	if (!resolved) {
-		throw new Error("This application cannot sign in here.");
-	}
-	return resolved;
+	return result.value;
 }
 
 /**
@@ -244,36 +233,13 @@ export async function grantClientAuthorization(
 	accessToken: string | null,
 	options: { consentGranted?: boolean } = {},
 ): Promise<void> {
-	const response = await fetch("/v1/oauth2/authorize/grant", {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-			...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-		},
-		credentials: "include",
-		body: JSON.stringify({
-			...oauthWireFormat(request),
-			// Stated only by the consent page, after the person pressed Allow. The
-			// host refuses a request that needs consent and does not carry it, so a
-			// client-side defect — a mis-decoded `requires_consent`, a dropped
-			// navigation — can no longer skip the screen silently. It is not a
-			// security boundary against a hostile browser (a browser that holds the
-			// session can say anything); it is what stops a bug in this file from
-			// quietly issuing credentials nobody approved.
-			consent_granted: options.consentGranted === true,
-		}),
-	});
-	if (!response.ok) {
+	const result = await grantOAuthAuthorization(request, accessToken, options.consentGranted === true);
+	if (!result.ok) {
 		throw new Error(
 			"Sign-in succeeded but the application could not be authorized.",
 		);
 	}
-	const granted = parseOAuthGrant(await response.json().catch(() => null));
-	if (!granted) {
-		throw new Error(
-			"Sign-in succeeded but the application could not be authorized.",
-		);
-	}
+	const granted = result.value;
 	// The redirect target is the one the host validated against its registry, so
 	// it is used verbatim; a URL assembled from anything the page still holds
 	// would be assembling it from the caller's own input again.

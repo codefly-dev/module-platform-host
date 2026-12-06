@@ -4,8 +4,7 @@ import {
 	duplicatedOAuthParameter,
 	oauthQueryString,
 	oauthRedirect,
-	oauthWireFormat,
-	parseOAuthRefusal,
+	validateOAuthAuthorization,
 	readOAuthAuthorizationRequest,
 } from "@/features/auth/model/oauth-authorization";
 import { resolveCodeflyGatewayContext } from "@/lib/codefly-gateway-context";
@@ -78,15 +77,9 @@ export async function GET(request: Request): Promise<Response> {
 		headers.set(PUBLIC_ORIGIN_HEADER, gatewayContext.publicOrigin);
 	}
 
-	let response: Response;
+	let response: Awaited<ReturnType<typeof validateOAuthAuthorization>>;
 	try {
-		response = await fetch(`${base}/v1/oauth2/authorize/validate`, {
-			method: "POST",
-			headers,
-			body: JSON.stringify(oauthWireFormat(authorization)),
-			cache: "no-store",
-			redirect: "manual",
-		});
+		response = await validateOAuthAuthorization(authorization, { base, headers });
 	} catch (err) {
 		console.error("oauth authorize: validation call failed", err);
 		return invalidRequestPage(
@@ -96,7 +89,7 @@ export async function GET(request: Request): Promise<Response> {
 	}
 
 	if (!response.ok) {
-		const refusal = parseOAuthRefusal(await response.json().catch(() => null));
+		const refusal = response.refusal;
 		if (refusal?.redirectable) {
 			// The redirect URI is this client's own, so the client — which is
 			// sitting on a loopback listener waiting — is told what went wrong

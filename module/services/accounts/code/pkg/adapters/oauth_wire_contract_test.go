@@ -105,8 +105,8 @@ func TestTheOAuthWireNamesAreSnakeCase(t *testing.T) {
 
 func frontendOAuthModelSource(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join("..", "..", "..", "..", "frontend", "code", "src",
-		"features", "auth", "model", "oauth-authorization.ts")
+	path := filepath.Join("..", "..", "..", "..", "frontend", "code", "packages",
+		"saas-sdk", "src", "browser-oauth.ts")
 	source, err := os.ReadFile(path)
 	require.NoError(t, err, "the frontend decoder must exist at %s; if it moved, "+
 		"move this check with it rather than deleting it", path)

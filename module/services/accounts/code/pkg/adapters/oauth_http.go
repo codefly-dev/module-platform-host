@@ -11,6 +11,7 @@ import (
 
 	"accounts/pkg/auth"
 	"accounts/pkg/business"
+	gen "accounts/pkg/gen/saas/accounts/v1"
 
 	"github.com/codefly-dev/core/wool"
 )
@@ -139,33 +140,18 @@ func serveAuthorizationServerMetadata(svc *business.Service, w http.ResponseWrit
 	writeJSON(w, http.StatusOK, metadata)
 }
 
-// oauthAuthorizeRequestBody is the authorization request as the frontend's
-// `/oauth2/authorize` handler and its login page send it on. The field names
-// are the OAuth parameter names, so what the browser received and what accounts
-// validates are spelled the same and cannot drift in transcription.
-type oauthAuthorizeRequestBody struct {
-	ResponseType        string `json:"response_type"`
-	ClientID            string `json:"client_id"`
-	RedirectURI         string `json:"redirect_uri"`
-	CodeChallenge       string `json:"code_challenge"`
-	CodeChallengeMethod string `json:"code_challenge_method"`
-	State               string `json:"state"`
-	Scope               string `json:"scope"`
-	Resource            string `json:"resource"`
-	ConsentGranted      bool   `json:"consent_granted"`
-}
-
-func (b oauthAuthorizeRequestBody) request() business.OAuthAuthorizationRequest {
+// Both HTTP operations consume the same generated contract as the browser SDK.
+func oauthAuthorizationRequest(b *gen.BrowserOAuthAuthorization) business.OAuthAuthorizationRequest {
 	return business.OAuthAuthorizationRequest{
-		ResponseType:        b.ResponseType,
-		ClientID:            b.ClientID,
-		RedirectURI:         b.RedirectURI,
-		CodeChallenge:       b.CodeChallenge,
-		CodeChallengeMethod: b.CodeChallengeMethod,
-		State:               b.State,
-		Scope:               b.Scope,
-		Resource:            b.Resource,
-		ConsentGranted:      b.ConsentGranted,
+		ResponseType:        b.GetResponseType(),
+		ClientID:            b.GetClientId(),
+		RedirectURI:         b.GetRedirectUri(),
+		CodeChallenge:       b.GetCodeChallenge(),
+		CodeChallengeMethod: b.GetCodeChallengeMethod(),
+		State:               b.GetState(),
+		Scope:               b.GetScope(),
+		Resource:            b.GetResource(),
+		ConsentGranted:      b.GetConsentGranted(),
 	}
 }
 
@@ -201,7 +187,7 @@ func serveOAuthAuthorizeValidate(svc *business.Service, w http.ResponseWriter, r
 	if !ok {
 		return
 	}
-	resolved, err := svc.ResolveOAuthAuthorization(r.Context(), body.request())
+	resolved, err := svc.ResolveOAuthAuthorization(r.Context(), oauthAuthorizationRequest(body))
 	if err != nil {
 		writeOAuthAuthorizationError(w, svc.OAuthIssuer(), err)
 		return
@@ -255,7 +241,7 @@ func serveOAuthAuthorizeGrant(svc *business.Service, w http.ResponseWriter, r *h
 		writeBillingAuthnError(w, r, err)
 		return
 	}
-	code, expiresIn, err := svc.GrantOAuthAuthorization(ctx, body.request())
+	code, expiresIn, err := svc.GrantOAuthAuthorization(ctx, oauthAuthorizationRequest(body))
 	if err != nil {
 		writeOAuthAuthorizationError(w, svc.OAuthIssuer(), err)
 		return
@@ -277,17 +263,17 @@ func serveOAuthAuthorizeGrant(svc *business.Service, w http.ResponseWriter, r *h
 	})
 }
 
-func decodeOAuthAuthorizeBody(w http.ResponseWriter, r *http.Request) (oauthAuthorizeRequestBody, bool) {
+func decodeOAuthAuthorizeBody(w http.ResponseWriter, r *http.Request) (*gen.BrowserOAuthAuthorization, bool) {
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
-		return oauthAuthorizeRequestBody{}, false
+		return nil, false
 	}
-	var body oauthAuthorizeRequestBody
+	var body gen.BrowserOAuthAuthorization
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxOAuthRequestBytes)).Decode(&body); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "invalid json")
-		return oauthAuthorizeRequestBody{}, false
+		return nil, false
 	}
-	return body, true
+	return &body, true
 }
 
 // oauthErrorBody is the RFC 6749 §5.2 error object. It is the same shape at
