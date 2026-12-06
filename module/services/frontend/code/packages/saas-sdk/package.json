@@ -1,6 +1,6 @@
 {
 	"name": "@codefly-dev/saas-sdk",
-	"version": "0.3.48",
+	"version": "0.3.49",
 	"description": "Typed Connect client, gateway-bound facades, and audit data-graph tooling for the Platform Host public API.",
 	"repository": {
 		"type": "git",
@@ -18,6 +18,11 @@
 			"types": "./dist/src/index.d.ts",
 			"import": "./dist/src/index.js",
 			"default": "./dist/src/index.js"
+		},
+		"./browser-oauth": {
+			"types": "./dist/src/browser-oauth.d.ts",
+			"import": "./dist/src/browser-oauth.js",
+			"default": "./dist/src/browser-oauth.js"
 		},
 		"./chat": {
 			"types": "./dist/src/chat/index.d.ts",

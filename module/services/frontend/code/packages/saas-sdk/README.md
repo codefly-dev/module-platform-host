@@ -294,3 +294,7 @@ change — otherwise `npm ci` fails. The `workspaceLinkSatisfaction` half of
 `module/tools/module-verify.mjs` gates exactly this, so a missed pin fails in
 seconds at PR time rather than several minutes into `npm ci`. Additive, backward-compatible surface changes therefore stay on the current
 version until a release actually needs to move it.
+
+## Browser OAuth authorization
+
+The `@codefly-dev/saas-sdk/browser-oauth` entry point validates the client, requested resource, and scope at the authorization server and grants a code after sign-in. The grant carries the original PKCE challenge and the person's explicit consent. The server-side validator accepts the gateway resolved by Codefly. Browser calls use the current origin.

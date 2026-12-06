@@ -245,7 +245,7 @@ describe("completePendingClientAuthorization", () => {
 
 	it("does not move the browser when the host refuses to issue a code", async () => {
 		rememberClientAuthorization(request, declared);
-		vi.mocked(fetch).mockResolvedValue({ ok: false, status: 403 } as Response);
+		vi.mocked(fetch).mockResolvedValue(Response.json({ error: "access_denied", redirectable: false }, { status: 403 }));
 
 		await expect(completePendingClientAuthorization("token")).rejects.toThrow(
 			/could not be authorized/,
