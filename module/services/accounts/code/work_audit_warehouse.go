@@ -12,6 +12,7 @@ import (
 	"accounts/pkg/infra"
 	"accounts/pkg/meshtransport"
 
+	"github.com/codefly-dev/authority/libraries/authority-client/go/host"
 	"github.com/codefly-dev/core/callertoken"
 	codefly "github.com/codefly-dev/sdk-go"
 	wh "github.com/codefly-dev/service-warehouse/gen/codefly/warehouse/v0"
@@ -51,7 +52,8 @@ func connectAuditWarehouse(ctx context.Context, store *infra.PostgresStore) (fun
 		if net.ParseIP(host).IsLoopback() || host == "localhost" || protected && meshtransport.ClusterServiceHost(host) {
 			transport = insecure.NewCredentials()
 		}
-		return grpc.NewClient(address, grpc.WithTransportCredentials(transport), callertoken.DialOption(token))
+		opts := append(host.DialOptions(transport), callertoken.DialOption(token))
+		return grpc.NewClient(address, opts...)
 	}
 	appendConn, err := dial("write")
 	if err != nil {

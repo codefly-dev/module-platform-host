@@ -66,8 +66,8 @@ func TestWarehouseAuditRefusesIncompleteOrSharedBindings(t *testing.T) {
 	const config = "CODEFLY__WORKSPACE_CONFIGURATION__AUDIT_WAREHOUSE__"
 	const secret = "CODEFLY__WORKSPACE_SECRET_CONFIGURATION__AUDIT_WAREHOUSE__"
 	t.Setenv(config+"DATASET", "audit_details")
-	t.Setenv(config+"WRITE_ENDPOINT", "127.0.0.1:1234")
-	t.Setenv(config+"READ_ENDPOINT", "127.0.0.1:1234")
+	t.Setenv(config+"WRITE_ENDPOINT", "127.0.0.1:1")
+	t.Setenv(config+"READ_ENDPOINT", "127.0.0.1:1")
 	t.Setenv(secret+"WRITE_TOKEN", "write-test-token")
 	t.Setenv(secret+"READ_TOKEN", "")
 	t.Setenv("CODEFLY__WORKSPACE_CONFIGURATION__INTERNAL_TRANSPORT__MESH_PROTECTED", "")
