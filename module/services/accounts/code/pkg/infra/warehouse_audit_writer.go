@@ -77,7 +77,7 @@ func (w *WarehouseAuditWriter) PublishReceipts(ctx context.Context) (int, error)
 			rpcCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			defer cancel()
 			if sendErr = w.appendRow(rpcCtx, "audit_facts", []string{"event_id", "category", "namespace", "event_json"}, []string{id, category, namespace, data}); sendErr != nil {
-				_, err := q.Exec(ctx, "UPDATE public.warehouse_audit_receipts SET available_at=now()+interval '10 seconds' WHERE event_id=$1", id)
+				_, err := q.Exec(ctx, "UPDATE public.warehouse_audit_receipts SET available_at=clock_timestamp()+interval '10 seconds' WHERE event_id=$1", id)
 				return err
 			}
 			_, err = q.Exec(ctx, `UPDATE public.warehouse_audit_receipts SET event_json=NULL,category=NULL,namespace=NULL WHERE event_id=$1`, id)
