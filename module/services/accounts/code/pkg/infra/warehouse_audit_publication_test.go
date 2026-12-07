@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net"
+
 	"sync"
 	"testing"
 	"time"
@@ -22,8 +22,8 @@ import (
 	wh "github.com/codefly-dev/service-warehouse/gen/codefly/warehouse/v0"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/test/bufconn"
+
+	agenttesting "github.com/codefly-dev/core/agents/testing"
 )
 
 // A gateway that can persist a write and lose its acknowledgement, the failure
@@ -82,15 +82,8 @@ func (g *auditPublicationGateway) InsertRows(stream wh.Warehouse_InsertRowsServe
 }
 
 func TestWarehouseAuditPublicationFollowsMutationCommitAndSurvivesLostAcknowledgement(t *testing.T) {
-	listener := bufconn.Listen(1 << 20)
-	server := grpc.NewServer()
 	gateway := &auditPublicationGateway{records: map[string]business.AuditEntry{}, attempts: map[string]int{}, loseAck: "audit_facts"}
-	wh.RegisterWarehouseServer(server, gateway)
-	go func() { _ = server.Serve(listener) }()
-	t.Cleanup(server.Stop)
-	conn, err := grpc.NewClient("passthrough:///warehouse", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, conn.Close()) })
+	conn := agenttesting.GRPCConnection(t, func(registrar grpc.ServiceRegistrar) { wh.RegisterWarehouseServer(registrar, gateway) })
 	writer, err := infra.NewWarehouseAuditWriter(testStore, wh.NewWarehouseClient(conn), "audit_test")
 	require.NoError(t, err)
 	owner := seedUser(t)
@@ -102,10 +95,10 @@ func TestWarehouseAuditPublicationFollowsMutationCommitAndSurvivesLostAcknowledg
 	require.Zero(t, countRows(t, "SELECT count(*) FROM warehouse_audit_receipts WHERE org_id=$1", org))
 	require.Empty(t, gateway.records)
 	entry := business.AuditEntry{ID: business.NewIDString(), OrgID: org, ActorID: owner, ActorType: "user", EventType: business.EventRoleCreated, CreatedAt: time.Unix(1750000000, 123456789).UTC()}
+	retryEmitter, err := business.NewDurableAuditEmitter(testStore, testStore, business.WithWarehouseAuditWriter(writer))
+	require.NoError(t, err)
 	stage := func(entry business.AuditEntry) error {
-		return testStore.WithOrgTx(testCtx, entry.OrgID, func(ctx context.Context) error {
-			return writer.StageAuditEvent(ctx, entry, business.ResolvedAuditEvent{})
-		})
+		return testStore.WithOrgTx(testCtx, entry.OrgID, func(ctx context.Context) error { return retryEmitter.EmitTx(ctx, entry) })
 	}
 	require.NoError(t, stage(entry))
 	require.NoError(t, stage(entry))
@@ -133,6 +126,7 @@ func TestWarehouseAuditPublicationFollowsMutationCommitAndSurvivesLostAcknowledg
 	n, err := writer.PublishReceipts(testCtx)
 	require.NoError(t, err)
 	require.Equal(t, 1, n)
+	entry.CreatedAt = time.Time{}
 	require.NoError(t, stage(entry))
 	require.Zero(t, countRows(t, "SELECT count(*) FROM warehouse_audit_receipts WHERE org_id=$1 AND event_json IS NOT NULL", org))
 	gateway.mu.Lock()

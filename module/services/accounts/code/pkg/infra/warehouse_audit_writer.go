@@ -48,7 +48,13 @@ func (w *WarehouseAuditWriter) StageAuditEvent(ctx context.Context, entry busine
 		return err
 	}
 	category, namespace := resolved.Category(), resolved.Definition.Namespace
-	witness, err := json.Marshal([]string{category, namespace, string(data)})
+	// The first committed occurrence fixes the event time. An idempotent caller
+	// may supply only a stable ID and let EmitTx fill in the time on every attempt.
+	entry.CreatedAt = time.Time{}
+	witness, err := json.Marshal(struct {
+		Category, Namespace string
+		Event               business.AuditEntry
+	}{category, namespace, entry})
 	if err != nil {
 		return err
 	}
