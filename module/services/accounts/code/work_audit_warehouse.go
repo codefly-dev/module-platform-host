@@ -47,7 +47,7 @@ func connectAuditWarehouse(ctx context.Context, store *infra.PostgresStore) (fun
 		if err != nil || token == "" {
 			return nil, fmt.Errorf("warehouse audit requires audit-warehouse/%s-token", kind)
 		}
-		var transport credentials.TransportCredentials = credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
+		transport := credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
 		if net.ParseIP(host).IsLoopback() || host == "localhost" || protected && meshtransport.ClusterServiceHost(host) {
 			transport = insecure.NewCredentials()
 		}
