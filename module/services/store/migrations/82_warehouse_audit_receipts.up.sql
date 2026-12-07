@@ -20,13 +20,13 @@ ALTER TABLE public.warehouse_audit_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.warehouse_audit_receipts FORCE ROW LEVEL SECURITY;
 CREATE POLICY warehouse_receipt_tenant_insert ON public.warehouse_audit_receipts
     FOR INSERT TO app_tenant WITH CHECK (
-        (org_id IS NOT NULL AND org_id::text = current_setting('codefly.current_tenant_id', true))
-        OR (org_id IS NULL AND actor_id IS NOT NULL AND actor_id::text = current_setting('codefly.current_user_id', true))
+        (org_id IS NOT NULL AND org_id::text = COALESCE(NULLIF(current_setting('codefly.current_tenant_id', true), ''::text), current_setting('app.current_org_id', true)))
+        OR (org_id IS NULL AND actor_id IS NOT NULL AND actor_id::text = COALESCE(NULLIF(current_setting('codefly.current_user_id', true), ''::text), current_setting('app.current_user_id', true)))
     );
 CREATE POLICY warehouse_receipt_tenant_select ON public.warehouse_audit_receipts
     FOR SELECT TO app_tenant USING (
-        (org_id IS NOT NULL AND org_id::text = current_setting('codefly.current_tenant_id', true))
-        OR (org_id IS NULL AND actor_id IS NOT NULL AND actor_id::text = current_setting('codefly.current_user_id', true))
+        (org_id IS NOT NULL AND org_id::text = COALESCE(NULLIF(current_setting('codefly.current_tenant_id', true), ''::text), current_setting('app.current_org_id', true)))
+        OR (org_id IS NULL AND actor_id IS NOT NULL AND actor_id::text = COALESCE(NULLIF(current_setting('codefly.current_user_id', true), ''::text), current_setting('app.current_user_id', true)))
     );
 CREATE POLICY app_control_plane_explicit_rows ON public.warehouse_audit_receipts
     TO app_control_plane USING (current_user = 'app_control_plane') WITH CHECK (current_user = 'app_control_plane');
