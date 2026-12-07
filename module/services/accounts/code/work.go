@@ -741,7 +741,27 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := validateAuditArchiveMode(auditSinkMode, auditArchivePrefix); err != nil {
+		return nil, err
+	}
 	var auditEmitterOpts []business.DurableAuditEmitterOption
+	var auditWarehouse *infra.WarehouseAuditWriter
+	var closeAuditWarehouse func()
+	var stopAuditPublisher func()
+	if auditSinkMode == auditSinkWarehouse {
+		var reader *infra.WarehouseAuditReader
+		closeAuditWarehouse, auditWarehouse, reader, err = connectAuditWarehouse(ctx, store)
+		if err != nil {
+			return nil, err
+		}
+		defer func() {
+			if err != nil {
+				closeAuditWarehouse()
+			}
+		}()
+		service.SetAuditLogReader(reader)
+		auditEmitterOpts = append(auditEmitterOpts, business.WithWarehouseAuditWriter(auditWarehouse))
+	}
 	if auditSinkMode == auditSinkBoth {
 		auditEmitterOpts = append(auditEmitterOpts, business.WithExternalTee())
 	}
@@ -1425,6 +1445,9 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	auditArchiveWorker.Start(ctx)
 	datasourceDeliveryWorker.Start(ctx)
 	datasourceInstallationWorker.Start(ctx)
+	if auditWarehouse != nil {
+		stopAuditPublisher = auditWarehouse.StartPublisher(ctx)
+	}
 	eventRelayWorker.Start(ctx)
 	followFanoutWorker.Start(ctx)
 
@@ -1532,6 +1555,10 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		retentionCancel()
 		sw.Info("closing audit emitter")
 		auditEmitter.Close()
+		if stopAuditPublisher != nil {
+			stopAuditPublisher()
+			closeAuditWarehouse()
+		}
 		sw.Info("audit emitter closed")
 		if closeCache != nil {
 			sw.Info("closing redis cache")
@@ -1591,7 +1618,15 @@ type auditSinkMode int
 const (
 	auditSinkPostgres auditSinkMode = iota
 	auditSinkBoth
+	auditSinkWarehouse
 )
+
+func validateAuditArchiveMode(mode auditSinkMode, prefix string) error {
+	if mode == auditSinkWarehouse && prefix != "" {
+		return errors.New("warehouse audit cannot finalize immutable daily archives while committed events await publication; clear audit-archive/AUDIT_ARCHIVE_URI or use PostgreSQL audit storage")
+	}
+	return nil
+}
 
 // configuredAuditSink selects the audit backend. "postgres" (default) keeps the
 // durable emitter alone. "both" adds an asynchronous tee to an external
@@ -1603,6 +1638,8 @@ func configuredAuditSink() (auditSinkMode, business.ExternalAuditSink, error) {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("AUDIT_SINK"))) {
 	case "", "postgres":
 		return auditSinkPostgres, nil, nil
+	case "warehouse":
+		return auditSinkWarehouse, nil, nil
 	case "both":
 		sink, err := configuredExternalAuditSink()
 		if err != nil {
@@ -1613,7 +1650,7 @@ func configuredAuditSink() (auditSinkMode, business.ExternalAuditSink, error) {
 		return auditSinkPostgres, nil, fmt.Errorf(
 			"AUDIT_SINK=external is not permitted: Postgres is the atomic source of truth and an external destination cannot join its transaction; use AUDIT_SINK=both to tee to the external sink")
 	default:
-		return auditSinkPostgres, nil, fmt.Errorf("AUDIT_SINK must be postgres or both")
+		return auditSinkPostgres, nil, fmt.Errorf("AUDIT_SINK must be postgres, warehouse or both")
 	}
 }
 
