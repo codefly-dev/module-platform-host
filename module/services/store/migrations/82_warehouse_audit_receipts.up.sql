@@ -28,7 +28,7 @@ CREATE POLICY warehouse_receipt_tenant_select ON public.warehouse_audit_receipts
         (org_id IS NOT NULL AND org_id::text = current_setting('codefly.current_tenant_id', true))
         OR (org_id IS NULL AND actor_id IS NOT NULL AND actor_id::text = current_setting('codefly.current_user_id', true))
     );
-CREATE POLICY warehouse_receipt_control_plane ON public.warehouse_audit_receipts
+CREATE POLICY app_control_plane_explicit_rows ON public.warehouse_audit_receipts
     TO app_control_plane USING (current_user = 'app_control_plane') WITH CHECK (current_user = 'app_control_plane');
 GRANT SELECT (event_id, digest), INSERT ON public.warehouse_audit_receipts TO app_tenant;
 GRANT SELECT, INSERT, UPDATE (category, namespace, event_json, available_at) ON public.warehouse_audit_receipts TO app_control_plane;
