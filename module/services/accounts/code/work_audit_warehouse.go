@@ -40,8 +40,8 @@ func connectAuditWarehouse(ctx context.Context, store *infra.PostgresStore) (fun
 		if err != nil || address == "" {
 			return nil, fmt.Errorf("warehouse audit requires audit-warehouse/%s-endpoint", kind)
 		}
-		host, _, err := net.SplitHostPort(address)
-		if err != nil || host == "" {
+		hostname, _, err := net.SplitHostPort(address)
+		if err != nil || hostname == "" {
 			return nil, fmt.Errorf("audit-warehouse/%s-endpoint must be host:port", kind)
 		}
 		token, err := source.WorkspaceSecret("audit-warehouse", kind+"-token")
@@ -49,7 +49,7 @@ func connectAuditWarehouse(ctx context.Context, store *infra.PostgresStore) (fun
 			return nil, fmt.Errorf("warehouse audit requires audit-warehouse/%s-token", kind)
 		}
 		transport := credentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS12})
-		if net.ParseIP(host).IsLoopback() || host == "localhost" || protected && meshtransport.ClusterServiceHost(host) {
+		if net.ParseIP(hostname).IsLoopback() || hostname == "localhost" || protected && meshtransport.ClusterServiceHost(hostname) {
 			transport = insecure.NewCredentials()
 		}
 		opts := append(host.DialOptions(transport), callertoken.DialOption(token))

@@ -248,5 +248,6 @@ pkg/infra/tenant_tx.go: (*PostgresStore).withControlPlaneTx: withControlPlaneKin
 pkg/infra/tenant_tx.go: (*PostgresStore).withIndependentControlPlaneWrite: withControlPlaneKind
 pkg/infra/tenant_tx.go: withControlPlaneTxOn: txbind.BindControlPlaneOn
 pkg/infra/tenant_tx.go: withControlPlaneTxOn: txbind.BindControlPlaneOn
+pkg/infra/warehouse_audit_writer.go: (*WarehouseAuditWriter).PublishReceipts: WithControlPlane
 work.go: doWork: WithControlPlane
 work.go: doWork: WithControlPlane
