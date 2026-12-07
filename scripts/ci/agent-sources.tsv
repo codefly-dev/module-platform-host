@@ -1,3 +1,4 @@
+codefly-dev/service-go	0.0.69	446e47f7e282ff93b1c90c561119bb800a90e6ba
 codefly-dev/service-go	0.0.77	e64f137acdf71cb1b5dfaf0dac1da7700a8d4677
 codefly-dev/service-go	0.0.80	95360ea6af58e3704519bebfd37a408ba633c72c
 codefly-dev/service-go	0.0.78	9f32cc68bb1a7d6504d321f1df0886602fe10218
@@ -7,3 +8,4 @@ codefly-dev/service-postgres	0.0.166	89bc545d995ed4f1856ab772147ba751ed9690ea
 codefly-dev/service-redis	0.0.104	4edcb4143e848d89968af8cf0bf00456a192aa3e
 codefly-dev/service-vault	0.0.47	6b2d320bc8fbd00d8f90358480e71ef528e75cfd
 codefly-dev/service-object-storage	0.0.26	664c6ef3d03f3cf14aaaa0c87ab5156441c808eb
+codefly-dev/service-warehouse	0.0.5	dfcf3aeaec1c9f00d2d43ad2878f11977784e989

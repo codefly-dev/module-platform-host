@@ -2,6 +2,8 @@ name: host-dev
 layout: modules
 modules:
     - name: host
+    # Exercise the optional gateway agents in source CI. Products compose the host separately.
+    - name: audit-warehouse
 
 # Durable stores `codefly publish clients` / `codefly publish library` publish
 # generated client libraries to, and `codefly install library` resolves from.
@@ -40,6 +42,9 @@ environments:
     # LocalApplyManager imports built images into k3d directly. URL is
     # still set so manifests reference predictable image names.
     - name: local
+      exclude-services:
+          - service: audit-warehouse/audit-read
+          - service: audit-warehouse/audit-write
       description: Local k3d cluster for development
       # The default local product graph is deterministic fake-auth. Codefly
       # injects this fixture into every runtime; local-dogfood intentionally
@@ -70,6 +75,9 @@ environments:
     # operator-owned identity credentials from configurations/local-dogfood instead
     # of enabling fixture authentication.
     - name: local-dogfood
+      exclude-services:
+          - service: audit-warehouse/audit-read
+          - service: audit-warehouse/audit-write
       description: Local SaaS dogfood with an external identity provider
       cluster:
           kind: k3d
@@ -84,6 +92,9 @@ environments:
     # ecr` tells the build pipeline to run `aws ecr get-login-password`
     # before docker push.
     - name: aws
+      exclude-services:
+          - service: audit-warehouse/audit-read
+          - service: audit-warehouse/audit-write
       description: AWS EKS production
       cluster:
           kind: eks

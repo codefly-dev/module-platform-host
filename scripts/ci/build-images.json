@@ -40,6 +40,9 @@
   "redis": {
     "coverage": "codefly-vendor-audit"
   },
+  "warehouse": {
+    "coverage": "codefly-vendor-audit"
+  },
   "vault": {
     "coverage": "codefly-vendor-audit"
   }

@@ -26,3 +26,5 @@ Each `service.codefly.yaml` is authored and is the only place its agent and
 its deployment facts (`spec.deployment`) are named. See
 `../DEPLOYMENT_TOPOLOGY.md` for the service graph and
 `marketing/README.md` for the public runtime and extraction contract.
+
+The [optional audit warehouse module](../../modules/audit-warehouse/README.md) documents the product module reference, gateway credentials and dataset permissions for warehouse-mode accounts.
