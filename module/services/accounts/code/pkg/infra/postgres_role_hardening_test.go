@@ -88,6 +88,7 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"api_keys":                             {selectRows: true, insertRows: true, updateRows: true},
 	"approval_decisions":                   {selectRows: true, insertRows: true}, // append-only, like actor_chain_journal
 	"approval_requests":                    {selectRows: true, insertRows: true, updateRows: true},
+	"warehouse_audit_receipts":             {insertRows: true},                   // Only key and digest are readable.
 	"audit_event_idempotency":              {selectRows: true, insertRows: true}, // append-only guard, like audit_events
 	"audit_events":                         {selectRows: true, insertRows: true},
 	"connector_credentials":                {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
@@ -407,7 +408,7 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			// audit_event_idempotency is an append-only guard like audit_events:
 			// the control plane reads and inserts reservations (system NULL-org
 			// emits land on the sentinel org) but never updates or deletes them.
-			if relation == "audit_event_idempotency" {
+			if relation == "audit_event_idempotency" || relation == "warehouse_audit_receipts" {
 				want = relationPrivileges{selectRows: true, insertRows: true}
 			}
 			// actor_chain_journal / actor_chain_revocations are append-only

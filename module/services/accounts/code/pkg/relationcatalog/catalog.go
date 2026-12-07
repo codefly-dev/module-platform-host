@@ -141,6 +141,10 @@ var authorities = map[string]Authority{
 		Notes: "Append-only: an immutable trigger rejects updates and deletes.",
 	},
 	"approval_requests": {Scope: ScopeTenant, PolicyShape: ShapeDirect, ScopeColumn: "org_id"},
+	"warehouse_audit_receipts": {
+		Scope: ScopeTenant, PolicyShape: ShapePolymorphic, ScopeColumn: "org_id",
+		Notes: "The mutation stages its own tenant or user fact. Only the publisher reads the staged payload and clears it after acknowledgement.",
+	},
 	"audit_event_idempotency": {
 		Scope: ScopeTenant, PolicyShape: ShapeDirect, ScopeColumn: "org_id",
 		Notes: "Append-only emit-reservation guard; system emits reserve against the sentinel organization.",

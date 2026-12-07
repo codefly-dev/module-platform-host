@@ -512,6 +512,43 @@ There is no application-settable RLS bypass. Cross-scope work runs under
 (`app_control_plane`) with `BYPASSRLS` and its own grants — not a flag a request
 transaction can set.
 
+## Audit delivery to BigQuery
+
+Accounts uses PostgreSQL for audit storage by default. When a deployment selects
+the warehouse backend, accounts stages the audit payload in PostgreSQL in the
+same transaction as the business change. A rollback discards the staged event.
+A publisher sends committed events through the generated Codefly warehouse
+client. Domain events and webhook delivery keep their existing PostgreSQL path.
+
+Warehouse reads are eventually consistent. If the gateway acknowledges an
+append and the publisher loses the response, it can send the same event again.
+Audit queries read a view that deduplicates by event ID. Once the publisher
+records the acknowledgement, it clears the staged payload. PostgreSQL WAL and
+backups can retain earlier copies according to their retention settings.
+
+Switching an existing installation also switches its audit query source.
+Before cutover, backfill any PostgreSQL history that must remain searchable
+and verify the results in the warehouse. Allow for events still waiting for
+publication when comparing the two sources.
+
+The deployment binds `audit-write` to a gateway with append permission and
+`audit-read` to a gateway with a distinct query identity. Before enabling
+warehouse mode, a schema owner installs `audit_facts` and the
+`audit_events_committed` view in the audit details dataset. The table uses
+ingestion-time partitions so the dataset's default partition expiration applies.
+Configure the `audit-warehouse` workspace group with `dataset`, `read-endpoint`
+and `write-endpoint` (host:port), and its secrets `read-token` and `write-token`.
+Select `AUDIT_SINK=warehouse` only after validating the schema and bindings.
+Routable endpoints use TLS unless a cluster Service is covered by the operator's
+`internal-transport/mesh-protected` assertion. Loopback supports local testing.
+
+For an existing installation, validate a historical backfill and plan a cutover
+before changing the reader. Switching modes does not copy prior audit history.
+Warehouse mode rejects daily immutable object archives because events still
+awaiting delivery could otherwise be omitted from a finalized day.
+
+See the [audit warehouse schema](module/services/accounts/warehouse/schema.sql).
+
 ## RBAC vocabulary
 
 | Resource | Actions | Built-in roles holding write |

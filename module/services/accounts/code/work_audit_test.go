@@ -44,5 +44,20 @@ func TestConfiguredAuditSinkRejectsExternalOnly(t *testing.T) {
 func TestConfiguredAuditSinkRejectsUnknownMode(t *testing.T) {
 	t.Setenv("AUDIT_SINK", "kafka")
 	_, _, err := configuredAuditSink()
-	require.ErrorContains(t, err, "must be postgres or both")
+	require.ErrorContains(t, err, "must be postgres, warehouse or both")
+}
+
+func TestConfiguredAuditSinkSelectsWarehouse(t *testing.T) {
+	t.Setenv("AUDIT_SINK", "warehouse")
+	mode, sink, err := configuredAuditSink()
+	require.NoError(t, err)
+	require.Equal(t, auditSinkWarehouse, mode)
+	require.Nil(t, sink)
+}
+
+func TestWarehouseAuditArchiveMode(t *testing.T) {
+	require.ErrorContains(t, validateAuditArchiveMode(auditSinkWarehouse, "audit/archive"), "immutable daily archives")
+	require.NoError(t, validateAuditArchiveMode(auditSinkWarehouse, ""))
+	require.NoError(t, validateAuditArchiveMode(auditSinkPostgres, "audit/archive"))
+	require.NoError(t, validateAuditArchiveMode(auditSinkBoth, "audit/archive"))
 }
