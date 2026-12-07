@@ -372,10 +372,12 @@ test('service jobs build the exact v1 agents and the planner stays independent',
     assert.match(version, /^\d+\.\d+\.\d+$/, name);
   }
   const versions = new Map(pins.map(([repo, version]) => [repo.split('/service-')[1], version]));
-  const module = parseWorkflowYaml(readFileSync(join(root, 'module/module.codefly.yaml'), 'utf8'));
-  for (const { name: service } of module.services) {
-    const manifest = parseWorkflowYaml(readFileSync(join(root, 'module/services', service, 'service.codefly.yaml'), 'utf8'));
-    assert.equal(versions.get(manifest.agent.name), manifest.agent.version, service);
+  for (const directory of ['module', 'modules/audit-warehouse']) {
+    const module = parseWorkflowYaml(readFileSync(join(root, directory, 'module.codefly.yaml'), 'utf8'));
+    for (const { name: service } of module.services) {
+      const manifest = parseWorkflowYaml(readFileSync(join(root, directory, 'services', service, 'service.codefly.yaml'), 'utf8'));
+      assert.equal(versions.get(manifest.agent.name), manifest.agent.version, service);
+    }
   }
 });
 
