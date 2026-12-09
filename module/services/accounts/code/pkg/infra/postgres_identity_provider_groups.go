@@ -71,7 +71,11 @@ func (s *PostgresStore) ListIdentityProviderGroupTeams(ctx context.Context, orgI
 // mapped teams they are not in (as a member; an existing membership keeps its
 // role) and leaves the group-fed teams none of their groups map to. Teams no
 // group feeds are untouched. Each row written fires the membership trigger,
-// which moves the person's authorization revision in this transaction.
+// which moves the person's authorization revision in this transaction. A
+// membership that already stands is not offered to the insert at all: the
+// trigger fires before a conflict is detected, so an insert that conflicted
+// would move the revision, and end what was issued, for a change that did
+// not happen.
 func (s *PostgresStore) ApplyIdentityProviderGroupTeams(ctx context.Context, orgID, userID string, groups []string) (added, removed []string, err error) {
 	w := wool.Get(ctx).In("ApplyIdentityProviderGroupTeams")
 	if groups == nil {
@@ -96,6 +100,7 @@ func (s *PostgresStore) ApplyIdentityProviderGroupTeams(ctx context.Context, org
 		  FROM identity_provider_group_teams g
 		  JOIN organization_members o ON o.org_id = g.org_id AND o.user_id = $2
 		 WHERE g.org_id = $1 AND g.group_name = ANY($3::text[])
+		   AND NOT EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = g.team_id AND tm.user_id = o.user_id)
 		ON CONFLICT (team_id, user_id) DO NOTHING
 		RETURNING team_id::text`, orgID, userID, groups)
 	if err != nil {

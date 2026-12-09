@@ -270,13 +270,57 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   refused `FailedPrecondition`, never ignored, which is what the suite holds a
   host that does not serve them to (H21). This host does not run
   `RunAccessRevisions`.
-- **No installed-content read class.** Every chain is ordinary delegation, so
-  the owner-alone leg of H11 is skipped by name.
+- **Open: installed-content reads are not decided owner-alone.** accounts has
+  an installed content-read class ([AUTHZ.md](./AUTHZ.md), "Explicit installed
+  content-read delegation"), minted by its own Work Context service. It is not
+  connected to the access core yet (`access.Config.InstalledContentRead` is
+  nil, and the harness names no `AccessCase.InstalledRead`), so the suite's
+  owner-alone leg of H11 is skipped by name and is **not proven** on this
+  host. Until it is connected, a context of that class is decided as ordinary
+  delegation, which also requires the installed module to hold the resource:
+  never wider than the class allows. This is unfinished work, not a property
+  of the host.
 - **Journal.** `saas.authority.access_granted`, `access_revoked` and
   `access_forgotten` are filed once the access core has committed the change.
   The access core commits in its own transaction and offers no journal in it,
   so, unlike every other authority change here, the record is not in the
   transaction that makes the change.
+
+## Teams, and teams fed by identity-provider groups
+
+A team's role on an installation is its members' access, read live: the core
+reads a person's teams from `team_members` in the snapshot each decision is
+made in, and a `team_members` row inserted, removed or changed moves the
+person's authorization revision in the same transaction
+(`team_members_bump_authorization_revision`), which the core's person epoch
+includes. So everything issued through a team is refused on the next check
+once the person leaves it, whoever wrote the row, and there is no second
+write that could be lost between the directory change and the epoch.
+
+A team can follow a group of the organisation's identity provider
+(`identity_provider_group_teams`, migration 84;
+`pkg/business/identity_provider_groups.go`). An administrator maps a group to
+one of the organisation's own teams (the mapping references the team with its
+organisation, so it can name no other organisation's);
+`ApplyIdentityProviderGroups` then makes one person's membership of the
+group-fed teams what the groups the provider verified for them say, in one
+transaction under the lock every mutation of that membership takes, with its
+audit record (`saas.team.identity_provider_groups_applied`). Teams no group
+feeds are untouched.
+
+**Not built:** nothing calls `ApplyIdentityProviderGroups` from a sign-in or a
+provisioning feed yet. The identity provider's group claim is not read at
+login, and there is no SCIM endpoint. The mapping and its application are
+proven on the store; the wiring to a provider is the next change, and the
+shared suite's `production` profile is what will hold it.
+
+`pkg/adapters/host_interface_teams_test.go` holds these on the conformance
+harness's host: a removal on the next check and for that member alone; a
+membership row and the epoch in one transaction, including a row removed by
+plain SQL and a write that does not commit; a removal racing issuance; a cast
+kept in the store and a role view that never widens; two organisations' teams
+in one store; and group-fed teams (add, remove, no change, a crash before the
+commit, concurrent applications, another organisation).
 
 ## Profiles claimed
 

@@ -701,8 +701,11 @@ func runHostInterfaceFixture(t *testing.T) {
 	// leaves its team and the organization through accounts' own production
 	// paths, as above. This host serves no revision minimum (its store keeps
 	// no order of every change that can alter a decision), so H21 holds it to
-	// refusing each one; it has no installed-content read class; and it has
-	// one clock, the wall's, so the expiry case waits in real time.
+	// refusing each one; and it has one clock, the wall's, so the expiry case
+	// waits in real time. OPEN: no InstalledRead is named, so the owner-alone
+	// leg of H11 is skipped by name and not proven here. accounts has an
+	// installed content-read class and it is not connected to the access core
+	// yet (business.Service.newAccessService).
 	conformance.RunAccess(t, conn, registeredDescriptors(t), conformance.AccessCase{
 		SolutionPrincipalCase: conformance.SolutionPrincipalCase{
 			Organization: fixtureOrganization, OtherOrganization: globexOrganization, Generation: 1,

@@ -26,8 +26,16 @@ var ErrAccessUnconfigured = errors.New("the access interface is not configured")
 // decides over. The store keeps the grants' revision and no order of every
 // change that can alter a decision, so revision minimums are not served
 // (access.Config.MinRevisions false): a request naming one is refused, never
-// ignored. This host has no installed-content read class either
-// (InstalledContentRead nil): every chain is ordinary delegation.
+// ignored.
+//
+// OPEN: InstalledContentRead is nil. This host does have an installed
+// content-read class (AUTHZ.md, "Explicit installed content-read
+// delegation"), minted by its own Work Context service, and it is not yet
+// connected to the access core. Until it is, a context of that class is not
+// decided owner-alone here: it is decided as ordinary delegation, which also
+// requires the installed module to hold the resource, so the answer is never
+// wider than the class allows, and the suite's owner-alone leg (H11) is not
+// proven on this host.
 func (s *Service) newAccessService(core *authority.Service) (*access.Service, error) {
 	store, ok := s.store.(AuthorityCoreStore)
 	if !ok {
