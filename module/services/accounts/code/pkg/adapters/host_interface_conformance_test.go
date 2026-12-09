@@ -740,6 +740,9 @@ func runHostInterfaceFixture(t *testing.T) {
 	// Teams beyond the suite, on this host's own store.
 	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer})
 
+	// Unattended work beyond the suite, on this host's own store.
+	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
+
 	signIn := func(token string) context.Context {
 		t.Helper()
 		sess, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: token})

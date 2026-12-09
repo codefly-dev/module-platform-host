@@ -19,9 +19,13 @@ import (
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"accounts/pkg/business"
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
+	"accounts/pkg/infra"
+	"accounts/pkg/infra/storetx"
 )
 
 const (
@@ -171,4 +175,57 @@ func unattendedCases(t *testing.T, ctx context.Context, h unattendedHarness) (*c
 		Recorded: tap.recorded,
 	}
 	return synthetic, agent
+}
+
+// testHostUnattended holds, beyond the suite, what this host adds to
+// unattended work: the journal's rows for a synthetic identity carry the
+// mark, and what a minter minted ends when the minter is withdrawn, which the
+// suite proves of a suspension alone.
+func testHostUnattended(t *testing.T, ctx context.Context, h unattendedHarness, store *infra.PostgresStore) {
+	t.Run("a synthetic mint is a marked row of the journal, and ends with its minter's withdrawal", func(t *testing.T) {
+		const identity, minter = "synthetic:conformance-withdrawn", "conformance-minter-leaving"
+		client := authorityv1.NewAuthorityServiceClient(h.conn)
+		deliverModule(t, ctx, h.conn, h.signer, conformanceModule{alias: minter, ceilings: []*authorityv1.WorkScopeV1{wireScope(minter+".run", "read")}})
+		require.NoError(t, h.installModule(ctx, minter))
+		require.NoError(t, h.svc.ConfigureSyntheticIdentityAsOperator(ctx, conformanceOperator, domain.SyntheticIdentity{ID: identity, Organization: fixtureOrganization, Minters: []string{minter}}))
+		t.Cleanup(func() { _, _ = h.svc.RemoveSyntheticIdentityAsOperator(ctx, conformanceOperator, identity) })
+		_, err := h.core.GrantRoleAsHost(ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: authority.StableInstallationID(fixtureOrganization, unattendedSolution),
+			Role: domain.UserRole, PersonID: identity})
+		require.NoError(t, err)
+		mint := func(credential string) (*authorityv1.IssueResponse, error) {
+			return client.Issue(ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Synthetic{Synthetic: &authorityv1.SyntheticIdentityRef{IdentityId: identity}},
+				Actor: &authorityv1.WorkloadCredential{Credential: credential}, Audience: unattendedSolution})
+		}
+		rows := func(event business.EventType, where string, args ...any) int {
+			t.Helper()
+			var count int
+			require.NoError(t, store.WithControlPlane(ctx, func(ctx context.Context) error {
+				return storetx.Tx(ctx).QueryRow(ctx, `SELECT count(*) FROM public.audit_events WHERE event_type = $1 AND payload->>'synthetic' = 'true' AND `+where,
+					append([]any{string(event)}, args...)...).Scan(&count)
+			}))
+			return count
+		}
+		issued, err := mint(h.credential(minter))
+		require.NoError(t, err)
+		require.True(t, issued.GetSynthetic())
+		require.Equal(t, identity, issued.GetContext().GetOwnerPrincipalId())
+		require.Equal(t, 1, rows(business.EventWorkContextTaskStarted, `payload->>'actor' = $2 AND payload->>'minter' = $3 AND actor_id IS NULL AND org_id = $4`, identity, minter, fixtureOrganization),
+			"the mint is one row of Acme's journal, recorded as nobody's, marked synthetic and naming its minter")
+		_, err = mint(h.credential("documents"))
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+		require.Equal(t, 1, rows(business.EventAuthorityDecisionRefused, `payload->>'owner' = $2 AND payload->>'minter' = 'documents'`, identity),
+			"the refused mint is a marked row too, naming the workload that asked")
+		checked, err := client.Check(ctx, &authorityv1.CheckRequest{Token: issued.GetToken(), Audience: unattendedSolution})
+		require.NoError(t, err)
+		require.True(t, checked.GetSynthetic())
+
+		// The minter is withdrawn: nothing could suspend it any more, so what
+		// it minted is refused at its next check, and it mints nothing.
+		withdrawModule(t, ctx, h.conn, h.signer, minter, 2)
+		_, err = client.Check(ctx, &authorityv1.CheckRequest{Token: issued.GetToken(), Audience: unattendedSolution})
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+		require.Contains(t, status.Convert(err).Message(), minter+" mints no synthetic identity at "+fixtureOrganization)
+		_, err = mint(h.credential(minter))
+		require.Error(t, err, "a withdrawn minter mints nothing")
+	})
 }
