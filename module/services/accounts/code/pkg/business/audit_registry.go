@@ -756,8 +756,8 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
 	mutation(EventAuthorityAccessGranted, CategoryAccess, "A subject (a person, a team or an installation) was granted actions on one collection, document or exact version, or its grant was refreshed.", authorityAccessFields()...),
-	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version was revoked; every share made on from it stops standing.", authorityAccessFields()...),
-	mutation(EventAuthorityAccessForgotten, CategoryAccess, "The module serving a kind removed a reference, and every access grant on it ended.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version ended: revoked, or forgotten with the reference it was on; every share made on from it stops standing.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessForgotten, CategoryAccess, "An installation was uninstalled and every access grant made to it ended, so a reinstall revives none.", authorityAccessFields()...),
 	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
 	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
@@ -1456,8 +1456,8 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 // authorityAccessFields is what this host records of an access grant made,
 // revoked or forgotten (authority_core_access.go).
 func authorityAccessFields() []PayloadField {
-	return optionalFields([]PayloadField{str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
-		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt}, {Name: "every_version", Kind: FieldBool}})
+	return optionalFields([]PayloadField{str("organization"), str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
+		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt}})
 }
 
 // authoritySuspensionFields is what the core journals of a kill switch

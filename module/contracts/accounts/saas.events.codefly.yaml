@@ -91,6 +91,18 @@ publishes:
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
+  - type: saas.authority.access_forgotten
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.authority.access_granted
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.authority.access_revoked
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
   - type: saas.authority.decision_refused
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
@@ -156,6 +168,14 @@ publishes:
     visibility: external
     retention: 30d
   - type: saas.authority.session_ended
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.authority.suspension_lifted
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.authority.suspension_placed
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
@@ -740,6 +760,18 @@ publishes:
     visibility: external
     retention: 30d
   - type: saas.team.deleted
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.team.identity_provider_group_mapped
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.team.identity_provider_group_unmapped
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.team.identity_provider_groups_applied
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d

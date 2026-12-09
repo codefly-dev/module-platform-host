@@ -6,11 +6,13 @@ package business
 // (libraries/authority-core/go/access) over the authority core this host
 // already decides with and over the same store, so a grant, the identity it
 // is decided on and the installation it may be made to are read from one
-// database. What this host adds is the record in its audit journal.
+// database. What this host adds is the record in its audit journal, written
+// in the transaction that makes each change (journalledAccess).
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
@@ -45,7 +47,7 @@ func (s *Service) newAccessService(core *authority.Service) (*access.Service, er
 	if !ok {
 		return nil, ErrAccessUnconfigured
 	}
-	return access.New(core, grants, access.Config{Clock: core.Now})
+	return access.New(core, journalledAccess{Store: grants, s: s}, access.Config{Clock: core.Now})
 }
 
 // AccessService is the access core every access call is decided by.
@@ -62,32 +64,73 @@ func (s *Service) AccessService() (*access.Service, error) {
 	return state.access, nil
 }
 
-// RecordAccessGrant, RecordAccessRevoke and RecordAccessForget file a change
-// the access core made in this host's audit journal, in the organization it
-// was made in: who granted or revoked, for which subject, on which reference,
-// with which actions. The access core commits a change in its own transaction
-// and offers no journal in it, so the record follows the commit through the
-// durable emitter rather than sharing it.
-func (s *Service) RecordAccessGrant(ctx context.Context, g domain.AccessGrant) {
-	s.emit(ctx, "", ActorTypeSystem, EventAuthorityAccessGranted, "access_grant", g.ID, g.Organization, accessGrantPayload(g))
+// journalledAccess is the access store with this host's audit record written
+// in the transaction that makes each change: the access core commits a grant,
+// a revocation or a forgetting in a transaction of the store's, and offers no
+// journal of its own in it, so the record is made where the row is written.
+// A change that does not commit records nothing, and a record that cannot be
+// written fails the change.
+type journalledAccess struct {
+	access.Store
+	s *Service
 }
 
-func (s *Service) RecordAccessRevoke(ctx context.Context, g domain.AccessGrant) {
-	s.emit(ctx, "", ActorTypeSystem, EventAuthorityAccessRevoked, "access_grant", g.ID, g.Organization, accessGrantPayload(g))
+func (j journalledAccess) WriteAccess(ctx context.Context, fn func(access.Tx) error) error {
+	return j.Store.WriteAccess(ctx, func(tx access.Tx) error { return fn(journalledAccessTx{Tx: tx, s: j.s}) })
 }
 
-func (s *Service) RecordAccessForget(ctx context.Context, organization, kind, resourceID, version string, everyVersion bool, forgotten int) {
-	if forgotten == 0 {
-		return
+type journalledAccessTx struct {
+	access.Tx
+	s *Service
+}
+
+func (t journalledAccessTx) record(event EventType, resourceID, organization string, payload map[string]any) error {
+	bound, ok := t.Tx.(boundTx)
+	if !ok {
+		return errors.New("the access transaction binds no context to record its audit in")
 	}
-	payload := map[string]any{"resource_kind": kind, "resource": resourceID, "forgotten": forgotten}
-	if version != "" {
-		payload["version"] = version
+	// Platform-scoped, the organization named in the payload, as every other
+	// change of the core is recorded: the transaction is the control plane's.
+	payload["organization"] = organization
+	if err := t.s.emitTx(bound.Context(), "", ActorTypeSystem, event, "access_grant", resourceID, "", payload); err != nil {
+		return fmt.Errorf("record %s: %w", event, err)
 	}
-	if everyVersion {
-		payload["every_version"] = true
+	return nil
+}
+
+// PutAccessGrant writes the grant and records it made or refreshed.
+func (t journalledAccessTx) PutAccessGrant(g domain.AccessGrant) error {
+	if err := t.Tx.PutAccessGrant(g); err != nil {
+		return err
 	}
-	s.emit(ctx, "", ActorTypeSystem, EventAuthorityAccessForgotten, "access_grant", kind+"/"+resourceID, organization, payload)
+	return t.record(EventAuthorityAccessGranted, g.ID, g.Organization, accessGrantPayload(g))
+}
+
+// DeleteAccessGrant removes the grant at key and records it ended: revoked,
+// or forgotten with the reference it was on.
+func (t journalledAccessTx) DeleteAccessGrant(key domain.AccessKey) (bool, error) {
+	held, err := t.Tx.AccessGrant(key)
+	if errors.Is(err, domain.ErrNotFound) {
+		return t.Tx.DeleteAccessGrant(key)
+	}
+	if err != nil {
+		return false, err
+	}
+	existed, err := t.Tx.DeleteAccessGrant(key)
+	if err != nil || !existed {
+		return existed, err
+	}
+	return true, t.record(EventAuthorityAccessRevoked, held.ID, key.Organization, accessGrantPayload(held))
+}
+
+// DeleteAccessGrantsTo removes every grant a subject holds (an uninstalled
+// installation's) and records how many ended.
+func (t journalledAccessTx) DeleteAccessGrantsTo(organization string, subject domain.AccessSubject) (int, error) {
+	n, err := t.Tx.DeleteAccessGrantsTo(organization, subject)
+	if err != nil || n == 0 {
+		return n, err
+	}
+	return n, t.record(EventAuthorityAccessForgotten, subject.ID, organization, map[string]any{"subject_kind": string(subject.Kind), "subject": subject.ID, "forgotten": n})
 }
 
 func accessGrantPayload(g domain.AccessGrant) map[string]any {

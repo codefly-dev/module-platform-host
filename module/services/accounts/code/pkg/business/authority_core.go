@@ -235,7 +235,18 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 // installation's id and principal, revives none.
 func (s *Service) journalAuthorityAndAccess(store AuthorityCoreStore) func(context.Context, authority.Tx, domain.Event) error {
 	if _, keeps := store.AuthorityCoreWithConsent(s.moduleConsent).(access.Store); keeps {
-		return access.Journal(s.journalAuthority)
+		return func(ctx context.Context, tx authority.Tx, e domain.Event) error {
+			if e.Kind == domain.InstallationUninstalled {
+				grants, ok := tx.(access.Tx)
+				if !ok {
+					return errors.New("the authority transaction carries no access grants, so an uninstall cannot forget them")
+				}
+				if _, err := access.ForgetInstallation(journalledAccessTx{Tx: grants, s: s}, e.Organization, e.Subject); err != nil {
+					return err
+				}
+			}
+			return s.journalAuthority(ctx, tx, e)
+		}
 	}
 	return s.journalAuthority
 }

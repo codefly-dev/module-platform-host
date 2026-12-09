@@ -1,5 +1,3 @@
-//go:build !pure
-
 package adapters
 
 // Teams on this host, beyond the shared suite. The suite states what a team's

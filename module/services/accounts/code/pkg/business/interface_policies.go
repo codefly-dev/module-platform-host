@@ -279,10 +279,10 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		// workload credential and forwards the Work Context of whoever asks,
 		// both in the request; who may grant, revoke, read or forget is the
 		// shared access core's decision. A grant made, revoked or forgotten
-		// is filed in the audit journal once the core has committed it.
+		// is recorded in the audit journal in the transaction that writes it.
 		"/host.access.v1.AccessService/Grant":                      accessChange(EventAuthorityAccessGranted),
 		"/host.access.v1.AccessService/Revoke":                     accessChange(EventAuthorityAccessRevoked),
-		"/host.access.v1.AccessService/Forget":                     accessChange(EventAuthorityAccessForgotten),
+		"/host.access.v1.AccessService/Forget":                     accessChange(EventAuthorityAccessRevoked),
 		"/host.access.v1.AccessService/ListGrants":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
 		"/host.access.v1.AccessService/Check":                      workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
 		"/host.access.v1.AccessService/CheckBatch":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),

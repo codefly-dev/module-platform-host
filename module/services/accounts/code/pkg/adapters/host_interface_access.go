@@ -7,11 +7,11 @@ package adapters
 // this host already decides with, so this host and the local authority allow
 // and refuse the same calls for the same reasons.
 //
-// What this file adds is the wire, the caller and the record: the module
-// asking is attested from its workload credential, as every other host
-// interface call attests a workload; the Work Context it forwards is verified
-// by the core; and each grant made, revoked or forgotten is filed in this
-// host's audit journal.
+// What this file adds is the wire and the caller: the module asking is
+// attested from its workload credential, as every other host interface call
+// attests a workload, and the Work Context it forwards is verified by the
+// core. Each grant made, revoked or forgotten is recorded in this host's
+// audit journal in the transaction that writes it (business.journalledAccess).
 
 import (
 	"context"
@@ -89,7 +89,6 @@ func (s *HostAccessServer) Grant(ctx context.Context, req *accessv1.GrantRequest
 	if err != nil {
 		return nil, accessStatus(err)
 	}
-	service.RecordAccessGrant(ctx, grant)
 	return &accessv1.GrantResponse{Grant: accessGrantToWire(grant), Revision: accessRevisionToWire(revision)}, nil
 }
 
@@ -104,7 +103,6 @@ func (s *HostAccessServer) Revoke(ctx context.Context, req *accessv1.RevokeReque
 	if err != nil {
 		return nil, accessStatus(err)
 	}
-	service.RecordAccessRevoke(ctx, grant)
 	return &accessv1.RevokeResponse{Revoked: accessGrantToWire(grant), Revision: accessRevisionToWire(revision)}, nil
 }
 
@@ -131,12 +129,10 @@ func (s *HostAccessServer) Forget(ctx context.Context, req *accessv1.ForgetReque
 	if err != nil {
 		return nil, err
 	}
-	target := accessTarget(req.GetTarget())
-	forgotten, revision, err := grants.Forget(ctx, access.ForgetRequest{Token: req.GetToken(), Actor: w, Target: target, EveryVersion: req.GetEveryVersion()})
+	forgotten, revision, err := grants.Forget(ctx, access.ForgetRequest{Token: req.GetToken(), Actor: w, Target: accessTarget(req.GetTarget()), EveryVersion: req.GetEveryVersion()})
 	if err != nil {
 		return nil, accessStatus(err)
 	}
-	service.RecordAccessForget(ctx, revision.Organization, target.Kind, target.ResourceID, target.Version, req.GetEveryVersion(), forgotten)
 	return &accessv1.ForgetResponse{Forgotten: int32(forgotten), Revision: accessRevisionToWire(revision)}, nil
 }
 

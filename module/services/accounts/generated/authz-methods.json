@@ -96,7 +96,7 @@
         "mfa": "MFA_REQUIREMENT_NONE",
         "audit": {
           "events": [
-            "saas.authority.access_forgotten"
+            "saas.authority.access_revoked"
           ],
           "emission": "AUDIT_EMISSION_SUCCESS"
         },
@@ -115,7 +115,7 @@
         "service": "accounts"
       },
       "source_proto": "host/access/v1/access.proto",
-      "policy_sha256": "5070048204818aeea80c7c7f3a634f6b75e9a7decbee17d63bfffbd9727ee242",
+      "policy_sha256": "890248f70671942b9cf522692f00d4dbfe87dc334bb972ab7b871e79542c8565",
       "rate_limit_backend_failure_mode": "RATE_LIMIT_BACKEND_FAILURE_MODE_FAIL_CLOSED"
     },
     {

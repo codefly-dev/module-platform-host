@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contracts/api/accounts/authority/contract.binpb",
-      "digest": "sha256:e5b434546580ae16ba20c63cb022386a0c13402f6097fcf68f8445991a94c16f",
+      "digest": "sha256:5d03b19f48a4a7c55ed9f0603c8fe7329281286d9f18c84afd344d35783daeb4",
       "services": [
         {
           "name": "ModuleCapabilitiesService",
@@ -66,8 +66,21 @@
       "kind": "protobuf",
       "package": "",
       "path": "contracts/api/accounts/connect/contract.binpb",
-      "digest": "sha256:e5b434546580ae16ba20c63cb022386a0c13402f6097fcf68f8445991a94c16f",
+      "digest": "sha256:5d03b19f48a4a7c55ed9f0603c8fe7329281286d9f18c84afd344d35783daeb4",
       "services": [
+        {
+          "name": "AccessService",
+          "fullName": "host.access.v1.AccessService",
+          "procedures": [
+            "/host.access.v1.AccessService/Check",
+            "/host.access.v1.AccessService/CheckBatch",
+            "/host.access.v1.AccessService/Forget",
+            "/host.access.v1.AccessService/Grant",
+            "/host.access.v1.AccessService/ListGrants",
+            "/host.access.v1.AccessService/ListViewerGrants",
+            "/host.access.v1.AccessService/Revoke"
+          ]
+        },
         {
           "name": "ArtifactService",
           "fullName": "host.artifact.v1.ArtifactService",
@@ -90,8 +103,11 @@
             "/host.authority.v1.AuthorityService/Issue",
             "/host.authority.v1.AuthorityService/Keys",
             "/host.authority.v1.AuthorityService/ListResources",
+            "/host.authority.v1.AuthorityService/ListSuspensions",
             "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
-            "/host.authority.v1.AuthorityService/RevokeDelegation"
+            "/host.authority.v1.AuthorityService/Resume",
+            "/host.authority.v1.AuthorityService/RevokeDelegation",
+            "/host.authority.v1.AuthorityService/Suspend"
           ]
         },
         {

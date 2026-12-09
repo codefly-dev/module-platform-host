@@ -53,7 +53,7 @@ func TestAuthorizationCatalogCompilationAndPolicyProjection(t *testing.T) {
 	// side's number would be silently wrong, so this is read off the
 	// regenerated generated/authz-methods.json.
 	require.Equal(t, 56, internalCount)   // ApplyManifest now authenticates its signed carrier on the tenant listener
-	require.Equal(t, 29, failClosedCount) // +1: AuthService/GetProviderSignOut, the provider's RP-initiated logout URL, rate-limited as authentication like every other pre-credential route and so fail-closed; +3: the artifact interface's Approve, Authorize and Revoke, authenticated by the module's workload credential; +1: signed composition delivery; +2: the session interface's SignIn and ListFixturePeople are rate-limited as authentication and fail closed; +4: the authority interface's workload-credential calls (RegisterAdmissionKey, AttachResource, DetachResource, AuthorizeTransfer); +1: the installation interface's Current, authenticated by the module's workload credential
+	require.Equal(t, 36, failClosedCount) // +7: the access interface (Grant, Revoke, ListGrants, Forget, Check, CheckBatch, ListViewerGrants), each a workload call rate-limited as authentication like the artifact interface's and so fail-closed; +1: AuthService/GetProviderSignOut, the provider's RP-initiated logout URL, rate-limited as authentication like every other pre-credential route and so fail-closed; +3: the artifact interface's Approve, Authorize and Revoke, authenticated by the module's workload credential; +1: signed composition delivery; +2: the session interface's SignIn and ListFixturePeople are rate-limited as authentication and fail closed; +4: the authority interface's workload-credential calls (RegisterAdmissionKey, AttachResource, DetachResource, AuthorizeTransfer); +1: the installation interface's Current, authenticated by the module's workload credential
 	require.Equal(t, 2, factorAttemptCount)
 	require.Equal(
 		t,
@@ -180,5 +180,5 @@ func TestImpersonationRestrictionsMatchTheDescriptorsTheInterceptorReads(t *test
 	}
 
 	require.Equal(t, catalogued, enforced)
-	require.Len(t, enforced, 93) // 75 of the API package (56, and the 19 durable grants of impersonation_durable_grant_test.go) + OpenTeamCast, ListCastableTeams, OpenRoleView, Issue, Delegate, RevokeDelegation, GetDelegation, Install, Review, GrantRole, RevokeRole, ListRoleGrants, List, ListHeld, Current, ListOffers, ReviewOffer of the implemented interfaces; Check and ListResources are public, authenticated by the token they check, and End (session 0.6.0)
+	require.Len(t, enforced, 96) // +3: Suspend, Resume and ListSuspensions, the kill switches of the authority interface; 75 of the API package (56, and the 19 durable grants of impersonation_durable_grant_test.go) + OpenTeamCast, ListCastableTeams, OpenRoleView, Issue, Delegate, RevokeDelegation, GetDelegation, Install, Review, GrantRole, RevokeRole, ListRoleGrants, List, ListHeld, Current, ListOffers, ReviewOffer of the implemented interfaces; Check and ListResources are public, authenticated by the token they check, and End (session 0.6.0)
 }

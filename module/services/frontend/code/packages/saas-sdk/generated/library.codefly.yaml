@@ -12,7 +12,7 @@ sources:
       module: host
       service: accounts
       endpoint: connect
-      contract-digest: sha256:e5b434546580ae16ba20c63cb022386a0c13402f6097fcf68f8445991a94c16f
+      contract-digest: sha256:5d03b19f48a4a7c55ed9f0603c8fe7329281286d9f18c84afd344d35783daeb4
       services:
         - AccessibleScopeService
         - AuditService
