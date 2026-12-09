@@ -8,11 +8,11 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.4.1-0.20261209095737-383955f6b6ef
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.3.1-0.20261209095737-383955f6b6ef
-	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261209095737-383955f6b6ef
-	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261209095737-383955f6b6ef
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261209095737-383955f6b6ef
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.4.1-0.20261209223401-7d5e322fb126
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.3.1-0.20261209223401-7d5e322fb126
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261209223401-7d5e322fb126
+	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261209223401-7d5e322fb126
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261209223401-7d5e322fb126
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
 	github.com/codefly-dev/core v0.20.5
 	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
@@ -77,8 +77,8 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/codefly-dev/authority/libraries/hop/go v0.4.1-0.20261209095737-383955f6b6ef // indirect
-	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209095737-383955f6b6ef // indirect
+	github.com/codefly-dev/authority/libraries/hop/go v0.4.1-0.20261209223401-7d5e322fb126 // indirect
+	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 // indirect
 	github.com/codefly-dev/gortk v0.2.0 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect
 	github.com/containerd/errdefs/pkg v0.3.0 // indirect

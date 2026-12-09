@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file host/authority/v1/authority.proto.
  */
 export const file_host_authority_v1_authority: GenFile = /*@__PURE__*/
-  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIvsDCgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABIQCghhdWRpZW5jZRgFIAEoCRIuCgZzY29wZXMYBiADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRITCgt0dGxfc2Vjb25kcxgHIAEoAxIcChRvcGVyYXRpb25fYmluZGluZ19pZBgIIAEoCRIXCg9vcmdhbml6YXRpb25faWQYCSABKAkSNAoFYWN0b3IYCiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEQoJb3BlcmF0aW9uGAwgASgJEhMKC3BhZ2VfdGFyZ2V0GA0gASgJQgQKAmFzIiYKDURlbGVnYXRpb25SZWYSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJ3Cg9EZWxlZ2F0ZVJlcXVlc3QSDgoGbW9kdWxlGAEgASgJEi4KBnNjb3BlcxgCIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEg8KB3B1cnBvc2UYAyABKAkSEwoLdHRsX3NlY29uZHMYBCABKAMixwEKCkRlbGVnYXRpb24SFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSDwoHZ3JhbnRvchgDIAEoCRIOCgZtb2R1bGUYBCABKAkSLgoGc2NvcGVzGAUgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgGIAEoCRIOCgZhY3RpdmUYByABKAgSFwoPZXhwaXJlc19hdF91bml4GAggASgDImMKFEdldERlbGVnYXRpb25SZXF1ZXN0EhUKDWRlbGVnYXRpb25faWQYASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwiMAoXUmV2b2tlRGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJNChhSZXZva2VEZWxlZ2F0aW9uUmVzcG9uc2USMQoKZGVsZWdhdGlvbhgBIAEoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb24iIQoNUGVyc29uU2Vzc2lvbkoECAEQAlIKc2Vzc2lvbl9pZCIoChJXb3JrbG9hZENyZWRlbnRpYWwSEgoKY3JlZGVudGlhbBgBIAEoCSIqCg9JbnN0YWxsYXRpb25SZWYSFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJImoKDUlzc3VlUmVzcG9uc2USDQoFdG9rZW4YASABKAkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDEjEKB2NvbnRleHQYAyABKAsyIC5ob3N0LmF1dGhvcml0eS52MS5Xb3JrQ29udGV4dFYxIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgicwoNQ2hlY2tSZXNwb25zZRIxCgdjb250ZXh0GAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuV29ya0NvbnRleHRWMRIeChZhdXRob3JpemF0aW9uX3JldmlzaW9uGAIgASgEEg8KB3JlZnVzYWwYAyABKAkiDQoLS2V5c1JlcXVlc3QigAEKDEtleXNSZXNwb25zZRIOCgZpc3N1ZXIYASABKAkSKgoEa2V5cxgCIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRI0Cg5hZG1pc3Npb25fa2V5cxgDIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleSJTCglQdWJsaWNLZXkSDgoGa2V5X2lkGAEgASgJEhEKCWFsZ29yaXRobRgCIAEoCRISCgpwdWJsaWNfa2V5GAMgASgMEg8KB3B1cnBvc2UYBCABKAkidgobUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhIKCnB1YmxpY19rZXkYAiABKAwSDQoFcHJvb2YYAyABKAkiYgocUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRIpCgNrZXkYASABKAsyHC5ob3N0LmF1dGhvcml0eS52MS5QdWJsaWNLZXkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDIl4KFExpc3RSZXNvdXJjZXNSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhAKCGF1ZGllbmNlGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSDgoGYWN0aW9uGAQgASgJIkkKFUxpc3RSZXNvdXJjZXNSZXNwb25zZRIwCgZncmFudHMYASADKAsyIC5ob3N0LmF1dGhvcml0eS52MS5SZXNvdXJjZUdyYW50IogBChVBdHRhY2hSZXNvdXJjZVJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCSIxChZBdHRhY2hSZXNvdXJjZVJlc3BvbnNlEhcKD2luc3RhbGxhdGlvbl9pZBgBIAEoCSKSAQoVRGV0YWNoUmVzb3VyY2VSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkRldGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIrsBChhBdXRob3JpemVUcmFuc2ZlclJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCRIVCg1mcm9tX293bmVyX2lkGAUgASgJEhcKD3RvX3ByaW5jaXBhbF9pZBgGIAEoCSJIChlBdXRob3JpemVUcmFuc2ZlclJlc3BvbnNlEhQKDHByaW5jaXBhbF9pZBgBIAEoCRIVCg1hdXRob3JpemVkX2J5GAIgASgJInUKDVJlc291cmNlR3JhbnQSDQoDYWxsGAEgASgISAASDAoCaWQYAiABKAlIABIQCgZwcmVmaXgYAyABKAlIABIRCgdwYXR0ZXJuGAQgASgJSAASGQoRcmVzb3VyY2Vfb3duZXJfaWQYBSABKAlCBwoFbWF0Y2gihAEKEVN1c3BlbnNpb25TdWJqZWN0EjYKBGtpbmQYASABKA4yKC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdEtpbmQSCgoCaWQYAiABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAMgASgJEhIKCmdlbmVyYXRpb24YBCABKAQipQIKClN1c3BlbnNpb24SFQoNc3VzcGVuc2lvbl9pZBgBIAEoCRI1CgdzdWJqZWN0GAIgASgLMiQuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvblN1YmplY3QSDgoGcmVhc29uGAMgASgJEhQKDHN1c3BlbmRlZF9ieRgEIAEoCRIZChFzdXNwZW5kZWRfYnlfaG9zdBgFIAEoCBIZChFzdXNwZW5kZWRfYXRfdW5peBgGIAEoAxISCgpyZXN1bWVkX2J5GAcgASgJEhcKD3Jlc3VtZWRfYnlfaG9zdBgIIAEoCBIXCg9yZXN1bWVkX2F0X3VuaXgYCSABKAMSFQoNcmVzdW1lX3JlYXNvbhgKIAEoCRIQCghzdGFuZGluZxgLIAEoCCJXCg5TdXNwZW5kUmVxdWVzdBI1CgdzdWJqZWN0GAEgASgLMiQuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvblN1YmplY3QSDgoGcmVhc29uGAIgASgJIkQKD1N1c3BlbmRSZXNwb25zZRIxCgpzdXNwZW5zaW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvbiJWCg1SZXN1bWVSZXF1ZXN0EjUKB3N1YmplY3QYASABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAiABKAkiQwoOUmVzdW1lUmVzcG9uc2USMQoKc3VzcGVuc2lvbhgBIAEoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb24iMQoWTGlzdFN1c3BlbnNpb25zUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkiTQoXTGlzdFN1c3BlbnNpb25zUmVzcG9uc2USMgoLc3VzcGVuc2lvbnMYASADKAsyHS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uKtsBChVTdXNwZW5zaW9uU3ViamVjdEtpbmQSJwojU1VTUEVOU0lPTl9TVUJKRUNUX0tJTkRfVU5TUEVDSUZJRUQQABIiCh5TVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9QRVJTT04QARIoCiRTVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9PUkdBTklaQVRJT04QAhIhCh1TVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9BR0VOVBADEigKJFNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX0lOU1RBTExBVElPThAEMu4KChBBdXRob3JpdHlTZXJ2aWNlEmoKBUlzc3VlEh8uaG9zdC5hdXRob3JpdHkudjEuSXNzdWVSZXF1ZXN0GiAuaG9zdC5hdXRob3JpdHkudjEuSXNzdWVSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvYXV0aG9yaXR5Omlzc3VlEmoKBUNoZWNrEh8uaG9zdC5hdXRob3JpdHkudjEuQ2hlY2tSZXF1ZXN0GiAuaG9zdC5hdXRob3JpdHkudjEuQ2hlY2tSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvYXV0aG9yaXR5OmNoZWNrEkcKBEtleXMSHi5ob3N0LmF1dGhvcml0eS52MS5LZXlzUmVxdWVzdBofLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXNwb25zZRJ3ChRSZWdpc3RlckFkbWlzc2lvbktleRIuLmhvc3QuYXV0aG9yaXR5LnYxLlJlZ2lzdGVyQWRtaXNzaW9uS2V5UmVxdWVzdBovLmhvc3QuYXV0aG9yaXR5LnYxLlJlZ2lzdGVyQWRtaXNzaW9uS2V5UmVzcG9uc2USYgoNTGlzdFJlc291cmNlcxInLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RSZXNvdXJjZXNSZXF1ZXN0GiguaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1Jlc3BvbnNlEmUKDkF0dGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuQXR0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuQXR0YWNoUmVzb3VyY2VSZXNwb25zZRJlCg5EZXRhY2hSZXNvdXJjZRIoLmhvc3QuYXV0aG9yaXR5LnYxLkRldGFjaFJlc291cmNlUmVxdWVzdBopLmhvc3QuYXV0aG9yaXR5LnYxLkRldGFjaFJlc291cmNlUmVzcG9uc2USbgoRQXV0aG9yaXplVHJhbnNmZXISKy5ob3N0LmF1dGhvcml0eS52MS5BdXRob3JpemVUcmFuc2ZlclJlcXVlc3QaLC5ob3N0LmF1dGhvcml0eS52MS5BdXRob3JpemVUcmFuc2ZlclJlc3BvbnNlEk0KCERlbGVnYXRlEiIuaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGVSZXF1ZXN0Gh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbhJrChBSZXZva2VEZWxlZ2F0aW9uEiouaG9zdC5hdXRob3JpdHkudjEuUmV2b2tlRGVsZWdhdGlvblJlcXVlc3QaKy5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVzcG9uc2USVwoNR2V0RGVsZWdhdGlvbhInLmhvc3QuYXV0aG9yaXR5LnYxLkdldERlbGVnYXRpb25SZXF1ZXN0Gh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbhJQCgdTdXNwZW5kEiEuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuZFJlcXVlc3QaIi5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5kUmVzcG9uc2USTQoGUmVzdW1lEiAuaG9zdC5hdXRob3JpdHkudjEuUmVzdW1lUmVxdWVzdBohLmhvc3QuYXV0aG9yaXR5LnYxLlJlc3VtZVJlc3BvbnNlEmgKD0xpc3RTdXNwZW5zaW9ucxIpLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RTdXNwZW5zaW9uc1JlcXVlc3QaKi5ob3N0LmF1dGhvcml0eS52MS5MaXN0U3VzcGVuc2lvbnNSZXNwb25zZUK9AQoVY29tLmhvc3QuYXV0aG9yaXR5LnYxQg5BdXRob3JpdHlQcm90b1ABWi5hY2NvdW50cy9wa2cvZ2VuL2hvc3QvYXV0aG9yaXR5L3YxO2F1dGhvcml0eXYxogIDSEFYqgIRSG9zdC5BdXRob3JpdHkuVjHKAhFIb3N0XEF1dGhvcml0eVxWMeICHUhvc3RcQXV0aG9yaXR5XFYxXEdQQk1ldGFkYXRh6gITSG9zdDo6QXV0aG9yaXR5OjpWMWIGcHJvdG8z", [file_google_api_annotations, file_host_authority_v1_work_context]);
+  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIrkECgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABI8CglzeW50aGV0aWMYDiABKAsyJy5ob3N0LmF1dGhvcml0eS52MS5TeW50aGV0aWNJZGVudGl0eVJlZkgAEhAKCGF1ZGllbmNlGAUgASgJEi4KBnNjb3BlcxgGIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEhMKC3R0bF9zZWNvbmRzGAcgASgDEhwKFG9wZXJhdGlvbl9iaW5kaW5nX2lkGAggASgJEhcKD29yZ2FuaXphdGlvbl9pZBgJIAEoCRI0CgVhY3RvchgKIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIRCglvcGVyYXRpb24YDCABKAkSEwoLcGFnZV90YXJnZXQYDSABKAlCBAoCYXMiJgoNRGVsZWdhdGlvblJlZhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIncKD0RlbGVnYXRlUmVxdWVzdBIOCgZtb2R1bGUYASABKAkSLgoGc2NvcGVzGAIgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgDIAEoCRITCgt0dGxfc2Vjb25kcxgEIAEoAyLHAQoKRGVsZWdhdGlvbhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIPCgdncmFudG9yGAMgASgJEg4KBm1vZHVsZRgEIAEoCRIuCgZzY29wZXMYBSADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRIPCgdwdXJwb3NlGAYgASgJEg4KBmFjdGl2ZRgHIAEoCBIXCg9leHBpcmVzX2F0X3VuaXgYCCABKAMiYwoUR2V0RGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbCIwChdSZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIk0KGFJldm9rZURlbGVnYXRpb25SZXNwb25zZRIxCgpkZWxlZ2F0aW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbiIhCg1QZXJzb25TZXNzaW9uSgQIARACUgpzZXNzaW9uX2lkIigKEldvcmtsb2FkQ3JlZGVudGlhbBISCgpjcmVkZW50aWFsGAEgASgJIjkKD0luc3RhbGxhdGlvblJlZhIXCg9pbnN0YWxsYXRpb25faWQYASABKAkSDQoFdG9vbHMYAiADKAkiKwoUU3ludGhldGljSWRlbnRpdHlSZWYSEwoLaWRlbnRpdHlfaWQYASABKAkifQoNSXNzdWVSZXNwb25zZRINCgV0b2tlbhgBIAEoCRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMSMQoHY29udGV4dBgDIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESEQoJc3ludGhldGljGAQgASgIIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgihgEKDUNoZWNrUmVzcG9uc2USMQoHY29udGV4dBgBIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESHgoWYXV0aG9yaXphdGlvbl9yZXZpc2lvbhgCIAEoBBIPCgdyZWZ1c2FsGAMgASgJEhEKCXN5bnRoZXRpYxgEIAEoCCINCgtLZXlzUmVxdWVzdCKAAQoMS2V5c1Jlc3BvbnNlEg4KBmlzc3VlchgBIAEoCRIqCgRrZXlzGAIgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5EjQKDmFkbWlzc2lvbl9rZXlzGAMgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5IlMKCVB1YmxpY0tleRIOCgZrZXlfaWQYASABKAkSEQoJYWxnb3JpdGhtGAIgASgJEhIKCnB1YmxpY19rZXkYAyABKAwSDwoHcHVycG9zZRgEIAEoCSJ2ChtSZWdpc3RlckFkbWlzc2lvbktleVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEgoKcHVibGljX2tleRgCIAEoDBINCgVwcm9vZhgDIAEoCSJiChxSZWdpc3RlckFkbWlzc2lvbktleVJlc3BvbnNlEikKA2tleRgBIAEoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMiXgoUTGlzdFJlc291cmNlc1JlcXVlc3QSDQoFdG9rZW4YASABKAkSEAoIYXVkaWVuY2UYAiABKAkSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkiSQoVTGlzdFJlc291cmNlc1Jlc3BvbnNlEjAKBmdyYW50cxgBIAMoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLlJlc291cmNlR3JhbnQiiAEKFUF0dGFjaFJlc291cmNlUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkF0dGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIpIBChVEZXRhY2hSZXNvdXJjZVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSEwoLcmVzb3VyY2VfaWQYBCABKAkiMQoWRGV0YWNoUmVzb3VyY2VSZXNwb25zZRIXCg9pbnN0YWxsYXRpb25faWQYASABKAkiuwEKGEF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJEhUKDWZyb21fb3duZXJfaWQYBSABKAkSFwoPdG9fcHJpbmNpcGFsX2lkGAYgASgJIkgKGUF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USFAoMcHJpbmNpcGFsX2lkGAEgASgJEhUKDWF1dGhvcml6ZWRfYnkYAiABKAkidQoNUmVzb3VyY2VHcmFudBINCgNhbGwYASABKAhIABIMCgJpZBgCIAEoCUgAEhAKBnByZWZpeBgDIAEoCUgAEhEKB3BhdHRlcm4YBCABKAlIABIZChFyZXNvdXJjZV9vd25lcl9pZBgFIAEoCUIHCgVtYXRjaCKEAQoRU3VzcGVuc2lvblN1YmplY3QSNgoEa2luZBgBIAEoDjIoLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0S2luZBIKCgJpZBgCIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAyABKAkSEgoKZ2VuZXJhdGlvbhgEIAEoBCKlAgoKU3VzcGVuc2lvbhIVCg1zdXNwZW5zaW9uX2lkGAEgASgJEjUKB3N1YmplY3QYAiABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAyABKAkSFAoMc3VzcGVuZGVkX2J5GAQgASgJEhkKEXN1c3BlbmRlZF9ieV9ob3N0GAUgASgIEhkKEXN1c3BlbmRlZF9hdF91bml4GAYgASgDEhIKCnJlc3VtZWRfYnkYByABKAkSFwoPcmVzdW1lZF9ieV9ob3N0GAggASgIEhcKD3Jlc3VtZWRfYXRfdW5peBgJIAEoAxIVCg1yZXN1bWVfcmVhc29uGAogASgJEhAKCHN0YW5kaW5nGAsgASgIIlcKDlN1c3BlbmRSZXF1ZXN0EjUKB3N1YmplY3QYASABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAiABKAkiRAoPU3VzcGVuZFJlc3BvbnNlEjEKCnN1c3BlbnNpb24YASABKAsyHS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uIlYKDVJlc3VtZVJlcXVlc3QSNQoHc3ViamVjdBgBIAEoCzIkLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0Eg4KBnJlYXNvbhgCIAEoCSJDCg5SZXN1bWVSZXNwb25zZRIxCgpzdXNwZW5zaW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvbiIxChZMaXN0U3VzcGVuc2lvbnNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCSJNChdMaXN0U3VzcGVuc2lvbnNSZXNwb25zZRIyCgtzdXNwZW5zaW9ucxgBIAMoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb24q2wEKFVN1c3BlbnNpb25TdWJqZWN0S2luZBInCiNTVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9VTlNQRUNJRklFRBAAEiIKHlNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX1BFUlNPThABEigKJFNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX09SR0FOSVpBVElPThACEiEKHVNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX0FHRU5UEAMSKAokU1VTUEVOU0lPTl9TVUJKRUNUX0tJTkRfSU5TVEFMTEFUSU9OEAQy7goKEEF1dGhvcml0eVNlcnZpY2USagoFSXNzdWUSHy5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6aXNzdWUSagoFQ2hlY2sSHy5ob3N0LmF1dGhvcml0eS52MS5DaGVja1JlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5DaGVja1Jlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6Y2hlY2sSRwoES2V5cxIeLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXF1ZXN0Gh8uaG9zdC5hdXRob3JpdHkudjEuS2V5c1Jlc3BvbnNlEncKFFJlZ2lzdGVyQWRtaXNzaW9uS2V5Ei4uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0Gi8uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRJiCg1MaXN0UmVzb3VyY2VzEicuaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1JlcXVlc3QaKC5ob3N0LmF1dGhvcml0eS52MS5MaXN0UmVzb3VyY2VzUmVzcG9uc2USZQoOQXR0YWNoUmVzb3VyY2USKC5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlcXVlc3QaKS5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlc3BvbnNlEmUKDkRldGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXNwb25zZRJuChFBdXRob3JpemVUcmFuc2ZlchIrLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBosLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USTQoIRGVsZWdhdGUSIi5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0ZVJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uEmsKEFJldm9rZURlbGVnYXRpb24SKi5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBorLmhvc3QuYXV0aG9yaXR5LnYxLlJldm9rZURlbGVnYXRpb25SZXNwb25zZRJXCg1HZXREZWxlZ2F0aW9uEicuaG9zdC5hdXRob3JpdHkudjEuR2V0RGVsZWdhdGlvblJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uElAKB1N1c3BlbmQSIS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5kUmVxdWVzdBoiLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbmRSZXNwb25zZRJNCgZSZXN1bWUSIC5ob3N0LmF1dGhvcml0eS52MS5SZXN1bWVSZXF1ZXN0GiEuaG9zdC5hdXRob3JpdHkudjEuUmVzdW1lUmVzcG9uc2USaAoPTGlzdFN1c3BlbnNpb25zEikuaG9zdC5hdXRob3JpdHkudjEuTGlzdFN1c3BlbnNpb25zUmVxdWVzdBoqLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RTdXNwZW5zaW9uc1Jlc3BvbnNlQr0BChVjb20uaG9zdC5hdXRob3JpdHkudjFCDkF1dGhvcml0eVByb3RvUAFaLmFjY291bnRzL3BrZy9nZW4vaG9zdC9hdXRob3JpdHkvdjE7YXV0aG9yaXR5djGiAgNIQViqAhFIb3N0LkF1dGhvcml0eS5WMcoCEUhvc3RcQXV0aG9yaXR5XFYx4gIdSG9zdFxBdXRob3JpdHlcVjFcR1BCTWV0YWRhdGHqAhNIb3N0OjpBdXRob3JpdHk6OlYxYgZwcm90bzM", [file_google_api_annotations, file_host_authority_v1_work_context]);
 
 /**
  * IssueRequest names on whose behalf the capability is issued.
@@ -78,6 +78,18 @@ export type IssueRequest = Message<"host.authority.v1.IssueRequest"> & {
      */
     value: DelegationRef;
     case: "delegation";
+  } | {
+    /**
+     * A synthetic identity: an unattended test identity with no person
+     * behind it, for a smoke test or an evaluation run. actor must
+     * authenticate a workload the host allowlisted to mint for it. The
+     * capability is owned by the identity and holds what the roles granted
+     * to it on the audience's installation hold, as a person's would.
+     *
+     * @generated from field: host.authority.v1.SyntheticIdentityRef synthetic = 14;
+     */
+    value: SyntheticIdentityRef;
+    case: "synthetic";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -121,7 +133,8 @@ export type IssueRequest = Message<"host.authority.v1.IssueRequest"> & {
 
   /**
    * The acting workload credential; required with parent_token, delegation,
-   * and installation. For installation it must name the installed solution.
+   * installation and synthetic. For installation it must name the installed
+   * solution; for synthetic, a workload allowlisted to mint the identity.
    *
    * @generated from field: host.authority.v1.WorkloadCredential actor = 10;
    */
@@ -394,7 +407,7 @@ export const WorkloadCredentialSchema: GenMessage<WorkloadCredential> = /*@__PUR
   messageDesc(file_host_authority_v1_authority, 8);
 
 /**
- * InstallationRef names an installation acting for itself.
+ * InstallationRef names an installation acting for itself: an agent.
  *
  * @generated from message host.authority.v1.InstallationRef
  */
@@ -405,6 +418,31 @@ export type InstallationRef = Message<"host.authority.v1.InstallationRef"> & {
    * @generated from field: string installation_id = 1;
    */
   installationId: string;
+
+  /**
+   * The cap source: the tools this capability is for, by the names the host
+   * holds their declarations under. An agent's capability is capped by what
+   * its tools declare: where the host holds a tool declaration for the
+   * agent, the capability holds no kind or action that none of the tools
+   * named here declares at the audience, and a scope asked beyond them is
+   * refused. Empty names every tool the agent declares, so it is still
+   * capped: naming tools only narrows. A tool the agent does not declare is
+   * refused by name, and so is any tool named for an agent whose host holds
+   * no declaration.
+   *
+   * The names bind this capability and no other. They are not carried in
+   * it, so a hop made on it (parent_token) and every Check are capped by the
+   * union of ALL the agent's tools at their audience, not by the tools named
+   * here: a hop to another audience may hold what any of the agent's tools
+   * declares there. The union is read again at every Check, Issue from a
+   * parent, AttachResource and AuthorizeTransfer, so a capability issued
+   * before the declaration narrowed is refused on each. A host in the local
+   * profile may observe instead of enforce while it rolls the declarations
+   * out; no other host may.
+   *
+   * @generated from field: repeated string tools = 2;
+   */
+  tools: string[];
 };
 
 /**
@@ -413,6 +451,35 @@ export type InstallationRef = Message<"host.authority.v1.InstallationRef"> & {
  */
 export const InstallationRefSchema: GenMessage<InstallationRef> = /*@__PURE__*/
   messageDesc(file_host_authority_v1_authority, 9);
+
+/**
+ * SyntheticIdentityRef names a synthetic identity the host configured. It is
+ * never a member: it is tied to one organization (an organization_id naming
+ * another is refused), only its allowlisted workloads mint for it, and it
+ * signs in nowhere, so no session carries it. Its id opens with "synthetic:",
+ * a namespace no person's, session's or delegation's id is admitted in, so
+ * nothing is ever minted for a real member and no person can later take an
+ * id that was a synthetic identity. Every decision the host records for it
+ * is marked synthetic, and Issue and Check answer `synthetic` for the mint
+ * and for every hop made on it; a callee reads that answer, not a claim.
+ *
+ * @generated from message host.authority.v1.SyntheticIdentityRef
+ */
+export type SyntheticIdentityRef = Message<"host.authority.v1.SyntheticIdentityRef"> & {
+  /**
+   * The identity, as the host configured it.
+   *
+   * @generated from field: string identity_id = 1;
+   */
+  identityId: string;
+};
+
+/**
+ * Describes the message host.authority.v1.SyntheticIdentityRef.
+ * Use `create(SyntheticIdentityRefSchema)` to create a new message.
+ */
+export const SyntheticIdentityRefSchema: GenMessage<SyntheticIdentityRef> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 10);
 
 /**
  * IssueResponse carries the signed capability and its decoded form.
@@ -440,6 +507,14 @@ export type IssueResponse = Message<"host.authority.v1.IssueResponse"> & {
    * @generated from field: host.authority.v1.WorkContextV1 context = 3;
    */
   context?: WorkContextV1;
+
+  /**
+   * True when the capability descends from a synthetic identity's mint: the
+   * mint itself and every hop made on it. See CheckResponse.synthetic.
+   *
+   * @generated from field: bool synthetic = 4;
+   */
+  synthetic: boolean;
 };
 
 /**
@@ -447,7 +522,7 @@ export type IssueResponse = Message<"host.authority.v1.IssueResponse"> & {
  * Use `create(IssueResponseSchema)` to create a new message.
  */
 export const IssueResponseSchema: GenMessage<IssueResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 10);
+  messageDesc(file_host_authority_v1_authority, 11);
 
 /**
  * CheckRequest presents a capability for verification.
@@ -510,7 +585,7 @@ export type CheckRequest = Message<"host.authority.v1.CheckRequest"> & {
  * Use `create(CheckRequestSchema)` to create a new message.
  */
 export const CheckRequestSchema: GenMessage<CheckRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 11);
+  messageDesc(file_host_authority_v1_authority, 12);
 
 /**
  * CheckResponse is the verified capability.
@@ -539,6 +614,19 @@ export type CheckResponse = Message<"host.authority.v1.CheckResponse"> & {
    * @generated from field: string refusal = 3;
    */
   refusal: string;
+
+  /**
+   * True when the capability descends from a synthetic identity's mint
+   * (IssueRequest.synthetic): the owner is an unattended test identity, no
+   * person. This is how a callee learns it. The capability itself does not
+   * say so in a claim a callee should read: it is person-shaped, a hop's own
+   * session_id is fresh, and the mark the authority reads sits on the root
+   * only. A module that must tell synthetic work from a person's reads this
+   * answer and nothing else.
+   *
+   * @generated from field: bool synthetic = 4;
+   */
+  synthetic: boolean;
 };
 
 /**
@@ -546,7 +634,7 @@ export type CheckResponse = Message<"host.authority.v1.CheckResponse"> & {
  * Use `create(CheckResponseSchema)` to create a new message.
  */
 export const CheckResponseSchema: GenMessage<CheckResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 12);
+  messageDesc(file_host_authority_v1_authority, 13);
 
 /**
  * KeysRequest asks for the verification keys.
@@ -561,7 +649,7 @@ export type KeysRequest = Message<"host.authority.v1.KeysRequest"> & {
  * Use `create(KeysRequestSchema)` to create a new message.
  */
 export const KeysRequestSchema: GenMessage<KeysRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 13);
+  messageDesc(file_host_authority_v1_authority, 14);
 
 /**
  * KeysResponse is the issuer and its keys.
@@ -603,7 +691,7 @@ export type KeysResponse = Message<"host.authority.v1.KeysResponse"> & {
  * Use `create(KeysResponseSchema)` to create a new message.
  */
 export const KeysResponseSchema: GenMessage<KeysResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 14);
+  messageDesc(file_host_authority_v1_authority, 15);
 
 /**
  * PublicKey is one verification key.
@@ -648,7 +736,7 @@ export type PublicKey = Message<"host.authority.v1.PublicKey"> & {
  * Use `create(PublicKeySchema)` to create a new message.
  */
 export const PublicKeySchema: GenMessage<PublicKey> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 15);
+  messageDesc(file_host_authority_v1_authority, 16);
 
 /**
  * RegisterAdmissionKeyRequest presents one hop admission key.
@@ -692,7 +780,7 @@ export type RegisterAdmissionKeyRequest = Message<"host.authority.v1.RegisterAdm
  * Use `create(RegisterAdmissionKeyRequestSchema)` to create a new message.
  */
 export const RegisterAdmissionKeyRequestSchema: GenMessage<RegisterAdmissionKeyRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 16);
+  messageDesc(file_host_authority_v1_authority, 17);
 
 /**
  * RegisterAdmissionKeyResponse is the key as Keys now publishes it.
@@ -720,7 +808,7 @@ export type RegisterAdmissionKeyResponse = Message<"host.authority.v1.RegisterAd
  * Use `create(RegisterAdmissionKeyResponseSchema)` to create a new message.
  */
 export const RegisterAdmissionKeyResponseSchema: GenMessage<RegisterAdmissionKeyResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 17);
+  messageDesc(file_host_authority_v1_authority, 18);
 
 /**
  * ListResourcesRequest asks about one kind and one action.
@@ -762,7 +850,7 @@ export type ListResourcesRequest = Message<"host.authority.v1.ListResourcesReque
  * Use `create(ListResourcesRequestSchema)` to create a new message.
  */
 export const ListResourcesRequestSchema: GenMessage<ListResourcesRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 18);
+  messageDesc(file_host_authority_v1_authority, 19);
 
 /**
  * ListResourcesResponse is every grant the capability holds on the kind for the
@@ -783,7 +871,7 @@ export type ListResourcesResponse = Message<"host.authority.v1.ListResourcesResp
  * Use `create(ListResourcesResponseSchema)` to create a new message.
  */
 export const ListResourcesResponseSchema: GenMessage<ListResourcesResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 19);
+  messageDesc(file_host_authority_v1_authority, 20);
 
 /**
  * AttachResourceRequest names one resource and the capability it was created under.
@@ -825,7 +913,7 @@ export type AttachResourceRequest = Message<"host.authority.v1.AttachResourceReq
  * Use `create(AttachResourceRequestSchema)` to create a new message.
  */
 export const AttachResourceRequestSchema: GenMessage<AttachResourceRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 20);
+  messageDesc(file_host_authority_v1_authority, 21);
 
 /**
  * AttachResourceResponse names the installation that now owns the resource.
@@ -846,7 +934,7 @@ export type AttachResourceResponse = Message<"host.authority.v1.AttachResourceRe
  * Use `create(AttachResourceResponseSchema)` to create a new message.
  */
 export const AttachResourceResponseSchema: GenMessage<AttachResourceResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 21);
+  messageDesc(file_host_authority_v1_authority, 22);
 
 /**
  * DetachResourceRequest names one resource its serving module deleted.
@@ -888,7 +976,7 @@ export type DetachResourceRequest = Message<"host.authority.v1.DetachResourceReq
  * Use `create(DetachResourceRequestSchema)` to create a new message.
  */
 export const DetachResourceRequestSchema: GenMessage<DetachResourceRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 22);
+  messageDesc(file_host_authority_v1_authority, 23);
 
 /**
  * DetachResourceResponse names the installation that owned the resource.
@@ -909,7 +997,7 @@ export type DetachResourceResponse = Message<"host.authority.v1.DetachResourceRe
  * Use `create(DetachResourceResponseSchema)` to create a new message.
  */
 export const DetachResourceResponseSchema: GenMessage<DetachResourceResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 23);
+  messageDesc(file_host_authority_v1_authority, 24);
 
 /**
  * AuthorizeTransferRequest names one existing resource and where it moves.
@@ -966,7 +1054,7 @@ export type AuthorizeTransferRequest = Message<"host.authority.v1.AuthorizeTrans
  * Use `create(AuthorizeTransferRequestSchema)` to create a new message.
  */
 export const AuthorizeTransferRequestSchema: GenMessage<AuthorizeTransferRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 24);
+  messageDesc(file_host_authority_v1_authority, 25);
 
 /**
  * AuthorizeTransferResponse is the decision the store records.
@@ -994,7 +1082,7 @@ export type AuthorizeTransferResponse = Message<"host.authority.v1.AuthorizeTran
  * Use `create(AuthorizeTransferResponseSchema)` to create a new message.
  */
 export const AuthorizeTransferResponseSchema: GenMessage<AuthorizeTransferResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 25);
+  messageDesc(file_host_authority_v1_authority, 26);
 
 /**
  * ResourceGrant is one way of naming covered resources. Exactly one match is
@@ -1055,7 +1143,7 @@ export type ResourceGrant = Message<"host.authority.v1.ResourceGrant"> & {
  * Use `create(ResourceGrantSchema)` to create a new message.
  */
 export const ResourceGrantSchema: GenMessage<ResourceGrant> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 26);
+  messageDesc(file_host_authority_v1_authority, 27);
 
 /**
  * SuspensionSubject names what is suspended, and where.
@@ -1100,7 +1188,7 @@ export type SuspensionSubject = Message<"host.authority.v1.SuspensionSubject"> &
  * Use `create(SuspensionSubjectSchema)` to create a new message.
  */
 export const SuspensionSubjectSchema: GenMessage<SuspensionSubject> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 27);
+  messageDesc(file_host_authority_v1_authority, 28);
 
 /**
  * Suspension is one use of the kill switch and its whole history.
@@ -1180,7 +1268,7 @@ export type Suspension = Message<"host.authority.v1.Suspension"> & {
  * Use `create(SuspensionSchema)` to create a new message.
  */
 export const SuspensionSchema: GenMessage<Suspension> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 28);
+  messageDesc(file_host_authority_v1_authority, 29);
 
 /**
  * SuspendRequest stops one subject. The caller's bearer is the administrator.
@@ -1207,7 +1295,7 @@ export type SuspendRequest = Message<"host.authority.v1.SuspendRequest"> & {
  * Use `create(SuspendRequestSchema)` to create a new message.
  */
 export const SuspendRequestSchema: GenMessage<SuspendRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 29);
+  messageDesc(file_host_authority_v1_authority, 30);
 
 /**
  * SuspendResponse is the suspension as placed.
@@ -1226,7 +1314,7 @@ export type SuspendResponse = Message<"host.authority.v1.SuspendResponse"> & {
  * Use `create(SuspendResponseSchema)` to create a new message.
  */
 export const SuspendResponseSchema: GenMessage<SuspendResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 30);
+  messageDesc(file_host_authority_v1_authority, 31);
 
 /**
  * ResumeRequest lifts the standing suspension of one subject, named as it was
@@ -1253,7 +1341,7 @@ export type ResumeRequest = Message<"host.authority.v1.ResumeRequest"> & {
  * Use `create(ResumeRequestSchema)` to create a new message.
  */
 export const ResumeRequestSchema: GenMessage<ResumeRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 31);
+  messageDesc(file_host_authority_v1_authority, 32);
 
 /**
  * ResumeResponse is the suspension as lifted.
@@ -1272,7 +1360,7 @@ export type ResumeResponse = Message<"host.authority.v1.ResumeResponse"> & {
  * Use `create(ResumeResponseSchema)` to create a new message.
  */
 export const ResumeResponseSchema: GenMessage<ResumeResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 32);
+  messageDesc(file_host_authority_v1_authority, 33);
 
 /**
  * ListSuspensionsRequest names the organisation whose history is read; empty
@@ -1292,7 +1380,7 @@ export type ListSuspensionsRequest = Message<"host.authority.v1.ListSuspensionsR
  * Use `create(ListSuspensionsRequestSchema)` to create a new message.
  */
 export const ListSuspensionsRequestSchema: GenMessage<ListSuspensionsRequest> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 33);
+  messageDesc(file_host_authority_v1_authority, 34);
 
 /**
  * ListSuspensionsResponse is the history, oldest first.
@@ -1311,7 +1399,7 @@ export type ListSuspensionsResponse = Message<"host.authority.v1.ListSuspensions
  * Use `create(ListSuspensionsResponseSchema)` to create a new message.
  */
 export const ListSuspensionsResponseSchema: GenMessage<ListSuspensionsResponse> = /*@__PURE__*/
-  messageDesc(file_host_authority_v1_authority, 34);
+  messageDesc(file_host_authority_v1_authority, 35);
 
 /**
  * SuspensionSubjectKind is what a suspension stops.

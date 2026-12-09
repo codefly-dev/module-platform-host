@@ -466,26 +466,27 @@ holds the rules against the real core.
   moves first. The half that needs no network, one revision in `go.mod` and
   this document agreeing with the manifest, also runs with the `module/tools`
   tests in the module-package job.
-- Last recorded run: authority `f6b111350efc` (the head of its
-  installation-lifecycle branch on 2026-11-08, the revision `go.mod` pins for
-  all five authority libraries), from `module/services/accounts/code`, on
-  2026-11-08, with the codefly-started test store (`codefly` 0.1.238 on
-  `PATH`):
+- Last recorded runs, from `module/services/accounts/code` on 2026-12-09, with
+  the codefly-started test store:
 
-      GOWORK=off go test -count=1 -timeout 30m -run '^TestAccountsPassesTheHostInterfaceConformanceSuite$' -v ./pkg/adapters
+      CONFORMANCE_REQUIRE_CLAIM=1 GOWORK=off go test -count=1 -timeout 90m -v ./pkg/adapters
 
-  passed 96 cases (the shared suite, the solution-principal target and the
-  cases beyond the suite, as `go test -v` lists them one level under the
-  test), 304 subtests at every depth below the test; failed 0; skipped 0;
-  73 s (authority f6b11135). At authority 310a5954 it passes 337 subtests at
-  every depth, including "a module page is installed by composition; its roles
-  decide who is listed for it and who may use it" and "consent covers what a
-  role reaches through the solution". The harness seeds the two owned
-  solutions of the installation-resources case at the surface the suite
-  redelivers (the store they bind, their roles and owned scopes), so that
-  redelivery asks nothing new of their consent; a fixture module declaring
-  `installation_role: none` is installed holding none. The section below
-  carries no red line from this run.
+  - At authority `383955f6b6ef`: the whole package passed with the claim
+    checked (`conformance: claimed and ran [core installations access]`): 237
+    cases one level under the suite test (the shared suite, the artifact,
+    solution-principal and access entry points, and the cases beyond the
+    suite), 572 subtests at every depth, failed 0, and one subtest skipped by
+    the suite: the owner-alone leg of H11, which is **not proven** here
+    ([access grants](#access-grants)). 271 s.
+  - At authority `7d5e322fb126`, the revision `go.mod` pins now: **three cases
+    fail**, each for a fixture this host does not supply yet because what it
+    would exercise is not built: "a synthetic identity is minted only as
+    configured, never signs in, and is journaled as synthetic" (`core`), "an
+    agent is capped by what its tools declare, enforced at Issue and at Check"
+    and "a suspended organisation, agent, synthetic identity and minter stop
+    unattended work at Issue, at Check and at a hop; lifting restores"
+    (`installations`). Every other case passes. The claim is therefore not
+    proven at the pin, and `make verify-host` fails until they are served.
 - The core's store contract (`authority-core/go/storetest`) runs against this
   Postgres store in `pkg/infra/postgres_authority_core_test.go`.
 - The core's own decisions are unit tested in `codefly-dev/authority`.

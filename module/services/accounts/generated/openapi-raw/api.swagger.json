@@ -7215,6 +7215,10 @@
         "refusal": {
           "type": "string",
           "description": "Refusal is what the method's policy would have refused, verbatim, when the\ncheck was advisory and the policy did not hold; empty when it held."
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "True when the capability descends from a synthetic identity's mint\n(IssueRequest.synthetic): the owner is an unattended test identity, no\nperson. This is how a callee learns it. The capability itself does not\nsay so in a claim a callee should read: it is person-shaped, a hop's own\nsession_id is fresh, and the mark the authority reads sits on the root\nonly. A module that must tell synthetic work from a person's reads this\nanswer and nothing else."
         }
       },
       "description": "CheckResponse is the verified capability."
@@ -9596,9 +9600,16 @@
         "installationId": {
           "type": "string",
           "description": "The installation id."
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The cap source: the tools this capability is for, by the names the host\nholds their declarations under. An agent's capability is capped by what\nits tools declare: where the host holds a tool declaration for the\nagent, the capability holds no kind or action that none of the tools\nnamed here declares at the audience, and a scope asked beyond them is\nrefused. Empty names every tool the agent declares, so it is still\ncapped: naming tools only narrows. A tool the agent does not declare is\nrefused by name, and so is any tool named for an agent whose host holds\nno declaration.\n\nThe names bind this capability and no other. They are not carried in\nit, so a hop made on it (parent_token) and every Check are capped by the\nunion of ALL the agent's tools at their audience, not by the tools named\nhere: a hop to another audience may hold what any of the agent's tools\ndeclares there. The union is read again at every Check, Issue from a\nparent, AttachResource and AuthorizeTransfer, so a capability issued\nbefore the declaration narrowed is refused on each. A host in the local\nprofile may observe instead of enforce while it rolls the declarations\nout; no other host may."
         }
       },
-      "description": "InstallationRef names an installation acting for itself."
+      "description": "InstallationRef names an installation acting for itself: an agent."
     },
     "v1InstallationStatus": {
       "type": "string",
@@ -9813,6 +9824,10 @@
           "$ref": "#/definitions/v1DelegationRef",
           "description": "A delegation a person granted the module acting (actor): the capability\nis owned by that person and carries the delegation on the module's hop.\nNo live capability is presented: the authority re-checks the delegation\nand what its grantor holds now, so a revoked delegation or a lost role\nstops the next issue, and renewing is issuing again."
         },
+        "synthetic": {
+          "$ref": "#/definitions/v1SyntheticIdentityRef",
+          "description": "A synthetic identity: an unattended test identity with no person\nbehind it, for a smoke test or an evaluation run. actor must\nauthenticate a workload the host allowlisted to mint for it. The\ncapability is owned by the identity and holds what the roles granted\nto it on the audience's installation hold, as a person's would."
+        },
         "audience": {
           "type": "string",
           "description": "The module principal that may consume the capability."
@@ -9840,7 +9855,7 @@
         },
         "actor": {
           "$ref": "#/definitions/v1WorkloadCredential",
-          "description": "The acting workload credential; required with parent_token, delegation,\nand installation. For installation it must name the installed solution."
+          "description": "The acting workload credential; required with parent_token, delegation,\ninstallation and synthetic. For installation it must name the installed\nsolution; for synthetic, a workload allowlisted to mint the identity."
         },
         "operation": {
           "type": "string",
@@ -9868,6 +9883,10 @@
         "context": {
           "$ref": "#/definitions/v1WorkContextV1",
           "description": "The decoded capability, for the holder to read its own claims."
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "True when the capability descends from a synthetic identity's mint: the\nmint itself and every hop made on it. See CheckResponse.synthetic."
         }
       },
       "description": "IssueResponse carries the signed capability and its decoded form."
@@ -13006,6 +13025,16 @@
           "format": "int64"
         }
       }
+    },
+    "v1SyntheticIdentityRef": {
+      "type": "object",
+      "properties": {
+        "identityId": {
+          "type": "string",
+          "description": "The identity, as the host configured it."
+        }
+      },
+      "description": "SyntheticIdentityRef names a synthetic identity the host configured. It is\nnever a member: it is tied to one organization (an organization_id naming\nanother is refused), only its allowlisted workloads mint for it, and it\nsigns in nowhere, so no session carries it. Its id opens with \"synthetic:\",\na namespace no person's, session's or delegation's id is admitted in, so\nnothing is ever minted for a real member and no person can later take an\nid that was a synthetic identity. Every decision the host records for it\nis marked synthetic, and Issue and Check answer `synthetic` for the mint\nand for every hop made on it; a callee reads that answer, not a claim."
     },
     "v1Team": {
       "type": "object",

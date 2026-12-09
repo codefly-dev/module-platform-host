@@ -104,6 +104,7 @@ type IssueRequest struct {
 	//	*IssueRequest_Installation
 	//	*IssueRequest_ParentToken
 	//	*IssueRequest_Delegation
+	//	*IssueRequest_Synthetic
 	As isIssueRequest_As `protobuf_oneof:"as"`
 	// The module principal that may consume the capability.
 	Audience string `protobuf:"bytes,5,opt,name=audience,proto3" json:"audience,omitempty"`
@@ -120,7 +121,8 @@ type IssueRequest struct {
 	// absent or ambiguous installation authority is refused with a reason.
 	OrganizationId string `protobuf:"bytes,9,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
 	// The acting workload credential; required with parent_token, delegation,
-	// and installation. For installation it must name the installed solution.
+	// installation and synthetic. For installation it must name the installed
+	// solution; for synthetic, a workload allowlisted to mint the identity.
 	Actor *WorkloadCredential `protobuf:"bytes,10,opt,name=actor,proto3" json:"actor,omitempty"`
 	// Which of the binding's operations the capability is for: "invoke" (the
 	// default for a person, a child or a delegation), "headless" (the default for
@@ -222,6 +224,15 @@ func (x *IssueRequest) GetDelegation() *DelegationRef {
 	return nil
 }
 
+func (x *IssueRequest) GetSynthetic() *SyntheticIdentityRef {
+	if x != nil {
+		if x, ok := x.As.(*IssueRequest_Synthetic); ok {
+			return x.Synthetic
+		}
+	}
+	return nil
+}
+
 func (x *IssueRequest) GetAudience() string {
 	if x != nil {
 		return x.Audience
@@ -313,6 +324,15 @@ type IssueRequest_Delegation struct {
 	Delegation *DelegationRef `protobuf:"bytes,11,opt,name=delegation,proto3,oneof"`
 }
 
+type IssueRequest_Synthetic struct {
+	// A synthetic identity: an unattended test identity with no person
+	// behind it, for a smoke test or an evaluation run. actor must
+	// authenticate a workload the host allowlisted to mint for it. The
+	// capability is owned by the identity and holds what the roles granted
+	// to it on the audience's installation hold, as a person's would.
+	Synthetic *SyntheticIdentityRef `protobuf:"bytes,14,opt,name=synthetic,proto3,oneof"`
+}
+
 func (*IssueRequest_Person) isIssueRequest_As() {}
 
 func (*IssueRequest_Workload) isIssueRequest_As() {}
@@ -322,6 +342,8 @@ func (*IssueRequest_Installation) isIssueRequest_As() {}
 func (*IssueRequest_ParentToken) isIssueRequest_As() {}
 
 func (*IssueRequest_Delegation) isIssueRequest_As() {}
+
+func (*IssueRequest_Synthetic) isIssueRequest_As() {}
 
 // DelegationRef names one delegation.
 type DelegationRef struct {
@@ -783,13 +805,33 @@ func (x *WorkloadCredential) GetCredential() string {
 	return ""
 }
 
-// InstallationRef names an installation acting for itself.
+// InstallationRef names an installation acting for itself: an agent.
 type InstallationRef struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The installation id.
 	InstallationId string `protobuf:"bytes,1,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The cap source: the tools this capability is for, by the names the host
+	// holds their declarations under. An agent's capability is capped by what
+	// its tools declare: where the host holds a tool declaration for the
+	// agent, the capability holds no kind or action that none of the tools
+	// named here declares at the audience, and a scope asked beyond them is
+	// refused. Empty names every tool the agent declares, so it is still
+	// capped: naming tools only narrows. A tool the agent does not declare is
+	// refused by name, and so is any tool named for an agent whose host holds
+	// no declaration.
+	//
+	// The names bind this capability and no other. They are not carried in
+	// it, so a hop made on it (parent_token) and every Check are capped by the
+	// union of ALL the agent's tools at their audience, not by the tools named
+	// here: a hop to another audience may hold what any of the agent's tools
+	// declares there. The union is read again at every Check, Issue from a
+	// parent, AttachResource and AuthorizeTransfer, so a capability issued
+	// before the declaration narrowed is refused on each. A host in the local
+	// profile may observe instead of enforce while it rolls the declarations
+	// out; no other host may.
+	Tools         []string `protobuf:"bytes,2,rep,name=tools,proto3" json:"tools,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *InstallationRef) Reset() {
@@ -829,6 +871,67 @@ func (x *InstallationRef) GetInstallationId() string {
 	return ""
 }
 
+func (x *InstallationRef) GetTools() []string {
+	if x != nil {
+		return x.Tools
+	}
+	return nil
+}
+
+// SyntheticIdentityRef names a synthetic identity the host configured. It is
+// never a member: it is tied to one organization (an organization_id naming
+// another is refused), only its allowlisted workloads mint for it, and it
+// signs in nowhere, so no session carries it. Its id opens with "synthetic:",
+// a namespace no person's, session's or delegation's id is admitted in, so
+// nothing is ever minted for a real member and no person can later take an
+// id that was a synthetic identity. Every decision the host records for it
+// is marked synthetic, and Issue and Check answer `synthetic` for the mint
+// and for every hop made on it; a callee reads that answer, not a claim.
+type SyntheticIdentityRef struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The identity, as the host configured it.
+	IdentityId    string `protobuf:"bytes,1,opt,name=identity_id,json=identityId,proto3" json:"identity_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyntheticIdentityRef) Reset() {
+	*x = SyntheticIdentityRef{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyntheticIdentityRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyntheticIdentityRef) ProtoMessage() {}
+
+func (x *SyntheticIdentityRef) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyntheticIdentityRef.ProtoReflect.Descriptor instead.
+func (*SyntheticIdentityRef) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *SyntheticIdentityRef) GetIdentityId() string {
+	if x != nil {
+		return x.IdentityId
+	}
+	return ""
+}
+
 // IssueResponse carries the signed capability and its decoded form.
 type IssueResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -837,14 +940,17 @@ type IssueResponse struct {
 	// When the capability expires.
 	ExpiresAtUnix int64 `protobuf:"varint,2,opt,name=expires_at_unix,json=expiresAtUnix,proto3" json:"expires_at_unix,omitempty"`
 	// The decoded capability, for the holder to read its own claims.
-	Context       *WorkContextV1 `protobuf:"bytes,3,opt,name=context,proto3" json:"context,omitempty"`
+	Context *WorkContextV1 `protobuf:"bytes,3,opt,name=context,proto3" json:"context,omitempty"`
+	// True when the capability descends from a synthetic identity's mint: the
+	// mint itself and every hop made on it. See CheckResponse.synthetic.
+	Synthetic     bool `protobuf:"varint,4,opt,name=synthetic,proto3" json:"synthetic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *IssueResponse) Reset() {
 	*x = IssueResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[10]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -856,7 +962,7 @@ func (x *IssueResponse) String() string {
 func (*IssueResponse) ProtoMessage() {}
 
 func (x *IssueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[10]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -869,7 +975,7 @@ func (x *IssueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueResponse.ProtoReflect.Descriptor instead.
 func (*IssueResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{10}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *IssueResponse) GetToken() string {
@@ -891,6 +997,13 @@ func (x *IssueResponse) GetContext() *WorkContextV1 {
 		return x.Context
 	}
 	return nil
+}
+
+func (x *IssueResponse) GetSynthetic() bool {
+	if x != nil {
+		return x.Synthetic
+	}
+	return false
 }
 
 // CheckRequest presents a capability for verification.
@@ -931,7 +1044,7 @@ type CheckRequest struct {
 
 func (x *CheckRequest) Reset() {
 	*x = CheckRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[11]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1056,7 @@ func (x *CheckRequest) String() string {
 func (*CheckRequest) ProtoMessage() {}
 
 func (x *CheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[11]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1069,7 @@ func (x *CheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckRequest.ProtoReflect.Descriptor instead.
 func (*CheckRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{11}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CheckRequest) GetToken() string {
@@ -996,14 +1109,22 @@ type CheckResponse struct {
 	AuthorizationRevision uint64 `protobuf:"varint,2,opt,name=authorization_revision,json=authorizationRevision,proto3" json:"authorization_revision,omitempty"`
 	// Refusal is what the method's policy would have refused, verbatim, when the
 	// check was advisory and the policy did not hold; empty when it held.
-	Refusal       string `protobuf:"bytes,3,opt,name=refusal,proto3" json:"refusal,omitempty"`
+	Refusal string `protobuf:"bytes,3,opt,name=refusal,proto3" json:"refusal,omitempty"`
+	// True when the capability descends from a synthetic identity's mint
+	// (IssueRequest.synthetic): the owner is an unattended test identity, no
+	// person. This is how a callee learns it. The capability itself does not
+	// say so in a claim a callee should read: it is person-shaped, a hop's own
+	// session_id is fresh, and the mark the authority reads sits on the root
+	// only. A module that must tell synthetic work from a person's reads this
+	// answer and nothing else.
+	Synthetic     bool `protobuf:"varint,4,opt,name=synthetic,proto3" json:"synthetic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[12]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1015,7 +1136,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[12]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1028,7 +1149,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{12}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CheckResponse) GetContext() *WorkContextV1 {
@@ -1052,6 +1173,13 @@ func (x *CheckResponse) GetRefusal() string {
 	return ""
 }
 
+func (x *CheckResponse) GetSynthetic() bool {
+	if x != nil {
+		return x.Synthetic
+	}
+	return false
+}
+
 // KeysRequest asks for the verification keys.
 type KeysRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1061,7 +1189,7 @@ type KeysRequest struct {
 
 func (x *KeysRequest) Reset() {
 	*x = KeysRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[13]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1073,7 +1201,7 @@ func (x *KeysRequest) String() string {
 func (*KeysRequest) ProtoMessage() {}
 
 func (x *KeysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[13]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1086,7 +1214,7 @@ func (x *KeysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeysRequest.ProtoReflect.Descriptor instead.
 func (*KeysRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{13}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{14}
 }
 
 // KeysResponse is the issuer and its keys.
@@ -1111,7 +1239,7 @@ type KeysResponse struct {
 
 func (x *KeysResponse) Reset() {
 	*x = KeysResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[14]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1123,7 +1251,7 @@ func (x *KeysResponse) String() string {
 func (*KeysResponse) ProtoMessage() {}
 
 func (x *KeysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[14]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1136,7 +1264,7 @@ func (x *KeysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeysResponse.ProtoReflect.Descriptor instead.
 func (*KeysResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{14}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *KeysResponse) GetIssuer() string {
@@ -1180,7 +1308,7 @@ type PublicKey struct {
 
 func (x *PublicKey) Reset() {
 	*x = PublicKey{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[15]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1192,7 +1320,7 @@ func (x *PublicKey) String() string {
 func (*PublicKey) ProtoMessage() {}
 
 func (x *PublicKey) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[15]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1205,7 +1333,7 @@ func (x *PublicKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicKey.ProtoReflect.Descriptor instead.
 func (*PublicKey) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{15}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PublicKey) GetKeyId() string {
@@ -1260,7 +1388,7 @@ type RegisterAdmissionKeyRequest struct {
 
 func (x *RegisterAdmissionKeyRequest) Reset() {
 	*x = RegisterAdmissionKeyRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[16]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1272,7 +1400,7 @@ func (x *RegisterAdmissionKeyRequest) String() string {
 func (*RegisterAdmissionKeyRequest) ProtoMessage() {}
 
 func (x *RegisterAdmissionKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[16]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1285,7 +1413,7 @@ func (x *RegisterAdmissionKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterAdmissionKeyRequest.ProtoReflect.Descriptor instead.
 func (*RegisterAdmissionKeyRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{16}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RegisterAdmissionKeyRequest) GetActor() *WorkloadCredential {
@@ -1322,7 +1450,7 @@ type RegisterAdmissionKeyResponse struct {
 
 func (x *RegisterAdmissionKeyResponse) Reset() {
 	*x = RegisterAdmissionKeyResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[17]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1334,7 +1462,7 @@ func (x *RegisterAdmissionKeyResponse) String() string {
 func (*RegisterAdmissionKeyResponse) ProtoMessage() {}
 
 func (x *RegisterAdmissionKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[17]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1347,7 +1475,7 @@ func (x *RegisterAdmissionKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterAdmissionKeyResponse.ProtoReflect.Descriptor instead.
 func (*RegisterAdmissionKeyResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{17}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RegisterAdmissionKeyResponse) GetKey() *PublicKey {
@@ -1381,7 +1509,7 @@ type ListResourcesRequest struct {
 
 func (x *ListResourcesRequest) Reset() {
 	*x = ListResourcesRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[18]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1393,7 +1521,7 @@ func (x *ListResourcesRequest) String() string {
 func (*ListResourcesRequest) ProtoMessage() {}
 
 func (x *ListResourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[18]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1406,7 +1534,7 @@ func (x *ListResourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourcesRequest.ProtoReflect.Descriptor instead.
 func (*ListResourcesRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{18}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListResourcesRequest) GetToken() string {
@@ -1449,7 +1577,7 @@ type ListResourcesResponse struct {
 
 func (x *ListResourcesResponse) Reset() {
 	*x = ListResourcesResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[19]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1589,7 @@ func (x *ListResourcesResponse) String() string {
 func (*ListResourcesResponse) ProtoMessage() {}
 
 func (x *ListResourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[19]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1602,7 @@ func (x *ListResourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourcesResponse.ProtoReflect.Descriptor instead.
 func (*ListResourcesResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{19}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListResourcesResponse) GetGrants() []*ResourceGrant {
@@ -1501,7 +1629,7 @@ type AttachResourceRequest struct {
 
 func (x *AttachResourceRequest) Reset() {
 	*x = AttachResourceRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[20]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1513,7 +1641,7 @@ func (x *AttachResourceRequest) String() string {
 func (*AttachResourceRequest) ProtoMessage() {}
 
 func (x *AttachResourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[20]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1526,7 +1654,7 @@ func (x *AttachResourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachResourceRequest.ProtoReflect.Descriptor instead.
 func (*AttachResourceRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{20}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AttachResourceRequest) GetToken() string {
@@ -1568,7 +1696,7 @@ type AttachResourceResponse struct {
 
 func (x *AttachResourceResponse) Reset() {
 	*x = AttachResourceResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[21]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1580,7 +1708,7 @@ func (x *AttachResourceResponse) String() string {
 func (*AttachResourceResponse) ProtoMessage() {}
 
 func (x *AttachResourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[21]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1593,7 +1721,7 @@ func (x *AttachResourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachResourceResponse.ProtoReflect.Descriptor instead.
 func (*AttachResourceResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{21}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *AttachResourceResponse) GetInstallationId() string {
@@ -1620,7 +1748,7 @@ type DetachResourceRequest struct {
 
 func (x *DetachResourceRequest) Reset() {
 	*x = DetachResourceRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[22]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1632,7 +1760,7 @@ func (x *DetachResourceRequest) String() string {
 func (*DetachResourceRequest) ProtoMessage() {}
 
 func (x *DetachResourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[22]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1645,7 +1773,7 @@ func (x *DetachResourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachResourceRequest.ProtoReflect.Descriptor instead.
 func (*DetachResourceRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{22}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DetachResourceRequest) GetActor() *WorkloadCredential {
@@ -1687,7 +1815,7 @@ type DetachResourceResponse struct {
 
 func (x *DetachResourceResponse) Reset() {
 	*x = DetachResourceResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[23]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1699,7 +1827,7 @@ func (x *DetachResourceResponse) String() string {
 func (*DetachResourceResponse) ProtoMessage() {}
 
 func (x *DetachResourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[23]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1712,7 +1840,7 @@ func (x *DetachResourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachResourceResponse.ProtoReflect.Descriptor instead.
 func (*DetachResourceResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{23}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DetachResourceResponse) GetInstallationId() string {
@@ -1744,7 +1872,7 @@ type AuthorizeTransferRequest struct {
 
 func (x *AuthorizeTransferRequest) Reset() {
 	*x = AuthorizeTransferRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[24]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1756,7 +1884,7 @@ func (x *AuthorizeTransferRequest) String() string {
 func (*AuthorizeTransferRequest) ProtoMessage() {}
 
 func (x *AuthorizeTransferRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[24]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1769,7 +1897,7 @@ func (x *AuthorizeTransferRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeTransferRequest.ProtoReflect.Descriptor instead.
 func (*AuthorizeTransferRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{24}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AuthorizeTransferRequest) GetToken() string {
@@ -1827,7 +1955,7 @@ type AuthorizeTransferResponse struct {
 
 func (x *AuthorizeTransferResponse) Reset() {
 	*x = AuthorizeTransferResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[25]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1839,7 +1967,7 @@ func (x *AuthorizeTransferResponse) String() string {
 func (*AuthorizeTransferResponse) ProtoMessage() {}
 
 func (x *AuthorizeTransferResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[25]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1852,7 +1980,7 @@ func (x *AuthorizeTransferResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuthorizeTransferResponse.ProtoReflect.Descriptor instead.
 func (*AuthorizeTransferResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{25}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AuthorizeTransferResponse) GetPrincipalId() string {
@@ -1889,7 +2017,7 @@ type ResourceGrant struct {
 
 func (x *ResourceGrant) Reset() {
 	*x = ResourceGrant{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[26]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1901,7 +2029,7 @@ func (x *ResourceGrant) String() string {
 func (*ResourceGrant) ProtoMessage() {}
 
 func (x *ResourceGrant) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[26]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1914,7 +2042,7 @@ func (x *ResourceGrant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceGrant.ProtoReflect.Descriptor instead.
 func (*ResourceGrant) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{26}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ResourceGrant) GetMatch() isResourceGrant_Match {
@@ -2021,7 +2149,7 @@ type SuspensionSubject struct {
 
 func (x *SuspensionSubject) Reset() {
 	*x = SuspensionSubject{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[27]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2033,7 +2161,7 @@ func (x *SuspensionSubject) String() string {
 func (*SuspensionSubject) ProtoMessage() {}
 
 func (x *SuspensionSubject) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[27]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2046,7 +2174,7 @@ func (x *SuspensionSubject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuspensionSubject.ProtoReflect.Descriptor instead.
 func (*SuspensionSubject) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{27}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SuspensionSubject) GetKind() SuspensionSubjectKind {
@@ -2103,7 +2231,7 @@ type Suspension struct {
 
 func (x *Suspension) Reset() {
 	*x = Suspension{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[28]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2243,7 @@ func (x *Suspension) String() string {
 func (*Suspension) ProtoMessage() {}
 
 func (x *Suspension) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[28]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +2256,7 @@ func (x *Suspension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Suspension.ProtoReflect.Descriptor instead.
 func (*Suspension) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{28}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Suspension) GetSuspensionId() string {
@@ -2221,7 +2349,7 @@ type SuspendRequest struct {
 
 func (x *SuspendRequest) Reset() {
 	*x = SuspendRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[29]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2233,7 +2361,7 @@ func (x *SuspendRequest) String() string {
 func (*SuspendRequest) ProtoMessage() {}
 
 func (x *SuspendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[29]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2246,7 +2374,7 @@ func (x *SuspendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuspendRequest.ProtoReflect.Descriptor instead.
 func (*SuspendRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{29}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SuspendRequest) GetSubject() *SuspensionSubject {
@@ -2273,7 +2401,7 @@ type SuspendResponse struct {
 
 func (x *SuspendResponse) Reset() {
 	*x = SuspendResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[30]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2285,7 +2413,7 @@ func (x *SuspendResponse) String() string {
 func (*SuspendResponse) ProtoMessage() {}
 
 func (x *SuspendResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[30]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2298,7 +2426,7 @@ func (x *SuspendResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuspendResponse.ProtoReflect.Descriptor instead.
 func (*SuspendResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{30}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SuspendResponse) GetSuspension() *Suspension {
@@ -2321,7 +2449,7 @@ type ResumeRequest struct {
 
 func (x *ResumeRequest) Reset() {
 	*x = ResumeRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[31]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2461,7 @@ func (x *ResumeRequest) String() string {
 func (*ResumeRequest) ProtoMessage() {}
 
 func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[31]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2474,7 @@ func (x *ResumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeRequest.ProtoReflect.Descriptor instead.
 func (*ResumeRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{31}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ResumeRequest) GetSubject() *SuspensionSubject {
@@ -2373,7 +2501,7 @@ type ResumeResponse struct {
 
 func (x *ResumeResponse) Reset() {
 	*x = ResumeResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[32]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2385,7 +2513,7 @@ func (x *ResumeResponse) String() string {
 func (*ResumeResponse) ProtoMessage() {}
 
 func (x *ResumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[32]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2398,7 +2526,7 @@ func (x *ResumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeResponse.ProtoReflect.Descriptor instead.
 func (*ResumeResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{32}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ResumeResponse) GetSuspension() *Suspension {
@@ -2419,7 +2547,7 @@ type ListSuspensionsRequest struct {
 
 func (x *ListSuspensionsRequest) Reset() {
 	*x = ListSuspensionsRequest{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[33]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2431,7 +2559,7 @@ func (x *ListSuspensionsRequest) String() string {
 func (*ListSuspensionsRequest) ProtoMessage() {}
 
 func (x *ListSuspensionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[33]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2444,7 +2572,7 @@ func (x *ListSuspensionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSuspensionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSuspensionsRequest) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{33}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ListSuspensionsRequest) GetOrganizationId() string {
@@ -2464,7 +2592,7 @@ type ListSuspensionsResponse struct {
 
 func (x *ListSuspensionsResponse) Reset() {
 	*x = ListSuspensionsResponse{}
-	mi := &file_host_authority_v1_authority_proto_msgTypes[34]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2476,7 +2604,7 @@ func (x *ListSuspensionsResponse) String() string {
 func (*ListSuspensionsResponse) ProtoMessage() {}
 
 func (x *ListSuspensionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_host_authority_v1_authority_proto_msgTypes[34]
+	mi := &file_host_authority_v1_authority_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2489,7 +2617,7 @@ func (x *ListSuspensionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSuspensionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSuspensionsResponse) Descriptor() ([]byte, []int) {
-	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{34}
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListSuspensionsResponse) GetSuspensions() []*Suspension {
@@ -2503,7 +2631,7 @@ var File_host_authority_v1_authority_proto protoreflect.FileDescriptor
 
 const file_host_authority_v1_authority_proto_rawDesc = "" +
 	"\n" +
-	"!host/authority/v1/authority.proto\x12\x11host.authority.v1\x1a\x1cgoogle/api/annotations.proto\x1a$host/authority/v1/work_context.proto\"\x94\x05\n" +
+	"!host/authority/v1/authority.proto\x12\x11host.authority.v1\x1a\x1cgoogle/api/annotations.proto\x1a$host/authority/v1/work_context.proto\"\xdd\x05\n" +
 	"\fIssueRequest\x12:\n" +
 	"\x06person\x18\x01 \x01(\v2 .host.authority.v1.PersonSessionH\x00R\x06person\x12C\n" +
 	"\bworkload\x18\x02 \x01(\v2%.host.authority.v1.WorkloadCredentialH\x00R\bworkload\x12H\n" +
@@ -2511,7 +2639,8 @@ const file_host_authority_v1_authority_proto_rawDesc = "" +
 	"\fparent_token\x18\x04 \x01(\tH\x00R\vparentToken\x12B\n" +
 	"\n" +
 	"delegation\x18\v \x01(\v2 .host.authority.v1.DelegationRefH\x00R\n" +
-	"delegation\x12\x1a\n" +
+	"delegation\x12G\n" +
+	"\tsynthetic\x18\x0e \x01(\v2'.host.authority.v1.SyntheticIdentityRefH\x00R\tsynthetic\x12\x1a\n" +
 	"\baudience\x18\x05 \x01(\tR\baudience\x126\n" +
 	"\x06scopes\x18\x06 \x03(\v2\x1e.host.authority.v1.WorkScopeV1R\x06scopes\x12\x1f\n" +
 	"\vttl_seconds\x18\a \x01(\x03R\n" +
@@ -2556,22 +2685,28 @@ const file_host_authority_v1_authority_proto_rawDesc = "" +
 	"\x12WorkloadCredential\x12\x1e\n" +
 	"\n" +
 	"credential\x18\x01 \x01(\tR\n" +
-	"credential\":\n" +
+	"credential\"P\n" +
 	"\x0fInstallationRef\x12'\n" +
-	"\x0finstallation_id\x18\x01 \x01(\tR\x0einstallationId\"\x89\x01\n" +
+	"\x0finstallation_id\x18\x01 \x01(\tR\x0einstallationId\x12\x14\n" +
+	"\x05tools\x18\x02 \x03(\tR\x05tools\"7\n" +
+	"\x14SyntheticIdentityRef\x12\x1f\n" +
+	"\videntity_id\x18\x01 \x01(\tR\n" +
+	"identityId\"\xa7\x01\n" +
 	"\rIssueResponse\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12&\n" +
 	"\x0fexpires_at_unix\x18\x02 \x01(\x03R\rexpiresAtUnix\x12:\n" +
-	"\acontext\x18\x03 \x01(\v2 .host.authority.v1.WorkContextV1R\acontext\"t\n" +
+	"\acontext\x18\x03 \x01(\v2 .host.authority.v1.WorkContextV1R\acontext\x12\x1c\n" +
+	"\tsynthetic\x18\x04 \x01(\bR\tsynthetic\"t\n" +
 	"\fCheckRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1a\n" +
 	"\baudience\x18\x02 \x01(\tR\baudience\x12\x16\n" +
 	"\x06method\x18\x03 \x01(\tR\x06method\x12\x1a\n" +
-	"\badvisory\x18\x04 \x01(\bR\badvisory\"\x9c\x01\n" +
+	"\badvisory\x18\x04 \x01(\bR\badvisory\"\xba\x01\n" +
 	"\rCheckResponse\x12:\n" +
 	"\acontext\x18\x01 \x01(\v2 .host.authority.v1.WorkContextV1R\acontext\x125\n" +
 	"\x16authorization_revision\x18\x02 \x01(\x04R\x15authorizationRevision\x12\x18\n" +
-	"\arefusal\x18\x03 \x01(\tR\arefusal\"\r\n" +
+	"\arefusal\x18\x03 \x01(\tR\arefusal\x12\x1c\n" +
+	"\tsynthetic\x18\x04 \x01(\bR\tsynthetic\"\r\n" +
 	"\vKeysRequest\"\x9d\x01\n" +
 	"\fKeysResponse\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x120\n" +
@@ -2709,7 +2844,7 @@ func file_host_authority_v1_authority_proto_rawDescGZIP() []byte {
 }
 
 var file_host_authority_v1_authority_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_host_authority_v1_authority_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_host_authority_v1_authority_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_host_authority_v1_authority_proto_goTypes = []any{
 	(SuspensionSubjectKind)(0),           // 0: host.authority.v1.SuspensionSubjectKind
 	(*IssueRequest)(nil),                 // 1: host.authority.v1.IssueRequest
@@ -2722,95 +2857,97 @@ var file_host_authority_v1_authority_proto_goTypes = []any{
 	(*PersonSession)(nil),                // 8: host.authority.v1.PersonSession
 	(*WorkloadCredential)(nil),           // 9: host.authority.v1.WorkloadCredential
 	(*InstallationRef)(nil),              // 10: host.authority.v1.InstallationRef
-	(*IssueResponse)(nil),                // 11: host.authority.v1.IssueResponse
-	(*CheckRequest)(nil),                 // 12: host.authority.v1.CheckRequest
-	(*CheckResponse)(nil),                // 13: host.authority.v1.CheckResponse
-	(*KeysRequest)(nil),                  // 14: host.authority.v1.KeysRequest
-	(*KeysResponse)(nil),                 // 15: host.authority.v1.KeysResponse
-	(*PublicKey)(nil),                    // 16: host.authority.v1.PublicKey
-	(*RegisterAdmissionKeyRequest)(nil),  // 17: host.authority.v1.RegisterAdmissionKeyRequest
-	(*RegisterAdmissionKeyResponse)(nil), // 18: host.authority.v1.RegisterAdmissionKeyResponse
-	(*ListResourcesRequest)(nil),         // 19: host.authority.v1.ListResourcesRequest
-	(*ListResourcesResponse)(nil),        // 20: host.authority.v1.ListResourcesResponse
-	(*AttachResourceRequest)(nil),        // 21: host.authority.v1.AttachResourceRequest
-	(*AttachResourceResponse)(nil),       // 22: host.authority.v1.AttachResourceResponse
-	(*DetachResourceRequest)(nil),        // 23: host.authority.v1.DetachResourceRequest
-	(*DetachResourceResponse)(nil),       // 24: host.authority.v1.DetachResourceResponse
-	(*AuthorizeTransferRequest)(nil),     // 25: host.authority.v1.AuthorizeTransferRequest
-	(*AuthorizeTransferResponse)(nil),    // 26: host.authority.v1.AuthorizeTransferResponse
-	(*ResourceGrant)(nil),                // 27: host.authority.v1.ResourceGrant
-	(*SuspensionSubject)(nil),            // 28: host.authority.v1.SuspensionSubject
-	(*Suspension)(nil),                   // 29: host.authority.v1.Suspension
-	(*SuspendRequest)(nil),               // 30: host.authority.v1.SuspendRequest
-	(*SuspendResponse)(nil),              // 31: host.authority.v1.SuspendResponse
-	(*ResumeRequest)(nil),                // 32: host.authority.v1.ResumeRequest
-	(*ResumeResponse)(nil),               // 33: host.authority.v1.ResumeResponse
-	(*ListSuspensionsRequest)(nil),       // 34: host.authority.v1.ListSuspensionsRequest
-	(*ListSuspensionsResponse)(nil),      // 35: host.authority.v1.ListSuspensionsResponse
-	(*WorkScopeV1)(nil),                  // 36: host.authority.v1.WorkScopeV1
-	(*WorkContextV1)(nil),                // 37: host.authority.v1.WorkContextV1
+	(*SyntheticIdentityRef)(nil),         // 11: host.authority.v1.SyntheticIdentityRef
+	(*IssueResponse)(nil),                // 12: host.authority.v1.IssueResponse
+	(*CheckRequest)(nil),                 // 13: host.authority.v1.CheckRequest
+	(*CheckResponse)(nil),                // 14: host.authority.v1.CheckResponse
+	(*KeysRequest)(nil),                  // 15: host.authority.v1.KeysRequest
+	(*KeysResponse)(nil),                 // 16: host.authority.v1.KeysResponse
+	(*PublicKey)(nil),                    // 17: host.authority.v1.PublicKey
+	(*RegisterAdmissionKeyRequest)(nil),  // 18: host.authority.v1.RegisterAdmissionKeyRequest
+	(*RegisterAdmissionKeyResponse)(nil), // 19: host.authority.v1.RegisterAdmissionKeyResponse
+	(*ListResourcesRequest)(nil),         // 20: host.authority.v1.ListResourcesRequest
+	(*ListResourcesResponse)(nil),        // 21: host.authority.v1.ListResourcesResponse
+	(*AttachResourceRequest)(nil),        // 22: host.authority.v1.AttachResourceRequest
+	(*AttachResourceResponse)(nil),       // 23: host.authority.v1.AttachResourceResponse
+	(*DetachResourceRequest)(nil),        // 24: host.authority.v1.DetachResourceRequest
+	(*DetachResourceResponse)(nil),       // 25: host.authority.v1.DetachResourceResponse
+	(*AuthorizeTransferRequest)(nil),     // 26: host.authority.v1.AuthorizeTransferRequest
+	(*AuthorizeTransferResponse)(nil),    // 27: host.authority.v1.AuthorizeTransferResponse
+	(*ResourceGrant)(nil),                // 28: host.authority.v1.ResourceGrant
+	(*SuspensionSubject)(nil),            // 29: host.authority.v1.SuspensionSubject
+	(*Suspension)(nil),                   // 30: host.authority.v1.Suspension
+	(*SuspendRequest)(nil),               // 31: host.authority.v1.SuspendRequest
+	(*SuspendResponse)(nil),              // 32: host.authority.v1.SuspendResponse
+	(*ResumeRequest)(nil),                // 33: host.authority.v1.ResumeRequest
+	(*ResumeResponse)(nil),               // 34: host.authority.v1.ResumeResponse
+	(*ListSuspensionsRequest)(nil),       // 35: host.authority.v1.ListSuspensionsRequest
+	(*ListSuspensionsResponse)(nil),      // 36: host.authority.v1.ListSuspensionsResponse
+	(*WorkScopeV1)(nil),                  // 37: host.authority.v1.WorkScopeV1
+	(*WorkContextV1)(nil),                // 38: host.authority.v1.WorkContextV1
 }
 var file_host_authority_v1_authority_proto_depIdxs = []int32{
 	8,  // 0: host.authority.v1.IssueRequest.person:type_name -> host.authority.v1.PersonSession
 	9,  // 1: host.authority.v1.IssueRequest.workload:type_name -> host.authority.v1.WorkloadCredential
 	10, // 2: host.authority.v1.IssueRequest.installation:type_name -> host.authority.v1.InstallationRef
 	2,  // 3: host.authority.v1.IssueRequest.delegation:type_name -> host.authority.v1.DelegationRef
-	36, // 4: host.authority.v1.IssueRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
-	9,  // 5: host.authority.v1.IssueRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	36, // 6: host.authority.v1.DelegateRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
-	36, // 7: host.authority.v1.Delegation.scopes:type_name -> host.authority.v1.WorkScopeV1
-	9,  // 8: host.authority.v1.GetDelegationRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	4,  // 9: host.authority.v1.RevokeDelegationResponse.delegation:type_name -> host.authority.v1.Delegation
-	37, // 10: host.authority.v1.IssueResponse.context:type_name -> host.authority.v1.WorkContextV1
-	37, // 11: host.authority.v1.CheckResponse.context:type_name -> host.authority.v1.WorkContextV1
-	16, // 12: host.authority.v1.KeysResponse.keys:type_name -> host.authority.v1.PublicKey
-	16, // 13: host.authority.v1.KeysResponse.admission_keys:type_name -> host.authority.v1.PublicKey
-	9,  // 14: host.authority.v1.RegisterAdmissionKeyRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	16, // 15: host.authority.v1.RegisterAdmissionKeyResponse.key:type_name -> host.authority.v1.PublicKey
-	27, // 16: host.authority.v1.ListResourcesResponse.grants:type_name -> host.authority.v1.ResourceGrant
-	9,  // 17: host.authority.v1.AttachResourceRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	9,  // 18: host.authority.v1.DetachResourceRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	9,  // 19: host.authority.v1.AuthorizeTransferRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	0,  // 20: host.authority.v1.SuspensionSubject.kind:type_name -> host.authority.v1.SuspensionSubjectKind
-	28, // 21: host.authority.v1.Suspension.subject:type_name -> host.authority.v1.SuspensionSubject
-	28, // 22: host.authority.v1.SuspendRequest.subject:type_name -> host.authority.v1.SuspensionSubject
-	29, // 23: host.authority.v1.SuspendResponse.suspension:type_name -> host.authority.v1.Suspension
-	28, // 24: host.authority.v1.ResumeRequest.subject:type_name -> host.authority.v1.SuspensionSubject
-	29, // 25: host.authority.v1.ResumeResponse.suspension:type_name -> host.authority.v1.Suspension
-	29, // 26: host.authority.v1.ListSuspensionsResponse.suspensions:type_name -> host.authority.v1.Suspension
-	1,  // 27: host.authority.v1.AuthorityService.Issue:input_type -> host.authority.v1.IssueRequest
-	12, // 28: host.authority.v1.AuthorityService.Check:input_type -> host.authority.v1.CheckRequest
-	14, // 29: host.authority.v1.AuthorityService.Keys:input_type -> host.authority.v1.KeysRequest
-	17, // 30: host.authority.v1.AuthorityService.RegisterAdmissionKey:input_type -> host.authority.v1.RegisterAdmissionKeyRequest
-	19, // 31: host.authority.v1.AuthorityService.ListResources:input_type -> host.authority.v1.ListResourcesRequest
-	21, // 32: host.authority.v1.AuthorityService.AttachResource:input_type -> host.authority.v1.AttachResourceRequest
-	23, // 33: host.authority.v1.AuthorityService.DetachResource:input_type -> host.authority.v1.DetachResourceRequest
-	25, // 34: host.authority.v1.AuthorityService.AuthorizeTransfer:input_type -> host.authority.v1.AuthorizeTransferRequest
-	3,  // 35: host.authority.v1.AuthorityService.Delegate:input_type -> host.authority.v1.DelegateRequest
-	6,  // 36: host.authority.v1.AuthorityService.RevokeDelegation:input_type -> host.authority.v1.RevokeDelegationRequest
-	5,  // 37: host.authority.v1.AuthorityService.GetDelegation:input_type -> host.authority.v1.GetDelegationRequest
-	30, // 38: host.authority.v1.AuthorityService.Suspend:input_type -> host.authority.v1.SuspendRequest
-	32, // 39: host.authority.v1.AuthorityService.Resume:input_type -> host.authority.v1.ResumeRequest
-	34, // 40: host.authority.v1.AuthorityService.ListSuspensions:input_type -> host.authority.v1.ListSuspensionsRequest
-	11, // 41: host.authority.v1.AuthorityService.Issue:output_type -> host.authority.v1.IssueResponse
-	13, // 42: host.authority.v1.AuthorityService.Check:output_type -> host.authority.v1.CheckResponse
-	15, // 43: host.authority.v1.AuthorityService.Keys:output_type -> host.authority.v1.KeysResponse
-	18, // 44: host.authority.v1.AuthorityService.RegisterAdmissionKey:output_type -> host.authority.v1.RegisterAdmissionKeyResponse
-	20, // 45: host.authority.v1.AuthorityService.ListResources:output_type -> host.authority.v1.ListResourcesResponse
-	22, // 46: host.authority.v1.AuthorityService.AttachResource:output_type -> host.authority.v1.AttachResourceResponse
-	24, // 47: host.authority.v1.AuthorityService.DetachResource:output_type -> host.authority.v1.DetachResourceResponse
-	26, // 48: host.authority.v1.AuthorityService.AuthorizeTransfer:output_type -> host.authority.v1.AuthorizeTransferResponse
-	4,  // 49: host.authority.v1.AuthorityService.Delegate:output_type -> host.authority.v1.Delegation
-	7,  // 50: host.authority.v1.AuthorityService.RevokeDelegation:output_type -> host.authority.v1.RevokeDelegationResponse
-	4,  // 51: host.authority.v1.AuthorityService.GetDelegation:output_type -> host.authority.v1.Delegation
-	31, // 52: host.authority.v1.AuthorityService.Suspend:output_type -> host.authority.v1.SuspendResponse
-	33, // 53: host.authority.v1.AuthorityService.Resume:output_type -> host.authority.v1.ResumeResponse
-	35, // 54: host.authority.v1.AuthorityService.ListSuspensions:output_type -> host.authority.v1.ListSuspensionsResponse
-	41, // [41:55] is the sub-list for method output_type
-	27, // [27:41] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	11, // 4: host.authority.v1.IssueRequest.synthetic:type_name -> host.authority.v1.SyntheticIdentityRef
+	37, // 5: host.authority.v1.IssueRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
+	9,  // 6: host.authority.v1.IssueRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	37, // 7: host.authority.v1.DelegateRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
+	37, // 8: host.authority.v1.Delegation.scopes:type_name -> host.authority.v1.WorkScopeV1
+	9,  // 9: host.authority.v1.GetDelegationRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	4,  // 10: host.authority.v1.RevokeDelegationResponse.delegation:type_name -> host.authority.v1.Delegation
+	38, // 11: host.authority.v1.IssueResponse.context:type_name -> host.authority.v1.WorkContextV1
+	38, // 12: host.authority.v1.CheckResponse.context:type_name -> host.authority.v1.WorkContextV1
+	17, // 13: host.authority.v1.KeysResponse.keys:type_name -> host.authority.v1.PublicKey
+	17, // 14: host.authority.v1.KeysResponse.admission_keys:type_name -> host.authority.v1.PublicKey
+	9,  // 15: host.authority.v1.RegisterAdmissionKeyRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	17, // 16: host.authority.v1.RegisterAdmissionKeyResponse.key:type_name -> host.authority.v1.PublicKey
+	28, // 17: host.authority.v1.ListResourcesResponse.grants:type_name -> host.authority.v1.ResourceGrant
+	9,  // 18: host.authority.v1.AttachResourceRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	9,  // 19: host.authority.v1.DetachResourceRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	9,  // 20: host.authority.v1.AuthorizeTransferRequest.actor:type_name -> host.authority.v1.WorkloadCredential
+	0,  // 21: host.authority.v1.SuspensionSubject.kind:type_name -> host.authority.v1.SuspensionSubjectKind
+	29, // 22: host.authority.v1.Suspension.subject:type_name -> host.authority.v1.SuspensionSubject
+	29, // 23: host.authority.v1.SuspendRequest.subject:type_name -> host.authority.v1.SuspensionSubject
+	30, // 24: host.authority.v1.SuspendResponse.suspension:type_name -> host.authority.v1.Suspension
+	29, // 25: host.authority.v1.ResumeRequest.subject:type_name -> host.authority.v1.SuspensionSubject
+	30, // 26: host.authority.v1.ResumeResponse.suspension:type_name -> host.authority.v1.Suspension
+	30, // 27: host.authority.v1.ListSuspensionsResponse.suspensions:type_name -> host.authority.v1.Suspension
+	1,  // 28: host.authority.v1.AuthorityService.Issue:input_type -> host.authority.v1.IssueRequest
+	13, // 29: host.authority.v1.AuthorityService.Check:input_type -> host.authority.v1.CheckRequest
+	15, // 30: host.authority.v1.AuthorityService.Keys:input_type -> host.authority.v1.KeysRequest
+	18, // 31: host.authority.v1.AuthorityService.RegisterAdmissionKey:input_type -> host.authority.v1.RegisterAdmissionKeyRequest
+	20, // 32: host.authority.v1.AuthorityService.ListResources:input_type -> host.authority.v1.ListResourcesRequest
+	22, // 33: host.authority.v1.AuthorityService.AttachResource:input_type -> host.authority.v1.AttachResourceRequest
+	24, // 34: host.authority.v1.AuthorityService.DetachResource:input_type -> host.authority.v1.DetachResourceRequest
+	26, // 35: host.authority.v1.AuthorityService.AuthorizeTransfer:input_type -> host.authority.v1.AuthorizeTransferRequest
+	3,  // 36: host.authority.v1.AuthorityService.Delegate:input_type -> host.authority.v1.DelegateRequest
+	6,  // 37: host.authority.v1.AuthorityService.RevokeDelegation:input_type -> host.authority.v1.RevokeDelegationRequest
+	5,  // 38: host.authority.v1.AuthorityService.GetDelegation:input_type -> host.authority.v1.GetDelegationRequest
+	31, // 39: host.authority.v1.AuthorityService.Suspend:input_type -> host.authority.v1.SuspendRequest
+	33, // 40: host.authority.v1.AuthorityService.Resume:input_type -> host.authority.v1.ResumeRequest
+	35, // 41: host.authority.v1.AuthorityService.ListSuspensions:input_type -> host.authority.v1.ListSuspensionsRequest
+	12, // 42: host.authority.v1.AuthorityService.Issue:output_type -> host.authority.v1.IssueResponse
+	14, // 43: host.authority.v1.AuthorityService.Check:output_type -> host.authority.v1.CheckResponse
+	16, // 44: host.authority.v1.AuthorityService.Keys:output_type -> host.authority.v1.KeysResponse
+	19, // 45: host.authority.v1.AuthorityService.RegisterAdmissionKey:output_type -> host.authority.v1.RegisterAdmissionKeyResponse
+	21, // 46: host.authority.v1.AuthorityService.ListResources:output_type -> host.authority.v1.ListResourcesResponse
+	23, // 47: host.authority.v1.AuthorityService.AttachResource:output_type -> host.authority.v1.AttachResourceResponse
+	25, // 48: host.authority.v1.AuthorityService.DetachResource:output_type -> host.authority.v1.DetachResourceResponse
+	27, // 49: host.authority.v1.AuthorityService.AuthorizeTransfer:output_type -> host.authority.v1.AuthorizeTransferResponse
+	4,  // 50: host.authority.v1.AuthorityService.Delegate:output_type -> host.authority.v1.Delegation
+	7,  // 51: host.authority.v1.AuthorityService.RevokeDelegation:output_type -> host.authority.v1.RevokeDelegationResponse
+	4,  // 52: host.authority.v1.AuthorityService.GetDelegation:output_type -> host.authority.v1.Delegation
+	32, // 53: host.authority.v1.AuthorityService.Suspend:output_type -> host.authority.v1.SuspendResponse
+	34, // 54: host.authority.v1.AuthorityService.Resume:output_type -> host.authority.v1.ResumeResponse
+	36, // 55: host.authority.v1.AuthorityService.ListSuspensions:output_type -> host.authority.v1.ListSuspensionsResponse
+	42, // [42:56] is the sub-list for method output_type
+	28, // [28:42] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_host_authority_v1_authority_proto_init() }
@@ -2825,8 +2962,9 @@ func file_host_authority_v1_authority_proto_init() {
 		(*IssueRequest_Installation)(nil),
 		(*IssueRequest_ParentToken)(nil),
 		(*IssueRequest_Delegation)(nil),
+		(*IssueRequest_Synthetic)(nil),
 	}
-	file_host_authority_v1_authority_proto_msgTypes[26].OneofWrappers = []any{
+	file_host_authority_v1_authority_proto_msgTypes[27].OneofWrappers = []any{
 		(*ResourceGrant_All)(nil),
 		(*ResourceGrant_Id)(nil),
 		(*ResourceGrant_Prefix)(nil),
@@ -2838,7 +2976,7 @@ func file_host_authority_v1_authority_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_authority_v1_authority_proto_rawDesc), len(file_host_authority_v1_authority_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
