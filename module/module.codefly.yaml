@@ -24,8 +24,9 @@ interface:
           # contract the authority gateway implements for a local run. A
           # consumer depends on the interface, never on this service.
           implements:
+              - codefly.dev/access@0.1.0
               - codefly.dev/artifact@0.1.0
-              - codefly.dev/authority@0.3.6
+              - codefly.dev/authority@0.3.7
               - codefly.dev/composition@0.2.1
               - codefly.dev/installation@0.5.0
               - codefly.dev/session@0.6.0

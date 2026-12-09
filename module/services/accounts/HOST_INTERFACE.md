@@ -1,10 +1,11 @@
 # The host interfaces, served by accounts
 
 accounts implements the host interfaces published by `codefly-dev/authority`:
-`codefly.dev/artifact@0.1.0`, `codefly.dev/authority@0.3.6`,
-`codefly.dev/composition@0.2.1`, `codefly.dev/installation@0.5.0` and
-`codefly.dev/session@0.6.0`, as `module/module.codefly.yaml` declares them. The
-local authority implements the same five on a laptop. The shared conformance
+`codefly.dev/access@0.1.0`, `codefly.dev/artifact@0.1.0`,
+`codefly.dev/authority@0.3.7`, `codefly.dev/composition@0.2.1`,
+`codefly.dev/installation@0.5.0` and `codefly.dev/session@0.6.0`, as
+`module/module.codefly.yaml` declares them. The local authority implements the
+same six on a laptop. The shared conformance
 suite (`libraries/conformance/go`) proves that the two agree, and the
 declaration gate (`module-package verify-host-interfaces`, under Proof below)
 holds each version named here and in the manifest to the version the interface
@@ -105,6 +106,11 @@ behavior-preserving rollback.
   `ListResources`; `Delegate`, `RevokeDelegation`, `GetDelegation`;
   `AttachResource`, `DetachResource`, `AuthorizeTransfer`; `Keys`;
   `RegisterAdmissionKey`.
+  `Suspend`, `Resume` and `ListSuspensions` are the kill switches
+  ([below](#kill-switches)).
+- **access** (`host.access.v1`, 0.1.0): `Grant`, `Revoke`, `ListGrants`,
+  `Forget`, `Check`, `CheckBatch`, `ListViewerGrants`
+  ([below](#access-grants)).
 - **composition**: `ApplyManifest`. A delivery the core would refuse to compose
   (for example a solution that declares no `admin` role) is refused before it
   is recorded.
@@ -203,6 +209,85 @@ behavior-preserving rollback.
     read in one snapshot on every `Session` answered; this host keeps no
     counter that moves on every one of those changes (a role grant moves no
     revision).
+
+## Kill switches
+
+`Suspend`, `Resume` and `ListSuspensions` are decided by the shared core
+(`authority.Config.Suspensions`). An administrator suspends a person, an agent
+(a composed module or solution, optionally one release of it) or an
+installation of their own organisation, and lifts what an administrator
+placed. Suspending an organisation, or holding a subject in every
+organisation, is the host operator's alone and is no call of the interface:
+`business.Service.SuspendAsOperator`, `ResumeAsOperator` and
+`SuspensionsAsOperator` are that path. No product surface calls them yet: an
+operator has no page or RPC for them in this release, which is recorded as
+unbuilt, not as served.
+
+- **The record** is `authority_core_suspensions` (migration 82), written in
+  the core's own transaction: one row when a suspension is placed, the same
+  row once more when it is lifted, never deleted, in the order placed. The
+  control plane holds no DELETE on it.
+- **Enforcement** is the core's, read live in the snapshot each decision is
+  made in: every issuance, every `Check` and `ListResources`, and every
+  operation that takes a signed-in person (the core refuses a suspended
+  person, or one whose organisation is suspended, with `PermissionDenied` and
+  a reason starting `suspended: `). A suspension moves no revision, so a
+  verifier built from the published keys alone does not see it: only a live
+  check does.
+- **Sign-in.** A suspended person is given no session: `Authenticate` refuses
+  before it mints or begins a second-factor challenge, and
+  `SwitchOrganization` refuses a move into an organisation the person is
+  suspended at (`refuseSuspendedSignIn`, over the core's `SignInRefused`).
+  Sessions already open are not ended by a suspension; every operation on
+  them is refused, and lifting it restores them.
+- **Journal.** `saas.authority.suspension_placed` and
+  `saas.authority.suspension_lifted` are written in the transaction that
+  writes the suspension, naming the suspension, the subject and its kind,
+  where it holds, who acted and whether as the operator, when and why.
+
+## Access grants
+
+The access interface is decided by the shared access core
+(`libraries/authority-core/go/access`) over the authority core and the same
+store (`business.Service.AccessService`, `pkg/adapters/host_interface_access.go`).
+The module serving a kind asks with its workload credential and forwards the
+Work Context of whoever is asking; nothing in a request names the viewer.
+
+- **The record** is `authority_core_access_grants` and
+  `authority_core_access_revisions` (migration 83), in the authority core's own
+  transaction (`pkg/infra/postgres_authority_access.go`): one grant per
+  organisation, reference and subject, and each organisation's count of the
+  changes made to its grants. An uninstall forgets the installation's grants
+  in the transaction that uninstalls it (`access.Journal`), so a reinstall,
+  which keeps the installation's id and principal, revives none.
+- **A team's grant follows its membership live.** The core reads a viewer's
+  teams from `team_members` in the snapshot it decides in, so a member removed
+  from a team is denied on the next check.
+- **Revision minimums are not served.** The store orders the changes to the
+  grants, and keeps no order of every other change that can alter a decision
+  (a team's members, a role). So `access.Config.MinRevisions` is false: a
+  request naming `min_revision`, `item_min_revisions` or `FRESHNESS_HEAD` is
+  refused `FailedPrecondition`, never ignored, which is what the suite holds a
+  host that does not serve them to (H21). This host does not run
+  `RunAccessRevisions`.
+- **No installed-content read class.** Every chain is ordinary delegation, so
+  the owner-alone leg of H11 is skipped by name.
+- **Journal.** `saas.authority.access_granted`, `access_revoked` and
+  `access_forgotten` are filed once the access core has committed the change.
+  The access core commits in its own transaction and offers no journal in it,
+  so, unlike every other authority change here, the record is not in the
+  transaction that makes the change.
+
+## Profiles claimed
+
+`TestMain` of `pkg/adapters` declares what this host claims of the shared
+suite: `core`, `installations` and `access` (`conformance.Main`). `production`
+is registered by the suite and holds no case at the pinned authority, so no
+host can claim it; its cases arrive with a later authority revision. A run of
+every test of the package checks the claim (a required entry point or a case
+of a claimed profile that never ran fails the binary); a run narrowed with
+`-run` cannot, and fails under `CONFORMANCE_REQUIRE_CLAIM=1`, which `make
+verify-host` and CI set.
 
 ## The authority's decisions are rows of the audit journal
 

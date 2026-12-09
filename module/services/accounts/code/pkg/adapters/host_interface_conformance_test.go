@@ -730,6 +730,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		CollectionKind: "access.collection",
 	})
 
+	// Teams beyond the suite, on this host's own store.
+	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer})
+
 	signIn := func(token string) context.Context {
 		t.Helper()
 		sess, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: token})

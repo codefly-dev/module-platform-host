@@ -47,6 +47,12 @@ users:
   - {id: 00000000-0000-7000-8000-0000000000f3, email: access-team-leaver@acme.test, name: Lee Accessleaver, role: member, provider: email, provider_id: fixture-access-team-leaver}
   - {id: 00000000-0000-7000-8000-0000000000f4, email: access-org-leaver@acme.test, name: Rex Accessleaver, role: member, provider: email, provider_id: fixture-access-org-leaver}
   - {id: 00000000-0000-7000-8000-0000000000f5, email: access-reader@acme.test, name: Rae Accessreader, role: member, provider: email, provider_id: fixture-access-reader}
+  # The teams cases beyond the suite (host_interface_teams_test.go): two members
+  # of one team, one of whom is removed while issuing, and a member of another
+  # who casts onto it.
+  - {id: 00000000-0000-7000-8000-0000000000f6, email: team-racer@acme.test, name: Rory Racer, role: member, provider: email, provider_id: fixture-team-racer}
+  - {id: 00000000-0000-7000-8000-0000000000f7, email: team-stayer@acme.test, name: Stan Stayer, role: member, provider: email, provider_id: fixture-team-stayer}
+  - {id: 00000000-0000-7000-8000-0000000000f8, email: team-caster@acme.test, name: Cass Caster, role: member, provider: email, provider_id: fixture-team-caster}
   # The artifact target's two members: one holds the policy kind's activate and
   # run actions through a role (consent is the action, not an administrator
   # tier), the other holds run alone and may never approve.
@@ -83,6 +89,9 @@ organizations:
       - {email: access-team-leaver@acme.test, role: member}
       - {email: access-org-leaver@acme.test, role: member}
       - {email: access-reader@acme.test, role: member}
+      - {email: team-racer@acme.test, role: member}
+      - {email: team-stayer@acme.test, role: member}
+      - {email: team-caster@acme.test, role: member}
       - {email: artifact-approver@acme.test, role: member}
       - {email: artifact-runner@acme.test, role: member}
   - id: 00000000-0000-7000-8000-0000000000c2
@@ -106,6 +115,10 @@ teams:
   # The access suite's team: a document is shared with it, and one member
   # leaves it.
   - {name: Access team, org: Acme Corp, members: [access-team-member@acme.test, access-team-leaver@acme.test]}
+  - {name: Race team, org: Acme Corp, members: [team-racer@acme.test, team-stayer@acme.test]}
+  - {name: Cast team, org: Acme Corp, members: [team-caster@acme.test]}
+  # Fed by an identity-provider group: nobody is in it until a group says so.
+  - {name: Group team, org: Acme Corp, members: []}
   # No member: a team created during installation, before anyone joins it,
   # is granted a role, listed and revoked.
   - {name: Principal empty team, org: Acme Corp, members: []}

@@ -236,6 +236,10 @@ var authorities = map[string]Authority{
 		Notes: "Forensic record of the team memberships the parent-organization invariant removed. Only the migration writes it; request traffic holds no grant and the control-plane role may only read, so the record cannot be edited away.",
 	},
 	"teams": {Scope: ScopeTenant, PolicyShape: ShapeDirect, ScopeColumn: "org_id"},
+	"identity_provider_group_teams": {
+		Scope: ScopeTenant, PolicyShape: ShapeDirect, ScopeColumn: "org_id",
+		Notes: "Which teams of an organization follow which identity-provider group; a mapping names a team of its own organization alone (composite reference to teams).",
+	},
 	"usage_events": {
 		Scope: ScopeTenant, PolicyShape: ShapeDirect, ScopeColumn: "org_id",
 		Notes: "Immutable accepted/rejected usage attempt ledger.",

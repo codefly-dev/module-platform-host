@@ -133,6 +133,7 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"scope_nodes":                          {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"subscriptions":                        {selectRows: true, insertRows: true, updateRows: true},
 	"team_members":                         {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
+	"identity_provider_group_teams":        {selectRows: true, insertRows: true, deleteRows: true},
 	"team_membership_quarantine":           {},
 	"teams":                                {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"usage_events":                         {selectRows: true, insertRows: true},
