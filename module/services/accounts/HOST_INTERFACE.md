@@ -35,6 +35,7 @@ What accounts adds, and where:
 | Delivery: the signed carrier and the authority document are verified and recorded by accounts' delivery owner, then composed in the core through the core's `delivered` package; every applied delivery is composed again when the core is configured | `pkg/business/authority_delivery.go`, `pkg/business/authority_core_delivery.go` |
 | Audit: each change the core journals is recorded in the core's own transaction (`saas.authority.*`, `saas.module_delegation.*`); each decision the core makes for a caller is told to this host before the caller is answered (`authority.Config.Decisions`), which records issues and refusals and nothing else ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)) | `pkg/business/authority_core_audit.go` |
 | The hop's admission keys: leased rows judged by the database's clock, published apart from the Work Context key; each registration proves its key once (its nonce is kept in `hop_admission_proofs`), and one key is pinned per hop instance (its pod) while its registration holds | migrations 55 and 58, `pkg/business/hop_admission_keys.go`, `pkg/adapters/host_interface_admission.go` |
+| Work nobody is present for: the synthetic identities the host's operator configured and what each agent's tools declare, read live by the core (`authority.Config.SyntheticIdentities`, `AgentTools`) | migration 85 (`authority_core_synthetic_identities`, `authority_core_agent_tools`), `pkg/infra/postgres_authority_unattended.go`, `pkg/business/authority_core_unattended.go` |
 | Tenancy at the perimeter: a member or an administrator of the organization a call names, before the core decides | `pkg/adapters/host_interface.go` (`requireOrgMember`, `requireOrgAdmin`) |
 
 Who may hand this host a delivered module manifest is the `delivery` account
@@ -100,8 +101,11 @@ behavior-preserving rollback.
 - **authority**: `Issue` for a person (the signed-in session, or a credential
   the gateway validated and states for one solution:
   [stated credentials](#a-stated-credential-is-issued-its-own-grants-at-one-solution)),
-  a workload, an installation acting for itself, a parent token (a module's
-  hop through its binding), or a delegation; `Check`, with a named method held to the audience's
+  a workload, an installation acting for itself (naming, when it does, the
+  tools the capability is for), a parent token (a module's hop through its
+  binding), a delegation, or a synthetic identity minted by an allowlisted
+  workload ([below](#synthetic-identities-and-agent-bounds)); `Issue` and
+  `Check` answer `synthetic`, so no callee infers it from a claim; `Check`, with a named method held to the audience's
   delivered method policy (advisory answers the refusal beside the context);
   `ListResources`; `Delegate`, `RevokeDelegation`, `GetDelegation`;
   `AttachResource`, `DetachResource`, `AuthorizeTransfer`; `Keys`;
@@ -245,6 +249,72 @@ unbuilt, not as served.
   writes the suspension, naming the suspension, the subject and its kind,
   where it holds, who acted and whether as the operator, when and why.
 
+## Synthetic identities and agent bounds
+
+Both are decided by the shared core. This host keeps the two records the core
+reads (migration 85, control-plane relations) and the operator's acts that
+write them. Neither act is a call of a host interface, and **no product
+surface calls them yet**: an operator has no page or RPC for them in this
+release, which is recorded as unbuilt, not as served.
+
+- **A synthetic identity** is an unattended test identity with no person
+  behind it: a row of `authority_core_synthetic_identities` naming its id, its
+  one organisation and the modules whose workloads may mint it
+  (`business.Service.ConfigureSyntheticIdentityAsOperator`). Its id opens
+  with `synthetic:`, which the table checks and the operator's path refuses
+  anything else for; a person's id is a UUID, so no person is ever admitted
+  under one. It signs in nowhere, holds no organisation role, and holds what
+  an administrator grants it on an installation, as anyone does.
+- **Minting** is `Issue` with `synthetic`, by a workload credential. The core
+  decides it (`IssueForSynthetic`): the workload's module is one of the
+  identity's minters, a delivered module installed at the identity's
+  organisation, and the work is in that organisation. What was minted is
+  refused at its next check once the identity is removed, or its minter is
+  suspended, uninstalled or withdrawn.
+- **Removal** (`RemoveSyntheticIdentityAsOperator`) deletes the row and ends
+  every role granted to the identity in **one transaction**: the core's
+  `ForgetSyntheticIdentity` joins the serializable control-plane transaction
+  the removal opens (`AuthorityCoreStore.Write` joins a transaction of its own
+  kind), so the row, each grant, the core's `saas.authority.role_revoked` for
+  each and this host's `saas.authority.synthetic_identity_removed` commit or
+  roll back together. An identity configured again under the id starts with
+  no role. The store also refuses a role grant to a `synthetic:` id nothing
+  configures, read in the transaction that writes the grant, so a grant
+  racing a removal cannot outlive it. A removal is a deleted row: it holds
+  across a restart.
+- **An agent's tools** are a row of `authority_core_agent_tools` per
+  organisation and installed solution (`DeclareAgentToolsAsOperator`,
+  `WithdrawAgentToolsAsOperator`): each tool's name, the audience it is held
+  at and the kinds and actions it names there. The core caps every capability
+  an installation acting for itself is issued by it, and refuses one already
+  issued once the declaration narrows (`authority.Config.AgentTools`). No row
+  is no declaration; a row of no tools is a declaration of nothing. A
+  declaration is kept only for a composed solution installed at the
+  organisation, and while an organisation keeps one that bounds no agent any
+  more (its solution was uninstalled or withdrawn since), an agent of that
+  organisation with no declaration of its own is refused, never left
+  unbounded.
+- **Bounds are enforced, never observed.** This host is not the local profile
+  (`LocalProfile: false`): the core refuses to observe agent bounds here.
+- **Journal.** `saas.authority.synthetic_identity_configured` and
+  `_removed`, and `saas.authority.agent_tools_declared` and `_withdrawn`, are
+  written in the transaction that makes the change, naming the operator. An
+  issue or a refusal made for a synthetic identity is the row it is for
+  anyone, marked `synthetic: true` and, for a mint, naming the `minter`
+  ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)).
+- **Open: the core's read of a synthetic identity inside a transaction.** The
+  core reads a synthetic identity from inside a store transaction and hands
+  this host's source the context, not the transaction. Inside a question's
+  snapshot (every `Issue` and `Check` of the interface) the read is answered
+  from that snapshot. On any other path it is a second read transaction
+  opened while the first is held, for an id in the reserved namespace alone.
+
+`pkg/infra/postgres_authority_unattended_test.go` holds the records on the
+store (the removal's one transaction, with a record that cannot be written
+rolling back the row and the grants; the restart; ids that are no UUID), and
+`pkg/business/authority_core_unattended_test.go` the agent's declaration rule
+and the journal's mark.
+
 ## Access grants
 
 The access interface is decided by the shared access core
@@ -327,7 +397,10 @@ commit, concurrent applications, another organisation).
 `TestMain` of `pkg/adapters` declares what this host claims of the shared
 suite: `core`, `installations` and `access` (`conformance.Main`). `production`
 is registered by the suite and holds no case at the pinned authority, so no
-host can claim it; its cases arrive with a later authority revision. A run of
+host can claim it; its cases arrive with a later authority revision. `audit`
+and `notifications` are the suite's two optional host interfaces, one case
+each: this host serves neither and claims neither, so the suite reports each
+as not run. A run of
 every test of the package checks the claim (a required entry point or a case
 of a claimed profile that never ran fails the binary); a run narrowed with
 `-run` cannot, and fails under `CONFORMANCE_REQUIRE_CLAIM=1`, which `make
@@ -368,6 +441,13 @@ makes it a row of the journal the host already keeps:
   source's governing scope, the whole holding a key is cut to), the context is
   marked `business.AuthorityProbe` and nothing is recorded: the operation that
   asked records what it did.
+
+- **An observer may be told every decision.**
+  `business.Service.SetAuthorityDecisionObserver` sets an in-process tap that
+  is told each decision before the journal decides what of it to record,
+  admitted checks included. Nothing in a running host sets one: the
+  conformance harness does, because the suite reads admitted checks and this
+  journal records none.
 
 `pkg/business/authority_decisions_test.go` holds each of these.
 
@@ -478,15 +558,21 @@ holds the rules against the real core.
     suite), 572 subtests at every depth, failed 0, and one subtest skipped by
     the suite: the owner-alone leg of H11, which is **not proven** here
     ([access grants](#access-grants)). 271 s.
-  - At authority `7d5e322fb126`, the revision `go.mod` pins now: **three cases
-    fail**, each for a fixture this host does not supply yet because what it
-    would exercise is not built: "a synthetic identity is minted only as
-    configured, never signs in, and is journaled as synthetic" (`core`), "an
-    agent is capped by what its tools declare, enforced at Issue and at Check"
-    and "a suspended organisation, agent, synthetic identity and minter stop
-    unattended work at Issue, at Check and at a hop; lifting restores"
-    (`installations`). Every other case passes. The claim is therefore not
-    proven at the pin, and `make verify-host` fails until they are served.
+  - At authority `7d5e322fb126`, the revision `go.mod` pins now: the whole
+    package passed with the claim checked (`conformance: claimed and ran [core
+    installations access]`): 241 cases one level under the suite test, 598
+    subtests at every depth, failed 0. Three subtests are skipped by the
+    suite: the two profiles this host does not claim (`audit` and
+    `notifications`, one case each, reported as not run) and the owner-alone
+    leg of H11, which is **not proven** here ([access grants](#access-grants)).
+    The three unattended-work cases that were red at this pin now run and
+    pass: "a synthetic identity is minted only as configured, never signs in,
+    and is journaled as synthetic" (`core`), "an agent is capped by what its
+    tools declare, enforced at Issue and at Check" and "a suspended
+    organisation, agent, synthetic identity and minter stop unattended work
+    at Issue, at Check and at a hop; lifting restores" (`installations`)
+    ([synthetic identities and agent bounds](#synthetic-identities-and-agent-bounds)).
+    293 s.
 - The core's store contract (`authority-core/go/storetest`) runs against this
   Postgres store in `pkg/infra/postgres_authority_core_test.go`.
 - The core's own decisions are unit tested in `codefly-dev/authority`.
