@@ -29,8 +29,11 @@
         "/host.authority.v1.AuthorityService/Issue",
         "/host.authority.v1.AuthorityService/Keys",
         "/host.authority.v1.AuthorityService/ListResources",
+        "/host.authority.v1.AuthorityService/ListSuspensions",
         "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
-        "/host.authority.v1.AuthorityService/RevokeDelegation"
+        "/host.authority.v1.AuthorityService/Resume",
+        "/host.authority.v1.AuthorityService/RevokeDelegation",
+        "/host.authority.v1.AuthorityService/Suspend"
       ]
     },
     {
@@ -1115,6 +1118,49 @@
       }
     },
     {
+      "procedure": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "ListSuspensions",
+      "input_type": "host.authority.v1.ListSuspensionsRequest",
+      "output_type": "host.authority.v1.ListSuspensionsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "List an organisation's kill-switch history for one of its administrators: every suspension, standing or lifted, oldest first.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
       "service": "AuthorityService",
       "full_service": "host.authority.v1.AuthorityService",
@@ -1160,6 +1206,51 @@
       }
     },
     {
+      "procedure": "/host.authority.v1.AuthorityService/Resume",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "Resume",
+      "input_type": "host.authority.v1.ResumeRequest",
+      "output_type": "host.authority.v1.ResumeResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_lifted"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Lift the standing suspension of the subject named; what it stopped is issued and admitted again.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.authority.v1.AuthorityService/RevokeDelegation",
       "service": "AuthorityService",
       "full_service": "host.authority.v1.AuthorityService",
@@ -1199,6 +1290,51 @@
       },
       "policy_tier": "auth",
       "description": "End a delegation; every capability issued from it is refused from then on.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.authority.v1.AuthorityService/Suspend",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "Suspend",
+      "input_type": "host.authority.v1.SuspendRequest",
+      "output_type": "host.authority.v1.SuspendResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_placed"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Suspend a person, an agent or an installation of the administrator's organisation: nothing is issued to it or admitted from it until the suspension is lifted.",
       "owner": {
         "module": "host",
         "service": "accounts"

@@ -8,8 +8,8 @@
 // installation task, exchange audience, start child, renew, the module broker's
 // mints) is Issue with a different `as`.
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_google_api_annotations } from "../../../google/api/annotations_pb";
 import type { WorkContextV1, WorkScopeV1 } from "./work_context_pb";
 import { file_host_authority_v1_work_context } from "./work_context_pb";
@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file host/authority/v1/authority.proto.
  */
 export const file_host_authority_v1_authority: GenFile = /*@__PURE__*/
-  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIvsDCgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABIQCghhdWRpZW5jZRgFIAEoCRIuCgZzY29wZXMYBiADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRITCgt0dGxfc2Vjb25kcxgHIAEoAxIcChRvcGVyYXRpb25fYmluZGluZ19pZBgIIAEoCRIXCg9vcmdhbml6YXRpb25faWQYCSABKAkSNAoFYWN0b3IYCiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEQoJb3BlcmF0aW9uGAwgASgJEhMKC3BhZ2VfdGFyZ2V0GA0gASgJQgQKAmFzIiYKDURlbGVnYXRpb25SZWYSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJ3Cg9EZWxlZ2F0ZVJlcXVlc3QSDgoGbW9kdWxlGAEgASgJEi4KBnNjb3BlcxgCIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEg8KB3B1cnBvc2UYAyABKAkSEwoLdHRsX3NlY29uZHMYBCABKAMixwEKCkRlbGVnYXRpb24SFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSDwoHZ3JhbnRvchgDIAEoCRIOCgZtb2R1bGUYBCABKAkSLgoGc2NvcGVzGAUgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgGIAEoCRIOCgZhY3RpdmUYByABKAgSFwoPZXhwaXJlc19hdF91bml4GAggASgDImMKFEdldERlbGVnYXRpb25SZXF1ZXN0EhUKDWRlbGVnYXRpb25faWQYASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwiMAoXUmV2b2tlRGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJNChhSZXZva2VEZWxlZ2F0aW9uUmVzcG9uc2USMQoKZGVsZWdhdGlvbhgBIAEoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb24iIQoNUGVyc29uU2Vzc2lvbkoECAEQAlIKc2Vzc2lvbl9pZCIoChJXb3JrbG9hZENyZWRlbnRpYWwSEgoKY3JlZGVudGlhbBgBIAEoCSIqCg9JbnN0YWxsYXRpb25SZWYSFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJImoKDUlzc3VlUmVzcG9uc2USDQoFdG9rZW4YASABKAkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDEjEKB2NvbnRleHQYAyABKAsyIC5ob3N0LmF1dGhvcml0eS52MS5Xb3JrQ29udGV4dFYxIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgicwoNQ2hlY2tSZXNwb25zZRIxCgdjb250ZXh0GAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuV29ya0NvbnRleHRWMRIeChZhdXRob3JpemF0aW9uX3JldmlzaW9uGAIgASgEEg8KB3JlZnVzYWwYAyABKAkiDQoLS2V5c1JlcXVlc3QigAEKDEtleXNSZXNwb25zZRIOCgZpc3N1ZXIYASABKAkSKgoEa2V5cxgCIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRI0Cg5hZG1pc3Npb25fa2V5cxgDIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleSJTCglQdWJsaWNLZXkSDgoGa2V5X2lkGAEgASgJEhEKCWFsZ29yaXRobRgCIAEoCRISCgpwdWJsaWNfa2V5GAMgASgMEg8KB3B1cnBvc2UYBCABKAkidgobUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhIKCnB1YmxpY19rZXkYAiABKAwSDQoFcHJvb2YYAyABKAkiYgocUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRIpCgNrZXkYASABKAsyHC5ob3N0LmF1dGhvcml0eS52MS5QdWJsaWNLZXkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDIl4KFExpc3RSZXNvdXJjZXNSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhAKCGF1ZGllbmNlGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSDgoGYWN0aW9uGAQgASgJIkkKFUxpc3RSZXNvdXJjZXNSZXNwb25zZRIwCgZncmFudHMYASADKAsyIC5ob3N0LmF1dGhvcml0eS52MS5SZXNvdXJjZUdyYW50IogBChVBdHRhY2hSZXNvdXJjZVJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCSIxChZBdHRhY2hSZXNvdXJjZVJlc3BvbnNlEhcKD2luc3RhbGxhdGlvbl9pZBgBIAEoCSKSAQoVRGV0YWNoUmVzb3VyY2VSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkRldGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIrsBChhBdXRob3JpemVUcmFuc2ZlclJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCRIVCg1mcm9tX293bmVyX2lkGAUgASgJEhcKD3RvX3ByaW5jaXBhbF9pZBgGIAEoCSJIChlBdXRob3JpemVUcmFuc2ZlclJlc3BvbnNlEhQKDHByaW5jaXBhbF9pZBgBIAEoCRIVCg1hdXRob3JpemVkX2J5GAIgASgJInUKDVJlc291cmNlR3JhbnQSDQoDYWxsGAEgASgISAASDAoCaWQYAiABKAlIABIQCgZwcmVmaXgYAyABKAlIABIRCgdwYXR0ZXJuGAQgASgJSAASGQoRcmVzb3VyY2Vfb3duZXJfaWQYBSABKAlCBwoFbWF0Y2gy4wgKEEF1dGhvcml0eVNlcnZpY2USagoFSXNzdWUSHy5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6aXNzdWUSagoFQ2hlY2sSHy5ob3N0LmF1dGhvcml0eS52MS5DaGVja1JlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5DaGVja1Jlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6Y2hlY2sSRwoES2V5cxIeLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXF1ZXN0Gh8uaG9zdC5hdXRob3JpdHkudjEuS2V5c1Jlc3BvbnNlEncKFFJlZ2lzdGVyQWRtaXNzaW9uS2V5Ei4uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0Gi8uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRJiCg1MaXN0UmVzb3VyY2VzEicuaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1JlcXVlc3QaKC5ob3N0LmF1dGhvcml0eS52MS5MaXN0UmVzb3VyY2VzUmVzcG9uc2USZQoOQXR0YWNoUmVzb3VyY2USKC5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlcXVlc3QaKS5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlc3BvbnNlEmUKDkRldGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXNwb25zZRJuChFBdXRob3JpemVUcmFuc2ZlchIrLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBosLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USTQoIRGVsZWdhdGUSIi5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0ZVJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uEmsKEFJldm9rZURlbGVnYXRpb24SKi5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBorLmhvc3QuYXV0aG9yaXR5LnYxLlJldm9rZURlbGVnYXRpb25SZXNwb25zZRJXCg1HZXREZWxlZ2F0aW9uEicuaG9zdC5hdXRob3JpdHkudjEuR2V0RGVsZWdhdGlvblJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uQr0BChVjb20uaG9zdC5hdXRob3JpdHkudjFCDkF1dGhvcml0eVByb3RvUAFaLmFjY291bnRzL3BrZy9nZW4vaG9zdC9hdXRob3JpdHkvdjE7YXV0aG9yaXR5djGiAgNIQViqAhFIb3N0LkF1dGhvcml0eS5WMcoCEUhvc3RcQXV0aG9yaXR5XFYx4gIdSG9zdFxBdXRob3JpdHlcVjFcR1BCTWV0YWRhdGHqAhNIb3N0OjpBdXRob3JpdHk6OlYxYgZwcm90bzM", [file_google_api_annotations, file_host_authority_v1_work_context]);
+  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIvsDCgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABIQCghhdWRpZW5jZRgFIAEoCRIuCgZzY29wZXMYBiADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRITCgt0dGxfc2Vjb25kcxgHIAEoAxIcChRvcGVyYXRpb25fYmluZGluZ19pZBgIIAEoCRIXCg9vcmdhbml6YXRpb25faWQYCSABKAkSNAoFYWN0b3IYCiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEQoJb3BlcmF0aW9uGAwgASgJEhMKC3BhZ2VfdGFyZ2V0GA0gASgJQgQKAmFzIiYKDURlbGVnYXRpb25SZWYSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJ3Cg9EZWxlZ2F0ZVJlcXVlc3QSDgoGbW9kdWxlGAEgASgJEi4KBnNjb3BlcxgCIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEg8KB3B1cnBvc2UYAyABKAkSEwoLdHRsX3NlY29uZHMYBCABKAMixwEKCkRlbGVnYXRpb24SFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSDwoHZ3JhbnRvchgDIAEoCRIOCgZtb2R1bGUYBCABKAkSLgoGc2NvcGVzGAUgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgGIAEoCRIOCgZhY3RpdmUYByABKAgSFwoPZXhwaXJlc19hdF91bml4GAggASgDImMKFEdldERlbGVnYXRpb25SZXF1ZXN0EhUKDWRlbGVnYXRpb25faWQYASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwiMAoXUmV2b2tlRGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCSJNChhSZXZva2VEZWxlZ2F0aW9uUmVzcG9uc2USMQoKZGVsZWdhdGlvbhgBIAEoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb24iIQoNUGVyc29uU2Vzc2lvbkoECAEQAlIKc2Vzc2lvbl9pZCIoChJXb3JrbG9hZENyZWRlbnRpYWwSEgoKY3JlZGVudGlhbBgBIAEoCSIqCg9JbnN0YWxsYXRpb25SZWYSFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJImoKDUlzc3VlUmVzcG9uc2USDQoFdG9rZW4YASABKAkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDEjEKB2NvbnRleHQYAyABKAsyIC5ob3N0LmF1dGhvcml0eS52MS5Xb3JrQ29udGV4dFYxIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgicwoNQ2hlY2tSZXNwb25zZRIxCgdjb250ZXh0GAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuV29ya0NvbnRleHRWMRIeChZhdXRob3JpemF0aW9uX3JldmlzaW9uGAIgASgEEg8KB3JlZnVzYWwYAyABKAkiDQoLS2V5c1JlcXVlc3QigAEKDEtleXNSZXNwb25zZRIOCgZpc3N1ZXIYASABKAkSKgoEa2V5cxgCIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRI0Cg5hZG1pc3Npb25fa2V5cxgDIAMoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleSJTCglQdWJsaWNLZXkSDgoGa2V5X2lkGAEgASgJEhEKCWFsZ29yaXRobRgCIAEoCRISCgpwdWJsaWNfa2V5GAMgASgMEg8KB3B1cnBvc2UYBCABKAkidgobUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhIKCnB1YmxpY19rZXkYAiABKAwSDQoFcHJvb2YYAyABKAkiYgocUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRIpCgNrZXkYASABKAsyHC5ob3N0LmF1dGhvcml0eS52MS5QdWJsaWNLZXkSFwoPZXhwaXJlc19hdF91bml4GAIgASgDIl4KFExpc3RSZXNvdXJjZXNSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhAKCGF1ZGllbmNlGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSDgoGYWN0aW9uGAQgASgJIkkKFUxpc3RSZXNvdXJjZXNSZXNwb25zZRIwCgZncmFudHMYASADKAsyIC5ob3N0LmF1dGhvcml0eS52MS5SZXNvdXJjZUdyYW50IogBChVBdHRhY2hSZXNvdXJjZVJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCSIxChZBdHRhY2hSZXNvdXJjZVJlc3BvbnNlEhcKD2luc3RhbGxhdGlvbl9pZBgBIAEoCSKSAQoVRGV0YWNoUmVzb3VyY2VSZXF1ZXN0EjQKBWFjdG9yGAEgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkRldGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIrsBChhBdXRob3JpemVUcmFuc2ZlclJlcXVlc3QSDQoFdG9rZW4YASABKAkSNAoFYWN0b3IYAiABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRITCgtyZXNvdXJjZV9pZBgEIAEoCRIVCg1mcm9tX293bmVyX2lkGAUgASgJEhcKD3RvX3ByaW5jaXBhbF9pZBgGIAEoCSJIChlBdXRob3JpemVUcmFuc2ZlclJlc3BvbnNlEhQKDHByaW5jaXBhbF9pZBgBIAEoCRIVCg1hdXRob3JpemVkX2J5GAIgASgJInUKDVJlc291cmNlR3JhbnQSDQoDYWxsGAEgASgISAASDAoCaWQYAiABKAlIABIQCgZwcmVmaXgYAyABKAlIABIRCgdwYXR0ZXJuGAQgASgJSAASGQoRcmVzb3VyY2Vfb3duZXJfaWQYBSABKAlCBwoFbWF0Y2gihAEKEVN1c3BlbnNpb25TdWJqZWN0EjYKBGtpbmQYASABKA4yKC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdEtpbmQSCgoCaWQYAiABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAMgASgJEhIKCmdlbmVyYXRpb24YBCABKAQipQIKClN1c3BlbnNpb24SFQoNc3VzcGVuc2lvbl9pZBgBIAEoCRI1CgdzdWJqZWN0GAIgASgLMiQuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvblN1YmplY3QSDgoGcmVhc29uGAMgASgJEhQKDHN1c3BlbmRlZF9ieRgEIAEoCRIZChFzdXNwZW5kZWRfYnlfaG9zdBgFIAEoCBIZChFzdXNwZW5kZWRfYXRfdW5peBgGIAEoAxISCgpyZXN1bWVkX2J5GAcgASgJEhcKD3Jlc3VtZWRfYnlfaG9zdBgIIAEoCBIXCg9yZXN1bWVkX2F0X3VuaXgYCSABKAMSFQoNcmVzdW1lX3JlYXNvbhgKIAEoCRIQCghzdGFuZGluZxgLIAEoCCJXCg5TdXNwZW5kUmVxdWVzdBI1CgdzdWJqZWN0GAEgASgLMiQuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvblN1YmplY3QSDgoGcmVhc29uGAIgASgJIkQKD1N1c3BlbmRSZXNwb25zZRIxCgpzdXNwZW5zaW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvbiJWCg1SZXN1bWVSZXF1ZXN0EjUKB3N1YmplY3QYASABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAiABKAkiQwoOUmVzdW1lUmVzcG9uc2USMQoKc3VzcGVuc2lvbhgBIAEoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb24iMQoWTGlzdFN1c3BlbnNpb25zUmVxdWVzdBIXCg9vcmdhbml6YXRpb25faWQYASABKAkiTQoXTGlzdFN1c3BlbnNpb25zUmVzcG9uc2USMgoLc3VzcGVuc2lvbnMYASADKAsyHS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uKtsBChVTdXNwZW5zaW9uU3ViamVjdEtpbmQSJwojU1VTUEVOU0lPTl9TVUJKRUNUX0tJTkRfVU5TUEVDSUZJRUQQABIiCh5TVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9QRVJTT04QARIoCiRTVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9PUkdBTklaQVRJT04QAhIhCh1TVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9BR0VOVBADEigKJFNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX0lOU1RBTExBVElPThAEMu4KChBBdXRob3JpdHlTZXJ2aWNlEmoKBUlzc3VlEh8uaG9zdC5hdXRob3JpdHkudjEuSXNzdWVSZXF1ZXN0GiAuaG9zdC5hdXRob3JpdHkudjEuSXNzdWVSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvYXV0aG9yaXR5Omlzc3VlEmoKBUNoZWNrEh8uaG9zdC5hdXRob3JpdHkudjEuQ2hlY2tSZXF1ZXN0GiAuaG9zdC5hdXRob3JpdHkudjEuQ2hlY2tSZXNwb25zZSIegtPkkwIYOgEqIhMvdjEvYXV0aG9yaXR5OmNoZWNrEkcKBEtleXMSHi5ob3N0LmF1dGhvcml0eS52MS5LZXlzUmVxdWVzdBofLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXNwb25zZRJ3ChRSZWdpc3RlckFkbWlzc2lvbktleRIuLmhvc3QuYXV0aG9yaXR5LnYxLlJlZ2lzdGVyQWRtaXNzaW9uS2V5UmVxdWVzdBovLmhvc3QuYXV0aG9yaXR5LnYxLlJlZ2lzdGVyQWRtaXNzaW9uS2V5UmVzcG9uc2USYgoNTGlzdFJlc291cmNlcxInLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RSZXNvdXJjZXNSZXF1ZXN0GiguaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1Jlc3BvbnNlEmUKDkF0dGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuQXR0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuQXR0YWNoUmVzb3VyY2VSZXNwb25zZRJlCg5EZXRhY2hSZXNvdXJjZRIoLmhvc3QuYXV0aG9yaXR5LnYxLkRldGFjaFJlc291cmNlUmVxdWVzdBopLmhvc3QuYXV0aG9yaXR5LnYxLkRldGFjaFJlc291cmNlUmVzcG9uc2USbgoRQXV0aG9yaXplVHJhbnNmZXISKy5ob3N0LmF1dGhvcml0eS52MS5BdXRob3JpemVUcmFuc2ZlclJlcXVlc3QaLC5ob3N0LmF1dGhvcml0eS52MS5BdXRob3JpemVUcmFuc2ZlclJlc3BvbnNlEk0KCERlbGVnYXRlEiIuaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGVSZXF1ZXN0Gh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbhJrChBSZXZva2VEZWxlZ2F0aW9uEiouaG9zdC5hdXRob3JpdHkudjEuUmV2b2tlRGVsZWdhdGlvblJlcXVlc3QaKy5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVzcG9uc2USVwoNR2V0RGVsZWdhdGlvbhInLmhvc3QuYXV0aG9yaXR5LnYxLkdldERlbGVnYXRpb25SZXF1ZXN0Gh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbhJQCgdTdXNwZW5kEiEuaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuZFJlcXVlc3QaIi5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5kUmVzcG9uc2USTQoGUmVzdW1lEiAuaG9zdC5hdXRob3JpdHkudjEuUmVzdW1lUmVxdWVzdBohLmhvc3QuYXV0aG9yaXR5LnYxLlJlc3VtZVJlc3BvbnNlEmgKD0xpc3RTdXNwZW5zaW9ucxIpLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RTdXNwZW5zaW9uc1JlcXVlc3QaKi5ob3N0LmF1dGhvcml0eS52MS5MaXN0U3VzcGVuc2lvbnNSZXNwb25zZUK9AQoVY29tLmhvc3QuYXV0aG9yaXR5LnYxQg5BdXRob3JpdHlQcm90b1ABWi5hY2NvdW50cy9wa2cvZ2VuL2hvc3QvYXV0aG9yaXR5L3YxO2F1dGhvcml0eXYxogIDSEFYqgIRSG9zdC5BdXRob3JpdHkuVjHKAhFIb3N0XEF1dGhvcml0eVxWMeICHUhvc3RcQXV0aG9yaXR5XFYxXEdQQk1ldGFkYXRh6gITSG9zdDo6QXV0aG9yaXR5OjpWMWIGcHJvdG8z", [file_google_api_annotations, file_host_authority_v1_work_context]);
 
 /**
  * IssueRequest names on whose behalf the capability is issued.
@@ -619,7 +619,8 @@ export type PublicKey = Message<"host.authority.v1.PublicKey"> & {
   keyId: string;
 
   /**
-   * The signature algorithm; Ed25519.
+   * The signature algorithm for the key purpose. Work Context keys support
+   * Ed25519 and ML-DSA-87; hop admission keys use Ed25519.
    *
    * @generated from field: string algorithm = 2;
    */
@@ -1057,6 +1058,311 @@ export const ResourceGrantSchema: GenMessage<ResourceGrant> = /*@__PURE__*/
   messageDesc(file_host_authority_v1_authority, 26);
 
 /**
+ * SuspensionSubject names what is suspended, and where.
+ *
+ * @generated from message host.authority.v1.SuspensionSubject
+ */
+export type SuspensionSubject = Message<"host.authority.v1.SuspensionSubject"> & {
+  /**
+   * @generated from field: host.authority.v1.SuspensionSubjectKind kind = 1;
+   */
+  kind: SuspensionSubjectKind;
+
+  /**
+   * The person's id, the organisation's id, the agent's name or the
+   * installation's id.
+   *
+   * @generated from field: string id = 2;
+   */
+  id: string;
+
+  /**
+   * The organisation the suspension holds in. Empty in a request is the
+   * caller's own; an administrator names no other. Empty in a record is every
+   * organisation, which only the host's operator places.
+   *
+   * @generated from field: string organization_id = 3;
+   */
+  organizationId: string;
+
+  /**
+   * For an agent, the one release suspended: the generation its module is
+   * delivered at. 0 is every release. A later delivery is another release,
+   * which the suspension does not stop.
+   *
+   * @generated from field: uint64 generation = 4;
+   */
+  generation: bigint;
+};
+
+/**
+ * Describes the message host.authority.v1.SuspensionSubject.
+ * Use `create(SuspensionSubjectSchema)` to create a new message.
+ */
+export const SuspensionSubjectSchema: GenMessage<SuspensionSubject> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 27);
+
+/**
+ * Suspension is one use of the kill switch and its whole history.
+ *
+ * @generated from message host.authority.v1.Suspension
+ */
+export type Suspension = Message<"host.authority.v1.Suspension"> & {
+  /**
+   * @generated from field: string suspension_id = 1;
+   */
+  suspensionId: string;
+
+  /**
+   * @generated from field: host.authority.v1.SuspensionSubject subject = 2;
+   */
+  subject?: SuspensionSubject;
+
+  /**
+   * Why it was placed, as whoever placed it said.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+
+  /**
+   * Who placed it: the administrator's person id, or the name the host's
+   * operator acted under when suspended_by_host.
+   *
+   * @generated from field: string suspended_by = 4;
+   */
+  suspendedBy: string;
+
+  /**
+   * @generated from field: bool suspended_by_host = 5;
+   */
+  suspendedByHost: boolean;
+
+  /**
+   * When it was placed, in Unix seconds.
+   *
+   * @generated from field: int64 suspended_at_unix = 6;
+   */
+  suspendedAtUnix: bigint;
+
+  /**
+   * Who lifted it, when (0 while it stands) and why.
+   *
+   * @generated from field: string resumed_by = 7;
+   */
+  resumedBy: string;
+
+  /**
+   * @generated from field: bool resumed_by_host = 8;
+   */
+  resumedByHost: boolean;
+
+  /**
+   * @generated from field: int64 resumed_at_unix = 9;
+   */
+  resumedAtUnix: bigint;
+
+  /**
+   * @generated from field: string resume_reason = 10;
+   */
+  resumeReason: string;
+
+  /**
+   * True until it is lifted.
+   *
+   * @generated from field: bool standing = 11;
+   */
+  standing: boolean;
+};
+
+/**
+ * Describes the message host.authority.v1.Suspension.
+ * Use `create(SuspensionSchema)` to create a new message.
+ */
+export const SuspensionSchema: GenMessage<Suspension> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 28);
+
+/**
+ * SuspendRequest stops one subject. The caller's bearer is the administrator.
+ *
+ * @generated from message host.authority.v1.SuspendRequest
+ */
+export type SuspendRequest = Message<"host.authority.v1.SuspendRequest"> & {
+  /**
+   * @generated from field: host.authority.v1.SuspensionSubject subject = 1;
+   */
+  subject?: SuspensionSubject;
+
+  /**
+   * Why: required, at most 1024 characters. It is journaled and listed, and
+   * never told to the refused caller.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message host.authority.v1.SuspendRequest.
+ * Use `create(SuspendRequestSchema)` to create a new message.
+ */
+export const SuspendRequestSchema: GenMessage<SuspendRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 29);
+
+/**
+ * SuspendResponse is the suspension as placed.
+ *
+ * @generated from message host.authority.v1.SuspendResponse
+ */
+export type SuspendResponse = Message<"host.authority.v1.SuspendResponse"> & {
+  /**
+   * @generated from field: host.authority.v1.Suspension suspension = 1;
+   */
+  suspension?: Suspension;
+};
+
+/**
+ * Describes the message host.authority.v1.SuspendResponse.
+ * Use `create(SuspendResponseSchema)` to create a new message.
+ */
+export const SuspendResponseSchema: GenMessage<SuspendResponse> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 30);
+
+/**
+ * ResumeRequest lifts the standing suspension of one subject, named as it was
+ * suspended.
+ *
+ * @generated from message host.authority.v1.ResumeRequest
+ */
+export type ResumeRequest = Message<"host.authority.v1.ResumeRequest"> & {
+  /**
+   * @generated from field: host.authority.v1.SuspensionSubject subject = 1;
+   */
+  subject?: SuspensionSubject;
+
+  /**
+   * Why it is lifted: optional, at most 1024 characters.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message host.authority.v1.ResumeRequest.
+ * Use `create(ResumeRequestSchema)` to create a new message.
+ */
+export const ResumeRequestSchema: GenMessage<ResumeRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 31);
+
+/**
+ * ResumeResponse is the suspension as lifted.
+ *
+ * @generated from message host.authority.v1.ResumeResponse
+ */
+export type ResumeResponse = Message<"host.authority.v1.ResumeResponse"> & {
+  /**
+   * @generated from field: host.authority.v1.Suspension suspension = 1;
+   */
+  suspension?: Suspension;
+};
+
+/**
+ * Describes the message host.authority.v1.ResumeResponse.
+ * Use `create(ResumeResponseSchema)` to create a new message.
+ */
+export const ResumeResponseSchema: GenMessage<ResumeResponse> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 32);
+
+/**
+ * ListSuspensionsRequest names the organisation whose history is read; empty
+ * is the caller's own, and an administrator reads no other.
+ *
+ * @generated from message host.authority.v1.ListSuspensionsRequest
+ */
+export type ListSuspensionsRequest = Message<"host.authority.v1.ListSuspensionsRequest"> & {
+  /**
+   * @generated from field: string organization_id = 1;
+   */
+  organizationId: string;
+};
+
+/**
+ * Describes the message host.authority.v1.ListSuspensionsRequest.
+ * Use `create(ListSuspensionsRequestSchema)` to create a new message.
+ */
+export const ListSuspensionsRequestSchema: GenMessage<ListSuspensionsRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 33);
+
+/**
+ * ListSuspensionsResponse is the history, oldest first.
+ *
+ * @generated from message host.authority.v1.ListSuspensionsResponse
+ */
+export type ListSuspensionsResponse = Message<"host.authority.v1.ListSuspensionsResponse"> & {
+  /**
+   * @generated from field: repeated host.authority.v1.Suspension suspensions = 1;
+   */
+  suspensions: Suspension[];
+};
+
+/**
+ * Describes the message host.authority.v1.ListSuspensionsResponse.
+ * Use `create(ListSuspensionsResponseSchema)` to create a new message.
+ */
+export const ListSuspensionsResponseSchema: GenMessage<ListSuspensionsResponse> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 34);
+
+/**
+ * SuspensionSubjectKind is what a suspension stops.
+ *
+ * @generated from enum host.authority.v1.SuspensionSubjectKind
+ */
+export enum SuspensionSubjectKind {
+  /**
+   * @generated from enum value: SUSPENSION_SUBJECT_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * A person, by id: every capability they own or act on.
+   *
+   * @generated from enum value: SUSPENSION_SUBJECT_KIND_PERSON = 1;
+   */
+  PERSON = 1,
+
+  /**
+   * An organisation, by id: every capability issued in it. The host's
+   * operator alone suspends and resumes one.
+   *
+   * @generated from enum value: SUSPENSION_SUBJECT_KIND_ORGANIZATION = 2;
+   */
+  ORGANIZATION = 2,
+
+  /**
+   * An agent, by the name of the composed module or solution it is: its
+   * installation's own work and every hop it makes for somebody else.
+   *
+   * @generated from enum value: SUSPENSION_SUBJECT_KIND_AGENT = 3;
+   */
+  AGENT = 3,
+
+  /**
+   * An installation, by id: every capability sealed to it, acting as it or
+   * addressed to it.
+   *
+   * @generated from enum value: SUSPENSION_SUBJECT_KIND_INSTALLATION = 4;
+   */
+  INSTALLATION = 4,
+}
+
+/**
+ * Describes the enum host.authority.v1.SuspensionSubjectKind.
+ */
+export const SuspensionSubjectKindSchema: GenEnum<SuspensionSubjectKind> = /*@__PURE__*/
+  enumDesc(file_host_authority_v1_authority, 0);
+
+/**
  * AuthorityService is implemented by the host (accounts) and by the local authority.
  *
  * @generated from service host.authority.v1.AuthorityService
@@ -1238,7 +1544,10 @@ export const AuthorityService: GenService<{
     output: typeof DelegationSchema;
   },
   /**
-   * RevokeDelegation ends a delegation; the next Issue from it is refused.
+   * RevokeDelegation ends a delegation; the next Issue from it is refused, and
+   * so is the next Check of every capability issued under it and of every
+   * child derived from one. Nothing else in the organisation is invalidated:
+   * the organisation's authorization revision does not move.
    *
    * @generated from rpc host.authority.v1.AuthorityService.RevokeDelegation
    */
@@ -1259,6 +1568,64 @@ export const AuthorityService: GenService<{
     methodKind: "unary";
     input: typeof GetDelegationRequestSchema;
     output: typeof DelegationSchema;
+  },
+  /**
+   * Suspend is the kill switch: it stops a person, an organisation, an agent
+   * (optionally one release of it) or an installation, by name, until Resume
+   * lifts it. While it stands, Issue signs nothing for the subject and Check
+   * admits no capability that names it, each refused PermissionDenied with a
+   * reason that starts "suspended: " and names the subject and the
+   * suspension, never why it was placed. Nothing the subject holds is
+   * removed, so Resume restores it.
+   *
+   * The caller's bearer is a signed-in person. An administrator of an
+   * organisation suspends its own subjects: a member, an installation, an
+   * agent installed there. An organisation is suspended by the host's
+   * operator alone, who is not a caller of this interface and acts through
+   * the host's own operator surface; asked here, it is PermissionDenied.
+   * Nobody suspends themselves, and one administrator does not suspend
+   * another: an administrator is the host operator's to suspend. A subject of
+   * another organisation is NotFound and a subject already suspended there is
+   * FailedPrecondition. A caller who is suspended, or whose organisation is,
+   * is refused as suspended, here and at every other call made on their
+   * session. A reason is required. The change is written to the host's
+   * journal with who placed it, when and why, in the same transaction; a
+   * suspension is never deleted.
+   *
+   * @generated from rpc host.authority.v1.AuthorityService.Suspend
+   */
+  suspend: {
+    methodKind: "unary";
+    input: typeof SuspendRequestSchema;
+    output: typeof SuspendResponseSchema;
+  },
+  /**
+   * Resume lifts the standing suspension of the subject named and restores
+   * what it stopped, capabilities issued before it and not yet expired
+   * included. Its organisation's administrator may, unless the host's
+   * operator placed it: only the host lifts that (PermissionDenied). A
+   * subject that is not suspended is NotFound, "nothing was resumed". The
+   * record is kept, with who lifted it, when and why, and the lift is
+   * journaled as the suspension was.
+   *
+   * @generated from rpc host.authority.v1.AuthorityService.Resume
+   */
+  resume: {
+    methodKind: "unary";
+    input: typeof ResumeRequestSchema;
+    output: typeof ResumeResponseSchema;
+  },
+  /**
+   * ListSuspensions is the history of an organisation's kill switches for one
+   * of its administrators, oldest first, lifted ones included: who stopped
+   * what, when and why, and who lifted it.
+   *
+   * @generated from rpc host.authority.v1.AuthorityService.ListSuspensions
+   */
+  listSuspensions: {
+    methodKind: "unary";
+    input: typeof ListSuspensionsRequestSchema;
+    output: typeof ListSuspensionsResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_host_authority_v1_authority, 0);

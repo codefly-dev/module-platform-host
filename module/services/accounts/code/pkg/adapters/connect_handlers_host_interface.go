@@ -59,6 +59,15 @@ func (h *hostAuthorityConnectHandler) DetachResource(ctx context.Context, req *c
 func (h *hostAuthorityConnectHandler) AuthorizeTransfer(ctx context.Context, req *connect.Request[authorityv1.AuthorizeTransferRequest]) (*connect.Response[authorityv1.AuthorizeTransferResponse], error) {
 	return unary(ctx, req, h.inner.AuthorizeTransfer)
 }
+func (h *hostAuthorityConnectHandler) Suspend(ctx context.Context, req *connect.Request[authorityv1.SuspendRequest]) (*connect.Response[authorityv1.SuspendResponse], error) {
+	return unary(ctx, req, h.inner.Suspend)
+}
+func (h *hostAuthorityConnectHandler) Resume(ctx context.Context, req *connect.Request[authorityv1.ResumeRequest]) (*connect.Response[authorityv1.ResumeResponse], error) {
+	return unary(ctx, req, h.inner.Resume)
+}
+func (h *hostAuthorityConnectHandler) ListSuspensions(ctx context.Context, req *connect.Request[authorityv1.ListSuspensionsRequest]) (*connect.Response[authorityv1.ListSuspensionsResponse], error) {
+	return unary(ctx, req, h.inner.ListSuspensions)
+}
 func (h *hostAuthorityConnectHandler) Keys(ctx context.Context, req *connect.Request[authorityv1.KeysRequest]) (*connect.Response[authorityv1.KeysResponse], error) {
 	return unary(ctx, req, h.inner.Keys)
 }

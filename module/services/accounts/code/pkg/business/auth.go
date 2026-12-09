@@ -219,6 +219,13 @@ func (s *Service) Authenticate(ctx context.Context, req *gen.AuthenticateRequest
 		user = &gen.User{Uuid: identity.UserID.String()}
 	}
 
+	// Before either path opens anything: a suspended person, or a person of
+	// a suspended organisation, is given neither a session nor a second-factor
+	// challenge to complete into one.
+	if err := s.refuseSuspendedSignIn(ctx, identity.OrgID, identity.UserID); err != nil {
+		return nil, w.Wrapf(err, "sign-in refused")
+	}
+
 	if enrolled && !fixtureMFAWasVerified {
 		mfaToken, err := s.BeginMFALogin(ctx, identity)
 		if err != nil {
@@ -420,6 +427,9 @@ func (s *Service) SwitchOrganization(
 		return nil, w.Wrapf(auth.ErrOrganizationAccessDenied, "invalid target organization")
 	}
 
+	if err := s.refuseSuspendedSignIn(ctx, targetOrgID, parsedUserID); err != nil {
+		return nil, w.Wrapf(err, "organization switch refused")
+	}
 	accessToken, accessExpiresAt, err := s.minter.SwitchOrganization(ctx, parsedUserID, sessionID, targetOrgID)
 	if err != nil {
 		return nil, w.Wrapf(err, "organization token exchange")

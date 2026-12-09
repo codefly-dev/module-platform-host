@@ -209,6 +209,10 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 		Decisions:           s.recordAuthorityDecision,
 		CheckSession:        s.CheckCapabilitySession,
 		HostInstallsModules: true,
+		// The kill switches are served: the store keeps suspensions in the
+		// core's own transaction (migration 82) and journalAuthority records
+		// each one placed or lifted in it.
+		Suspensions: true,
 	})
 }
 

@@ -2,7 +2,26 @@
 
 package adapters
 
-import "testing"
+import (
+	"os"
+	"testing"
+
+	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
+)
+
+// TestMain declares the profiles of the shared conformance suite this host
+// claims (conformance.Main), once for the binary that drives it. Every entry
+// point then runs the claimed profiles' cases alone, and a run of every test
+// of this package fails when a required entry point or a case of a claimed
+// profile never ran. A run narrowed with -run cannot be held to the claim and
+// says so; with CONFORMANCE_REQUIRE_CLAIM=1 it fails, which is how `make
+// verify-host` and CI run this package.
+//
+// production is registered by the suite and holds no case at the pinned
+// authority, so no host can claim it yet (conformance.Main refuses the claim).
+func TestMain(m *testing.M) {
+	os.Exit(conformance.Main(m, conformance.Core, conformance.Installations, conformance.Access))
+}
 
 // TestAccountsPassesTheHostInterfaceConformanceSuite boots accounts over a
 // fresh test store, seeds the harness's fixture and runs the shared host

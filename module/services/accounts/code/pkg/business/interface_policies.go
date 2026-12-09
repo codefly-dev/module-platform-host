@@ -225,7 +225,15 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		// the authenticated caller and the organisation is the session's.
 		"/host.authority.v1.AuthorityService/Delegate":         sessionMint(string(EventModuleDelegationGranted)),
 		"/host.authority.v1.AuthorityService/RevokeDelegation": sessionMint(string(EventModuleDelegationRevoked)),
-		"/host.authority.v1.AuthorityService/GetDelegation":    read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
+		// The kill switches. The caller is a signed-in administrator and the
+		// core decides whether they administer the organisation the subject is
+		// in: the perimeter adds no tenant floor, which would be a second
+		// place deciding it and would name the organisation before the core
+		// read it from the session. The history is the same administrator's.
+		"/host.authority.v1.AuthorityService/Suspend":         sessionMint(string(EventAuthoritySuspensionPlaced)),
+		"/host.authority.v1.AuthorityService/Resume":          sessionMint(string(EventAuthoritySuspensionLifted)),
+		"/host.authority.v1.AuthorityService/ListSuspensions": read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
+		"/host.authority.v1.AuthorityService/GetDelegation":   read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
 		// Authentication belongs to signed delivery and its workload credential.
 		// In-cluster only (ServedInClusterOnly): never routed at the gateway.
 		HostApplyManifestMethod: {
@@ -373,6 +381,9 @@ func interfacePackage(name string) bool {
 // every served procedure, keyed as rpcDescriptions is: "Service/Method".
 var interfaceDescriptions = map[string]string{
 	"AuthorityService/Issue":                "Issue a Work Context for one owner shape, one audience and the scopes asked for, bounded by what the owner holds.",
+	"AuthorityService/Suspend":              "Suspend a person, an agent or an installation of the administrator's organisation: nothing is issued to it or admitted from it until the suspension is lifted.",
+	"AuthorityService/Resume":               "Lift the standing suspension of the subject named; what it stopped is issued and admitted again.",
+	"AuthorityService/ListSuspensions":      "List an organisation's kill-switch history for one of its administrators: every suspension, standing or lifted, oldest first.",
 	"AuthorityService/Check":                "Verify a presented Work Context for the audience the caller is, re-checking the revision and the seal live.",
 	"AuthorityService/Keys":                 "Return the issuer and the public keys a verifier pins: the Work Context keys and, apart from them, the hop's admission keys.",
 	"AuthorityService/RegisterAdmissionKey": "Publish the hop's admission public key in Keys for one lease; only the hop's workload registers one.",

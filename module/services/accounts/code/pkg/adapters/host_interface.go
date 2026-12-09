@@ -1313,5 +1313,9 @@ func interfaceStatus(err error) error {
 	if errors.Is(err, accountsauth.ErrUnknownIdentity) {
 		return status.Error(codes.NotFound, err.Error())
 	}
+	if errors.Is(err, domain.ErrSuspended) {
+		// A suspended person is given no session: the core's own refusal.
+		return status.Error(codes.PermissionDenied, err.Error())
+	}
 	return status.Error(codes.Internal, fmt.Sprintf("%v", err))
 }

@@ -3876,8 +3876,20 @@
     "v1OfferReach": {
       "description": "OfferReach is one module a role reaches, one way. Issuance, for a holder\nor for the installation's agent, never carries past it; it is an upper\nbound (resources and owners are checked at each call).",
       "properties": {
+        "binding": {
+          "description": "With via \"dependency\": declarer's binding, addressed to module, the\ndependency goes through.",
+          "type": "string"
+        },
         "confinement": {
           "description": "On the target: \"installation\" (the installation's own data) or\n\"attached\" (what is attached to it); empty otherwise.",
+          "type": "string"
+        },
+        "declarer": {
+          "description": "With via \"dependency\": the module that declares the dependency, the last\nbefore module on path. Empty on every other row.",
+          "type": "string"
+        },
+        "method": {
+          "description": "With via \"dependency\": the method of declarer whose serving consumes\nscopes at module. A holder causes the row only through a call admitted\nto this method.",
           "type": "string"
         },
         "module": {
@@ -3906,7 +3918,7 @@
           "type": "array"
         },
         "via": {
-          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations).",
+          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations); \"dependency\": module is called\nby declarer, acting for itself on the holder's chain, through one service\ndependency declarer declares (declarer, method, binding). Each declared\ndependency is a row of its own, with exactly the scopes it consumes:\napproving the offer approves each row as shown, and no other.",
           "type": "string"
         }
       },
@@ -6467,8 +6479,8 @@
     }
   },
   "info": {
-    "description": "The artifact interface: a person's consent to an exact authored artifact a\nmodule runs (an agent's configuration, an intent version), for one\ninstallation, under one policy. A policy is a resource kind: approving\nrequires its `activate` action at the module, running requires its `run`.\nConsent is given in person and read back at every run; it is never a\ncredential to execute or read anything.",
-    "title": "host/artifact/v1/artifact.proto",
+    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. A change in meaning is a V2 message\nbeside the V1, never a field reinterpreted.",
+    "title": "host/authority/v1/work_context.proto",
     "version": "version not set"
   },
   "paths": {
@@ -12872,10 +12884,13 @@
   "swagger": "2.0",
   "tags": [
     {
-      "name": "ArtifactService"
+      "name": "AuthorityService"
     },
     {
-      "name": "AuthorityService"
+      "name": "AccessService"
+    },
+    {
+      "name": "ArtifactService"
     },
     {
       "name": "CompositionService"

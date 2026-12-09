@@ -3636,9 +3636,57 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/Resume",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/Resume",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.authority.v1.AuthorityService/RevokeDelegation",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.authority.v1.AuthorityService/RevokeDelegation",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/Suspend",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/Suspend",
       "owner": {
         "module": "host",
         "service": "accounts"

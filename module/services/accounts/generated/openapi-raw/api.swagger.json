@@ -1,16 +1,19 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "host/artifact/v1/artifact.proto",
-    "description": "The artifact interface: a person's consent to an exact authored artifact a\nmodule runs (an agent's configuration, an intent version), for one\ninstallation, under one policy. A policy is a resource kind: approving\nrequires its `activate` action at the module, running requires its `run`.\nConsent is given in person and read back at every run; it is never a\ncredential to execute or read anything.",
+    "title": "host/authority/v1/work_context.proto",
+    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. A change in meaning is a V2 message\nbeside the V1, never a field reinterpreted.",
     "version": "version not set"
   },
   "tags": [
     {
-      "name": "ArtifactService"
+      "name": "AuthorityService"
     },
     {
-      "name": "AuthorityService"
+      "name": "AccessService"
+    },
+    {
+      "name": "ArtifactService"
     },
     {
       "name": "CompositionService"
@@ -1175,7 +1178,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1CheckResponse"
+              "$ref": "#/definitions/hostAuthorityV1CheckResponse"
             }
           },
           "default": {
@@ -1192,7 +1195,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1CheckRequest"
+              "$ref": "#/definitions/hostAuthorityV1CheckRequest"
             }
           }
         ],
@@ -7175,6 +7178,47 @@
         }
       }
     },
+    "hostAuthorityV1CheckRequest": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "The capability presented."
+        },
+        "audience": {
+          "type": "string",
+          "description": "The audience the caller is; a capability addressed elsewhere is refused."
+        },
+        "method": {
+          "type": "string",
+          "description": "The method the capability is presented to: \"/package.Service/Method\" for a\ngRPC call, \"\u003cVERB\u003e \u003cpath\u003e\" for an HTTP request (GET /v1/model/profiles),\nmatched against the routes the module declares. When set, the check also\napplies what the audience module's delivery declares for that method, and\nrefuses by name a call that does not hold it, a method that declares\nnothing, and a method the module does not serve.\nTwo exact methods are reserved for installation setup instead of delivered\nmethod policy: \"POST /_codefly/installations\" and\n\"/host.installation.v1.InstallableService/Install\". They accept only the\nsetup-only credential for the exact current consented pending installation;\nordinary capabilities are refused, even if delivered policy permits them.\nThe receiver supplies its actual method and its own delivered audience,\nnever values selected by the request body. The verified organization and\ninstallation seal must match the setup body and carriers before callback\nexecution or a cached acknowledgement. Setup admits no ordinary data work."
+        },
+        "advisory": {
+          "type": "boolean",
+          "description": "Advisory asks for the policy decision without its refusal: the capability\nis still verified and refused when it is not sound, but what the method\ndeclares is only reported, in CheckResponse.refusal, and the verified\ncapability is answered. A hop in a composition that runs permissive\n(hop/ENFORCEMENT=warn) asks this way and logs the refusal it did not make.\nHosts may refuse advisory outside local development runs.\nAt either reserved setup method, advisory does not relax setup credential\nauthentication or its pending-attempt checks: a refusal is always an error."
+        }
+      },
+      "description": "CheckRequest presents a capability for verification."
+    },
+    "hostAuthorityV1CheckResponse": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/definitions/v1WorkContextV1",
+          "description": "The verified capability."
+        },
+        "authorizationRevision": {
+          "type": "string",
+          "format": "uint64",
+          "description": "The owner's authorization revision as of this check."
+        },
+        "refusal": {
+          "type": "string",
+          "description": "Refusal is what the method's policy would have refused, verbatim, when the\ncheck was advisory and the policy did not hold; empty when it held."
+        }
+      },
+      "description": "CheckResponse is the verified capability."
+    },
     "protobufAny": {
       "type": "object",
       "properties": {
@@ -8224,47 +8268,6 @@
         }
       },
       "description": "CatalogueWithdrawing is approval withdrawn and retirement not yet complete,\nacknowledged separately from retirement itself. The value cases are the\ndeployment contract's withdrawal and revocation records; until they exist\neach field holds only its gap."
-    },
-    "v1CheckRequest": {
-      "type": "object",
-      "properties": {
-        "token": {
-          "type": "string",
-          "description": "The capability presented."
-        },
-        "audience": {
-          "type": "string",
-          "description": "The audience the caller is; a capability addressed elsewhere is refused."
-        },
-        "method": {
-          "type": "string",
-          "description": "The method the capability is presented to: \"/package.Service/Method\" for a\ngRPC call, \"\u003cVERB\u003e \u003cpath\u003e\" for an HTTP request (GET /v1/model/profiles),\nmatched against the routes the module declares. When set, the check also\napplies what the audience module's delivery declares for that method, and\nrefuses by name a call that does not hold it, a method that declares\nnothing, and a method the module does not serve.\nTwo exact methods are reserved for installation setup instead of delivered\nmethod policy: \"POST /_codefly/installations\" and\n\"/host.installation.v1.InstallableService/Install\". They accept only the\nsetup-only credential for the exact current consented pending installation;\nordinary capabilities are refused, even if delivered policy permits them.\nThe receiver supplies its actual method and its own delivered audience,\nnever values selected by the request body. The verified organization and\ninstallation seal must match the setup body and carriers before callback\nexecution or a cached acknowledgement. Setup admits no ordinary data work."
-        },
-        "advisory": {
-          "type": "boolean",
-          "description": "Advisory asks for the policy decision without its refusal: the capability\nis still verified and refused when it is not sound, but what the method\ndeclares is only reported, in CheckResponse.refusal, and the verified\ncapability is answered. A hop in a composition that runs permissive\n(hop/ENFORCEMENT=warn) asks this way and logs the refusal it did not make.\nHosts may refuse advisory outside local development runs.\nAt either reserved setup method, advisory does not relax setup credential\nauthentication or its pending-attempt checks: a refusal is always an error."
-        }
-      },
-      "description": "CheckRequest presents a capability for verification."
-    },
-    "v1CheckResponse": {
-      "type": "object",
-      "properties": {
-        "context": {
-          "$ref": "#/definitions/v1WorkContextV1",
-          "description": "The verified capability."
-        },
-        "authorizationRevision": {
-          "type": "string",
-          "format": "uint64",
-          "description": "The owner's authorization revision as of this check."
-        },
-        "refusal": {
-          "type": "string",
-          "description": "Refusal is what the method's policy would have refused, verbatim, when the\ncheck was advisory and the policy did not hold; empty when it held."
-        }
-      },
-      "description": "CheckResponse is the verified capability."
     },
     "v1ClientAuthorizationRequest": {
       "type": "object",
@@ -10980,7 +10983,7 @@
         },
         "via": {
           "type": "string",
-          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations)."
+          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations); \"dependency\": module is called\nby declarer, acting for itself on the holder's chain, through one service\ndependency declarer declares (declarer, method, binding). Each declared\ndependency is a row of its own, with exactly the scopes it consumes:\napproving the offer approves each row as shown, and no other."
         },
         "scopes": {
           "type": "array",
@@ -11000,6 +11003,18 @@
             "type": "string"
           },
           "description": "The operations of module those scopes are admitted to, by its declared\nmethod policies; one per operation, whatever face serves it."
+        },
+        "declarer": {
+          "type": "string",
+          "description": "With via \"dependency\": the module that declares the dependency, the last\nbefore module on path. Empty on every other row."
+        },
+        "method": {
+          "type": "string",
+          "description": "With via \"dependency\": the method of declarer whose serving consumes\nscopes at module. A holder causes the row only through a call admitted\nto this method."
+        },
+        "binding": {
+          "type": "string",
+          "description": "With via \"dependency\": declarer's binding, addressed to module, the\ndependency goes through."
         }
       },
       "description": "OfferReach is one module a role reaches, one way. Issuance, for a holder\nor for the installation's agent, never carries past it; it is an upper\nbound (resources and owners are checked at each call)."

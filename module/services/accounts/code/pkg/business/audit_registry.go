@@ -404,6 +404,10 @@ const (
 	EventAuthorityResourceAttached             EventType = "saas.authority.resource_attached"
 	EventAuthorityResourceDetached             EventType = "saas.authority.resource_detached"
 	EventAuthorityResourceTransferred          EventType = "saas.authority.resource_transferred"
+	// A kill switch placed or lifted (authority.Service.Suspend and Resume),
+	// journalled in the transaction that writes the suspension.
+	EventAuthoritySuspensionPlaced EventType = "saas.authority.suspension_placed"
+	EventAuthoritySuspensionLifted EventType = "saas.authority.suspension_lifted"
 	// A decision the authority core refused (authority_core_audit.go,
 	// recordAuthorityDecision), in the organization it was decided in; under
 	// no tenant when the capability asked about did not verify.
@@ -740,6 +744,8 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityRoleRevoked, CategoryAccess, "A solution role grant was revoked; its subject's capabilities through the installation ended.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
+	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
+	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
 	observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
 		append([]PayloadField{{Name: "decision", Kind: FieldString, Required: true}, {Name: "code", Kind: FieldString, Required: true}, {Name: "reason", Kind: FieldString, Required: true}},
@@ -1430,6 +1436,15 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 // authorityChangeFields are the payload of an authority core change: where it
 // happened, who acted, what changed and the change's own details, each
 // present when the change names it.
+// authoritySuspensionFields is what the core journals of a kill switch
+// (authority.suspensionEvent): the suspension, the subject and its kind, where
+// it holds (absent for every organization), who acted and whether as the
+// host's operator, when and why; a lift names who had placed it and when.
+func authoritySuspensionFields() []PayloadField {
+	return optionalFields([]PayloadField{str("organization"), str("actor"), str("subject"), str("suspension"), str("kind"), str("reason"), str("at"),
+		str("by_host"), str("generation"), str("suspended_by"), str("suspended_at"), str("suspended_by_host")})
+}
+
 func authorityChangeFields() []PayloadField {
 	return optionalFields([]PayloadField{str("organization"), str("actor"), str("subject"), str("target"), str("role"), str("person"), str("team"),
 		str("principal"), str("installed_by"), str("revision"), str("operation"), str("module"), str("purpose"), str("kind"), str("resource"),

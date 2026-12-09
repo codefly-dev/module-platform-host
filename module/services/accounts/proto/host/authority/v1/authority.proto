@@ -120,13 +120,50 @@ service AuthorityService {
   // Delegate records a signed-in person's grant to a module (the caller's
   // bearer is the person); Issue with a delegation acts on it.
   rpc Delegate(DelegateRequest) returns (Delegation);
-  // RevokeDelegation ends a delegation; the next Issue from it is refused.
+  // RevokeDelegation ends a delegation; the next Issue from it is refused, and
+  // so is the next Check of every capability issued under it and of every
+  // child derived from one. Nothing else in the organisation is invalidated:
+  // the organisation's authorization revision does not move.
   rpc RevokeDelegation(RevokeDelegationRequest) returns (RevokeDelegationResponse);
   // GetDelegation reads one delegation for the module it is granted to (by its
   // workload credential) or for its grantor (by the caller's bearer): whether it
   // still stands. Work that outlives the capability that started it asks this
   // between issues, so a revoke stops it even when it calls no other module.
   rpc GetDelegation(GetDelegationRequest) returns (Delegation);
+  // Suspend is the kill switch: it stops a person, an organisation, an agent
+  // (optionally one release of it) or an installation, by name, until Resume
+  // lifts it. While it stands, Issue signs nothing for the subject and Check
+  // admits no capability that names it, each refused PermissionDenied with a
+  // reason that starts "suspended: " and names the subject and the
+  // suspension, never why it was placed. Nothing the subject holds is
+  // removed, so Resume restores it.
+  //
+  // The caller's bearer is a signed-in person. An administrator of an
+  // organisation suspends its own subjects: a member, an installation, an
+  // agent installed there. An organisation is suspended by the host's
+  // operator alone, who is not a caller of this interface and acts through
+  // the host's own operator surface; asked here, it is PermissionDenied.
+  // Nobody suspends themselves, and one administrator does not suspend
+  // another: an administrator is the host operator's to suspend. A subject of
+  // another organisation is NotFound and a subject already suspended there is
+  // FailedPrecondition. A caller who is suspended, or whose organisation is,
+  // is refused as suspended, here and at every other call made on their
+  // session. A reason is required. The change is written to the host's
+  // journal with who placed it, when and why, in the same transaction; a
+  // suspension is never deleted.
+  rpc Suspend(SuspendRequest) returns (SuspendResponse);
+  // Resume lifts the standing suspension of the subject named and restores
+  // what it stopped, capabilities issued before it and not yet expired
+  // included. Its organisation's administrator may, unless the host's
+  // operator placed it: only the host lifts that (PermissionDenied). A
+  // subject that is not suspended is NotFound, "nothing was resumed". The
+  // record is kept, with who lifted it, when and why, and the lift is
+  // journaled as the suspension was.
+  rpc Resume(ResumeRequest) returns (ResumeResponse);
+  // ListSuspensions is the history of an organisation's kill switches for one
+  // of its administrators, oldest first, lifted ones included: who stopped
+  // what, when and why, and who lifted it.
+  rpc ListSuspensions(ListSuspensionsRequest) returns (ListSuspensionsResponse);
 }
 
 // IssueRequest names on whose behalf the capability is issued.
@@ -339,7 +376,8 @@ message KeysResponse {
 message PublicKey {
   // The key id a capability names.
   string key_id = 1;
-  // The signature algorithm; Ed25519.
+  // The signature algorithm for the key purpose. Work Context keys support
+  // Ed25519 and ML-DSA-87; hop admission keys use Ed25519.
   string algorithm = 2;
   // The raw public key bytes.
   bytes public_key = 3;
@@ -473,4 +511,94 @@ message ResourceGrant {
   // The owner the covered resources must have: a resource is covered when
   // the match covers its id and it is owned by this principal.
   string resource_owner_id = 5;
+}
+
+// SuspensionSubjectKind is what a suspension stops.
+enum SuspensionSubjectKind {
+  SUSPENSION_SUBJECT_KIND_UNSPECIFIED = 0;
+  // A person, by id: every capability they own or act on.
+  SUSPENSION_SUBJECT_KIND_PERSON = 1;
+  // An organisation, by id: every capability issued in it. The host's
+  // operator alone suspends and resumes one.
+  SUSPENSION_SUBJECT_KIND_ORGANIZATION = 2;
+  // An agent, by the name of the composed module or solution it is: its
+  // installation's own work and every hop it makes for somebody else.
+  SUSPENSION_SUBJECT_KIND_AGENT = 3;
+  // An installation, by id: every capability sealed to it, acting as it or
+  // addressed to it.
+  SUSPENSION_SUBJECT_KIND_INSTALLATION = 4;
+}
+
+// SuspensionSubject names what is suspended, and where.
+message SuspensionSubject {
+  SuspensionSubjectKind kind = 1;
+  // The person's id, the organisation's id, the agent's name or the
+  // installation's id.
+  string id = 2;
+  // The organisation the suspension holds in. Empty in a request is the
+  // caller's own; an administrator names no other. Empty in a record is every
+  // organisation, which only the host's operator places.
+  string organization_id = 3;
+  // For an agent, the one release suspended: the generation its module is
+  // delivered at. 0 is every release. A later delivery is another release,
+  // which the suspension does not stop.
+  uint64 generation = 4;
+}
+
+// Suspension is one use of the kill switch and its whole history.
+message Suspension {
+  string suspension_id = 1;
+  SuspensionSubject subject = 2;
+  // Why it was placed, as whoever placed it said.
+  string reason = 3;
+  // Who placed it: the administrator's person id, or the name the host's
+  // operator acted under when suspended_by_host.
+  string suspended_by = 4;
+  bool suspended_by_host = 5;
+  // When it was placed, in Unix seconds.
+  int64 suspended_at_unix = 6;
+  // Who lifted it, when (0 while it stands) and why.
+  string resumed_by = 7;
+  bool resumed_by_host = 8;
+  int64 resumed_at_unix = 9;
+  string resume_reason = 10;
+  // True until it is lifted.
+  bool standing = 11;
+}
+
+// SuspendRequest stops one subject. The caller's bearer is the administrator.
+message SuspendRequest {
+  SuspensionSubject subject = 1;
+  // Why: required, at most 1024 characters. It is journaled and listed, and
+  // never told to the refused caller.
+  string reason = 2;
+}
+
+// SuspendResponse is the suspension as placed.
+message SuspendResponse {
+  Suspension suspension = 1;
+}
+
+// ResumeRequest lifts the standing suspension of one subject, named as it was
+// suspended.
+message ResumeRequest {
+  SuspensionSubject subject = 1;
+  // Why it is lifted: optional, at most 1024 characters.
+  string reason = 2;
+}
+
+// ResumeResponse is the suspension as lifted.
+message ResumeResponse {
+  Suspension suspension = 1;
+}
+
+// ListSuspensionsRequest names the organisation whose history is read; empty
+// is the caller's own, and an administrator reads no other.
+message ListSuspensionsRequest {
+  string organization_id = 1;
+}
+
+// ListSuspensionsResponse is the history, oldest first.
+message ListSuspensionsResponse {
+  repeated Suspension suspensions = 1;
 }

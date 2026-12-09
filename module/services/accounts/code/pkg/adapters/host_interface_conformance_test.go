@@ -192,7 +192,11 @@ func runHostInterfaceFixture(t *testing.T) {
 	// declaring its own page's roles; the re-read case's (installationReread)
 	// is conformance-reread. The modules they reach (the vaults) never act.
 	deliveryWorkloads := map[string]string{}
-	for _, module := range []string{"conformance-reach", "conformance-through", "conformance-through-relay", "conformance-through-paged", "conformance-reread"} {
+	// The service-dependency case's (serviceDependencies) actors are
+	// conformance-dependency and its desk, and the target-consent case's
+	// (targetSolutionConsent) conformance-consent-caller.
+	for _, module := range []string{"conformance-reach", "conformance-through", "conformance-through-relay", "conformance-through-paged", "conformance-reread",
+		"conformance-dependency", "conformance-dependency-desk", "conformance-consent-caller"} {
 		deliveryWorkloads[module] = credential(module)
 	}
 	deliveryCredential := func(module string) string {
@@ -499,6 +503,18 @@ func runHostInterfaceFixture(t *testing.T) {
 			RoleGated:     []string{"conformance-pages", "conformance-proposals", "org-directory", "model"},
 			NoRoles:       []string{"documents"},
 			Kinds:         map[string]conformance.Expectation{"documents": {Kind: "example-records", Action: "read"}},
+		},
+		// The host's operator: the one path that suspends an organisation, which
+		// no caller of the interface reaches (business.Service.SuspendAsOperator).
+		Suspension: &conformance.SuspensionCase{
+			Suspend: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
+				_, err := svc.SuspendAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
+				return err
+			},
+			Resume: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
+				_, err := svc.ResumeAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
+				return err
+			},
 		},
 		Audience: "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",

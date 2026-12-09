@@ -305,6 +305,11 @@ type moduleDocument struct {
 	// declaration, so a store that dropped them would leave every approved
 	// target governing no source.
 	SourceGovernance []storedScope `json:"source_governance,omitempty"`
+	// Dependencies are the service dependencies the module declares
+	// (domain.Module.Dependencies), in the order it declares them. Kept with
+	// the delivered and the approved declaration alike: a store that dropped
+	// them would keep an approved declaration that grants no dependency.
+	Dependencies []storedDependency `json:"dependencies,omitempty"`
 	// Source is the digest of the signed documents the declaration was read
 	// from (domain.Module.Source): whether reading it again is a re-read of
 	// that delivery or another delivery at the same generation.
@@ -323,6 +328,12 @@ type storedBinding struct {
 	Invoke   []storedScope `json:"invoke,omitempty"`
 	Headless []storedScope `json:"headless,omitempty"`
 	Lookup   []storedScope `json:"lookup,omitempty"`
+}
+
+type storedDependency struct {
+	Method  string        `json:"method"`
+	Binding string        `json:"binding"`
+	Scopes  []storedScope `json:"scopes,omitempty"`
 }
 
 type storedMethod struct {
@@ -395,6 +406,9 @@ func encodeModule(m domain.Module) ([]byte, error) {
 			doc.Methods[method] = storedMethod{Requires: storeScopes(p.Requires), AnyCheckedCaller: p.AnyCheckedCaller}
 		}
 	}
+	for _, d := range m.Dependencies {
+		doc.Dependencies = append(doc.Dependencies, storedDependency{Method: d.Method, Binding: d.Binding, Scopes: storeScopes(d.Scopes)})
+	}
 	return json.Marshal(doc)
 }
 
@@ -408,6 +422,10 @@ func decodeModule(m *domain.Module, raw []byte) error {
 	m.SourceGovernance, m.Source = loadScopes(doc.SourceGovernance), doc.Source
 	m.AudienceRoles = mapRoleScopes(doc.AudienceRoles, loadScopes)
 	m.Through = mapRoleScopes(doc.Through, loadScopes)
+	m.Dependencies = nil
+	for _, d := range doc.Dependencies {
+		m.Dependencies = append(m.Dependencies, domain.ServiceDependency{Method: d.Method, Binding: d.Binding, Scopes: loadScopes(d.Scopes)})
+	}
 	m.Bindings = map[string]domain.Binding{}
 	for id, b := range doc.Bindings {
 		m.Bindings[id] = domain.Binding{ID: id, Audience: b.Audience, InvokeScopes: loadScopes(b.Invoke), HeadlessScopes: loadScopes(b.Headless), LookupScopes: loadScopes(b.Lookup)}

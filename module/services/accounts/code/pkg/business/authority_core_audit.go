@@ -36,6 +36,8 @@ var authorityEvents = map[domain.EventKind]struct {
 	domain.ResourceAttached:             {EventAuthorityResourceAttached, "installation"},
 	domain.ResourceDetached:             {EventAuthorityResourceDetached, "installation"},
 	domain.ResourceTransferred:          {EventAuthorityResourceTransferred, "installation"},
+	domain.SuspensionPlaced:             {EventAuthoritySuspensionPlaced, "suspension"},
+	domain.SuspensionLifted:             {EventAuthoritySuspensionLifted, "suspension"},
 }
 
 // boundTx is the core's transaction as this host's store opened it: the
@@ -60,7 +62,13 @@ func (s *Service) journalAuthority(_ context.Context, tx authority.Tx, e domain.
 		return err
 	}
 	actorID, actorType := authorityActor(e.Actor)
-	if err := s.emitTx(bound.Context(), actorID, actorType, mapped.event, mapped.resource, e.Subject, "", payload); err != nil {
+	resourceID := e.Subject
+	if mapped.resource == "suspension" {
+		// The record is the suspension's: its subject (a person, an
+		// organization, an agent or an installation) is named in the payload.
+		resourceID = e.Detail["suspension"]
+	}
+	if err := s.emitTx(bound.Context(), actorID, actorType, mapped.event, mapped.resource, resourceID, "", payload); err != nil {
 		return fmt.Errorf("record %s: %w", mapped.event, err)
 	}
 	return nil

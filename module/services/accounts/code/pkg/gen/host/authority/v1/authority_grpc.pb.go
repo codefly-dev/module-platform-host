@@ -37,6 +37,9 @@ const (
 	AuthorityService_Delegate_FullMethodName             = "/host.authority.v1.AuthorityService/Delegate"
 	AuthorityService_RevokeDelegation_FullMethodName     = "/host.authority.v1.AuthorityService/RevokeDelegation"
 	AuthorityService_GetDelegation_FullMethodName        = "/host.authority.v1.AuthorityService/GetDelegation"
+	AuthorityService_Suspend_FullMethodName              = "/host.authority.v1.AuthorityService/Suspend"
+	AuthorityService_Resume_FullMethodName               = "/host.authority.v1.AuthorityService/Resume"
+	AuthorityService_ListSuspensions_FullMethodName      = "/host.authority.v1.AuthorityService/ListSuspensions"
 )
 
 // AuthorityServiceClient is the client API for AuthorityService service.
@@ -148,13 +151,50 @@ type AuthorityServiceClient interface {
 	// Delegate records a signed-in person's grant to a module (the caller's
 	// bearer is the person); Issue with a delegation acts on it.
 	Delegate(ctx context.Context, in *DelegateRequest, opts ...grpc.CallOption) (*Delegation, error)
-	// RevokeDelegation ends a delegation; the next Issue from it is refused.
+	// RevokeDelegation ends a delegation; the next Issue from it is refused, and
+	// so is the next Check of every capability issued under it and of every
+	// child derived from one. Nothing else in the organisation is invalidated:
+	// the organisation's authorization revision does not move.
 	RevokeDelegation(ctx context.Context, in *RevokeDelegationRequest, opts ...grpc.CallOption) (*RevokeDelegationResponse, error)
 	// GetDelegation reads one delegation for the module it is granted to (by its
 	// workload credential) or for its grantor (by the caller's bearer): whether it
 	// still stands. Work that outlives the capability that started it asks this
 	// between issues, so a revoke stops it even when it calls no other module.
 	GetDelegation(ctx context.Context, in *GetDelegationRequest, opts ...grpc.CallOption) (*Delegation, error)
+	// Suspend is the kill switch: it stops a person, an organisation, an agent
+	// (optionally one release of it) or an installation, by name, until Resume
+	// lifts it. While it stands, Issue signs nothing for the subject and Check
+	// admits no capability that names it, each refused PermissionDenied with a
+	// reason that starts "suspended: " and names the subject and the
+	// suspension, never why it was placed. Nothing the subject holds is
+	// removed, so Resume restores it.
+	//
+	// The caller's bearer is a signed-in person. An administrator of an
+	// organisation suspends its own subjects: a member, an installation, an
+	// agent installed there. An organisation is suspended by the host's
+	// operator alone, who is not a caller of this interface and acts through
+	// the host's own operator surface; asked here, it is PermissionDenied.
+	// Nobody suspends themselves, and one administrator does not suspend
+	// another: an administrator is the host operator's to suspend. A subject of
+	// another organisation is NotFound and a subject already suspended there is
+	// FailedPrecondition. A caller who is suspended, or whose organisation is,
+	// is refused as suspended, here and at every other call made on their
+	// session. A reason is required. The change is written to the host's
+	// journal with who placed it, when and why, in the same transaction; a
+	// suspension is never deleted.
+	Suspend(ctx context.Context, in *SuspendRequest, opts ...grpc.CallOption) (*SuspendResponse, error)
+	// Resume lifts the standing suspension of the subject named and restores
+	// what it stopped, capabilities issued before it and not yet expired
+	// included. Its organisation's administrator may, unless the host's
+	// operator placed it: only the host lifts that (PermissionDenied). A
+	// subject that is not suspended is NotFound, "nothing was resumed". The
+	// record is kept, with who lifted it, when and why, and the lift is
+	// journaled as the suspension was.
+	Resume(ctx context.Context, in *ResumeRequest, opts ...grpc.CallOption) (*ResumeResponse, error)
+	// ListSuspensions is the history of an organisation's kill switches for one
+	// of its administrators, oldest first, lifted ones included: who stopped
+	// what, when and why, and who lifted it.
+	ListSuspensions(ctx context.Context, in *ListSuspensionsRequest, opts ...grpc.CallOption) (*ListSuspensionsResponse, error)
 }
 
 type authorityServiceClient struct {
@@ -275,6 +315,36 @@ func (c *authorityServiceClient) GetDelegation(ctx context.Context, in *GetDeleg
 	return out, nil
 }
 
+func (c *authorityServiceClient) Suspend(ctx context.Context, in *SuspendRequest, opts ...grpc.CallOption) (*SuspendResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SuspendResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_Suspend_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authorityServiceClient) Resume(ctx context.Context, in *ResumeRequest, opts ...grpc.CallOption) (*ResumeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResumeResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_Resume_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authorityServiceClient) ListSuspensions(ctx context.Context, in *ListSuspensionsRequest, opts ...grpc.CallOption) (*ListSuspensionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSuspensionsResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_ListSuspensions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthorityServiceServer is the server API for AuthorityService service.
 // All implementations must embed UnimplementedAuthorityServiceServer
 // for forward compatibility.
@@ -384,13 +454,50 @@ type AuthorityServiceServer interface {
 	// Delegate records a signed-in person's grant to a module (the caller's
 	// bearer is the person); Issue with a delegation acts on it.
 	Delegate(context.Context, *DelegateRequest) (*Delegation, error)
-	// RevokeDelegation ends a delegation; the next Issue from it is refused.
+	// RevokeDelegation ends a delegation; the next Issue from it is refused, and
+	// so is the next Check of every capability issued under it and of every
+	// child derived from one. Nothing else in the organisation is invalidated:
+	// the organisation's authorization revision does not move.
 	RevokeDelegation(context.Context, *RevokeDelegationRequest) (*RevokeDelegationResponse, error)
 	// GetDelegation reads one delegation for the module it is granted to (by its
 	// workload credential) or for its grantor (by the caller's bearer): whether it
 	// still stands. Work that outlives the capability that started it asks this
 	// between issues, so a revoke stops it even when it calls no other module.
 	GetDelegation(context.Context, *GetDelegationRequest) (*Delegation, error)
+	// Suspend is the kill switch: it stops a person, an organisation, an agent
+	// (optionally one release of it) or an installation, by name, until Resume
+	// lifts it. While it stands, Issue signs nothing for the subject and Check
+	// admits no capability that names it, each refused PermissionDenied with a
+	// reason that starts "suspended: " and names the subject and the
+	// suspension, never why it was placed. Nothing the subject holds is
+	// removed, so Resume restores it.
+	//
+	// The caller's bearer is a signed-in person. An administrator of an
+	// organisation suspends its own subjects: a member, an installation, an
+	// agent installed there. An organisation is suspended by the host's
+	// operator alone, who is not a caller of this interface and acts through
+	// the host's own operator surface; asked here, it is PermissionDenied.
+	// Nobody suspends themselves, and one administrator does not suspend
+	// another: an administrator is the host operator's to suspend. A subject of
+	// another organisation is NotFound and a subject already suspended there is
+	// FailedPrecondition. A caller who is suspended, or whose organisation is,
+	// is refused as suspended, here and at every other call made on their
+	// session. A reason is required. The change is written to the host's
+	// journal with who placed it, when and why, in the same transaction; a
+	// suspension is never deleted.
+	Suspend(context.Context, *SuspendRequest) (*SuspendResponse, error)
+	// Resume lifts the standing suspension of the subject named and restores
+	// what it stopped, capabilities issued before it and not yet expired
+	// included. Its organisation's administrator may, unless the host's
+	// operator placed it: only the host lifts that (PermissionDenied). A
+	// subject that is not suspended is NotFound, "nothing was resumed". The
+	// record is kept, with who lifted it, when and why, and the lift is
+	// journaled as the suspension was.
+	Resume(context.Context, *ResumeRequest) (*ResumeResponse, error)
+	// ListSuspensions is the history of an organisation's kill switches for one
+	// of its administrators, oldest first, lifted ones included: who stopped
+	// what, when and why, and who lifted it.
+	ListSuspensions(context.Context, *ListSuspensionsRequest) (*ListSuspensionsResponse, error)
 	mustEmbedUnimplementedAuthorityServiceServer()
 }
 
@@ -433,6 +540,15 @@ func (UnimplementedAuthorityServiceServer) RevokeDelegation(context.Context, *Re
 }
 func (UnimplementedAuthorityServiceServer) GetDelegation(context.Context, *GetDelegationRequest) (*Delegation, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDelegation not implemented")
+}
+func (UnimplementedAuthorityServiceServer) Suspend(context.Context, *SuspendRequest) (*SuspendResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Suspend not implemented")
+}
+func (UnimplementedAuthorityServiceServer) Resume(context.Context, *ResumeRequest) (*ResumeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Resume not implemented")
+}
+func (UnimplementedAuthorityServiceServer) ListSuspensions(context.Context, *ListSuspensionsRequest) (*ListSuspensionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSuspensions not implemented")
 }
 func (UnimplementedAuthorityServiceServer) mustEmbedUnimplementedAuthorityServiceServer() {}
 func (UnimplementedAuthorityServiceServer) testEmbeddedByValue()                          {}
@@ -653,6 +769,60 @@ func _AuthorityService_GetDelegation_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthorityService_Suspend_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SuspendRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).Suspend(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_Suspend_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).Suspend(ctx, req.(*SuspendRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthorityService_Resume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResumeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).Resume(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_Resume_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).Resume(ctx, req.(*ResumeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthorityService_ListSuspensions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSuspensionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).ListSuspensions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_ListSuspensions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).ListSuspensions(ctx, req.(*ListSuspensionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthorityService_ServiceDesc is the grpc.ServiceDesc for AuthorityService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -703,6 +873,18 @@ var AuthorityService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDelegation",
 			Handler:    _AuthorityService_GetDelegation_Handler,
+		},
+		{
+			MethodName: "Suspend",
+			Handler:    _AuthorityService_Suspend_Handler,
+		},
+		{
+			MethodName: "Resume",
+			Handler:    _AuthorityService_Resume_Handler,
+		},
+		{
+			MethodName: "ListSuspensions",
+			Handler:    _AuthorityService_ListSuspensions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
