@@ -195,3 +195,7 @@ services:
     handler: hostArtifactConnectHandler
     source:
       kind: business
+  host.access.v1.AccessService:
+    handler: hostAccessConnectHandler
+    source:
+      kind: business

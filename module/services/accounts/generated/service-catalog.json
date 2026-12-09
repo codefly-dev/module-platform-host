@@ -8,6 +8,19 @@
   "api_version": "0.4.0",
   "services": [
     {
+      "name": "AccessService",
+      "full_name": "host.access.v1.AccessService",
+      "procedures": [
+        "/host.access.v1.AccessService/Check",
+        "/host.access.v1.AccessService/CheckBatch",
+        "/host.access.v1.AccessService/Forget",
+        "/host.access.v1.AccessService/Grant",
+        "/host.access.v1.AccessService/ListGrants",
+        "/host.access.v1.AccessService/ListViewerGrants",
+        "/host.access.v1.AccessService/Revoke"
+      ]
+    },
+    {
       "name": "ArtifactService",
       "full_name": "host.artifact.v1.ArtifactService",
       "procedures": [
@@ -570,6 +583,313 @@
     }
   ],
   "methods": [
+    {
+      "procedure": "/host.access.v1.AccessService/Check",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Check",
+      "input_type": "host.access.v1.CheckRequest",
+      "output_type": "host.access.v1.CheckResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Decide one action on one placed resource for the viewer and every actor of the forwarded Work Context.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/CheckBatch",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "CheckBatch",
+      "input_type": "host.access.v1.CheckBatchRequest",
+      "output_type": "host.access.v1.CheckBatchResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Decide one action on many placed resources, in request order, from one state of the grants.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Forget",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Forget",
+      "input_type": "host.access.v1.ForgetRequest",
+      "output_type": "host.access.v1.ForgetResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_forgotten"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "End every grant on a reference the module serving its kind removed.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Grant",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Grant",
+      "input_type": "host.access.v1.GrantRequest",
+      "output_type": "host.access.v1.GrantResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_granted"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Give one subject actions on one collection, document or exact version, or refresh the grant it already holds there.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/ListGrants",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "ListGrants",
+      "input_type": "host.access.v1.ListGrantsRequest",
+      "output_type": "host.access.v1.ListGrantsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "List the grants on one reference for its owner or an administrator of it.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/ListViewerGrants",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "ListViewerGrants",
+      "input_type": "host.access.v1.ListViewerGrantsRequest",
+      "output_type": "host.access.v1.ListViewerGrantsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Page the references the viewer of the forwarded Work Context holds by a direct grant.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Revoke",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Revoke",
+      "input_type": "host.access.v1.RevokeRequest",
+      "output_type": "host.access.v1.RevokeResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_revoked"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "End one subject's grant on one reference; a grant that does not exist is not found.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
     {
       "procedure": "/host.artifact.v1.ArtifactService/Approve",
       "service": "ArtifactService",
@@ -16875,6 +17195,7 @@
     }
   ],
   "interface_packages": [
+    "host.access.v1",
     "host.artifact.v1",
     "host.authority.v1",
     "host.composition.v1",

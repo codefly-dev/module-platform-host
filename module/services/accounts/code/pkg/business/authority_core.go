@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	"github.com/codefly-dev/core/workcontext"
@@ -44,6 +45,9 @@ type authorityCoreState struct {
 	mu   sync.RWMutex
 	core *authority.Service
 	err  error
+	// access is the access core over core and its store, nil when the store
+	// keeps no access grants (AccessService).
+	access *access.Service
 	// bootPending: the core is built and its boot reconciliation waits for
 	// the reconcile pass that derives the module registry it reads
 	// (completeAuthorityCoreBoot).
@@ -88,9 +92,17 @@ func (k staticKeys) PublicKeys(context.Context) (map[string]ed25519.PublicKey, e
 func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID string, key ed25519.PrivateKey) error {
 	state := s.authorityCoreState()
 	core, err := s.newAuthorityCore(issuer, keyID, key)
+	var grants *access.Service
+	if err == nil {
+		// A store that keeps no access grants serves no access interface;
+		// the authority core is built all the same.
+		if grants, err = s.newAccessService(core); errors.Is(err, ErrAccessUnconfigured) {
+			grants, err = nil, nil
+		}
+	}
 	waits := err == nil && s.registryPassTrigger != nil
 	state.mu.Lock()
-	state.core, state.err, state.bootPending = core, err, waits
+	state.core, state.err, state.bootPending, state.access = core, err, waits, grants
 	state.mu.Unlock()
 	if err != nil {
 		return err
@@ -205,7 +217,7 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 	public, _ := key.Public().(ed25519.PublicKey)
 	return authority.New(store.AuthorityCoreWithConsent(s.moduleConsent), authority.Config{
 		Issuer: issuer, KeyID: keyID, Signer: key, Keys: staticKeys{keyID: public},
-		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthority,
+		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthorityAndAccess(store),
 		Decisions:           s.recordAuthorityDecision,
 		CheckSession:        s.CheckCapabilitySession,
 		HostInstallsModules: true,
@@ -214,6 +226,18 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 		// each one placed or lifted in it.
 		Suspensions: true,
 	})
+}
+
+// journalAuthorityAndAccess is the core's journal: this host's audit record
+// and, over a store whose authority transaction carries the access grants,
+// the forgetting of an uninstalled installation's grants in the transaction
+// that uninstalls it (access.Journal), so a reinstall, which keeps the
+// installation's id and principal, revives none.
+func (s *Service) journalAuthorityAndAccess(store AuthorityCoreStore) func(context.Context, authority.Tx, domain.Event) error {
+	if _, keeps := store.AuthorityCoreWithConsent(s.moduleConsent).(access.Store); keeps {
+		return access.Journal(s.journalAuthority)
+	}
+	return s.journalAuthority
 }
 
 // AuthoritySnapshotStore answers every authority-core read of one question

@@ -5,6 +5,7 @@ import (
 
 	// The interface descriptors must be linked for RPCPolicies and the catalog
 	// generators to see them; the policy sidecar below is what names them.
+	_ "accounts/pkg/gen/host/access/v1"
 	_ "accounts/pkg/gen/host/artifact/v1"
 	_ "accounts/pkg/gen/host/authority/v1"
 	_ "accounts/pkg/gen/host/composition/v1"
@@ -107,6 +108,13 @@ var credentialInRequest = map[string]struct{}{
 	HostAuthorizeTransferMethod:                         {},
 	HostApplyManifestMethod:                             {},
 	"/host.installation.v1.InstallationService/Current": {},
+	"/host.access.v1.AccessService/Grant":               {},
+	"/host.access.v1.AccessService/Revoke":              {},
+	"/host.access.v1.AccessService/ListGrants":          {},
+	"/host.access.v1.AccessService/Forget":              {},
+	"/host.access.v1.AccessService/Check":               {},
+	"/host.access.v1.AccessService/CheckBatch":          {},
+	"/host.access.v1.AccessService/ListViewerGrants":    {},
 	"/host.artifact.v1.ArtifactService/Approve":         {},
 	"/host.artifact.v1.ArtifactService/Authorize":       {},
 	"/host.artifact.v1.ArtifactService/Revoke":          {},
@@ -189,6 +197,11 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		p.Audit = &policyv1.AuditPolicy{Events: []string{string(event)}, Emission: policyv1.AuditEmission_AUDIT_EMISSION_SUCCESS}
 		return p
 	}
+	accessChange := func(event EventType) *policyv1.MethodPolicy {
+		p := workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET)
+		p.Audit = &policyv1.AuditPolicy{Events: []string{string(event)}, Emission: policyv1.AuditEmission_AUDIT_EMISSION_SUCCESS}
+		return p
+	}
 	// An artifact consent or its withdrawal is a mutation the decision records
 	// in the audit journal (saas.module.executable_artifact_decision).
 	artifactConsent := func() *policyv1.MethodPolicy {
@@ -262,6 +275,18 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		// The artifact interface: a module proves itself by its workload
 		// credential and presents a parent capability addressed to it; consent
 		// is the person's, decided by accounts' one artifact decision.
+		// The access interface: the module serving a kind proves itself by its
+		// workload credential and forwards the Work Context of whoever asks,
+		// both in the request; who may grant, revoke, read or forget is the
+		// shared access core's decision. A grant made, revoked or forgotten
+		// is filed in the audit journal once the core has committed it.
+		"/host.access.v1.AccessService/Grant":                      accessChange(EventAuthorityAccessGranted),
+		"/host.access.v1.AccessService/Revoke":                     accessChange(EventAuthorityAccessRevoked),
+		"/host.access.v1.AccessService/Forget":                     accessChange(EventAuthorityAccessForgotten),
+		"/host.access.v1.AccessService/ListGrants":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/Check":                      workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/CheckBatch":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/ListViewerGrants":           workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
 		"/host.artifact.v1.ArtifactService/Approve":                artifactConsent(),
 		"/host.artifact.v1.ArtifactService/Authorize":              workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
 		"/host.artifact.v1.ArtifactService/Revoke":                 artifactConsent(),
@@ -371,7 +396,7 @@ func implementedHere(service protoreflect.ServiceDescriptor) bool {
 // interfaces this service implements.
 func interfacePackage(name string) bool {
 	switch name {
-	case "host.artifact.v1", "host.authority.v1", "host.composition.v1", "host.installation.v1", "host.session.v1":
+	case "host.access.v1", "host.artifact.v1", "host.authority.v1", "host.composition.v1", "host.installation.v1", "host.session.v1":
 		return true
 	}
 	return false
@@ -391,6 +416,13 @@ var interfaceDescriptions = map[string]string{
 	"AuthorityService/DetachResource":       "Release one deleted resource from the installation that owns it; the kind's serving module asks.",
 	"AuthorityService/AuthorizeTransfer":    "Decide whether an existing resource may join an installed solution's principal, and record it.",
 	"CompositionService/ApplyManifest":      "Deliver one module instance's manifest at one generation; the ceiling is the manifest.",
+	"AccessService/Grant":                   "Give one subject actions on one collection, document or exact version, or refresh the grant it already holds there.",
+	"AccessService/Revoke":                  "End one subject's grant on one reference; a grant that does not exist is not found.",
+	"AccessService/ListGrants":              "List the grants on one reference for its owner or an administrator of it.",
+	"AccessService/Forget":                  "End every grant on a reference the module serving its kind removed.",
+	"AccessService/Check":                   "Decide one action on one placed resource for the viewer and every actor of the forwarded Work Context.",
+	"AccessService/CheckBatch":              "Decide one action on many placed resources, in request order, from one state of the grants.",
+	"AccessService/ListViewerGrants":        "Page the references the viewer of the forwarded Work Context holds by a direct grant.",
 	"ArtifactService/Approve":               "Record a person's consent to an exact artifact a module runs, for one installation, under one of its installed artifact policies.",
 	"ArtifactService/Authorize":             "Answer whether a standing approval covers an artifact for a run, under the policy's run permission.",
 	"ArtifactService/Revoke":                "Withdraw a person's approval of an artifact, for the person present.",

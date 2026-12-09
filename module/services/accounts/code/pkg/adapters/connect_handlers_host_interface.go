@@ -5,6 +5,7 @@ package adapters
 // from connect_bindings.yaml.
 
 import (
+	accessv1 "accounts/pkg/gen/host/access/v1"
 	artifactv1 "accounts/pkg/gen/host/artifact/v1"
 	"context"
 
@@ -153,4 +154,29 @@ func (h *hostArtifactConnectHandler) Authorize(ctx context.Context, req *connect
 }
 func (h *hostArtifactConnectHandler) Revoke(ctx context.Context, req *connect.Request[artifactv1.RevokeRequest]) (*connect.Response[artifactv1.Approval], error) {
 	return unary(ctx, req, h.server().Revoke)
+}
+
+type hostAccessConnectHandler struct{ svc *business.Service }
+
+func (h *hostAccessConnectHandler) server() *HostAccessServer { return &HostAccessServer{} }
+func (h *hostAccessConnectHandler) Grant(ctx context.Context, req *connect.Request[accessv1.GrantRequest]) (*connect.Response[accessv1.GrantResponse], error) {
+	return unary(ctx, req, h.server().Grant)
+}
+func (h *hostAccessConnectHandler) Revoke(ctx context.Context, req *connect.Request[accessv1.RevokeRequest]) (*connect.Response[accessv1.RevokeResponse], error) {
+	return unary(ctx, req, h.server().Revoke)
+}
+func (h *hostAccessConnectHandler) ListGrants(ctx context.Context, req *connect.Request[accessv1.ListGrantsRequest]) (*connect.Response[accessv1.ListGrantsResponse], error) {
+	return unary(ctx, req, h.server().ListGrants)
+}
+func (h *hostAccessConnectHandler) Forget(ctx context.Context, req *connect.Request[accessv1.ForgetRequest]) (*connect.Response[accessv1.ForgetResponse], error) {
+	return unary(ctx, req, h.server().Forget)
+}
+func (h *hostAccessConnectHandler) Check(ctx context.Context, req *connect.Request[accessv1.CheckRequest]) (*connect.Response[accessv1.CheckResponse], error) {
+	return unary(ctx, req, h.server().Check)
+}
+func (h *hostAccessConnectHandler) CheckBatch(ctx context.Context, req *connect.Request[accessv1.CheckBatchRequest]) (*connect.Response[accessv1.CheckBatchResponse], error) {
+	return unary(ctx, req, h.server().CheckBatch)
+}
+func (h *hostAccessConnectHandler) ListViewerGrants(ctx context.Context, req *connect.Request[accessv1.ListViewerGrantsRequest]) (*connect.Response[accessv1.ListViewerGrantsResponse], error) {
+	return unary(ctx, req, h.server().ListViewerGrants)
 }

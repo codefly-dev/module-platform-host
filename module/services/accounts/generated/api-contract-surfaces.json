@@ -48,6 +48,19 @@
   ],
   "connect": [
     {
+      "name": "AccessService",
+      "fullName": "host.access.v1.AccessService",
+      "procedures": [
+        "/host.access.v1.AccessService/Check",
+        "/host.access.v1.AccessService/CheckBatch",
+        "/host.access.v1.AccessService/Forget",
+        "/host.access.v1.AccessService/Grant",
+        "/host.access.v1.AccessService/ListGrants",
+        "/host.access.v1.AccessService/ListViewerGrants",
+        "/host.access.v1.AccessService/Revoke"
+      ]
+    },
+    {
       "name": "ArtifactService",
       "fullName": "host.artifact.v1.ArtifactService",
       "procedures": [
@@ -69,8 +82,11 @@
         "/host.authority.v1.AuthorityService/Issue",
         "/host.authority.v1.AuthorityService/Keys",
         "/host.authority.v1.AuthorityService/ListResources",
+        "/host.authority.v1.AuthorityService/ListSuspensions",
         "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
-        "/host.authority.v1.AuthorityService/RevokeDelegation"
+        "/host.authority.v1.AuthorityService/Resume",
+        "/host.authority.v1.AuthorityService/RevokeDelegation",
+        "/host.authority.v1.AuthorityService/Suspend"
       ]
     },
     {

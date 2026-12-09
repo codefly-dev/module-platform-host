@@ -693,6 +693,43 @@ func runHostInterfaceFixture(t *testing.T) {
 		HostCoordinate:     "conformance-host", HostDomain: "acme",
 	})
 
+	// The access suite (conformance RunAccess): grants on a collection, a
+	// document or one version, decided by the shared access core over this
+	// host's Postgres. It runs on a cast and on solutions of its own (the
+	// suite delivers access-a, access-b, access-c and access-store), so the
+	// removals the solution-principal target made leave it whole. A member
+	// leaves its team and the organization through accounts' own production
+	// paths, as above. This host serves no revision minimum (its store keeps
+	// no order of every change that can alter a decision), so H21 holds it to
+	// refusing each one; it has no installed-content read class; and it has
+	// one clock, the wall's, so the expiry case waits in real time.
+	conformance.RunAccess(t, conn, registeredDescriptors(t), conformance.AccessCase{
+		SolutionPrincipalCase: conformance.SolutionPrincipalCase{
+			Organization: fixtureOrganization, OtherOrganization: globexOrganization, Generation: 1,
+			A:     conformance.SolutionUnderTest{Solution: "access-a", Credential: credential("access-a")},
+			B:     conformance.SolutionUnderTest{Solution: "access-b", Credential: credential("access-b")},
+			C:     conformance.SolutionUnderTest{Solution: "access-c", Credential: credential("access-c")},
+			Store: "access-store", StoreCredential: credential("access-store"), Kind: "access.document",
+			Admin: "fixture-alex", UserHolder: "fixture-maya", Author: "fixture-remi", Member: "fixture-no-roles", AdminHolder: "fixture-access-admin",
+			Team: teamNamed(t, ctx, svc, fixtureOrganization, "Access team"), TeamMember: "fixture-access-team-member", TeamLeaver: "fixture-access-team-leaver",
+			OrgLeaver: "fixture-access-org-leaver", Reader: "fixture-access-reader",
+			OtherAdmin: "fixture-zoe", OtherMember: "fixture-omar",
+			Uninstall: func(ctx context.Context, id string) error { return core.UninstallAsHost(ctx, fixtureOrganization, id) },
+			RemoveFromTeam: func(ctx context.Context, person, team string) error {
+				return svc.RemoveTeamMember(ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: team, UserId: person})
+			},
+			RemoveFromOrganization: func(ctx context.Context, person string) error {
+				return svc.RemoveOrgMember(ctx, conformanceAlex, &gen.RemoveOrgMemberRequest{OrgId: fixtureOrganization, UserId: person})
+			},
+			SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+			SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+			DeliveryCredential: func(module string) string { return "delivery:" + module },
+			InstallModule:      installModule,
+			HostCoordinate:     "conformance-host", HostDomain: "acme",
+		},
+		CollectionKind: "access.collection",
+	})
+
 	signIn := func(token string) context.Context {
 		t.Helper()
 		sess, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: token})

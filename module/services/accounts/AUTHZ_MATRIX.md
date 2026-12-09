@@ -2,12 +2,19 @@
 
 > Generated from protobuf service descriptors and `saas.policy.v1.method_policy`; only the prose description is joined from `pkg/business/introspection.go`. Do not edit by hand. Run `go generate ./pkg/business` from `module/services/accounts/code`.
 
-Inventory: **309 RPCs** across **42 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
+Inventory: **316 RPCs** across **43 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
 
 The compact tier is retained for compatibility. Guards, resource bindings, audit events, limiter class, and data sensitivity are descriptor-authoritative. Domain handlers may enforce stronger state-dependent rules but may not weaken this floor.
 
 | Procedure | Shape | REST mapping | Tier | Guards | Permission / scope | Resource bindings | Audit | Idempotency / rate | Sensitivity req → res | Description |
 |---|---|---|---|---|---|---|---|---|---|---|
+| `/host.access.v1.AccessService/Check` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Decide one action on one placed resource for the viewer and every actor of the forwarded Work Context. |
+| `/host.access.v1.AccessService/CheckBatch` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Decide one action on many placed resources, in request order, from one state of the grants. |
+| `/host.access.v1.AccessService/Forget` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.access_forgotten | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | End every grant on a reference the module serving its kind removed. |
+| `/host.access.v1.AccessService/Grant` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.access_granted | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Give one subject actions on one collection, document or exact version, or refresh the grant it already holds there. |
+| `/host.access.v1.AccessService/ListGrants` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | List the grants on one reference for its owner or an administrator of it. |
+| `/host.access.v1.AccessService/ListViewerGrants` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Page the references the viewer of the forwarded Work Context holds by a direct grant. |
+| `/host.access.v1.AccessService/Revoke` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.access_revoked | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | End one subject's grant on one reference; a grant that does not exist is not found. |
 | `/host.artifact.v1.ArtifactService/Approve` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.executable_artifact_decision | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Record a person's consent to an exact artifact a module runs, for one installation, under one of its installed artifact policies. |
 | `/host.artifact.v1.ArtifactService/Authorize` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Answer whether a standing approval covers an artifact for a run, under the policy's run permission. |
 | `/host.artifact.v1.ArtifactService/Revoke` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.executable_artifact_decision | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Withdraw a person's approval of an artifact, for the person present. |
@@ -326,7 +333,7 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 - `org_admin`: 60
 - `org_member`: 69
 - `platform_admin`: 27
-- `public`: 33
+- `public`: 40
 
 ## Three vocabularies
 

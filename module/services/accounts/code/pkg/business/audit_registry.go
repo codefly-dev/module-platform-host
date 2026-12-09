@@ -408,6 +408,11 @@ const (
 	// journalled in the transaction that writes the suspension.
 	EventAuthoritySuspensionPlaced EventType = "saas.authority.suspension_placed"
 	EventAuthoritySuspensionLifted EventType = "saas.authority.suspension_lifted"
+	// A grant of the access interface made, revoked, or ended because the
+	// reference it was on is gone (authority_core_access.go).
+	EventAuthorityAccessGranted   EventType = "saas.authority.access_granted"
+	EventAuthorityAccessRevoked   EventType = "saas.authority.access_revoked"
+	EventAuthorityAccessForgotten EventType = "saas.authority.access_forgotten"
 	// A decision the authority core refused (authority_core_audit.go,
 	// recordAuthorityDecision), in the organization it was decided in; under
 	// no tenant when the capability asked about did not verify.
@@ -744,6 +749,9 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityRoleRevoked, CategoryAccess, "A solution role grant was revoked; its subject's capabilities through the installation ended.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
+	mutation(EventAuthorityAccessGranted, CategoryAccess, "A subject (a person, a team or an installation) was granted actions on one collection, document or exact version, or its grant was refreshed.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version was revoked; every share made on from it stops standing.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessForgotten, CategoryAccess, "The module serving a kind removed a reference, and every access grant on it ended.", authorityAccessFields()...),
 	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
 	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
@@ -1436,6 +1444,13 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 // authorityChangeFields are the payload of an authority core change: where it
 // happened, who acted, what changed and the change's own details, each
 // present when the change names it.
+// authorityAccessFields is what this host records of an access grant made,
+// revoked or forgotten (authority_core_access.go).
+func authorityAccessFields() []PayloadField {
+	return optionalFields([]PayloadField{str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
+		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt}, {Name: "every_version", Kind: FieldBool}})
+}
+
 // authoritySuspensionFields is what the core journals of a kill switch
 // (authority.suspensionEvent): the suspension, the subject and its kind, where
 // it holds (absent for every organization), who acted and whether as the

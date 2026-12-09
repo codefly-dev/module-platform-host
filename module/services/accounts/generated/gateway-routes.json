@@ -3492,6 +3492,118 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.access.v1.AccessService/Check",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Check",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/CheckBatch",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/CheckBatch",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Forget",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Forget",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Grant",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Grant",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/ListGrants",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/ListGrants",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/ListViewerGrants",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/ListViewerGrants",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Revoke",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Revoke",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.artifact.v1.ArtifactService/Approve",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.artifact.v1.ArtifactService/Approve",
