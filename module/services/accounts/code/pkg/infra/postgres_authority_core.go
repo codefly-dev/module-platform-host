@@ -1037,6 +1037,9 @@ func (t coreTx) PutRoleGrant(g domain.RoleGrant) error {
 	if err := t.mustWrite(); err != nil {
 		return err
 	}
+	if err := t.syntheticGrantStands(g); err != nil {
+		return err
+	}
 	_, err := t.q.Exec(t.ctx, `
 		INSERT INTO public.authority_core_role_grants (installation_id, role, person_id, team_id) VALUES ($1, $2, $3, $4)
 		ON CONFLICT DO NOTHING`, g.InstallationID, g.Role, g.PersonID, g.TeamID)

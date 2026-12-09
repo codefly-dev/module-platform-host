@@ -408,6 +408,14 @@ const (
 	// journalled in the transaction that writes the suspension.
 	EventAuthoritySuspensionPlaced EventType = "saas.authority.suspension_placed"
 	EventAuthoritySuspensionLifted EventType = "saas.authority.suspension_lifted"
+	// Work nobody is present for (authority_core_unattended.go): a synthetic
+	// identity configured or removed, and an agent's tool declaration stated
+	// or withdrawn, by the host's operator, each journalled in the transaction
+	// that makes it.
+	EventAuthoritySyntheticIdentityConfigured EventType = "saas.authority.synthetic_identity_configured"
+	EventAuthoritySyntheticIdentityRemoved    EventType = "saas.authority.synthetic_identity_removed"
+	EventAuthorityAgentToolsDeclared          EventType = "saas.authority.agent_tools_declared"
+	EventAuthorityAgentToolsWithdrawn         EventType = "saas.authority.agent_tools_withdrawn"
 	// A grant of the access interface made, revoked, or ended because the
 	// reference it was on is gone (authority_core_access.go).
 	EventAuthorityAccessGranted   EventType = "saas.authority.access_granted"
@@ -760,14 +768,18 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityAccessForgotten, CategoryAccess, "An installation was uninstalled and every access grant made to it ended, so a reinstall revives none.", authorityAccessFields()...),
 	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
 	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
+	mutation(EventAuthoritySyntheticIdentityConfigured, CategoryAccess, "The host's operator configured a synthetic identity, an unattended test identity with no person behind it, tied to one organization and minted only by the workloads of the modules named. It grants nothing.", authorityUnattendedFields()...),
+	mutation(EventAuthoritySyntheticIdentityRemoved, CategoryAccess, "The host's operator removed a synthetic identity: nothing is minted for it again, what was minted is refused, and every role granted to it ended in the same transaction. Names how many grants ended.", authorityUnattendedFields()...),
+	mutation(EventAuthorityAgentToolsDeclared, CategoryAccess, "The host's operator stated what the tools of an organization's installation of a solution declare: the agent's capability is capped by it from the next issue and the next check.", authorityUnattendedFields()...),
+	mutation(EventAuthorityAgentToolsWithdrawn, CategoryAccess, "The host's operator withdrew an agent's tool declaration: the agent is bounded by its role, its binding and its approved reach alone again.", authorityUnattendedFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
-	observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
+	revised(observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
 		append([]PayloadField{{Name: "decision", Kind: FieldString, Required: true}, {Name: "code", Kind: FieldString, Required: true}, {Name: "reason", Kind: FieldString, Required: true}},
 			optionalFields([]PayloadField{str("organization"), str("owner"), str("actor"), str("audience"), str("binding"), str("operation"), str("method"),
-				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed")})...)...),
-	revised(mutation(EventWorkContextTaskStarted, CategoryAccess, "The authority issued a Work Context for a person or workload to access a service.", str("decision"), str("actor"), str("audience")), 2),
+				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed"), boolean("synthetic"), str("minter")})...)...), 2),
+	revised(mutation(EventWorkContextTaskStarted, CategoryAccess, "The authority issued a Work Context for a person, a workload or a synthetic identity to access a service. One minted for a synthetic identity is marked synthetic and names the module whose workload minted it.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
 	mutation(EventWorkContextRootSession, CategoryAccess, "A new root agent session was started under an existing task."),
-	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service.", str("decision"), str("actor"), str("audience")), 2),
+	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service. A hop of a synthetic identity's capability is marked synthetic.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
 	mutation(EventWorkContextAudienceExch, CategoryAccess, "A Work Context task and session lineage was reissued for another audience."),
 	mutation(EventWorkContextRenewed, CategoryAccess, "A delegated actor renewed its Work Context past the signing TTL cap."),
 
@@ -1458,6 +1470,16 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 func authorityAccessFields() []PayloadField {
 	return optionalFields([]PayloadField{str("organization"), str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
 		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt}})
+}
+
+// authorityUnattendedFields is what this host records of an operator's act on
+// a synthetic identity or an agent's tool declaration
+// (authority_core_unattended.go): where, who acted, the identity and its
+// minters and how many grants ended with it, or the agent's target and its
+// tools, each as "<name>@<audience>".
+func authorityUnattendedFields() []PayloadField {
+	return optionalFields([]PayloadField{str("organization"), str("actor"), str("identity"), strs("minters"), {Name: "purged", Kind: FieldInt},
+		str("target"), strs("tools")})
 }
 
 // authoritySuspensionFields is what the core journals of a kill switch

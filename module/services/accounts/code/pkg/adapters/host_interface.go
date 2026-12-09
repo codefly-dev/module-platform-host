@@ -235,7 +235,8 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision}
+	// Synthetic is answered, never left for a callee to infer from a claim.
+	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision, Synthetic: authority.IsSynthetic(verified.Context())}
 	if refused != nil {
 		// The advisory answer names the refusal exactly as an enforced check reports it.
 		out.Refusal = status.Convert(coreStatus(refused)).Message()
@@ -303,8 +304,24 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 		if werr != nil {
 			return nil, werr
 		}
+		// The cap source the agent states: the tools this capability is for.
+		// It only narrows what the agent's declaration allows (the core's
+		// agent bounds).
+		r.Tools = as.Installation.GetTools()
 		err = oneRead(ctx, func(ctx context.Context) (err error) {
 			out, err = core.IssueForInstallation(ctx, w, as.Installation.GetInstallationId(), r)
+			return err
+		})
+	case *authorityv1.IssueRequest_Synthetic:
+		// A synthetic identity is minted by a workload alone: the credential
+		// proves which, and the core decides whether it is one of the
+		// identity's allowlisted minters, installed at its organization.
+		w, werr := workload(ctx, req.GetActor().GetCredential(), "actor")
+		if werr != nil {
+			return nil, werr
+		}
+		err = oneRead(ctx, func(ctx context.Context) (err error) {
+			out, err = core.IssueForSynthetic(ctx, w, as.Synthetic.GetIdentityId(), r)
 			return err
 		})
 	case *authorityv1.IssueRequest_ParentToken:
@@ -326,7 +343,7 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 			return err
 		})
 	default:
-		return nil, status.Error(codes.InvalidArgument, "an issue names whom it is for: a person, a workload, an installation, a parent token or a delegation")
+		return nil, status.Error(codes.InvalidArgument, "an issue names whom it is for: a person, a workload, an installation, a parent token, a delegation or a synthetic identity")
 	}
 	if err != nil {
 		return nil, coreStatus(err)
@@ -343,7 +360,7 @@ func (s *HostAuthorityServer) issued(out authority.Issued) (*authorityv1.IssueRe
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	return &authorityv1.IssueResponse{Token: out.Token, ExpiresAtUnix: wc.GetExpiresAtUnix(), Context: wire}, nil
+	return &authorityv1.IssueResponse{Token: out.Token, ExpiresAtUnix: wc.GetExpiresAtUnix(), Context: wire, Synthetic: authority.IsSynthetic(wc)}, nil
 }
 
 // ListResources answers which resources of one kind a checked capability

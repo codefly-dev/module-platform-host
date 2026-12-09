@@ -79,11 +79,15 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_suspensions":      {},
 	"authority_core_access_grants":    {},
 	"authority_core_access_revisions": {},
-	"authority_core_role_grants":      {},
-	"authority_core_tombstones":       {},
-	"job_attempts":                    {},
-	"job_messages":                    {},
-	"job_state_transitions":           {},
+	// What the core reads for work nobody is present for (migration 85): the
+	// operator's synthetic identities and each agent's tool declaration.
+	"authority_core_synthetic_identities": {},
+	"authority_core_agent_tools":          {},
+	"authority_core_role_grants":          {},
+	"authority_core_tombstones":           {},
+	"job_attempts":                        {},
+	"job_messages":                        {},
+	"job_state_transitions":               {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
@@ -500,6 +504,12 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			// never row-deletes — retention and revocation are soft.
 			if relation == "domain_events" || relation == "event_subscriptions" {
 				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
+			}
+			// identity_provider_group_teams (migration 84): a group is mapped to a
+			// team and unmapped by row, never edited, for the control plane as
+			// for request traffic.
+			if relation == "identity_provider_group_teams" {
+				want = relationPrivileges{selectRows: true, insertRows: true, deleteRows: true}
 			}
 			// team_membership_quarantine records what migration 127 removed. Only
 			// the migration writes it, and it is evidence of a repair — the

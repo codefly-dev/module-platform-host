@@ -18,6 +18,11 @@ var eventsEmittedOutsideRPC = []EventType{
 	// mapped and applied through the business service, which no RPC serves
 	// yet.
 	EventTeamIdentityProviderGroupMapped, EventTeamIdentityProviderGroupUnmapped, EventTeamIdentityProviderGroupsApplied,
+	// Work nobody is present for (authority_core_unattended.go): the host
+	// operator's acts on synthetic identities and agent tool declarations,
+	// through the business service, which no RPC serves.
+	EventAuthoritySyntheticIdentityConfigured, EventAuthoritySyntheticIdentityRemoved,
+	EventAuthorityAgentToolsDeclared, EventAuthorityAgentToolsWithdrawn,
 	// An uninstall forgets the installation's access grants in the core's
 	// own transaction (journalAuthorityAndAccess): no method's own event.
 	EventAuthorityAccessForgotten,

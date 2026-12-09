@@ -142,9 +142,25 @@ func (s *Service) recordAuthorityIssue(ctx context.Context, d authority.Decision
 		// Installation and client principals may themselves be UUIDs.
 		payload["actor"] = d.Actor
 	}
+	markSynthetic(payload, d)
 	return s.store.WithOrgTx(ctx, d.Organization, func(ctx context.Context) error {
 		return s.emitTx(ctx, actorID, actorType, event, "work_context", d.Task, d.Organization, payload)
 	})
+}
+
+// markSynthetic marks the row of a decision made for a synthetic identity
+// (its mint, and every issue and refusal on a capability descending from
+// one), naming the module whose workload asked for the mint when the decision
+// is the mint's: these rows are told apart from a person's by the mark, never
+// by the shape of an id.
+func markSynthetic(payload map[string]any, d authority.Decision) {
+	if !d.Synthetic {
+		return
+	}
+	payload["synthetic"] = true
+	if d.Minter != "" {
+		payload["minter"] = d.Minter
+	}
 }
 
 // ErrAuthorityDecisionUnrecorded reports an admitted issue this host's
@@ -211,6 +227,7 @@ func (s *Service) recordAuthorityDecision(ctx context.Context, d authority.Decis
 	if d.Advisory {
 		payload["advisory"] = true
 	}
+	markSynthetic(payload, d)
 	organization, actorID, actorType := d.Organization, "", ActorTypeSystem
 	if _, err := uuid.Parse(organization); err != nil || d.Claimed {
 		// Filed under no tenant: the organization is a claim, or none of

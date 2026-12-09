@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
@@ -55,6 +56,9 @@ type authorityCoreState struct {
 	// step overrides the host's durable setup adapter for explicit test/host
 	// integration. An absent override uses canonicalInstallationStep.
 	step authority.InstallStep
+	// observer is told each decision the core tells this host, before the
+	// journal (SetAuthorityDecisionObserver); nil tells nobody.
+	observer atomic.Pointer[func(authority.Decision)]
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {
@@ -215,17 +219,31 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 		return nil, fmt.Errorf("%w: an issuer, a key id and an Ed25519 signing key are required", ErrAuthorityCoreUnconfigured)
 	}
 	public, _ := key.Public().(ed25519.PublicKey)
-	return authority.New(store.AuthorityCoreWithConsent(s.moduleConsent), authority.Config{
+	coreStore := store.AuthorityCoreWithConsent(s.moduleConsent)
+	cfg := authority.Config{
 		Issuer: issuer, KeyID: keyID, Signer: key, Keys: staticKeys{keyID: public},
 		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthorityAndAccess(store),
-		Decisions:           s.recordAuthorityDecision,
+		Decisions:           s.tellAuthorityDecision,
 		CheckSession:        s.CheckCapabilitySession,
 		HostInstallsModules: true,
 		// The kill switches are served: the store keeps suspensions in the
 		// core's own transaction (migration 82) and journalAuthority records
 		// each one placed or lifted in it.
 		Suspensions: true,
-	})
+		// A deployed host, never the local profile: agent bounds are enforced,
+		// and the core refuses to observe them instead (ObserveAgentBounds).
+		LocalProfile: false,
+	}
+	// Work nobody is present for: the synthetic identities this host's
+	// operator configured and what each agent's tools declare, read live from
+	// the store the core decides over (migration 85). A store that keeps
+	// neither configures none: every synthetic issue is refused and no agent
+	// is bounded by its tools.
+	if records, keeps := coreStore.(UnattendedStore); keeps {
+		source := unattendedSource{store: records}
+		cfg.SyntheticIdentities, cfg.AgentTools = source, source
+	}
+	return authority.New(coreStore, cfg)
 }
 
 // journalAuthorityAndAccess is the core's journal: this host's audit record

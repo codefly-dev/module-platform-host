@@ -473,6 +473,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		{Credential: modelCredential, Binding: "records", Audience: "records", AskKind: "example-entries", AskAction: "read"},
 	}}
 	alex := alexPerson
+	// Work nobody is present for: a synthetic identity and an agent's tool
+	// declaration, configured through this host's operator paths.
+	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule})
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
@@ -516,6 +519,7 @@ func runHostInterfaceFixture(t *testing.T) {
 				return err
 			},
 		},
+		Synthetic: syntheticCase, AgentBounds: agentBoundsCase,
 		Audience: "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
 		// The installed proposals solution and its own workload. Its roles name
