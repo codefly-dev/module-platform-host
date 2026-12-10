@@ -101,29 +101,31 @@ func ServedInClusterOnly(procedure string) bool {
 // crosses, so they are budgeted as machine traffic and never from the budget
 // an anonymous visitor's address is given.
 var credentialInRequest = map[string]struct{}{
-	"/host.authority.v1.AuthorityService/Check":                 {},
-	"/host.authority.v1.AuthorityService/Keys":                  {},
-	"/host.authority.v1.AuthorityService/ListResources":         {},
-	HostRegisterAdmissionKeyMethod:                              {},
-	HostAttachResourceMethod:                                    {},
-	HostDetachResourceMethod:                                    {},
-	HostAuthorizeTransferMethod:                                 {},
-	HostApplyManifestMethod:                                     {},
-	"/host.installation.v1.InstallationService/Current":         {},
-	"/host.access.v1.AccessService/Grant":                       {},
-	"/host.access.v1.AccessService/Revoke":                      {},
-	"/host.access.v1.AccessService/ListGrants":                  {},
-	"/host.access.v1.AccessService/Forget":                      {},
-	"/host.access.v1.AccessService/Check":                       {},
-	"/host.access.v1.AccessService/CheckBatch":                  {},
-	"/host.access.v1.AccessService/ListViewerGrants":            {},
-	"/host.artifact.v1.ArtifactService/Approve":                 {},
+	"/host.authority.v1.AuthorityService/Check":         {},
+	"/host.authority.v1.AuthorityService/Keys":          {},
+	"/host.authority.v1.AuthorityService/ListResources": {},
+	HostRegisterAdmissionKeyMethod:                      {},
+	HostAttachResourceMethod:                            {},
+	HostDetachResourceMethod:                            {},
+	HostAuthorizeTransferMethod:                         {},
+	HostApplyManifestMethod:                             {},
+	"/host.installation.v1.InstallationService/Current": {},
+	"/host.access.v1.AccessService/Grant":               {},
+	"/host.access.v1.AccessService/Revoke":              {},
+	"/host.access.v1.AccessService/ListGrants":          {},
+	"/host.access.v1.AccessService/Forget":              {},
+	"/host.access.v1.AccessService/Check":               {},
+	"/host.access.v1.AccessService/CheckBatch":          {},
+	"/host.access.v1.AccessService/ListViewerGrants":    {},
+	"/host.artifact.v1.ArtifactService/Approve":         {},
+	"/host.artifact.v1.ArtifactService/Authorize":       {},
+	"/host.artifact.v1.ArtifactService/Revoke":          {},
+	// The audit and notification interfaces, each called by a composed
+	// module with its workload credential.
 	"/host.audit.v1.AuditService/DeclareEventTypes":             {},
 	"/host.audit.v1.AuditService/Emit":                          {},
 	"/host.notification.v1.NotificationService/NotifyUser":      {},
 	"/host.notification.v1.NotificationService/NotifyOrgAdmins": {},
-	"/host.artifact.v1.ArtifactService/Authorize":               {},
-	"/host.artifact.v1.ArtifactService/Revoke":                  {},
 }
 
 // CredentialInRequest reports whether procedure is one a workload calls with
@@ -285,21 +287,6 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		// A module authenticates by its workload credential and a current parent
 		// addressed to it; it reads its own installation's metadata and nothing more.
 		"/host.installation.v1.InstallationService/Current": workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
-		// The artifact interface: a module proves itself by its workload
-		// credential and presents a parent capability addressed to it; consent
-		// is the person's, decided by accounts' one artifact decision.
-		// The access interface: the module serving a kind proves itself by its
-		// workload credential and forwards the Work Context of whoever asks,
-		// both in the request; who may grant, revoke, read or forget is the
-		// shared access core's decision. A grant made, revoked or forgotten
-		// is recorded in the audit journal in the transaction that writes it.
-		"/host.access.v1.AccessService/Grant":            accessChange(EventAuthorityAccessGranted),
-		"/host.access.v1.AccessService/Revoke":           accessChange(EventAuthorityAccessRevoked),
-		"/host.access.v1.AccessService/Forget":           accessChange(EventAuthorityAccessRevoked),
-		"/host.access.v1.AccessService/ListGrants":       workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
-		"/host.access.v1.AccessService/Check":            workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
-		"/host.access.v1.AccessService/CheckBatch":       workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
-		"/host.access.v1.AccessService/ListViewerGrants": workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
 		// The audit and notification interfaces: a composed module proves
 		// itself by its workload credential in the request and names an
 		// organization where it is installed. Each call that changes
@@ -308,14 +295,29 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		"/host.audit.v1.AuditService/Emit":                          moduleRecord(EventModuleEventFiled),
 		"/host.notification.v1.NotificationService/NotifyUser":      moduleRecord(EventModuleNotificationRequested),
 		"/host.notification.v1.NotificationService/NotifyOrgAdmins": moduleRecord(EventModuleNotificationRequested),
-		"/host.artifact.v1.ArtifactService/Approve":                 artifactConsent(),
-		"/host.artifact.v1.ArtifactService/Authorize":               workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
-		"/host.artifact.v1.ArtifactService/Revoke":                  artifactConsent(),
-		"/host.installation.v1.InstallationService/Review":          read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_ORG_MEMBER, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL), // the core answers an administrator, and a module page's installer-role holder for its update
-		"/host.installation.v1.InstallationService/GrantRole":       roleChange(EventAuthorityRoleGranted),
-		"/host.installation.v1.InstallationService/RevokeRole":      roleChange(EventAuthorityRoleRevoked),
-		"/host.installation.v1.InstallationService/ListRoleGrants":  read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
-		"/host.installation.v1.InstallationService/List":            read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_ORG_ADMIN, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL), // an administrator's read; a member's own view is ListHeld
+		// The artifact interface: a module proves itself by its workload
+		// credential and presents a parent capability addressed to it; consent
+		// is the person's, decided by accounts' one artifact decision.
+		// The access interface: the module serving a kind proves itself by its
+		// workload credential and forwards the Work Context of whoever asks,
+		// both in the request; who may grant, revoke, read or forget is the
+		// shared access core's decision. A grant made, revoked or forgotten
+		// is recorded in the audit journal in the transaction that writes it.
+		"/host.access.v1.AccessService/Grant":                      accessChange(EventAuthorityAccessGranted),
+		"/host.access.v1.AccessService/Revoke":                     accessChange(EventAuthorityAccessRevoked),
+		"/host.access.v1.AccessService/Forget":                     accessChange(EventAuthorityAccessRevoked),
+		"/host.access.v1.AccessService/ListGrants":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/Check":                      workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/CheckBatch":                 workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.access.v1.AccessService/ListViewerGrants":           workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.artifact.v1.ArtifactService/Approve":                artifactConsent(),
+		"/host.artifact.v1.ArtifactService/Authorize":              workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		"/host.artifact.v1.ArtifactService/Revoke":                 artifactConsent(),
+		"/host.installation.v1.InstallationService/Review":         read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_ORG_MEMBER, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL), // the core answers an administrator, and a module page's installer-role holder for its update
+		"/host.installation.v1.InstallationService/GrantRole":      roleChange(EventAuthorityRoleGranted),
+		"/host.installation.v1.InstallationService/RevokeRole":     roleChange(EventAuthorityRoleRevoked),
+		"/host.installation.v1.InstallationService/ListRoleGrants": read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
+		"/host.installation.v1.InstallationService/List":           read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_ORG_ADMIN, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL), // an administrator's read; a member's own view is ListHeld
 		// A member's navigation: their own holdings. The core refuses a caller
 		// who is not a member of the organization they act at and answers a
 		// member holding nothing an empty list, so the perimeter adds no tenant
