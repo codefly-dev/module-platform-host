@@ -340,41 +340,44 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   refused `FailedPrecondition`, never ignored, which is what the suite holds a
   host that does not serve them to (H21). This host does not run
   `RunAccessRevisions`.
-- **Open: installed-content reads are refused, not decided owner-alone.**
-  accounts has an installed content-read class ([AUTHZ.md](./AUTHZ.md),
-  "Explicit installed content-read delegation"), minted by its own Work
-  Context service (`exchangeInstalledBinding`). The access core decides only
-  on a Work Context the authority core verified
-  (`authority.Service.AccessCaller`, before `access.Config.InstalledContentRead`
-  is asked), and the authority core refuses a context of that class at
-  verification, because it is sealed against this host's Work Context records
-  and not the core's. Observed on the conformance store, each of these alone
-  refuses it in the core's verifier:
-  - the authorization revision: this host seals the greater of the
-    organization's and the owner's, the core the organization's ("minted at
-    revision N+1, issuer is at N");
-  - the seal's installation revision and the owner's epoch, derived two ways
-    ("sealed to installation revision N, the issuer holds M");
-  - the hop's principal: the module's registry id here, its name in the core,
-    which holds no principal by that id;
-  - the binding: `installed-read/...` here, where the core resolves
-    `<organization>/<module>/<binding>` from its own records ("no such
-    operation binding").
+- **An installed-content read is decided on its owner alone.** accounts has
+  an installed content-read class ([AUTHZ.md](./AUTHZ.md), "Explicit installed
+  content-read delegation"), minted by its own Work Context service
+  (`exchangeInstalledBinding`) and sealed against that service's records. The
+  authority core cannot verify a context of it: it holds neither the binding
+  (`installed-read/...` here, `<organization>/<module>/<binding>` there) nor
+  the hop's principal (the module's registry id), and it reads the
+  authorization revision and the seal from records of its own. So the access
+  core is given this host's verifier for the class, at the seam the contract
+  gives a host (`access.Authority` and `access.Config.InstalledContentRead`;
+  `business.accessAuthority`, `authority_core_access_installed_read.go`):
+  - a context naming an `installed-read/` binding is read back at full
+    strength by the Work Context service and its binding resolved live, the
+    verification `CheckWorkContextRecordAccess` already holds the class to;
+    every other context stays the authority core's;
+  - the module asking is held to the core's rule over the core's records (the
+    one module serving every kind named), and the context must be addressed
+    to it;
+  - a kill switch standing on the organization, the person or the exchanging
+    module's installation refuses the question, since the core's own check of
+    them is not run on this path;
+  - the owner counts themselves and their teams, and holds by scope only what
+    the serving module attests they own, when that module checks owners: the
+    capability's unscoped read is a ceiling, never a selection;
+  - the installed module is no subject of the decision, and a context whose
+    binding names the class and no longer resolves is refused, never decided
+    as ordinary delegation.
 
-  The core takes no seal or revision source from its host, so the class
-  cannot be made to verify there without this host re-implementing
-  `AccessCaller` or minting the class another way; neither is done.
-  `access.Config.InstalledContentRead` therefore stays nil and the harness
-  names no `AccessCase.InstalledRead`: the suite's owner-alone leg of H11 is
-  skipped by name and is **not proven** on this host. A context of the class
-  presented to the access interface is refused with an error, never decided
-  (`testInstalledContentReadIsRefusedByTheAccessCore`, in the conformance
-  harness, mints one through the production path and holds that this host's
-  own verifier admits it and the access core refuses it). A person's own
-  session minted by this host's Work Context service at a module page was
-  refused by the core's verifier in the same diagnostic run: the core does
-  not verify what that service mints. This is unfinished work,
-  not a property of the host.
+  The harness names the class to the suite (`AccessCase.InstalledRead`), so
+  the owner-alone leg of H11 runs through the production path (a person's own
+  session at the reader module, the module's exchange through its
+  `content_read` binding, and an envelope revision that drops the binding).
+  `testInstalledContentReadIsDecidedOnItsOwnerAlone` holds the rest: the
+  reader's own document allowed, a stranger's denied, a write and a module
+  that does not serve the kind refused, a suspended person refused, a dropped
+  binding refused. The class is an envelope's to declare and an envelope is
+  every module's ceiling, so the access suite runs among the harness's last
+  cases.
 - **Journal.** `saas.authority.access_granted`, `access_revoked` and
   `access_forgotten` are filed once the access core has committed the change.
   The access core commits in its own transaction and offers no journal in it,

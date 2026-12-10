@@ -215,7 +215,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	pagePayload, pageSource := conformancePage(t)
 	svc.SetFrontendArtifactSource(pageSource)
 	reconciler, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
-		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host",
+		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host", Envelopes: svc,
 	})
 	require.NoError(t, err)
 	svc.SetCompositionReconcile(reconciler.RunOnce)
@@ -2004,6 +2004,10 @@ installations:
 	// here, and then what the suite does not ask of the class.
 	installedReads := &accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
 		admin: signIn("fixture-alex"), signIn: signIn, readerToken: "fixture-maya", readerID: conformanceMaya}
+	// The suite delivers its store and its solutions under the envelopes the
+	// cases above committed, which name none of them: the class's envelope
+	// is written first, so the store is in the registry it is delivered into.
+	installedReads.declare(true)
 	accessCase.InstalledRead = installedReads.installedRead(t)
 	conformance.RunAccess(t, conn, registeredDescriptors(t), accessCase)
 	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {

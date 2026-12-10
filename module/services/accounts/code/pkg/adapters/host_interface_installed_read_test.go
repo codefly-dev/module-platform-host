@@ -12,7 +12,9 @@ package adapters
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
@@ -73,15 +75,35 @@ type accessReadHarness struct {
 
 // declare writes the envelope that declares the class: the reader's binding
 // marked content_read (or, dropped, the reader with no binding at all), and
-// the store's kinds in its own grant.
+// the store's kinds in its own grant. An envelope is every principal's
+// ceiling, so it also carries what the access suite delivers and installs
+// under it, at both of its organizations: the store, and the three solutions
+// with the bindings the suite declares for them.
 func (h *accessReadHarness) declare(live bool) {
+	scopes := func(pairs ...string) string {
+		var out []string
+		for i := 0; i < len(pairs); i += 2 {
+			actions, _ := json.Marshal(strings.Split(pairs[i+1], ","))
+			out = append(out, fmt.Sprintf(`{"resource_kind":%q,"actions":%s}`, pairs[i], actions))
+		}
+		return "[" + strings.Join(out, ",") + "]"
+	}
+	audience := func(id, invoke string) string {
+		return fmt.Sprintf(`%q:{"audience":%q,"invoke_scopes":%s}`, id, accessReadStore, invoke)
+	}
+	store := audience("store", scopes(accessReadCollection, "admin,read,share", accessReadKind, "admin,read,share,write"))
+	principals := []string{
+		fmt.Sprintf(`%q:{"grant":{"cross_tenant":true,"resources":[%q,%q]}}`, accessReadStore, accessReadKind, accessReadCollection),
+		fmt.Sprintf(`"access-a":{"grant":{"cross_tenant":true,"resources":["access-a.note"],"operation_audiences":{%s}}}`, store),
+		fmt.Sprintf(`"access-b":{"grant":{"cross_tenant":true,"resources":["access-b.note"],"operation_audiences":{%s}}}`, store),
+		fmt.Sprintf(`"access-c":{"grant":{"cross_tenant":true,"resources":["access-c.note"],"operation_audiences":{%s,%s}}}`, store, audience("reader", scopes(accessReadKind, "read"))),
+	}
 	binding := ""
 	if live {
-		binding = fmt.Sprintf(`,"operation_audiences":{"content":{"audience":%q,"delegation_mode":"content_read","invoke_scopes":[{"resource_kind":%q,"actions":["read"]}]}}`, accessReadStore, accessReadKind)
+		binding = fmt.Sprintf(`,"operation_audiences":{"content":{"audience":%q,"delegation_mode":"content_read","invoke_scopes":%s}}`, accessReadStore, scopes(accessReadKind, "read"))
 	}
-	h.grant(fmt.Sprintf(`%q:{"grant":{"tenant":%q,"resources":[%q]%s}},%q:{"grant":{"tenant":%q,"resources":[%q,%q]}}`,
-		installedReader, fixtureOrganization, installedReader+".note", binding,
-		accessReadStore, fixtureOrganization, accessReadKind, accessReadCollection))
+	principals = append(principals, fmt.Sprintf(`%q:{"grant":{"tenant":%q,"resources":[%q]%s}}`, installedReader, fixtureOrganization, installedReader+".note", binding))
+	h.grant(strings.Join(principals, ","))
 }
 
 // hold gives the reader the kind in organization RBAC, once: it bounds what a
@@ -125,7 +147,6 @@ func (h *accessReadHarness) installedRead(t *testing.T) *conformance.InstalledRe
 			if fixtureToken != h.readerToken {
 				return "", fmt.Errorf("the harness seats %s on the reader module, not %s", h.readerToken, fixtureToken)
 			}
-			h.declare(true)
 			h.hold(t)
 			return h.issue(t, h.signIn(fixtureToken))
 		},
