@@ -30,7 +30,9 @@ declared role going to its `<target>-<role>` team (the first team `teams` names
 for `role`, if any). `installer_roles` are the roles the owner takes, joining
 their teams; `members` maps a declared role to the people, each a member of the
 organisation, who join that role's team, as an administrator adds a person to a
-team:
+team; `people` maps a declared role to the members granted it directly on the
+installation, through no team, as an administrator grants a role to one
+person:
 
 A row whose `target` is `"*"` stands for every role-gated target the
 composition delivers, whatever the composition is: the host expands it at each
@@ -50,9 +52,24 @@ installations:
     members: {editor: [maya@acme.test], viewer: [remi@acme.test]}
 ```
 
-A person holds what their teams are granted on the installation and nothing
-else; a fixture role carrying a module's permissions directly gives a person
-what no deployed organisation gives anyone.
+A person holds what their teams are granted on the installation, and what
+`people` grants them there, and nothing else; a fixture role carrying a
+module's permissions directly gives a person what no deployed organisation
+gives anyone.
+
+**A fixture is applied to a store once.** The host reads its fixture at every
+start, and records in the store what it applied (`fixture_applications`): the
+people, organisations, teams, roles, assignments and collections as one part,
+and each role-gated installation once it is installed and its people hold
+their roles. A start that finds a part recorded as the fixture still states it
+writes nothing for it. So a restart ends no capability (applying the people
+again moved every organisation's authorization revision), and what an
+administrator changed since stays changed: a role they revoked is not granted
+back, a person they took off a team is not put back, an installation the
+operator uninstalled is not installed again. Editing the fixture changes the
+digest of the part edited, and that part is applied again over what stands. A
+module that declares no roles is not recorded: its row consents to it again at
+every start, as before.
 
 These keys retain the seed's exact spelling, without case folding or trimming.
 The same role name in another organization and distinct assignment subjects or
