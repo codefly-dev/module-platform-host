@@ -1375,14 +1375,35 @@ func interfaceStatus(err error) error {
 
 // AddFixtureTeamMember and RemoveFixtureTeamMember are the session
 // interface's fixture membership calls, which a host run on its fixture
-// serves. This host signs real people in and does not serve them: a team's
-// membership is changed through TeamService, by an administrator, or by the
-// organisation's identity provider. Both answer Unimplemented, by name.
-func (s *HostSessionServer) AddFixtureTeamMember(context.Context, *sessionv1.AddFixtureTeamMemberRequest) (*sessionv1.AddFixtureTeamMemberResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
+// serves. This host signs real people in and does not serve them, however it
+// was started: a team's membership is changed through TeamService, by an
+// administrator, or by the organisation's identity provider. The interface
+// gives both to the administrator of the organisation the caller is signed
+// into, so that is who is told so (Unimplemented, by name): anybody else is
+// refused as the interface refuses them, before learning what is served.
+func (s *HostSessionServer) AddFixtureTeamMember(ctx context.Context, _ *sessionv1.AddFixtureTeamMemberRequest) (*sessionv1.AddFixtureTeamMemberResponse, error) {
+	return nil, fixtureMembershipNotServed(ctx)
 }
 
 // RemoveFixtureTeamMember is not served (AddFixtureTeamMember).
-func (s *HostSessionServer) RemoveFixtureTeamMember(context.Context, *sessionv1.RemoveFixtureTeamMemberRequest) (*sessionv1.RemoveFixtureTeamMemberResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
+func (s *HostSessionServer) RemoveFixtureTeamMember(ctx context.Context, _ *sessionv1.RemoveFixtureTeamMemberRequest) (*sessionv1.RemoveFixtureTeamMemberResponse, error) {
+	return nil, fixtureMembershipNotServed(ctx)
+}
+
+// fixtureMembershipNotServed is the one answer of the fixture membership
+// calls: the refusal of a caller who is no administrator of the organisation
+// they are signed into (a cast and a role view included, requireOrgAdmin),
+// and Unimplemented for the administrator. It never answers nil.
+func fixtureMembershipNotServed(ctx context.Context) error {
+	caller, err := signedInPerson(ctx, "change a fixture team's members")
+	if err != nil {
+		return err
+	}
+	if caller.Organization == "" {
+		return status.Error(codes.PermissionDenied, "a session signed into no organization administers none")
+	}
+	if err := requireOrgAdmin(ctx, caller.ID, caller.Organization); err != nil {
+		return err
+	}
+	return status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
 }

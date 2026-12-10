@@ -42,6 +42,16 @@
       "procedure": "/saas.accounts.v1.WaitlistService/Verify",
       "reason": "Public waitlist email confirmation; low-sensitivity and operator-facing Invite/Review actions carry the audit.",
       "ticket": "#204"
+    },
+    {
+      "procedure": "/host.session.v1.SessionService/AddFixtureTeamMember",
+      "reason": "Published with the session interface and not served by this host, which signs real people in: the handler refuses anybody but the organization's administrator and answers them Unimplemented, so no state changes and there is nothing to audit. A team's membership changes through TeamService, whose AddMember and RemoveMember emit the audit event. If this host ever serves the call, remove this entry and emit.",
+      "ticket": "#1412"
+    },
+    {
+      "procedure": "/host.session.v1.SessionService/RemoveFixtureTeamMember",
+      "reason": "Published with the session interface and not served by this host, which signs real people in: the handler refuses anybody but the organization's administrator and answers them Unimplemented, so no state changes and there is nothing to audit. A team's membership changes through TeamService, whose AddMember and RemoveMember emit the audit event. If this host ever serves the call, remove this entry and emit.",
+      "ticket": "#1412"
     }
   ]
 }

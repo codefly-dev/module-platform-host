@@ -65,8 +65,11 @@ var personMintEntryPoints = map[string]map[string]string{
 	"InstallationService": {
 		"Current": core, "Install": core, "Review": core, "GrantRole": core, "RevokeRole": core, "ListRoleGrants": core, "List": core, "ListHeld": core,
 	},
-	"OfferService":   {"ListOffers": core, "ReviewOffer": core},
-	"SessionService": {"SignIn": none, "Current": none, "End": none, "OpenRoleView": core, "OpenTeamCast": core, "ListCastableTeams": core, "ListFixturePeople": none},
+	"OfferService": {"ListOffers": core, "ReviewOffer": core},
+	"SessionService": {"SignIn": none, "Current": none, "End": none, "OpenRoleView": core, "OpenTeamCast": core, "ListCastableTeams": core, "ListFixturePeople": none,
+		// Not served by this host: both answer Unimplemented to the
+		// administrator they are given to and mint nothing for anybody.
+		"AddFixtureTeamMember": none, "RemoveFixtureTeamMember": none},
 }
 
 func TestEveryPersonMintEntryPointHonoursOrRefusesARoleView(t *testing.T) {
