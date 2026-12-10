@@ -30,38 +30,22 @@ var ErrAccessUnconfigured = errors.New("the access interface is not configured")
 // (access.Config.MinRevisions false): a request naming one is refused, never
 // ignored.
 //
-// OPEN: InstalledContentRead is nil, and setting it would connect nothing.
-// This host does have an installed content-read class (AUTHZ.md, "Explicit
-// installed content-read delegation"), minted by its own Work Context service
-// (adapters' exchangeInstalledBinding). The access core decides only on a
-// capability the authority core verified (authority.Service.AccessCaller,
-// before InstalledContentRead is asked), and the authority core refuses a
-// context of that class at verification: it is sealed against this host's
-// Work Context records, not the core's. Observed on the conformance store,
-// each of these alone refuses it in the core's verifier: the authorization
-// revision (this host seals the greater of the organization's and the
-// owner's, the core the organization's), the seal's installation revision
-// and the owner's epoch (two derivations), the hop's principal (the module's
-// registry id here, its name in the core) and the binding itself
-// ("installed-read/..." here; the core resolves "<organization>/<module>/
-// <binding>" from its own records and answers ErrNoBinding). The core takes
-// no seal or revision source from its host (authority.Config), so the class
-// cannot be made to verify there without this host re-implementing
-// AccessCaller or minting the class another way. So a context of that class
-// is refused by the access core, never decided, wider or narrower; the
-// suite's owner-alone leg (H11) is not run on this host; and
-// testInstalledContentReadIsRefusedByTheAccessCore (pkg/adapters) holds both
-// halves on the conformance harness.
+// A context of this host's installed content-read class (AUTHZ.md, "Explicit
+// installed content-read delegation") is verified by the Work Context service
+// that minted it and decided here on its owner alone: accessAuthority and
+// installedContentRead (authority_core_access_installed_read.go).
 func (s *Service) newAccessService(core *authority.Service) (*access.Service, error) {
 	store, ok := s.store.(AuthorityCoreStore)
 	if !ok {
 		return nil, ErrAccessUnconfigured
 	}
-	grants, ok := store.AuthorityCoreWithConsent(s.moduleConsent).(access.Store)
+	records := store.AuthorityCoreWithConsent(s.moduleConsent)
+	grants, ok := records.(access.Store)
 	if !ok {
 		return nil, ErrAccessUnconfigured
 	}
-	return access.New(core, journalledAccess{Store: grants, s: s}, access.Config{Clock: core.Now})
+	return access.New(accessAuthority{Service: core, store: records, s: s}, journalledAccess{Store: grants, s: s},
+		access.Config{Clock: core.Now, InstalledContentRead: s.installedContentRead})
 }
 
 // AccessService is the access core every access call is decided by.

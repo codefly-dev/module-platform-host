@@ -59,6 +59,10 @@ type authorityCoreState struct {
 	// observer is told each decision the core tells this host, before the
 	// journal (SetAuthorityDecisionObserver); nil tells nobody.
 	observer atomic.Pointer[func(authority.Decision)]
+	// installedReads verifies a context of the installed content-read class
+	// for the access core (SetInstalledContentReadVerifier); nil, the
+	// authority core is asked, which refuses one.
+	installedReads atomic.Pointer[InstalledContentReadVerifier]
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {
