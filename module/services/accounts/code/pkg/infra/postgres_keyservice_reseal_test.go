@@ -260,7 +260,7 @@ func seedEveryEnvelopedColumn(t *testing.T, sealer *keyservice.Cipher) map[strin
 	record("connector_credentials", "secret_encrypted",
 		business.ConnectorSecretPurpose(sourceID), `{"token":"ghp"}`, "id", credentialID)
 
-	// A Work Context signing key a rotation created (migration 88): its
+	// A Work Context signing key a rotation created (migration 87): its
 	// private half, sealed under its key id. The ring is the host's, one per
 	// store, so it is left empty for the tests after this one.
 	ringKeyID := "reseal-" + business.NewIDString()

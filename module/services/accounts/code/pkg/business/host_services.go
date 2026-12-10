@@ -22,7 +22,7 @@ package business
 // The one thing the contract needs that the host did not keep is a module's
 // declared set of event types as a set it replaces whole (the registry of
 // audit_event_types is additive and operator-bound, by design): that is
-// host_audit_event_types (migration 94).
+// host_audit_event_types (migration 90).
 
 import (
 	"context"

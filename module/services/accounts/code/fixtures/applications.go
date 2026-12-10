@@ -22,7 +22,7 @@ import (
 //
 // So each part of the fixture a start applies is recorded in the store with
 // the digest of what the fixture states for it (business.FixtureApplicationStore,
-// migration 90): the people, organisations, teams, agents, roles, assignments
+// migration 88): the people, organisations, teams, agents, roles, assignments
 // and collections as one part, and each role-gated installation as a part of
 // its own, recorded once it is installed and its people hold their roles. A
 // start that finds a part recorded under the same digest does not apply it.

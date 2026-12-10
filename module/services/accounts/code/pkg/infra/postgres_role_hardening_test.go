@@ -77,7 +77,7 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_replay":           {},
 	"authority_core_role_views":       {},
 	"authority_core_suspensions":      {},
-	// The group feed's record (migration 92): the answer last applied to a
+	// The group feed's record (migration 89): the answer last applied to a
 	// person and an organization's baseline, written by the core's transaction.
 	"authority_core_group_answers":    {},
 	"authority_core_group_baselines":  {},
@@ -87,17 +87,17 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	// operator's synthetic identities and each agent's tool declaration.
 	"authority_core_synthetic_identities": {},
 	"authority_core_agent_tools":          {},
-	// The Work Context signing key ring (migration 88).
+	// The Work Context signing key ring (migration 87).
 	"work_context_signing_keys":  {},
 	"authority_core_role_grants": {},
 	"authority_core_tombstones":  {},
 	"job_attempts":               {},
 	"job_messages":               {},
 	"job_state_transitions":      {},
-	// What a selected fixture already applied (migration 90): the host's own
+	// What a selected fixture already applied (migration 88): the host's own
 	// start reads and writes it, on the control plane.
 	"fixture_applications": {},
-	// A module's declared event types (migration 94): the control plane's.
+	// A module's declared event types (migration 90): the control plane's.
 	"host_audit_event_types": {},
 
 	// Tenant-scoped relations.
@@ -523,7 +523,7 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			if relation == "identity_provider_group_teams" {
 				want = relationPrivileges{selectRows: true, insertRows: true, deleteRows: true}
 			}
-			// work_context_signing_keys (migration 88): a key id names one key
+			// work_context_signing_keys (migration 87): a key id names one key
 			// for ever, so a ring key is retired by an update and never deleted.
 			if relation == "work_context_signing_keys" {
 				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}

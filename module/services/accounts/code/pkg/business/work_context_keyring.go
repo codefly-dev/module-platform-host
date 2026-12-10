@@ -8,7 +8,7 @@ package business
 // it signed may live, and a withdrawn or retired key verifies nothing and its
 // id is never published again. The core's ring is one process's memory. This
 // host runs several processes over one store, so the ring's state is rows of
-// that store (migration 88) and each step of a rotation is one serialized
+// that store (migration 87) and each step of a rotation is one serialized
 // transaction over them: the rows are read into the core's ring, the core's
 // own step is taken on it, and what it changed is written back. No rule is
 // restated here.

@@ -1169,7 +1169,7 @@ The hop's admission keys (migration 55) are pinned one per hop instance
 nonce is kept in `hop_admission_proofs` until it could no longer be judged
 fresh, so a proof is used once across replicas.
 
-The Work Context signing key ring (migration 88) is
+The Work Context signing key ring (migration 87) is
 `work_context_signing_keys`: one row per key the ring ever held, in its state
 (next, current, previous, retired). The control plane selects, inserts and
 updates it and never deletes: a key id names one key for ever, so a row is

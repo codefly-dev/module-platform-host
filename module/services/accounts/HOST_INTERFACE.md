@@ -32,7 +32,7 @@ What accounts adds, and where:
 | Identity, read only: organizations, memberships, teams, and the name of the organisation role a member administers by (`admin`, `owner`) and nothing else. An organisation role decides administration only and reaches no module, so accounts' RBAC (role assignments, scope grants) is never handed to the core: a person reaches a module only through a role on an installation | `pkg/infra/postgres_authority_core.go` (`Member`, `memberRoles`) |
 | Revocation levers shared with the product: the organization's authorization revision is accounts' own, and a person's epoch includes their principal revisions | same file |
 | Who the caller is: the session the perimeter verified (`signedInPerson`), or a workload credential the execution reviewer reviewed (`workload`), bound to the organization the module envelope pins the module to | `pkg/adapters/host_interface.go` |
-| The Work Context signing keys, as a ring kept in the store: the key the core and the Work Context service sign with, the keys `Keys` publishes (next, current, previous) and both verify with, read live at every verification, and the rotation that moves them (the core's `authority.Keyring` rules, one serialized transaction per step; `module/KEY_ROTATION.md`, "The Work Context key ring") | migration 88 (`work_context_signing_keys`), `pkg/business/work_context_keyring.go`, `pkg/infra/postgres_work_context_keyring.go`, `work_context_keys.go` |
+| The Work Context signing keys, as a ring kept in the store: the key the core and the Work Context service sign with, the keys `Keys` publishes (next, current, previous) and both verify with, read live at every verification, and the rotation that moves them (the core's `authority.Keyring` rules, one serialized transaction per step; `module/KEY_ROTATION.md`, "The Work Context key ring") | migration 87 (`work_context_signing_keys`), `pkg/business/work_context_keyring.go`, `pkg/infra/postgres_work_context_keyring.go`, `work_context_keys.go` |
 | Delivery: the signed carrier and the authority document are verified and recorded by accounts' delivery owner, then composed in the core through the core's `delivered` package; every applied delivery is composed again when the core is configured | `pkg/business/authority_delivery.go`, `pkg/business/authority_core_delivery.go` |
 | Audit: each change the core journals is recorded in the core's own transaction (`saas.authority.*`, `saas.module_delegation.*`); each decision the core makes for a caller is told to this host before the caller is answered (`authority.Config.Decisions`), which records issues and refusals and nothing else ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)) | `pkg/business/authority_core_audit.go` |
 | The hop's admission keys: leased rows judged by the database's clock, published apart from the Work Context key; each registration proves its key once (its nonce is kept in `hop_admission_proofs`), and one key is pinned per hop instance (its pod) while its registration holds | migrations 55 and 58, `pkg/business/hop_admission_keys.go`, `pkg/adapters/host_interface_admission.go` |
@@ -436,7 +436,7 @@ A team can follow a group of the organisation's identity provider
 `pkg/business/identity_provider_groups.go`). An administrator maps a group to
 one of the organisation's own teams (the mapping references the team with its
 organisation, so it can name no other organisation's). One group feeds one
-team (migration 92): a group that already feeds another team is refused.
+team (migration 89): a group that already feeds another team is refused.
 Teams no group feeds are untouched.
 
 Every application of a person's groups goes through the authority core's
@@ -446,7 +446,7 @@ The core refuses an answer older than the one applied to the person
 (`ErrConflictingGroups`) and one of another baseline than the organisation's
 (`ErrOtherBaseline`); it decides the person's teams, has this host's directory
 record them with the answer applied (`authority_core_group_answers`,
-`authority_core_group_baselines`, migration 92), moves the person's epoch and
+`authority_core_group_baselines`, migration 89), moves the person's epoch and
 journals the change (`saas.team.identity_provider_groups_applied`). This host
 runs all of it in one SERIALIZABLE transaction, under the lock every mutation
 of that membership takes: the mapping read, the membership rows, the answer
@@ -523,7 +523,7 @@ the other interfaces (`pkg/adapters/host_interface_services.go`,
   there alone. Anything else is `PermissionDenied`, the same for an
   organisation this host holds and one it does not.
 - **Declared event types** are each module's whole set, which a declaration
-  replaces (`host_audit_event_types`, migration 94): a type left out is no
+  replaces (`host_audit_event_types`, migration 90): a type left out is no
   longer emitted, and `Emit` of an undeclared type is `NotFound`. It is not
   the registry of `audit_event_types`, which is additive and bound per
   namespace by the operator; a change of the set is journalled

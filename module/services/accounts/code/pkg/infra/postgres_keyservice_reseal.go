@@ -123,7 +123,7 @@ var envelopedColumns = []enveloped{
 	},
 	{
 		// The private half of a Work Context signing key a rotation created
-		// (migration 88), bound to its key id. The host's, not an
+		// (migration 87), bound to its key id. The host's, not an
 		// organization's. A retired key holds none.
 		table: "work_context_signing_keys", column: "private_key_sealed",
 		idColumn: "key_id", keyColumn: "key_id", purpose: business.WorkContextSigningKeyPurpose,

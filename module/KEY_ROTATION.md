@@ -308,7 +308,7 @@ the ring holds:
 | `retired` | any | nothing | **no**, and its id is never published again |
 
 **Where the ring lives.** In the store, one row per key
-(`work_context_signing_keys`, migration 88), because accounts runs several
+(`work_context_signing_keys`, migration 87), because accounts runs several
 replicas behind one `Keys` read and a rotation taken through one of them has to
 be every replica's. Each replica reads the published keys from the store at
 every verification, so a key that stops being published verifies nothing at any
@@ -420,7 +420,7 @@ and rotating the ring changes nothing for access tokens.
   it sealed — the re-seal report names the table.
 - **No step is in the audit journal.** The journal is per organization and the
   ring is the host's; each step is a log line.
-- **Rolling back below migration 88** returns the host to the key service's one
+- **Rolling back below migration 87** returns the host to the key service's one
   key: every Work Context a ring version signed stops verifying at once.
 
 ## One key per purpose, delivered

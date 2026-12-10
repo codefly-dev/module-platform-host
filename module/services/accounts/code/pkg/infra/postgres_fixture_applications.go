@@ -8,7 +8,7 @@ import (
 	"accounts/pkg/business"
 )
 
-// What a selected fixture has already applied to this store (migration 90).
+// What a selected fixture has already applied to this store (migration 88).
 // The host's start reads it before it applies the fixture and records each
 // part once applied; both run on the control plane, where the caller opened
 // the transaction.

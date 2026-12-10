@@ -13,7 +13,7 @@ import (
 	"accounts/pkg/business"
 )
 
-// The Work Context signing key ring (migration 88).
+// The Work Context signing key ring (migration 87).
 //
 // work_context_signing_keys is a control-plane-owned platform relation (no
 // tenant column, no RLS). Every process of the host reads the published keys

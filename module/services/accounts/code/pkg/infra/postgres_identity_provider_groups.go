@@ -2,7 +2,7 @@ package infra
 
 // Teams fed by identity-provider groups: which team of an organization
 // follows which group (migration 84), and the host's directory as the
-// authority core's versioned group feed writes it (migration 92): the answer
+// authority core's versioned group feed writes it (migration 89): the answer
 // last applied to a person, the organization's baseline, and the membership
 // rows the core decided. Every method runs on the caller's transaction; the
 // feed's is WithIdentityProviderGroupFeed, which the core's own write joins.

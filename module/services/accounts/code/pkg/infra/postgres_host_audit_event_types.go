@@ -1,7 +1,7 @@
 package infra
 
 // A composed module's declared audit event types (business.HostAuditEventTypeStore,
-// migration 94): the set the audit interface's DeclareEventTypes replaces
+// migration 90): the set the audit interface's DeclareEventTypes replaces
 // whole and its Emit reads. Both run under the control plane: the table is
 // global, as a module's composition is.
 

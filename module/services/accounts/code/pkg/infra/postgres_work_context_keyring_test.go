@@ -20,7 +20,7 @@ import (
 	"accounts/pkg/keyservice"
 )
 
-// The Work Context key ring over the real store (migration 88): what a
+// The Work Context key ring over the real store (migration 87): what a
 // rotation does to what verifies, at one process and at two.
 //
 // A process is a business.Service of its own over the test store, opened with
