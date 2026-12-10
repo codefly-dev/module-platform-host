@@ -767,7 +767,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	}})
 
 	// Teams beyond the suite, on this host's own store.
-	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
+	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule, widen: faults.widenMembershipChange})
 
 	// Teams fed by identity-provider groups: the versioned feed, the sign-in's
 	// group claim against a fake provider, and this host's part of the
