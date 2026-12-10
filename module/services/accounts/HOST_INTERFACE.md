@@ -774,14 +774,21 @@ holds the rules against the real core.
   `module/module.codefly.yaml` declares above the one published there (a
   claim no suite proved); a version in another major.minor than the published
   one (passing 0.5.0's suite runs no 0.4.0 suite); an interface the pin does
-  not publish; authority libraries pinned at two revisions, replaced or
-  excluded (`go.mod` pins the suite, the core it decides with, the client,
-  delivery and resources at one commit, and the require line must be what
+  not publish; authority libraries pinned at more than one release, replaced
+  or excluded (`go.mod` pins the suite, the core it decides with, the client,
+  delivery and resources at one release, and the require line must be what
   runs); and an opening sentence of this document naming another version than
   the manifest. A declared patch below the published one, within the same
   major.minor, is a notice, never a failure: the pin may move to run a newer
   patch's suite before the declaration follows it, and the declaration never
-  moves first. The half that needs no network, one revision in `go.mod` and
+  moves first. One release is the suite's commit. Authority tags a library
+  only when it changed, so its release tags sit on more than one commit; a
+  library pinned at an earlier commit is accepted only when its content there
+  is byte for byte its content at the suite's commit (both are downloaded
+  through the go command and hashed as `go.sum` hashes them), which is a
+  `go.mod` building exactly what pinning every library at the suite's commit
+  would build. A library that differs is refused by name. The half that needs
+  no interfaces tree, one revision in `go.mod` and
   this document agreeing with the manifest, also runs with the `module/tools`
   tests in the module-package job.
 - Last recorded runs, from `module/services/accounts/code` on 2026-12-09, with
