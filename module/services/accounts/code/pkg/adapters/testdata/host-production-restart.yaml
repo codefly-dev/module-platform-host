@@ -30,3 +30,6 @@ installations:
   # it, gives its user role to the finance team and grants it to Remi
   # directly; the restart cases hold the host to making none of it again.
   - {org: Acme Corp, target: restart-desk, role: user, owner: alex@acme.test, teams: [Finance], people: {user: [remi@acme.test]}}
+  # A second target of the host's own, which its operator uninstalls: no
+  # later start installs it again.
+  - {org: Acme Corp, target: restart-shelf, role: user, owner: alex@acme.test, teams: [Finance]}

@@ -158,6 +158,8 @@ type conformanceModule struct {
 	// sharedKinds are the served kinds it declares unowned.
 	ownerUnaware bool
 	sharedKinds  []string
+	// dependencies are the service dependencies core's manifest declares.
+	dependencies []solutionhost.ServiceDependency
 }
 
 // deliverModule delivers m as the CLI does: core's manifest signed with the
@@ -179,7 +181,8 @@ func tryDeliverModule(t *testing.T, ctx context.Context, conn grpc.ClientConnInt
 	}
 	manifest := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: m.alias, Alias: m.alias, Kind: solutionhost.KindModule, Generation: generation,
 		Host: solutionhost.HostTarget{Coordinate: "conformance-host", Domain: "acme"}, Release: solutionhost.Release{Publisher: "conformance", Name: m.alias, Version: version},
-		Workloads: []solutionhost.Workload{{Service: m.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: m.alias, Bindings: m.bindings, InstallationRole: m.installationRole},
+		Workloads: []solutionhost.Workload{{Service: m.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: m.alias, Bindings: m.bindings, InstallationRole: m.installationRole,
+			ServiceDependencies: m.dependencies},
 		Frontend: m.page}
 	for _, ceiling := range m.ceilings {
 		manifest.Authority.ResourceKinds = append(manifest.Authority.ResourceKinds, ceiling.GetResourceKind())

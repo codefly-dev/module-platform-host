@@ -77,6 +77,9 @@ const restartFixtureName = "host-production-restart"
 // restartSeededTarget is the host's own target the fixture installs at Acme.
 const restartSeededTarget = "restart-desk"
 
+// restartShelf is a second target of the host's own that the fixture installs.
+const restartShelf = "restart-shelf"
+
 // restartSeededToken signs in the person the fixture grants restartSeededRole
 // on that installation, directly.
 const restartSeededToken, restartSeededRole = "fixture-remi", "user"
@@ -203,20 +206,23 @@ func restartDependencies(t *testing.T) context.Context {
 	return ctx
 }
 
-// compose delivers the host's own target once, as a composition delivers a
-// solution to a running host: the desk, which the fixture installs at Acme.
-// No later start delivers it again.
+// compose delivers the host's own targets once, as a composition delivers a
+// solution to a running host: the desk and the shelf, which the fixture
+// installs at Acme. No later start delivers them again.
 func (h *restartableHost) compose(t *testing.T) {
 	t.Helper()
 	p := h.process()
-	item := wireScope(restartSeededTarget+".item", "read")
-	deliverSolution(t, h.ctx, p.conn, h.releaseSigner, conformanceSolution{alias: restartSeededTarget, generation: 1,
-		ceilings: []*authorityv1.WorkScopeV1{wireScope(restartSeededTarget+".item", "read", "write")},
-		roles: map[string][]*authorityv1.WorkScopeV1{
-			domain.AdminRole: {wireScope(restartSeededTarget+".item", "read", "write")},
-			domain.UserRole:  {item},
-		}})
-	require.NoError(t, p.installations.ConvergeAuthority(h.ctx), "the fixture installs %s once it is delivered", restartSeededTarget)
+	for _, target := range []string{restartSeededTarget, restartShelf} {
+		item := target + ".item"
+		deliverSolution(t, h.ctx, p.conn, h.releaseSigner, conformanceSolution{alias: target, generation: 1,
+			ceilings: []*authorityv1.WorkScopeV1{wireScope(item, "read", "write")},
+			roles: map[string][]*authorityv1.WorkScopeV1{
+				domain.AdminRole:    {wireScope(item, "read", "write")},
+				domain.UserRole:     {wireScope(item, "read")},
+				domain.SolutionRole: {wireScope(item, "read", "write")},
+			}})
+	}
+	require.NoError(t, p.installations.ConvergeAuthority(h.ctx), "the fixture installs its targets once they are delivered")
 }
 
 // process is the start serving now.
@@ -471,13 +477,15 @@ func (h *restartableHost) singleUse(ctx context.Context, token, audience string)
 	if err != nil {
 		return "", err
 	}
-	installation, err := p.svc.WorkContextAudienceInstallation(ctx, fixtureOrganization, audience)
+	all, err := p.core.Installations(ctx, authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}, fixtureOrganization)
 	if err != nil {
 		return "", err
 	}
-	if installation == "" {
-		return "", fmt.Errorf("%s is not installed at %s", audience, fixtureOrganization)
+	i := slices.IndexFunc(all, func(inst domain.Installation) bool { return inst.Target == audience && inst.Status == domain.Active })
+	if i < 0 {
+		return "", fmt.Errorf("%s is not installed active at %s", audience, fixtureOrganization)
 	}
+	installation := all[i].ID
 	minter := &workcontext.Authority{Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, Key: ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:]),
 		Revisions: p.core.Revisions(), Seals: p.core.Seals(), MaxTTL: authority.DefaultMaxTTL}
 	minted, _, err := minter.Start(ctx, workcontext.StartInput{
