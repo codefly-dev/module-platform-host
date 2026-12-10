@@ -240,6 +240,61 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.authority.access_forgotten": {
+      "address": "saas.authority.access_forgotten",
+      "title": "saas.authority.access_forgotten",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.access_forgotten"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.access_granted": {
+      "address": "saas.authority.access_granted",
+      "title": "saas.authority.access_granted",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.access_granted"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.access_revoked": {
+      "address": "saas.authority.access_revoked",
+      "title": "saas.authority.access_revoked",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.access_revoked"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.agent_tools_declared": {
+      "address": "saas.authority.agent_tools_declared",
+      "title": "saas.authority.agent_tools_declared",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.agent_tools_declared"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.agent_tools_withdrawn": {
+      "address": "saas.authority.agent_tools_withdrawn",
+      "title": "saas.authority.agent_tools_withdrawn",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.agent_tools_withdrawn"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.authority.decision_refused": {
       "address": "saas.authority.decision_refused",
       "title": "saas.authority.decision_refused",
@@ -422,6 +477,50 @@
       "messages": {
         "envelope": {
           "$ref": "#/components/messages/saas.authority.session_ended"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.suspension_lifted": {
+      "address": "saas.authority.suspension_lifted",
+      "title": "saas.authority.suspension_lifted",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.suspension_lifted"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.suspension_placed": {
+      "address": "saas.authority.suspension_placed",
+      "title": "saas.authority.suspension_placed",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.suspension_placed"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.synthetic_identity_configured": {
+      "address": "saas.authority.synthetic_identity_configured",
+      "title": "saas.authority.synthetic_identity_configured",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.synthetic_identity_configured"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.synthetic_identity_removed": {
+      "address": "saas.authority.synthetic_identity_removed",
+      "title": "saas.authority.synthetic_identity_removed",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.synthetic_identity_removed"
         }
       },
       "x-visibility": "external",
@@ -2033,6 +2132,39 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.team.identity_provider_group_mapped": {
+      "address": "saas.team.identity_provider_group_mapped",
+      "title": "saas.team.identity_provider_group_mapped",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.team.identity_provider_group_mapped"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.team.identity_provider_group_unmapped": {
+      "address": "saas.team.identity_provider_group_unmapped",
+      "title": "saas.team.identity_provider_group_unmapped",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.team.identity_provider_group_unmapped"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.team.identity_provider_groups_applied": {
+      "address": "saas.team.identity_provider_groups_applied",
+      "title": "saas.team.identity_provider_groups_applied",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.team.identity_provider_groups_applied"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.team.member_added": {
       "address": "saas.team.member_added",
       "title": "saas.team.member_added",
@@ -2511,6 +2643,41 @@
       },
       "title": "saas publishes saas.auth.sso_jit_provisioned"
     },
+    "send:saas.authority.access_forgotten": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.access_forgotten"
+      },
+      "title": "saas publishes saas.authority.access_forgotten"
+    },
+    "send:saas.authority.access_granted": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.access_granted"
+      },
+      "title": "saas publishes saas.authority.access_granted"
+    },
+    "send:saas.authority.access_revoked": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.access_revoked"
+      },
+      "title": "saas publishes saas.authority.access_revoked"
+    },
+    "send:saas.authority.agent_tools_declared": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.agent_tools_declared"
+      },
+      "title": "saas publishes saas.authority.agent_tools_declared"
+    },
+    "send:saas.authority.agent_tools_withdrawn": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.agent_tools_withdrawn"
+      },
+      "title": "saas publishes saas.authority.agent_tools_withdrawn"
+    },
     "send:saas.authority.decision_refused": {
       "action": "send",
       "channel": {
@@ -2629,6 +2796,34 @@
         "$ref": "#/channels/saas.authority.session_ended"
       },
       "title": "saas publishes saas.authority.session_ended"
+    },
+    "send:saas.authority.suspension_lifted": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.suspension_lifted"
+      },
+      "title": "saas publishes saas.authority.suspension_lifted"
+    },
+    "send:saas.authority.suspension_placed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.suspension_placed"
+      },
+      "title": "saas publishes saas.authority.suspension_placed"
+    },
+    "send:saas.authority.synthetic_identity_configured": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.synthetic_identity_configured"
+      },
+      "title": "saas publishes saas.authority.synthetic_identity_configured"
+    },
+    "send:saas.authority.synthetic_identity_removed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.synthetic_identity_removed"
+      },
+      "title": "saas publishes saas.authority.synthetic_identity_removed"
     },
     "send:saas.billing.checkout_started": {
       "action": "send",
@@ -3652,6 +3847,27 @@
       },
       "title": "saas publishes saas.team.deleted"
     },
+    "send:saas.team.identity_provider_group_mapped": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.team.identity_provider_group_mapped"
+      },
+      "title": "saas publishes saas.team.identity_provider_group_mapped"
+    },
+    "send:saas.team.identity_provider_group_unmapped": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.team.identity_provider_group_unmapped"
+      },
+      "title": "saas publishes saas.team.identity_provider_group_unmapped"
+    },
+    "send:saas.team.identity_provider_groups_applied": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.team.identity_provider_groups_applied"
+      },
+      "title": "saas publishes saas.team.identity_provider_groups_applied"
+    },
     "send:saas.team.member_added": {
       "action": "send",
       "channel": {
@@ -4005,6 +4221,41 @@
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
       },
+      "saas.authority.access_forgotten": {
+        "name": "saas.authority.access_forgotten",
+        "title": "saas.authority.access_forgotten",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.access_granted": {
+        "name": "saas.authority.access_granted",
+        "title": "saas.authority.access_granted",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.access_revoked": {
+        "name": "saas.authority.access_revoked",
+        "title": "saas.authority.access_revoked",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.agent_tools_declared": {
+        "name": "saas.authority.agent_tools_declared",
+        "title": "saas.authority.agent_tools_declared",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.agent_tools_withdrawn": {
+        "name": "saas.authority.agent_tools_withdrawn",
+        "title": "saas.authority.agent_tools_withdrawn",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
       "saas.authority.decision_refused": {
         "name": "saas.authority.decision_refused",
         "title": "saas.authority.decision_refused",
@@ -4120,6 +4371,34 @@
       "saas.authority.session_ended": {
         "name": "saas.authority.session_ended",
         "title": "saas.authority.session_ended",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.suspension_lifted": {
+        "name": "saas.authority.suspension_lifted",
+        "title": "saas.authority.suspension_lifted",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.suspension_placed": {
+        "name": "saas.authority.suspension_placed",
+        "title": "saas.authority.suspension_placed",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.synthetic_identity_configured": {
+        "name": "saas.authority.synthetic_identity_configured",
+        "title": "saas.authority.synthetic_identity_configured",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.synthetic_identity_removed": {
+        "name": "saas.authority.synthetic_identity_removed",
+        "title": "saas.authority.synthetic_identity_removed",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
@@ -5142,6 +5421,27 @@
       "saas.team.deleted": {
         "name": "saas.team.deleted",
         "title": "saas.team.deleted",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.team.identity_provider_group_mapped": {
+        "name": "saas.team.identity_provider_group_mapped",
+        "title": "saas.team.identity_provider_group_mapped",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.team.identity_provider_group_unmapped": {
+        "name": "saas.team.identity_provider_group_unmapped",
+        "title": "saas.team.identity_provider_group_unmapped",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.team.identity_provider_groups_applied": {
+        "name": "saas.team.identity_provider_groups_applied",
+        "title": "saas.team.identity_provider_groups_applied",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }

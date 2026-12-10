@@ -123,7 +123,7 @@ func (t journalledAccessTx) PutAccessGrant(g domain.AccessGrant) error {
 // DeleteAccessGrant removes the grant at key and records it ended: revoked,
 // or forgotten with the reference it was on.
 func (t journalledAccessTx) DeleteAccessGrant(key domain.AccessKey) (bool, error) {
-	held, err := t.Tx.AccessGrant(key)
+	held, err := t.AccessGrant(key)
 	if errors.Is(err, domain.ErrNotFound) {
 		return t.Tx.DeleteAccessGrant(key)
 	}
