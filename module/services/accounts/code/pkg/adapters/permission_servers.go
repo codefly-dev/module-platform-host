@@ -67,6 +67,9 @@ func configurePermissionServerKeys() error {
 	// (ConfigureAuthorityCore); an error here is therefore from a host with
 	// no such pass, which runs it again only at its next start.
 	if service != nil {
+		// The access interface verifies a context of the installed
+		// content-read class through the service that minted it.
+		service.SetInstalledContentReadVerifier(workContextSingleton)
 		if err := service.ConfigureAuthorityCore(context.Background(), plugin.WorkContextIssuer(), plugin.WorkContextKeyID(), plugin.Ed25519Key()); err != nil {
 			log := wool.Get(context.Background()).In("configurePermissionServerKeys")
 			if _, coreErr := service.AuthorityCore(); coreErr != nil {

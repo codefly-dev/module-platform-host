@@ -67,6 +67,10 @@ type authorityCoreState struct {
 	// unpermitted are the modules this host refuses to serve, by name and by
 	// principal, each answering its name (refuseUnpermittedInProcess).
 	unpermitted map[string]string
+	// installedReads verifies a context of the installed content-read class
+	// for the access core (SetInstalledContentReadVerifier); nil, the
+	// authority core is asked, which refuses one.
+	installedReads atomic.Pointer[InstalledContentReadVerifier]
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {

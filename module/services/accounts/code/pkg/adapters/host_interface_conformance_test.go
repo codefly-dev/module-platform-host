@@ -219,7 +219,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	pagePayload, pageSource := conformancePage(t)
 	svc.SetFrontendArtifactSource(pageSource)
 	reconciler, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
-		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host",
+		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host", Envelopes: svc,
 	})
 	require.NoError(t, err)
 	svc.SetCompositionReconcile(reconciler.RunOnce)
@@ -717,16 +717,11 @@ func runHostInterfaceFixture(t *testing.T) {
 	// paths, as above. This host serves no revision minimum (its store keeps
 	// no order of every change that can alter a decision), so H21 holds it to
 	// refusing each one; and it has one clock, the wall's, so the expiry case
-	// waits in real time. OPEN: no InstalledRead is named, so the owner-alone
-	// leg of H11 is skipped by name and not proven here. accounts has an
-	// installed content-read class, minted by its own Work Context service,
-	// and the access core verifies a forwarded context through the authority
-	// core, which refuses one of that class at verification (its seal, its
-	// epochs, its hop's principal and its binding are this host's own
-	// records, not the core's): business.Service.newAccessService, and the
-	// case "an installed content-read context ... is refused by the access
-	// core" below.
-	conformance.RunAccess(t, conn, registeredDescriptors(t), conformance.AccessCase{
+	// waits in real time. It runs among the harness's last cases, with the
+	// installed content-read class named (InstalledRead, the owner-alone leg
+	// of H11): the class is an envelope's to declare, and the envelope
+	// written for it becomes every module's ceiling.
+	accessCase := conformance.AccessCase{
 		SolutionPrincipalCase: conformance.SolutionPrincipalCase{
 			Organization: fixtureOrganization, OtherOrganization: globexOrganization, Generation: 1,
 			A:     conformance.SolutionUnderTest{Solution: "access-a", Credential: credential("access-a")},
@@ -751,7 +746,7 @@ func runHostInterfaceFixture(t *testing.T) {
 			HostCoordinate:     "conformance-host", HostDomain: "acme",
 		},
 		CollectionKind: "access.collection",
-	})
+	}
 
 	// Teams beyond the suite, on this host's own store.
 	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
@@ -2018,13 +2013,19 @@ installations:
 		residue.grant = writeEnvelope
 		testReadBindingHeldToTheRole(t, residue)
 	})
-	// Why the access suite names no InstalledRead: a context of this host's
-	// installed content-read class is minted by its own Work Context service
-	// and the access core, which verifies through the authority core, refuses
-	// it before deciding.
-	t.Run("an installed content-read context of this host's own Work Context service is refused by the access core, not decided", func(t *testing.T) {
-		testInstalledContentReadIsRefusedByTheAccessCore(t, accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
-			admin: signIn("fixture-alex"), reader: signIn("fixture-maya"), readerID: conformanceMaya})
+	// Last of all, for the same reason: the installed content-read class is
+	// an envelope's to declare, so the access suite, which is given it, runs
+	// here, and then what the suite does not ask of the class.
+	installedReads := &accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
+		admin: signIn("fixture-alex"), signIn: signIn, readerToken: "fixture-maya", readerID: conformanceMaya}
+	// The suite delivers its store and its solutions under the envelopes the
+	// cases above committed, which name none of them: the class's envelope
+	// is written first, so the store is in the registry it is delivered into.
+	installedReads.declare(true)
+	accessCase.InstalledRead = installedReads.installedRead(t)
+	conformance.RunAccess(t, conn, registeredDescriptors(t), accessCase)
+	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {
+		testInstalledContentReadIsDecidedOnItsOwnerAlone(t, installedReads)
 	})
 	// Enforcement beyond the suite, on this host's own store. It rebuilds the
 	// core as a restart does, so it runs after everything that holds the first.
