@@ -199,6 +199,10 @@ func runHostInterfaceFixture(t *testing.T) {
 		"conformance-dependency", "conformance-dependency-desk", "conformance-consent-caller"} {
 		deliveryWorkloads[module] = credential(module)
 	}
+	// The freshness cases' actors (conformanceEnforcementWorkloads).
+	for _, module := range conformanceEnforcementWorkloads {
+		deliveryWorkloads[module] = credential(module)
+	}
 	deliveryCredential := func(module string) string {
 		if workload, ok := deliveryWorkloads[module]; ok {
 			return workload
@@ -235,6 +239,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc,
 	})
 	require.NoError(t, workContextSingleton.configureErr)
+	// What this host states of enforcement, set as its boot sets it from the
+	// federation group, before the core is built from it.
+	svc.SetAuthorityEnforcement(conformanceEnforcement(t))
 	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.conformance.test", "conformance-1", key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
@@ -475,7 +482,8 @@ func runHostInterfaceFixture(t *testing.T) {
 	alex := alexPerson
 	// Work nobody is present for: a synthetic identity and an agent's tool
 	// declaration, configured through this host's operator paths.
-	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule})
+	decisions := &decisionTap{}
+	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule, tap: decisions})
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
@@ -520,6 +528,9 @@ func runHostInterfaceFixture(t *testing.T) {
 			},
 		},
 		Synthetic: syntheticCase, AgentBounds: agentBoundsCase,
+		// The decisions the core told this host and the ceiling its
+		// configuration states (host_interface_enforcement_fixture_test.go).
+		Enforcement: conformanceEnforcementCase(svc, decisions),
 		Audience: "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
 		// The installed proposals solution and its own workload. Its roles name

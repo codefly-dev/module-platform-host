@@ -54,12 +54,17 @@ const (
 type decisionTap struct {
 	mu   sync.Mutex
 	kept []authority.Decision
+	// all is every decision told, none dropped: the enforcement cases count
+	// the decisions one ask left by position (decisionTap.all).
+	all []conformance.DecisionRecord
 }
 
 func (d *decisionTap) record(decision authority.Decision) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.kept = append(d.kept, decision)
+	d.all = append(d.all, conformance.DecisionRecord{ID: decision.ID, Kind: string(decision.Kind), Outcome: string(decision.Outcome),
+		Code: decision.Code, Reason: decision.Reason, Audience: decision.Audience, Method: decision.Method, Owner: decision.Owner, Advisory: decision.Advisory})
 	if over := len(d.kept) - decisionsKept; over > 0 {
 		d.kept = slices.Delete(d.kept, 0, over)
 	}
@@ -85,6 +90,9 @@ type unattendedHarness struct {
 	core          *authority.Service
 	credential    func(name string) string
 	installModule func(ctx context.Context, module string) error
+	// tap is told every decision of the core; the harness reads it for the
+	// enforcement cases too. nil: unattendedCases makes its own.
+	tap *decisionTap
 }
 
 func coreScope(kind string, actions ...string) *basev1.WorkScopeV1 {
@@ -140,7 +148,10 @@ func unattendedCases(t *testing.T, ctx context.Context, h unattendedHarness) (*c
 	// Every decision the core tells this host, admitted checks included: the
 	// audit journal deliberately records no admitted check, so the suite
 	// reads them from the tap.
-	tap := &decisionTap{}
+	tap := h.tap
+	if tap == nil {
+		tap = &decisionTap{}
+	}
 	h.svc.SetAuthorityDecisionObserver(tap.record)
 	t.Cleanup(func() { h.svc.SetAuthorityDecisionObserver(nil) })
 
