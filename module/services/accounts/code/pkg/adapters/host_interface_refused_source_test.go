@@ -10,21 +10,39 @@ package adapters
 // other audiences. This holds the host to refusing each shape of it, at the
 // audience it is addressed to, on the same restartable host and composition:
 // the module's own capability, its installation's, a hop it made on a
-// person's capability, and a synthetic identity it minted; and to issuing no
-// hop on any of them, to any module. The same four shapes obtained through a
-// module the host still lists stand throughout, and once the module is listed
-// again by the next start, everything it obtained is served again.
+// person's capability, a capability it was issued on a person's delegation,
+// and a synthetic identity it minted; and to issuing no hop on any of them,
+// to any module. The same shapes obtained through a module the host still
+// lists stand throughout, and once the module is listed again by the next
+// start, everything it obtained is served again.
+//
+// The host applies no rule of its own here. The authority core does, in the
+// verification every entry point passes through (its unserved-module rule),
+// from the one thing this host states: the modules it lists for the
+// in-process profile (authority.Config.PermitsInProcess). So a refusal here
+// is the core's, made after the capability verified: a forged one is refused
+// as unverified and told nothing of which modules this host serves
+// (TestAccountsTellsAForgedCapabilityNothingOfAModuleItNoLongerServes).
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
+	"strings"
 	"testing"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/codefly-dev/core/workcontext"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
+	"accounts/pkg/business"
+	auditv1 "accounts/pkg/gen/host/audit/v1"
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
+	notificationv1 "accounts/pkg/gen/host/notification/v1"
 )
 
 // obtained is one capability a module obtained: where it is addressed, and a
@@ -58,11 +76,15 @@ func (w unlistedModuleWorld) obtainedThrough(module string) map[string]obtained 
 	synthetic, err := client.Issue(w.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Synthetic{Synthetic: &authorityv1.SyntheticIdentityRef{IdentityId: identity}},
 		Actor: credential, Audience: restartSeededTarget})
 	require.NoError(t, err, "%s mints a synthetic identity", module)
+	// What Remi delegates to the module, which it is then issued with nobody
+	// present: no session and no parent, the delegation alone.
+	_, delegated := w.delegated(module)
 	out := map[string]obtained{
-		"a hop it made on a person's capability": {hop.GetToken(), unlistedStore, unlistedRowKind},
-		"its own capability":                     {own.GetToken(), unlistedVault, unlistedBlobKind},
-		"its installation's capability":          {agent.GetToken(), unlistedStore, unlistedRowKind},
-		"a synthetic identity it minted":         {synthetic.GetToken(), restartSeededTarget, restartSeededTarget + ".item"},
+		"a hop it made on a person's capability":             {hop.GetToken(), unlistedStore, unlistedRowKind},
+		"a capability issued on a person's delegation to it": {delegated, unlistedStore, unlistedRowKind},
+		"its own capability":                                 {own.GetToken(), unlistedVault, unlistedBlobKind},
+		"its installation's capability":                      {agent.GetToken(), unlistedStore, unlistedRowKind},
+		"a synthetic identity it minted":                     {synthetic.GetToken(), restartSeededTarget, restartSeededTarget + ".item"},
 	}
 	for shape, o := range out {
 		decoded, err := workcontext.Decode(o.token)
@@ -71,6 +93,43 @@ func (w unlistedModuleWorld) obtainedThrough(module string) map[string]obtained 
 		require.NotEqual(t, module, o.audience, "%s is addressed to another audience than the module's own", shape)
 	}
 	return out
+}
+
+// delegated is a delegation Remi makes to module, of the rows they read
+// through it, and the capability the module's workload is issued on it at the
+// store.
+func (w unlistedModuleWorld) delegated(module string) (delegation, token string) {
+	w.t.Helper()
+	client := w.probe.authority()
+	// What Remi holds of the store's rows through the module is what a hop
+	// the module makes for them carries: that, exactly, is delegated.
+	root, err := w.probe.issue(restartSeededToken, module)
+	require.NoError(w.t, err)
+	hop, err := client.Issue(w.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: root},
+		Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(module, module)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
+	require.NoError(w.t, err)
+	var rows []*authorityv1.WorkScopeV1
+	for _, held := range hop.GetContext().GetAuthorityScopes() {
+		if held.GetResourceKind() == unlistedRowKind {
+			rows = append(rows, held)
+		}
+	}
+	require.NotEmpty(w.t, rows, "Remi holds none of the store's rows through %s", module)
+	d, err := client.Delegate(w.probe.signIn(restartSeededToken), &authorityv1.DelegateRequest{Module: module,
+		Scopes: rows, Purpose: "what a module the host stops serving was delegated"})
+	require.NoError(w.t, err, "Remi delegates to %s what they hold through it: %v", module, rows)
+	out, err := w.onDelegation(module, d.GetDelegationId())
+	require.NoError(w.t, err, "%s is issued on Remi's delegation", module)
+	return d.GetDelegationId(), out
+}
+
+// onDelegation asks, as module's workload, for a capability at the store on
+// a delegation made to it.
+func (w unlistedModuleWorld) onDelegation(module, delegation string) (string, error) {
+	out, err := w.probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{
+		As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: delegation}},
+		Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(module, module)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
+	return out.GetToken(), err
 }
 
 // asks are the three questions asked about a capability at its audience.
@@ -119,9 +178,11 @@ func TestAccountsRefusesEverywhereWhatAModuleItNoLongerServesObtained(t *testing
 		}
 	})
 	t.Run("no hop is issued on what the module obtained, by a module the host serves, to any audience", func(t *testing.T) {
-		err := w.deeper(refused["a hop it made on a person's capability"].token)
-		require.True(t, notServedRefusal(err), "the store's hop to the vault on the unlisted module's hop: %v", err)
-		require.Contains(t, status.Convert(err).Message(), unlistedModule)
+		for _, shape := range []string{"a hop it made on a person's capability", "a capability issued on a person's delegation to it"} {
+			err := w.deeper(refused[shape].token)
+			require.True(t, notServedRefusal(err), "the store's hop to the vault on %s: %v", shape, err)
+			require.Contains(t, status.Convert(err).Message(), unlistedModule)
+		}
 	})
 	t.Run("the same shapes through a module the host lists stand, and so does a person's own capability", func(t *testing.T) {
 		served(t, "after the restart", stands)
@@ -133,4 +194,227 @@ func TestAccountsRefusesEverywhereWhatAModuleItNoLongerServesObtained(t *testing
 		served(t, "listed again", refused)
 		served(t, "listed again", stands)
 	})
+}
+
+// A delegation a person made to a module while the host served it is issued
+// on by nobody once the host stops serving the module: the delegation stands
+// (nobody revoked it), and the module is issued nothing on it, at any
+// audience, until the host lists it again. What it was issued on the
+// delegation before is refused with the rest
+// (TestAccountsRefusesEverywhereWhatAModuleItNoLongerServesObtained).
+func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.T) {
+	w := composeUnlistedModuleWorld(t)
+	toUnlisted, before := w.delegated(unlistedModule)
+	toListed, _ := w.delegated(listedModule)
+	standing := func(t *testing.T, delegation string) bool {
+		t.Helper()
+		d, err := w.probe.authority().GetDelegation(w.probe.signIn(restartSeededToken), &authorityv1.GetDelegationRequest{DelegationId: delegation})
+		require.NoError(t, err, "the grantor reads their delegation")
+		return d.GetActive()
+	}
+	require.NoError(t, w.probe.check(before, unlistedStore))
+
+	w.restartListing(listedModule)
+
+	t.Run("the module is issued nothing on the delegation, which still stands", func(t *testing.T) {
+		_, err := w.onDelegation(unlistedModule, toUnlisted)
+		require.True(t, notServedRefusal(err), "an issue on the delegation by the unlisted module's workload: %v", err)
+		require.Contains(t, status.Convert(err).Message(), unlistedModule)
+		require.True(t, standing(t, toUnlisted), "the delegation was revoked by the host no longer listing its module: it is held, and nobody revoked it")
+	})
+	t.Run("what it was issued on the delegation before is refused at the store, and the store is issued no hop on it", func(t *testing.T) {
+		for ask, err := range w.asks(obtained{before, unlistedStore, unlistedRowKind}) {
+			require.True(t, notServedRefusal(err), "%s of what the module was issued on the delegation: %v", ask, err)
+		}
+		require.True(t, notServedRefusal(w.deeper(before)), "the store hops on what the unlisted module was issued on a delegation")
+	})
+	t.Run("a delegation to a module the host lists is issued on as before", func(t *testing.T) {
+		token, err := w.onDelegation(listedModule, toListed)
+		require.NoError(t, err)
+		require.NoError(t, w.probe.check(token, unlistedStore))
+	})
+	t.Run("another module is not issued on the delegation in its place", func(t *testing.T) {
+		_, err := w.probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{
+			As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: toUnlisted}},
+			Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(listedModule, listedModule)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+	})
+	t.Run("listed again by the next start, the module is issued on the same delegation, and what it held is served", func(t *testing.T) {
+		w.restartListing(unlistedModule, listedModule)
+		token, err := w.onDelegation(unlistedModule, toUnlisted)
+		require.NoError(t, err)
+		require.NoError(t, w.probe.check(token, unlistedStore))
+		require.NoError(t, w.probe.check(before, unlistedStore))
+	})
+}
+
+// reclaimed is token with its claims rewritten and signed again: by key, or,
+// with no key, left under the signature the host made for the claims it had.
+func reclaimed(t *testing.T, token string, rewrite func(*basev1.WorkContextV1), key ed25519.PrivateKey) string {
+	t.Helper()
+	payload, signature, found := strings.Cut(token, ".")
+	require.True(t, found)
+	raw, err := base64.RawURLEncoding.DecodeString(payload)
+	require.NoError(t, err)
+	claims := &basev1.WorkContextV1{}
+	require.NoError(t, proto.Unmarshal(raw, claims))
+	if rewrite != nil {
+		rewrite(claims)
+		raw, err = proto.MarshalOptions{Deterministic: true}.Marshal(claims)
+		require.NoError(t, err)
+	}
+	if key != nil {
+		signature = base64.RawURLEncoding.EncodeToString(ed25519.Sign(key, raw))
+	}
+	return base64.RawURLEncoding.EncodeToString(raw) + "." + signature
+}
+
+// A capability nobody at this host signed is refused as unverified, whatever
+// module its claims say it came through, and is told nothing of which
+// modules this host serves: the rule for an unserved module is applied to a
+// capability the core verified, never to claims read off a token before it
+// was. Three forgeries of a hop the unlisted module made, each presented at
+// the store, where the genuine one is addressed:
+//
+//   - its claims as they are, under a signature of a key that is not this
+//     host's: the claims name the unlisted module, and are nobody's;
+//   - its claims rewritten to say it came through the module the host lists,
+//     under the signature the host made for the claims it had;
+//   - those rewritten claims under a signature of the other key.
+//
+// Each is refused Unauthenticated at Check, the advisory Check and
+// ListResources, and the store is issued no hop on it, with the module
+// listed and with it unlisted alike, in words that name neither the module
+// nor that it is not served. The genuine one is served while the module is
+// listed and refused as not served once it is not: only the rewrite the host
+// did not sign would have laundered it, and it does not verify.
+func TestAccountsTellsAForgedCapabilityNothingOfAModuleItNoLongerServes(t *testing.T) {
+	w := composeUnlistedModuleWorld(t)
+	genuine := w.obtainedThrough(unlistedModule)["a hop it made on a person's capability"]
+	through := w.obtainedThrough(listedModule)["a hop it made on a person's capability"]
+	listedClaims, err := workcontext.Decode(through.token)
+	require.NoError(t, err)
+	_, foreign, err := ed25519.GenerateKey(nil)
+	require.NoError(t, err)
+	// The rewrite: every module the claims name becomes the listed one, as
+	// the same hop through the listed module names it, and nothing else of
+	// the claims changes.
+	launder := func(claims *basev1.WorkContextV1) {
+		as := listedClaims.Context().GetActorChain()
+		require.Len(t, claims.GetActorChain(), len(as))
+		for i, actor := range claims.GetActorChain() {
+			if actor.GetPrincipalKind() != "human" {
+				actor.PrincipalId = as[i].GetPrincipalId()
+			}
+		}
+	}
+	forged := map[string]string{
+		"the unlisted module's claims under another key's signature":           reclaimed(t, genuine.token, nil, foreign),
+		"claims rewritten to the listed module, under the host's signature":    reclaimed(t, genuine.token, launder, nil),
+		"claims rewritten to the listed module, under another key's signature": reclaimed(t, genuine.token, launder, foreign),
+	}
+	// What each forgery says of itself, read as a host that trusted claims
+	// before verifying them would read it.
+	names := func(token string) []string {
+		decoded, err := workcontext.Decode(token)
+		require.NoError(t, err, "the forgery is shaped as a capability: it is refused for its signature, not its form")
+		return authority.SourceModules(decoded.Context())
+	}
+	require.Contains(t, names(forged["the unlisted module's claims under another key's signature"]), unlistedModule)
+	for _, rewritten := range []string{"claims rewritten to the listed module, under the host's signature", "claims rewritten to the listed module, under another key's signature"} {
+		require.NotContains(t, names(forged[rewritten]), unlistedModule, "%s still names the unlisted module, so it launders nothing", rewritten)
+		require.Contains(t, names(forged[rewritten]), listedModule)
+	}
+	unverified := func(t *testing.T, when string) {
+		t.Helper()
+		for name, token := range forged {
+			answers := w.asks(obtained{token, unlistedStore, unlistedRowKind})
+			answers["the store's hop on it"] = w.deeper(token)
+			for ask, err := range answers {
+				require.Equal(t, codes.Unauthenticated, status.Code(err), "%s: %s of %s: %v", when, ask, name, err)
+				message := status.Convert(err).Message()
+				require.NotContains(t, message, "is not served", "%s: %s of %s is told a module is not served", when, ask, name)
+				require.NotContains(t, message, unlistedModule, "%s: %s of %s is told the module's name", when, ask, name)
+			}
+		}
+	}
+	served := func(t *testing.T, when string) {
+		t.Helper()
+		for ask, err := range w.asks(genuine) {
+			require.NoError(t, err, "%s: %s of the genuine hop", when, ask)
+		}
+		require.NoError(t, w.deeper(genuine.token), "%s: the store hops on the genuine hop", when)
+	}
+	served(t, "while the host lists the module")
+	unverified(t, "while the host lists the module")
+
+	w.restartListing(listedModule)
+	t.Run("unlisted, the genuine capability is refused as not served and each forgery as unverified, told nothing", func(t *testing.T) {
+		for ask, err := range w.asks(genuine) {
+			require.True(t, notServedRefusal(err), "%s of the genuine hop: %v", ask, err)
+		}
+		require.True(t, notServedRefusal(w.deeper(genuine.token)))
+		unverified(t, "with the module unlisted")
+	})
+	t.Run("listed again, the genuine capability is served and each forgery is still unverified", func(t *testing.T) {
+		w.restartListing(unlistedModule, listedModule)
+		served(t, "listed again")
+		unverified(t, "listed again")
+	})
+}
+
+// credentialAlone is what a module's workload asks of this host with its
+// credential and no capability: the calls in which nothing but the workload
+// names the module. Each answers the refusal, nil when it was served.
+func (w unlistedModuleWorld) credentialAlone(module, delegation string) map[string]error {
+	credential := w.h.credential(module, module)
+	actor := &authorityv1.WorkloadCredential{Credential: credential}
+	_, read := w.probe.authority().GetDelegation(w.ctx, &authorityv1.GetDelegationRequest{DelegationId: delegation, Actor: actor})
+	_, detach := w.probe.authority().DetachResource(w.ctx, &authorityv1.DetachResourceRequest{Actor: actor, OrganizationId: fixtureOrganization,
+		ResourceKind: module + ".item", ResourceId: "never-attached"})
+	_, declare := auditv1.NewAuditServiceClient(w.probe.wire()).DeclareEventTypes(w.ctx, &auditv1.DeclareEventTypesRequest{ActorCredential: credential,
+		Types: []*auditv1.EventType{{Name: "probe.asked"}}})
+	_, emit := auditv1.NewAuditServiceClient(w.probe.wire()).Emit(w.ctx, &auditv1.EmitRequest{ActorCredential: credential, OrganizationId: fixtureOrganization,
+		Type: "probe.asked", Subject: "probe", IdempotencyKey: business.NewIDString()})
+	_, notify := notificationv1.NewNotificationServiceClient(w.probe.wire()).NotifyOrgAdmins(w.ctx, &notificationv1.NotifyOrgAdminsRequest{ActorCredential: credential,
+		OrganizationId: fixtureOrganization, Notification: &notificationv1.Notification{Title: "probe", Body: "probe", IdempotencyKey: business.NewIDString()}})
+	return map[string]error{"GetDelegation, of a delegation made to it": read, "DetachResource, of a kind it serves": detach,
+		"audit DeclareEventTypes": declare, "audit Emit": emit, "notification NotifyOrgAdmins": notify}
+}
+
+// A GAP, RECORDED AND NOT CLOSED HERE. The authority core's rule for a module
+// its host does not serve reaches a module where a capability names it: as
+// the audience, as the module acting in an issue, as a module the capability
+// came through. It does not reach the calls a module's workload makes with
+// its credential alone, in which no capability names it: reading a
+// delegation made to it, releasing a resource of a kind it serves, declaring
+// and filing its audit events, asking for a notification. With the module
+// unlisted each of those is still served, as the cases below hold.
+//
+// This host's own gate, which the core's rule replaced, refused every one of
+// them: it refused to verify the unlisted module's workload as the module
+// (PermissionDenied, "is not served"), so nothing the workload asked was
+// answered. That gate is deleted and is not rebuilt around the core: the
+// rule is the core's to apply, and a host that re-applied part of it would
+// hide what the core leaves out. The finding is with the authority
+// repository; when the core refuses these, this test fails on its first
+// assertion and is rewritten to hold the refusals.
+func TestAModuleThisHostNoLongerServesIsStillAnsweredOnItsCredentialAlone(t *testing.T) {
+	w := composeUnlistedModuleWorld(t)
+	toUnlisted, _ := w.delegated(unlistedModule)
+	toListed, _ := w.delegated(listedModule)
+	for ask, err := range w.credentialAlone(unlistedModule, toUnlisted) {
+		require.NoError(t, err, "while the host lists the module: %s", ask)
+	}
+	w.restartListing(listedModule)
+	require.Equal(t, []string{unlistedModule}, w.h.process().svc.RefusedModules())
+	// The module is not served: it is issued nothing.
+	_, err := w.onDelegation(unlistedModule, toUnlisted)
+	require.True(t, notServedRefusal(err), "%v", err)
+	for ask, err := range w.credentialAlone(unlistedModule, toUnlisted) {
+		require.NoError(t, err, "the gap is closed, or moved: %s by the unlisted module's workload is now answered %v. Hold the refusal here instead", ask, err)
+	}
+	for ask, err := range w.credentialAlone(listedModule, toListed) {
+		require.NoError(t, err, "%s by a module the host lists", ask)
+	}
 }
