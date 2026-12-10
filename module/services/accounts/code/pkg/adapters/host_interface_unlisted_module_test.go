@@ -59,8 +59,8 @@ type unlistedModuleWorld struct {
 	installations map[string]string
 }
 
-// notServedRefusal is whether err is this host's refusal of a module it does
-// not serve.
+// notServedRefusal is whether err is the refusal of a module this host does
+// not serve: the authority core's, PermissionDenied and saying so.
 func notServedRefusal(err error) bool {
 	return status.Code(err) == codes.PermissionDenied && strings.Contains(status.Convert(err).Message(), "is not served")
 }
@@ -154,7 +154,7 @@ func TestAccountsServesNothingAtAModuleItNoLongerListsInProcess(t *testing.T) {
 		// an unserved module is told nothing of what anybody holds there.
 		err = w.listing(held[unlistedModule], unlistedModule, unlistedModule+".item")
 		require.True(t, notServedRefusal(err), "a listing at the unlisted module: %v", err)
-		// Its workload is not verified as it, so it makes no hop.
+		// It is issued nothing: its workload makes no hop.
 		_, err = probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: held[unlistedModule]},
 			Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(unlistedModule, unlistedModule)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
 		require.True(t, notServedRefusal(err), "a hop by the unlisted module's workload: %v", err)

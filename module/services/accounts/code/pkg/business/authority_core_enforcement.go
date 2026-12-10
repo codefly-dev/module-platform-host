@@ -4,8 +4,8 @@ package business
 // between a caller and its module's handlers (the hop, or the check in the
 // module's own SDK) and how long an enforcer may reuse an admitted Check
 // answer per method. The core decides both; this file holds the three things
-// that are this host's to state (AuthorityEnforcement) and what it does about
-// a module the store holds in-process that it no longer lists.
+// that are this host's to state (AuthorityEnforcement) and what it tells its
+// operator of a module the store holds in-process that it no longer lists.
 
 import (
 	"context"
@@ -102,9 +102,23 @@ func (e AuthorityEnforcement) permitsInProcess(module string) bool {
 	return slices.Contains(e.InProcessModules, module)
 }
 
-// SetAuthorityEnforcement states this host's enforcement configuration. It is
-// read when the core is built (ConfigureAuthorityCore), so it is set before:
-// a host that never sets it runs on the zero value.
+// permitsInProcess is whether this host lists module for the in-process
+// enforcement profile, as its configuration stands now: the one thing the
+// authority core asks this host to decide which composed modules it serves
+// (authority.Config.PermitsInProcess). The core asks it on every issue and
+// check, inside a read of its store, so it answers from memory.
+func (s *Service) permitsInProcess(module string) bool {
+	state := s.authorityCoreState()
+	state.mu.RLock()
+	defer state.mu.RUnlock()
+	return state.enforcement.permitsInProcess(module)
+}
+
+// SetAuthorityEnforcement states this host's enforcement configuration. The
+// ceiling and whether a profile is required are read when the core is built
+// (ConfigureAuthorityCore), so it is set before: a host that never sets it
+// runs on the zero value. The listed modules are read whenever the core asks
+// (permitsInProcess), so the core decides by the list as last stated.
 func (s *Service) SetAuthorityEnforcement(e AuthorityEnforcement) {
 	e.InProcessModules = slices.Clone(e.InProcessModules)
 	state := s.authorityCoreState()
@@ -123,89 +137,49 @@ func (s *Service) AuthorityEnforcement() AuthorityEnforcement {
 	return out
 }
 
-// refuseUnpermittedInProcess finds the composed modules the store holds under
+// noteUnpermittedInProcess reads the composed modules the store holds under
 // the in-process profile that this host's configuration does not list
 // (authority.Service.UnpermittedInProcess): a permission withdrawn since the
-// module was composed, which the store outlived. Each is refused from now on,
-// by name and by principal (RefusedModule), and named as an error when the
-// set changes. The core refuses its next delivery under that profile. The
-// host goes on serving everything else: refusing to start would take every
-// organization, and the kill switches, down with one module.
+// module was composed, which the store outlived. It refuses nothing: the
+// authority core refuses each of them itself, wherever the module is reached
+// and wherever what it obtained is presented (the core's unserved-module
+// rule), deciding from the listing this host states
+// (authority.Config.PermitsInProcess) and the store, on every call. This
+// keeps the names for an operator to read (RefusedModules) and says so in
+// the log when the set changes. The host goes on serving everything else:
+// refusing to start would take every organization, and the kill switches,
+// down with one module.
 //
-// It runs when the core is built and after every delivery pass, so a module
-// redelivered behind the hop, the one way back that needs no restart, is
-// served again by the pass that composed it.
-func (s *Service) refuseUnpermittedInProcess(ctx context.Context, core *authority.Service) error {
+// It runs when the core is built and after every delivery pass, so the names
+// follow a module redelivered behind the hop, the one way back that needs no
+// restart.
+func (s *Service) noteUnpermittedInProcess(ctx context.Context, core *authority.Service) error {
 	names, err := core.UnpermittedInProcess(ctx)
 	if err != nil {
 		return fmt.Errorf("authority core: read the modules held in-process that this host does not list: %w", err)
 	}
-	refused := map[string]string{}
-	if len(names) > 0 {
-		store, ok := s.store.(AuthorityCoreStore)
-		if !ok {
-			return fmt.Errorf("%w: the store keeps no authority core records", ErrAuthorityCoreUnconfigured)
-		}
-		err := store.AuthorityCoreWithConsent(s.moduleConsent).Read(ctx, func(tx authority.Tx) error {
-			clear(refused)
-			for _, name := range names {
-				refused[name] = name
-				if m, err := tx.ModuleNamed(name); err == nil && m.Principal != "" {
-					refused[m.Principal] = name
-				}
-			}
-			return nil
-		})
-		if err != nil {
-			return fmt.Errorf("authority core: read the principals of the modules this host refuses: %w", err)
-		}
-	}
 	state := s.authorityCoreState()
 	state.mu.Lock()
-	before := unpermittedNames(state.unpermitted)
-	state.unpermitted = refused
+	before := state.unpermitted
+	state.unpermitted = names
 	state.mu.Unlock()
 	if !slices.Equal(before, names) && len(names) > 0 {
-		wool.Get(ctx).In("refuseUnpermittedInProcess").Error(
-			"modules are held under the in-process enforcement profile, which this host's configuration does not list for them: nothing is issued or checked at them and their workloads are not verified, until AUTHORITY_IN_PROCESS_MODULES lists them or they are delivered behind the hop",
+		wool.Get(ctx).In("noteUnpermittedInProcess").Error(
+			"modules are held under the in-process enforcement profile, which this host's configuration does not list for them: nothing is issued or checked at them, they are issued nothing, and what they obtained is admitted nowhere, until AUTHORITY_IN_PROCESS_MODULES lists them or they are delivered behind the hop",
 			wool.Field("modules", strings.Join(names, ",")))
 	}
 	return nil
 }
 
-func unpermittedNames(refused map[string]string) []string {
-	var out []string
-	for _, name := range refused {
-		out = append(out, name)
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
-// RefusedModules names the composed modules this host refuses to serve
-// because the store holds them under the in-process enforcement profile and
-// its configuration does not list them: what an operator reads to know why a
-// module answers nothing. Empty on a host that refuses none.
+// RefusedModules names the composed modules the authority core refuses to
+// serve on this host because the store holds them under the in-process
+// enforcement profile and its configuration does not list them, as of the
+// last time they were read (noteUnpermittedInProcess): what an operator reads
+// to know why a module answers nothing. Empty on a host that refuses none.
+// It decides nothing: the core does, on every call.
 func (s *Service) RefusedModules() []string {
 	state := s.authorityCoreState()
 	state.mu.RLock()
 	defer state.mu.RUnlock()
-	return unpermittedNames(state.unpermitted)
-}
-
-// ErrModuleNotServed reports a module this host refuses to serve
-// (RefusedModules).
-var ErrModuleNotServed = fmt.Errorf("the module is not served")
-
-// RefusedModule is the refusal of a module this host does not serve
-// (RefusedModules), named by its name or its principal; nil for any other.
-func (s *Service) RefusedModule(module string) error {
-	state := s.authorityCoreState()
-	state.mu.RLock()
-	name, refused := state.unpermitted[module]
-	state.mu.RUnlock()
-	if !refused {
-		return nil
-	}
-	return fmt.Errorf("%w: %s is held under the in-process enforcement profile, which this host's configuration does not list for it: it is not served until the host lists it, or it is delivered behind the hop", ErrModuleNotServed, name)
+	return slices.Clone(state.unpermitted)
 }

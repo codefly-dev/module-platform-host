@@ -1546,11 +1546,24 @@ four things.
   compare it to the claims they authenticated and refuse a call on any
   difference (`host_interface_check_claims_test.go`).
 - **A module the store holds in-process that the configuration no longer
-  lists is served nothing** (`business.Service.RefusedModule`): no check, no
-  issue at it and no workload verified as it, each refused `PermissionDenied`
-  by name, until it is listed again or delivered behind the hop. The rest of
-  the host goes on serving. `RefusedModules` names them; the set is read when
-  the core is built and after every delivery pass.
+  lists is served nothing, and what it obtained is admitted nowhere.** The
+  rule is the authority core's (its `unserved.go`), applied from the one
+  thing this host states, the list (`authority.Config.PermitsInProcess`,
+  `business.Service.permitsInProcess`, read as the list stands when the core
+  asks): no check, advisory check or resource listing at it, nothing issued
+  at it or to it, and every capability that came through it (its own, its
+  installation's, a hop it made, one issued on a delegation to it, a
+  synthetic identity it minted) refused at every audience and as a parent,
+  each `PermissionDenied` by name, until it is listed again or delivered
+  behind the hop. The rest of the host goes on serving. This host applies no
+  rule of its own: do not add one beside the core's. `RefusedModules` names
+  the modules for an operator, as read when the core is built and after every
+  delivery pass; it decides nothing. **Not covered by the core's rule:** what
+  the module's workload asks with its credential alone (reading a delegation
+  made to it, `DetachResource`, `host.audit.v1`, `host.notification.v1`) is
+  still served
+  (`TestAModuleThisHostNoLongerServesIsStillAnsweredOnItsCredentialAlone`);
+  that is a finding with the authority repository, not a gate to rebuild here.
 
 ## Canonical solution installation
 

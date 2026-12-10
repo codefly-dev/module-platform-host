@@ -85,8 +85,6 @@ func coreStatus(err error) error {
 		return status.Error(codes.Unauthenticated, err.Error())
 	case errors.Is(err, authority.ErrConflict):
 		return status.Error(codes.Aborted, err.Error())
-	case errors.Is(err, business.ErrModuleNotServed):
-		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, business.ErrAuthorityCoreUnconfigured):
 		return status.Error(codes.Unavailable, err.Error())
 	}
@@ -169,11 +167,6 @@ func workload(ctx context.Context, credential, which string) (authority.Workload
 		refusal, _ := classifyCredentialError(ctx, err, which)
 		return authority.Workload{}, refusal
 	}
-	// A module this host does not serve calls nothing: its workload is not
-	// verified as it (business.Service.RefusedModule).
-	if err := service.RefusedModule(module); err != nil {
-		return authority.Workload{}, coreStatus(err)
-	}
 	tenant, err := service.ModuleTenant(ctx, module)
 	if err != nil {
 		return authority.Workload{}, status.Errorf(codes.Unavailable, "the module registry could not be read current: %v", err)
@@ -225,57 +218,11 @@ func oneRead(ctx context.Context, ask func(context.Context) error) error {
 	return service.WithAuthoritySnapshot(ctx, ask)
 }
 
-// notServed refuses a question about token asked at audience, or a hop asked
-// on it to audience, when this host
-// does not serve the audience (business.Service.RefusedModule), or does not
-// serve a module the capability came through, whatever audience it is
-// addressed to: a module's own capability, an installation's, a hop the
-// module made, a synthetic identity it minted (authority.SourceModules).
-// Refusing a module at its own audience alone would leave everything it
-// obtained for other audiences good there until it expired.
-//
-// A person's own capability, with no hop made on it, names no module and is
-// not refused here: no module obtained it.
-//
-// The sources are read from the claims the token carries, before it is
-// verified. Unverified claims decide nothing but a refusal: whoever asked
-// goes on to the core, which verifies the capability before anything is
-// answered, so a forged claim earns a refusal and nothing else. A token that
-// does not decode is the core's to refuse.
-//
-// It is this host's own gate, in this one function, and it is to be deleted:
-// the rule belongs to the authority core, which names the sources
-// (authority.SourceModules) and applies them nowhere yet. Once the core
-// refuses a capability that came through a module its host does not serve,
-// at Check, the advisory Check, ListResources and a hop, every call of this
-// function is replaced by the core's refusal, and the cases of
-// host_interface_refused_source_test.go hold the host to the same answers.
-func notServed(token, audience string) error {
-	if err := service.RefusedModule(audience); err != nil {
-		return coreStatus(err)
-	}
-	decoded, err := workcontext.Decode(token)
-	if err != nil {
-		return nil
-	}
-	for _, module := range authority.SourceModules(decoded.Context()) {
-		if err := service.RefusedModule(module); err != nil {
-			return coreStatus(err)
-		}
-	}
-	return nil
-}
-
 // Check verifies a capability for the audience the caller is and, when a
 // method is named, applies what the audience's delivery declares for it.
 func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckRequest) (*authorityv1.CheckResponse, error) {
 	core, err := authorityCore()
 	if err != nil {
-		return nil, err
-	}
-	// A module this host does not serve admits nothing, and what came
-	// through one is admitted nowhere (notServed).
-	if err := notServed(req.GetToken(), req.GetAudience()); err != nil {
 		return nil, err
 	}
 	// The decision this check records is named here and returned to the
@@ -332,10 +279,6 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 	}
 	r := authority.IssueRequest{Audience: req.GetAudience(), Binding: req.GetOperationBindingId(), Operation: req.GetOperation(),
 		Organization: req.GetOrganizationId(), Scopes: scopesFromWire(req.GetScopes()), TTL: time.Duration(req.GetTtlSeconds()) * time.Second}
-	// Nothing is issued at a module this host does not serve.
-	if err := service.RefusedModule(r.Audience); err != nil {
-		return nil, coreStatus(err)
-	}
 	var out authority.Issued
 	switch as := req.GetAs().(type) {
 	case *authorityv1.IssueRequest_Person:
@@ -406,11 +349,6 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 		if werr != nil {
 			return nil, werr
 		}
-		// No hop is issued on what came through a module this host does not
-		// serve, whoever hops and wherever to (notServed).
-		if err := notServed(as.ParentToken, r.Audience); err != nil {
-			return nil, err
-		}
 		err = oneRead(ctx, func(ctx context.Context) (err error) {
 			out, err = core.IssueChild(ctx, as.ParentToken, w, r)
 			return err
@@ -450,11 +388,6 @@ func (s *HostAuthorityServer) issued(out authority.Issued) (*authorityv1.IssueRe
 func (s *HostAuthorityServer) ListResources(ctx context.Context, req *authorityv1.ListResourcesRequest) (*authorityv1.ListResourcesResponse, error) {
 	core, err := authorityCore()
 	if err != nil {
-		return nil, err
-	}
-	// A module this host does not serve is answered nothing, as at Check;
-	// and neither is a capability that came through one (notServed).
-	if err := notServed(req.GetToken(), req.GetAudience()); err != nil {
 		return nil, err
 	}
 	var grants []authority.Grant
