@@ -2431,6 +2431,10 @@ func discoverOIDCValidator(provider string, defaultAudienceToClientID bool) (val
 		JWKSURL:       jwksURL,
 		Audience:      identityEnv("IDENTITY_AUDIENCE"),
 		OrgClaim:      identityEnvOrDefault("IDENTITY_ORG_CLAIM", "organization_id"),
+		// The claim a person's groups are read from at sign-in, to feed the
+		// teams an organisation mapped to them (IDENTITY_GROUP_CLAIM, which
+		// the header-jwt mode reads for its group gate).
+		GroupsClaim: identityEnvOrDefault("IDENTITY_GROUP_CLAIM", oidc.DefaultGroupsClaim),
 		ClientIDClaim: identityEnv("IDENTITY_CLIENT_ID_CLAIM"),
 		ClientID:      clientID,
 		// Providers that return the verified profile in the token response

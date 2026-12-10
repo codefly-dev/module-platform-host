@@ -226,6 +226,14 @@ func (s *Service) Authenticate(ctx context.Context, req *gen.AuthenticateRequest
 		return nil, w.Wrapf(err, "sign-in refused")
 	}
 
+	// What the provider's verified token says of the person's groups is
+	// applied before anything is minted: a person the provider took out of a
+	// group holds none of its team's roles in the session this sign-in opens,
+	// and everything they were issued through it is refused from here on.
+	if err := s.applySignInGroups(ctx, claims, identity); err != nil {
+		return nil, w.Wrapf(err, "sign-in refused: the identity provider's groups could not be applied")
+	}
+
 	if enrolled && !fixtureMFAWasVerified {
 		mfaToken, err := s.BeginMFALogin(ctx, identity)
 		if err != nil {

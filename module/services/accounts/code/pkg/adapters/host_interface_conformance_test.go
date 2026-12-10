@@ -745,6 +745,11 @@ func runHostInterfaceFixture(t *testing.T) {
 	// Teams beyond the suite, on this host's own store.
 	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
 
+	// Teams fed by identity-provider groups: the versioned feed, the sign-in's
+	// group claim against a fake provider, and this host's part of the
+	// production profile (host_interface_production_groups_test.go).
+	testHostIdentityProviderGroups(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
+
 	// Unattended work beyond the suite, on this host's own store.
 	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
 
