@@ -2165,6 +2165,17 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.team.identity_provider_groups_rebaselined": {
+      "address": "saas.team.identity_provider_groups_rebaselined",
+      "title": "saas.team.identity_provider_groups_rebaselined",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.team.identity_provider_groups_rebaselined"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.team.member_added": {
       "address": "saas.team.member_added",
       "title": "saas.team.member_added",
@@ -3868,6 +3879,13 @@
       },
       "title": "saas publishes saas.team.identity_provider_groups_applied"
     },
+    "send:saas.team.identity_provider_groups_rebaselined": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.team.identity_provider_groups_rebaselined"
+      },
+      "title": "saas publishes saas.team.identity_provider_groups_rebaselined"
+    },
     "send:saas.team.member_added": {
       "action": "send",
       "channel": {
@@ -5442,6 +5460,13 @@
       "saas.team.identity_provider_groups_applied": {
         "name": "saas.team.identity_provider_groups_applied",
         "title": "saas.team.identity_provider_groups_applied",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.team.identity_provider_groups_rebaselined": {
+        "name": "saas.team.identity_provider_groups_rebaselined",
+        "title": "saas.team.identity_provider_groups_rebaselined",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
