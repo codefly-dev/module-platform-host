@@ -85,9 +85,11 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_agent_tools":          {},
 	"authority_core_role_grants":          {},
 	"authority_core_tombstones":           {},
-	"job_attempts":                        {},
-	"job_messages":                        {},
-	"job_state_transitions":               {},
+	// A module's declared event types (migration 94): the control plane's.
+	"host_audit_event_types": {},
+	"job_attempts":           {},
+	"job_messages":           {},
+	"job_state_transitions":  {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},

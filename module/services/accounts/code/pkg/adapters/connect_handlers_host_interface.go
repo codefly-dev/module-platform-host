@@ -12,9 +12,11 @@ import (
 	"connectrpc.com/connect"
 
 	"accounts/pkg/business"
+	auditv1 "accounts/pkg/gen/host/audit/v1"
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
 	compositionv1 "accounts/pkg/gen/host/composition/v1"
 	installationv1 "accounts/pkg/gen/host/installation/v1"
+	notificationv1 "accounts/pkg/gen/host/notification/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
 )
 
@@ -185,4 +187,26 @@ func (h *hostAccessConnectHandler) CheckBatch(ctx context.Context, req *connect.
 }
 func (h *hostAccessConnectHandler) ListViewerGrants(ctx context.Context, req *connect.Request[accessv1.ListViewerGrantsRequest]) (*connect.Response[accessv1.ListViewerGrantsResponse], error) {
 	return unary(ctx, req, h.server().ListViewerGrants)
+}
+
+type hostAuditConnectHandler struct{ svc *business.Service }
+
+func (h *hostAuditConnectHandler) server() *HostAuditServer { return &HostAuditServer{} }
+func (h *hostAuditConnectHandler) DeclareEventTypes(ctx context.Context, req *connect.Request[auditv1.DeclareEventTypesRequest]) (*connect.Response[auditv1.DeclareEventTypesResponse], error) {
+	return unary(ctx, req, h.server().DeclareEventTypes)
+}
+func (h *hostAuditConnectHandler) Emit(ctx context.Context, req *connect.Request[auditv1.EmitRequest]) (*connect.Response[auditv1.EmitResponse], error) {
+	return unary(ctx, req, h.server().Emit)
+}
+
+type hostNotificationConnectHandler struct{ svc *business.Service }
+
+func (h *hostNotificationConnectHandler) server() *HostNotificationServer {
+	return &HostNotificationServer{}
+}
+func (h *hostNotificationConnectHandler) NotifyUser(ctx context.Context, req *connect.Request[notificationv1.NotifyUserRequest]) (*connect.Response[notificationv1.NotifyResponse], error) {
+	return unary(ctx, req, h.server().NotifyUser)
+}
+func (h *hostNotificationConnectHandler) NotifyOrgAdmins(ctx context.Context, req *connect.Request[notificationv1.NotifyOrgAdminsRequest]) (*connect.Response[notificationv1.NotifyResponse], error) {
+	return unary(ctx, req, h.server().NotifyOrgAdmins)
 }

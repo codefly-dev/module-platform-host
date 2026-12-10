@@ -70,6 +70,14 @@
       ]
     },
     {
+      "name": "AuditService",
+      "fullName": "host.audit.v1.AuditService",
+      "procedures": [
+        "/host.audit.v1.AuditService/DeclareEventTypes",
+        "/host.audit.v1.AuditService/Emit"
+      ]
+    },
+    {
       "name": "AuthorityService",
       "fullName": "host.authority.v1.AuthorityService",
       "procedures": [
@@ -116,6 +124,14 @@
       "procedures": [
         "/host.installation.v1.OfferService/ListOffers",
         "/host.installation.v1.OfferService/ReviewOffer"
+      ]
+    },
+    {
+      "name": "NotificationService",
+      "fullName": "host.notification.v1.NotificationService",
+      "procedures": [
+        "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+        "/host.notification.v1.NotificationService/NotifyUser"
       ]
     },
     {

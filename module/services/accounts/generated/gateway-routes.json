@@ -3652,6 +3652,38 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.audit.v1.AuditService/DeclareEventTypes",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.audit.v1.AuditService/DeclareEventTypes",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.audit.v1.AuditService/Emit",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.audit.v1.AuditService/Emit",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.authority.v1.AuthorityService/Check",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.authority.v1.AuthorityService/Check",
@@ -3965,6 +3997,38 @@
       },
       "upstream_endpoint": "connect",
       "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.notification.v1.NotificationService/NotifyUser",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.notification.v1.NotificationService/NotifyUser",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
       "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
       "rewrite_path": "",
       "remove_after": ""

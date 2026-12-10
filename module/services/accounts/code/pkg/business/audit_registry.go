@@ -339,7 +339,13 @@ const (
 	// A composed module declared audit event types of its own (DeclareAuditEventTypes).
 	EventModuleAuditTypesDeclared EventType = "saas.module.audit_types_declared"
 	// A composed module notified a tenant's administrators (NotifyOrgAdmins).
-	EventModuleOrgAdminsNotified     EventType = "saas.module.org_admins_notified"
+	EventModuleOrgAdminsNotified EventType = "saas.module.org_admins_notified"
+	// The optional host interfaces a composed module calls as itself
+	// (host_services.go): an event of the module's own, filed through
+	// codefly.dev/audit, and a notification it asked for through
+	// codefly.dev/notification, whose journal row's id is the notification's.
+	EventModuleEventFiled            EventType = "saas.module.event_filed"
+	EventModuleNotificationRequested EventType = "saas.module.notification_requested"
 	EventSolutionRegistrationDeleted EventType = "saas.solution.registration_deleted"
 	// EventSolutionHostBindingApplied records that this host reconciled a
 	// declared generation (issue #952). It is emitted by the reconcile pass, not
@@ -664,6 +670,13 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAPIKeyCreated, CategoryAccess, "An API key was minted.", uid("key_id"), PayloadField{Name: "scopes", Kind: FieldStringArray}),
 	observation(EventModuleOrgAdminsNotified, CategorySystem, "A composed module notified a tenant's administrators; the host resolved the recipients.",
 		PayloadField{Name: "prefix", Kind: FieldString, Required: true}, str("category"), str("type"),
+		PayloadField{Name: "recipients", Kind: FieldInt, Required: true}, PayloadField{Name: "delivered", Kind: FieldInt, Required: true},
+		str("idempotency_key")),
+	mutation(EventModuleEventFiled, CategorySystem, "A composed module filed an audit event of its own, of a type it declared, in an organization where it is installed. The module is the host's record; the subject, the actor and the detail are the module's claim.",
+		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "type", Kind: FieldString, Required: true},
+		PayloadField{Name: "occurred_at", Kind: FieldString, Required: true}, str("actor"), strs("detail"), str("idempotency_key")),
+	mutation(EventModuleNotificationRequested, CategorySystem, "A composed module asked the host to notify one member or the organization's administrators; the host resolved the recipients and wrote each an in-app notification.",
+		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "to_administrators", Kind: FieldBool, Required: true},
 		PayloadField{Name: "recipients", Kind: FieldInt, Required: true}, PayloadField{Name: "delivered", Kind: FieldInt, Required: true},
 		str("idempotency_key")),
 	mutation(EventModuleAuditTypesDeclared, CategorySystem, "A composed module declared audit event types of its own, or took a namespace over from the producer the operator unbound.",

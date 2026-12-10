@@ -2,7 +2,7 @@
 
 > Generated from protobuf service descriptors and `saas.policy.v1.method_policy`; only the prose description is joined from `pkg/business/introspection.go`. Do not edit by hand. Run `go generate ./pkg/business` from `module/services/accounts/code`.
 
-Inventory: **318 RPCs** across **43 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
+Inventory: **322 RPCs** across **45 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
 
 The compact tier is retained for compatibility. Guards, resource bindings, audit events, limiter class, and data sensitivity are descriptor-authoritative. Domain handlers may enforce stronger state-dependent rules but may not weaken this floor.
 
@@ -18,6 +18,8 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 | `/host.artifact.v1.ArtifactService/Approve` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.executable_artifact_decision | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Record a person's consent to an exact artifact a module runs, for one installation, under one of its installed artifact policies. |
 | `/host.artifact.v1.ArtifactService/Authorize` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Answer whether a standing approval covers an artifact for a run, under the policy's run permission. |
 | `/host.artifact.v1.ArtifactService/Revoke` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.executable_artifact_decision | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Withdraw a person's approval of an artifact, for the person present. |
+| `/host.audit.v1.AuditService/DeclareEventTypes` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.audit_types_declared | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | State the whole set of event types the calling module emits, replacing what it declared before. |
+| `/host.audit.v1.AuditService/Emit` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.event_filed | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | File one event of a type the calling module declared in the audit journal of an organization where it is installed. |
 | `/host.authority.v1.AuthorityService/AttachResource` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.resource_attached | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Record that one resource created through an installation belongs to it; the kind's serving module asks. |
 | `/host.authority.v1.AuthorityService/AuthorizeTransfer` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.resource_transferred | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Decide whether an existing resource may join an installed solution's principal, and record it. |
 | `/host.authority.v1.AuthorityService/Check` | unary | `POST /v1/authority:check` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Verify a presented Work Context for the audience the caller is, re-checking the revision and the seal live. |
@@ -43,6 +45,8 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 | `/host.installation.v1.InstallationService/RevokeRole` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | SUCCESS: saas.authority.role_revoked | FORBIDDEN / STANDARD_WRITE | CONFIDENTIAL → CONFIDENTIAL | Revoke one role grant; its subject's capabilities through the installation end. |
 | `/host.installation.v1.OfferService/ListOffers` | unary | `—` | `org_admin` | exposure=AUTHENTICATED; tenant=ORG_ADMIN; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | List the solutions delivered to this host that one organisation's administrator may install. |
 | `/host.installation.v1.OfferService/ReviewOffer` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Read one delivered solution's offer as the core holds it: each role's scopes, the operations and tools they reach, and the permission ceiling; the consent tuple for an administrator alone. |
+| `/host.notification.v1.NotificationService/NotifyOrgAdmins` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.notification_requested | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Tell every administrator of an organization where the calling module is installed, without saying who or how many they are. |
+| `/host.notification.v1.NotificationService/NotifyUser` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.notification_requested | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Tell one member of an organization where the calling module is installed; a person who is no member is answered the same and told nothing. |
 | `/host.session.v1.SessionService/AddFixtureTeamMember` | unary | `POST /v1/session/fixture-teams/{team_id}/members` | `org_admin` | exposure=AUTHENTICATED; tenant=ORG_ADMIN; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Put a fixture person in a team on a host run on its fixture; this host does not serve it and answers Unimplemented. |
 | `/host.session.v1.SessionService/Current` | unary | `GET /v1/session` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Answer the session the caller's bearer belongs to, without the bearer: who it is, when it ends on its own and the grant epoch of what it holds. |
 | `/host.session.v1.SessionService/End` | unary | `POST /v1/session:end` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | SUCCESS: saas.authority.session_ended | FORBIDDEN / STANDARD_WRITE | CONFIDENTIAL → CONFIDENTIAL | End the caller's session and every role view and cast opened from it; each of those bearers is unauthenticated from then on. |
@@ -335,7 +339,7 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 - `org_admin`: 62
 - `org_member`: 69
 - `platform_admin`: 27
-- `public`: 40
+- `public`: 44
 
 ## Three vocabularies
 

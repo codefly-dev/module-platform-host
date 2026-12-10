@@ -74,8 +74,10 @@ var catalogGRPCServiceNames = []string{
 var catalogConnectOnlyServiceNames = []string{
 	"host.access.v1.AccessService",
 	"host.artifact.v1.ArtifactService",
+	"host.audit.v1.AuditService",
 	"host.installation.v1.InstallationService",
 	"host.installation.v1.OfferService",
+	"host.notification.v1.NotificationService",
 	"host.session.v1.SessionService",
 	"saas.accounts.v1.BillingService",
 	"saas.accounts.v1.ConsentService",

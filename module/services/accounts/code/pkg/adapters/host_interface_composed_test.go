@@ -20,7 +20,7 @@ import (
 // production is registered by the suite and holds no case at the pinned
 // authority, so no host can claim it yet (conformance.Main refuses the claim).
 func TestMain(m *testing.M) {
-	os.Exit(conformance.Main(m, conformance.Core, conformance.Installations, conformance.Access))
+	os.Exit(conformance.Main(m, conformance.Core, conformance.Installations, conformance.Access, conformance.Audit, conformance.Notifications))
 }
 
 // TestAccountsPassesTheHostInterfaceConformanceSuite boots accounts over a

@@ -476,6 +476,14 @@ func runHostInterfaceFixture(t *testing.T) {
 	// Work nobody is present for: a synthetic identity and an agent's tool
 	// declaration, configured through this host's operator paths.
 	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule})
+	// The two optional host interfaces: a module of the harness's own, held
+	// back from composition and installed at Acme alone, files its events and
+	// asks for its notifications (host_interface_services_fixture_test.go).
+	faults.blockComposition(hostServicesModule)
+	deliverModule(t, ctx, conn, signer, conformanceModule{alias: hostServicesModule, ceilings: []*authorityv1.WorkScopeV1{wireScope(hostServicesModule+".item", "read")}})
+	require.NoError(t, consentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, hostServicesModule))
+	hostServices := hostServicesHarness{conn: conn, svc: svc, store: store, credential: credential(hostServicesModule), other: documentsCredential}
+	auditCase, notificationCase := hostServiceCases(t, ctx, hostServices)
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
@@ -520,6 +528,7 @@ func runHostInterfaceFixture(t *testing.T) {
 			},
 		},
 		Synthetic: syntheticCase, AgentBounds: agentBoundsCase,
+		Audit: auditCase, Notifications: notificationCase,
 		Audience: "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
 		// The installed proposals solution and its own workload. Its roles name
@@ -747,6 +756,7 @@ func runHostInterfaceFixture(t *testing.T) {
 
 	// Unattended work beyond the suite, on this host's own store.
 	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
+	testHostServices(t, ctx, hostServices)
 
 	signIn := func(token string) context.Context {
 		t.Helper()
