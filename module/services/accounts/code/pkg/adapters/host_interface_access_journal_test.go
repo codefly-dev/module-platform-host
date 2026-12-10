@@ -9,7 +9,6 @@ package adapters
 // transaction that made the change.
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -226,13 +225,13 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		to := &accessv1.Subject{Subject: &accessv1.Subject_InstallationId{InstallationId: installation}}
 		const made = access.JournaledGrantsLimit + 1
 		held := token(t)
-		type ended struct{ resource, id string }
+		type ended struct{ id string }
 		grants := make([]ended, 0, made)
 		for i := range made {
 			id := fmt.Sprintf("journal-many-%04d", i)
 			out, err := accessClient.Grant(ctx, &accessv1.GrantRequest{Token: held, Actor: actor, Target: placed(id).GetResource().GetRef(), Placement: placed(id), Subject: to, Actions: []string{"read"}})
 			require.NoError(t, err, "grant %d", i)
-			grants = append(grants, ended{resource: id, id: out.GetGrant().GetGrantId()})
+			grants = append(grants, ended{id: out.GetGrant().GetGrantId()})
 		}
 		before := len(rows(t, business.EventAuthorityAccessForgotten, installation))
 		require.NoError(t, h.core.UninstallAsHost(ctx, fixtureOrganization, installation))
@@ -243,15 +242,29 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		recorded := rows(t, business.EventAuthorityAccessForgotten, installation)
 		require.Len(t, recorded, before+1, "one record, however many grants ended")
 		last := recorded[len(recorded)-1]
-		// The digest the core states (access.EndInstallationGrants): the
-		// SHA-256, in hex, of the ids in the store's listing order, each
-		// followed by a newline. This store lists a subject's grants by
-		// reference (accessGrantsWhere): one kind here, so by resource id.
-		slices.SortFunc(grants, func(a, b ended) int { return cmp.Compare(a.resource, b.resource) })
-		digest := sha256.New()
+		// The digest the core states (access.GrantIDsDigest): the SHA-256, in
+		// lower-case hex, of the grant ids sorted bytewise ascending, each
+		// followed by one line feed. It is recomputed here from the ids this
+		// test was answered as it made the grants, with nothing of the core
+		// and whatever order this store listed them in.
+		ids := make([]string, 0, made)
 		for _, g := range grants {
-			digest.Write([]byte(g.id + "\n"))
+			ids = append(ids, g.id)
 		}
+		slices.Sort(ids)
+		digest := sha256.New()
+		for _, id := range ids {
+			digest.Write([]byte(id))
+			digest.Write([]byte{'\n'})
+		}
+		// The ids are random, so the order they sort in is not the order the
+		// grants were made in, nor the order this store lists them in (by
+		// reference): a digest over either would not be this one.
+		byReference := make([]string, 0, made)
+		for _, g := range grants {
+			byReference = append(byReference, g.id)
+		}
+		require.NotEqual(t, ids, byReference, "the ids sort in the order they were made in, so this run cannot tell the sorted digest from one over the store's listing order")
 		require.Equal(t, map[string]any{"organization": fixtureOrganization, "reason": string(domain.InstallationUninstalled),
 			"subject_kind": "installation", "subject": installation, "forgotten": float64(made),
 			"grant_ids_sha256": hex.EncodeToString(digest.Sum(nil))}, last.payload,
