@@ -2,11 +2,13 @@ package adapters
 
 // Teams on this host, beyond the shared suite. The suite states what a team's
 // role gives and when it stops; these cases hold this host's own store to it
-// where the suite cannot look: a membership change that races an issuance, the
-// one transaction a membership row and the person's epoch change in, a cast
-// kept in Postgres, and two organisations' teams sharing one database. They
-// run on the conformance harness's host, over the same Postgres, on a cast,
-// teams and a solution of their own.
+// where the suite cannot look: a membership change that ends the member's
+// capabilities and nobody else's, one that races an issuance, the one
+// transaction a membership row and the person's epoch change in, a cast kept
+// in Postgres, a module's hop on a member's chain, and two organisations'
+// teams sharing one database. They run on the conformance harness's host,
+// over the same Postgres, on a cast, teams, a solution and a store of their
+// own.
 
 import (
 	"context"
@@ -39,6 +41,10 @@ const (
 	teamsCaster   = "00000000-0000-7000-8000-0000000000f8"
 	teamsSolution = "teams-probe"
 	teamsKind     = "teams-probe.item"
+	// The module the probe reaches through its "rows" binding, and its kind.
+	teamsStore   = "teams-probe-store"
+	teamsRowKind = "teams-probe-store.row"
+	teamsBinding = "rows"
 )
 
 type teamsHarness struct {
@@ -47,6 +53,11 @@ type teamsHarness struct {
 	core   *authority.Service
 	store  *infra.PostgresStore
 	signer *solutionhost.InMemorySigner
+	// credential is the credential a workload of the named module presents,
+	// and installModule an administrator of each fixture organisation
+	// installing a delivered module there.
+	credential    func(string) string
+	installModule func(context.Context, string) error
 }
 
 func (h teamsHarness) signIn(t *testing.T, ctx context.Context, token string) (context.Context, *sessionv1.Session) {
@@ -65,6 +76,20 @@ func (h teamsHarness) issue(ctx context.Context) (string, error) {
 
 func (h teamsHarness) check(ctx context.Context, token string) (*authorityv1.CheckResponse, error) {
 	return authorityv1.NewAuthorityServiceClient(h.conn).Check(ctx, &authorityv1.CheckRequest{Token: token, Audience: teamsSolution})
+}
+
+// hop is the probe's own workload acting on parent, a capability a person
+// was issued at the probe, through the probe's binding to its store.
+func (h teamsHarness) hop(ctx context.Context, parent string) (string, error) {
+	out, err := authorityv1.NewAuthorityServiceClient(h.conn).Issue(ctx, &authorityv1.IssueRequest{
+		As:    &authorityv1.IssueRequest_ParentToken{ParentToken: parent},
+		Actor: &authorityv1.WorkloadCredential{Credential: h.credential(teamsSolution)}, OperationBindingId: teamsBinding, Audience: teamsStore})
+	return out.GetToken(), err
+}
+
+// checkHop checks, at the store, a capability the probe holds there.
+func (h teamsHarness) checkHop(ctx context.Context, token string) (*authorityv1.CheckResponse, error) {
+	return authorityv1.NewAuthorityServiceClient(h.conn).Check(ctx, &authorityv1.CheckRequest{Token: token, Audience: teamsStore})
 }
 
 // holds is the actions a checked capability carries on the probe's kind.
@@ -86,11 +111,18 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 	}
 	// The probe: a solution whose user reads its items and whose admin also
 	// writes them, installed at both organisations by their administrators.
+	// Either role reads the rows of the store the probe reaches through its
+	// one binding, which is what the probe's own workload acts through on a
+	// member's capability.
 	item := func(actions ...string) []*authorityv1.WorkScopeV1 {
 		return []*authorityv1.WorkScopeV1{wireScope(teamsKind, actions...)}
 	}
+	row := wireScope(teamsRowKind, "read")
+	deliverModule(t, ctx, h.conn, h.signer, conformanceModule{alias: teamsStore, ceilings: []*authorityv1.WorkScopeV1{row}})
+	require.NoError(t, h.installModule(ctx, teamsStore))
 	deliverSolution(t, ctx, h.conn, h.signer, conformanceSolution{alias: teamsSolution, generation: 1, ceilings: item("read", "write"),
-		roles: map[string][]*authorityv1.WorkScopeV1{"admin": item("read", "write"), "user": item("read")}})
+		roles:    map[string][]*authorityv1.WorkScopeV1{"admin": append(item("read", "write"), row), "user": append(item("read"), row)},
+		bindings: []solutionhost.AuthorityBinding{{ID: teamsBinding, Audience: teamsStore, Operations: map[string][]string{"invoke": {teamsRowKind + ":read"}}}}})
 	acme, err := installConformanceSolution(ctx, h.svc, h.core, teamsSolution, "", conformanceAlex)
 	require.NoError(t, err)
 	zoe := authority.Person{ID: conformanceZoe, Organization: globexOrganization}
@@ -124,7 +156,7 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		return epoch
 	}
 
-	t.Run("teams: a removal from a team takes effect on the next check, for that member alone, and putting them back revives nothing issued before", func(t *testing.T) {
+	t.Run("teams: a removal from a team takes effect on the next check, for that member alone: what another member was issued before it still stands, and putting them back revives nothing issued before", func(t *testing.T) {
 		racer, _ := h.signIn(t, ctx, "fixture-team-racer")
 		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
 		before, err := h.issue(racer)
@@ -140,29 +172,72 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		refused(t, err, codes.PermissionDenied, "revoked")
 		_, err = h.issue(racer)
 		refused(t, err, codes.PermissionDenied, "holds no role")
-		// The member who stayed holds what they held, and is issued it again.
-		// What they were issued before the removal does not survive it on
-		// this host: a membership row moves the organisation's authorization
-		// revision with the person's (bump_principal_and_organization_authorization),
-		// which ends every capability minted in the organisation, to be
-		// issued again. That is coarser than the contract asks, never wider;
-		// the shared suite reads "another member is untouched" as a fresh
-		// issue, which is what holds here.
-		_, err = h.check(ctx, kept)
-		refused(t, err, codes.PermissionDenied, "revoked")
-		kept, err = h.issue(stayer)
-		require.NoError(t, err, "the member who stayed is issued again")
+		// The member who stayed is untouched: the very capability they were
+		// issued before the removal passes its check after it. A membership
+		// row moves the revision of the person it names and no other
+		// (migration 86), so nothing of theirs was ended, and nothing needs
+		// issuing again.
+		stayerEpoch := personEpoch(t, teamsStayer)
 		out, err = h.check(ctx, kept)
+		require.NoError(t, err, "what another member was issued before the removal still stands after it")
+		require.Equal(t, []string{"read"}, holds(out))
+		fresh, err := h.issue(stayer)
+		require.NoError(t, err, "and they are issued what they hold, as before")
+		out, err = h.check(ctx, fresh)
 		require.NoError(t, err)
 		require.Equal(t, []string{"read"}, holds(out))
 
+		// Putting the member back revives nothing issued before the removal,
+		// and ends nothing of the member who stayed either.
 		require.NoError(t, add(raceTeam, teamsRacer))
 		_, err = h.check(ctx, before)
 		refused(t, err, codes.PermissionDenied, "revoked")
 		again, err := h.issue(racer)
 		require.NoError(t, err)
-		_, err = h.check(ctx, again)
+		out, err = h.check(ctx, again)
 		require.NoError(t, err)
+		require.Equal(t, []string{"read"}, holds(out), "back in the team, its role again, on a fresh issue")
+		_, err = h.check(ctx, kept)
+		require.NoError(t, err, "the same capability stands through the removal and the return")
+		require.Equal(t, stayerEpoch, personEpoch(t, teamsStayer), "neither change moved the epoch of the member who stayed")
+	})
+
+	t.Run("teams: a team's role is exactly the team's role: a member holds it and no more, a person in no team holds nothing, and it follows what the team is granted", func(t *testing.T) {
+		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
+		outsider, _ := h.signIn(t, ctx, "fixture-no-roles")
+		issuer := authorityv1.NewAuthorityServiceClient(h.conn)
+		token, err := h.issue(stayer)
+		require.NoError(t, err)
+		out, err := h.check(ctx, token)
+		require.NoError(t, err)
+		require.Equal(t, []string{"read"}, holds(out), "the team holds the user role, so its member reads and nothing more")
+		// Asked for by name, what the team's role does not hold is refused.
+		_, err = issuer.Issue(stayer, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: teamsSolution, Scopes: item("write")})
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "a member asks for what the team's role does not hold: %v", err)
+		// A member of the organisation in no team, granted nothing, holds nothing.
+		_, err = h.issue(outsider)
+		refused(t, err, codes.PermissionDenied, "holds no role")
+
+		// The team is granted the admin role as well: its members hold that,
+		// from the next issue; and once it is revoked, exactly the user role again.
+		grant(t, fixtureOrganization, acme.ID, domain.AdminRole, raceTeam)
+		wider, err := h.issue(stayer)
+		require.NoError(t, err)
+		out, err = h.check(ctx, wider)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{"read", "write"}, holds(out), "the team's two roles")
+		_, err = h.issue(outsider)
+		refused(t, err, codes.PermissionDenied, "holds no role")
+		_, err = h.core.RevokeRole(ctx, authority.Person{ID: conformanceAlex, Organization: fixtureOrganization},
+			authority.RoleRequest{Organization: fixtureOrganization, InstallationID: acme.ID, Role: domain.AdminRole, TeamID: raceTeam})
+		require.NoError(t, err)
+		_, err = h.check(ctx, wider)
+		refused(t, err, codes.PermissionDenied, "revoked")
+		narrowed, err := h.issue(stayer)
+		require.NoError(t, err)
+		out, err = h.check(ctx, narrowed)
+		require.NoError(t, err)
+		require.Equal(t, []string{"read"}, holds(out), "the role the team still holds, and nothing of the one it lost")
 	})
 
 	t.Run("teams: a membership row and the person's epoch change in one transaction, whoever writes the row", func(t *testing.T) {
@@ -199,8 +274,13 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		require.NoError(t, add(raceTeam, teamsRacer))
 	})
 
-	t.Run("teams: a removal racing issuance never leaves a capability standing, and nothing but a decision is answered", func(t *testing.T) {
+	t.Run("teams: a removal racing issuance never leaves a capability standing, a failed issuance is a refusal or a retry, and the member who stayed keeps theirs", func(t *testing.T) {
 		racer, _ := h.signIn(t, ctx, "fixture-team-racer")
+		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
+		// Issued once, before any round: it is checked after every removal
+		// and every return, and stands through all of them.
+		kept, err := h.issue(stayer)
+		require.NoError(t, err)
 		for round := range 8 {
 			var mu sync.Mutex
 			var issued []string
@@ -219,9 +299,13 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 							issued = append(issued, token)
 							mu.Unlock()
 						case codes.PermissionDenied:
-							// The removal was read: the member holds no role.
+							// The removal was read: the member holds no role, or
+							// their permissions changed while it was issued.
+						case codes.Aborted, codes.Unavailable:
+							// The decision's transaction lost to the removal's
+							// and is to be asked again.
 						default:
-							t.Errorf("round %d: an issuance racing the removal answered %v, neither a capability nor a refusal", round, err)
+							t.Errorf("round %d: an issuance racing the removal answered %v: a failed issuance answers PermissionDenied, Aborted or Unavailable", round, err)
 						}
 					}
 				}()
@@ -244,8 +328,55 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 			}
 			_, err := h.issue(racer)
 			refused(t, err, codes.PermissionDenied, "holds no role")
+			_, err = h.check(ctx, kept)
+			require.NoError(t, err, "round %d: the removal ended nothing of the member who stayed", round)
 			require.NoError(t, add(raceTeam, teamsRacer))
+			_, err = h.check(ctx, kept)
+			require.NoError(t, err, "round %d: nor did the return", round)
 		}
+	})
+
+	t.Run("teams: what a module holds on a member's chain ends with the membership, on the next check, and another member's stands", func(t *testing.T) {
+		racer, _ := h.signIn(t, ctx, "fixture-team-racer")
+		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
+		root, err := h.issue(racer)
+		require.NoError(t, err)
+		child, err := h.hop(ctx, root)
+		require.NoError(t, err, "the probe acts on its member's capability through its binding")
+		out, err := h.checkHop(ctx, child)
+		require.NoError(t, err)
+		require.Equal(t, teamsRacer, out.GetContext().GetOwnerPrincipalId(), "the child is the member's, held by the module")
+		require.Len(t, out.GetContext().GetActorChain(), 1)
+		require.Equal(t, teamsSolution, out.GetContext().GetActorChain()[0].GetPrincipalId())
+		otherRoot, err := h.issue(stayer)
+		require.NoError(t, err)
+		otherChild, err := h.hop(ctx, otherRoot)
+		require.NoError(t, err)
+
+		// The member leaves. The child is sealed to its owner, who is the
+		// member, so it is refused where the module presents it, and the
+		// module is issued no more on the capability it still holds.
+		require.NoError(t, remove(raceTeam, teamsRacer))
+		_, err = h.checkHop(ctx, child)
+		refused(t, err, codes.PermissionDenied, "revoked")
+		_, err = h.hop(ctx, root)
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "a hop on a capability the removal ended: %v", err)
+		// The module's hop on the member who stayed is untouched, and it is
+		// issued another on the same parent.
+		_, err = h.checkHop(ctx, otherChild)
+		require.NoError(t, err, "what the module holds on another member's chain still stands")
+		_, err = h.hop(ctx, otherRoot)
+		require.NoError(t, err)
+
+		// Back in the team: nothing issued before is revived, at the probe or
+		// through it.
+		require.NoError(t, add(raceTeam, teamsRacer))
+		_, err = h.checkHop(ctx, child)
+		refused(t, err, codes.PermissionDenied, "revoked")
+		_, err = h.hop(ctx, root)
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+		_, err = h.checkHop(ctx, otherChild)
+		require.NoError(t, err)
 	})
 
 	t.Run("teams: a cast is kept in the store, holds the team's role and nothing of the person's own, and ends with the membership", func(t *testing.T) {
@@ -303,11 +434,32 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		_, err = sessions.OpenTeamCast(racer, &sessionv1.OpenTeamCastRequest{TeamId: castTeam})
 		refused(t, err, codes.PermissionDenied, "could not grant")
 
-		// The membership ends: the cast is issued nothing more, what it was
-		// issued is refused, and the team is offered no more.
+		// An administrator acts as the team without belonging to it: they
+		// could grant what it holds. That cast holds the team's role by the
+		// team's grant, not by anybody's membership of it.
+		alex, _ := h.signIn(t, ctx, "fixture-alex")
+		adminCast, err := sessions.OpenTeamCast(alex, &sessionv1.OpenTeamCastRequest{TeamId: castTeam})
+		require.NoError(t, err)
+		asAdminCast := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+adminCast.GetBearer())
+		adminToken, err := h.issue(asAdminCast)
+		require.NoError(t, err)
+		out, err = h.check(ctx, adminToken)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{"read", "write"}, holds(out), "the administrator's cast holds the team's admin role")
+
+		// The membership ends: the member's cast is issued nothing more, what
+		// it was issued is refused, and the team is offered no more.
 		require.NoError(t, remove(castTeam, teamsCaster))
 		_, err = h.check(ctx, token)
 		refused(t, err, codes.PermissionDenied, "revoked")
+		// The administrator's cast derives nothing from the member who left:
+		// the team holds what it held and they could still grant it, so what
+		// that cast was issued stands, and it is issued again.
+		out, err = h.check(ctx, adminToken)
+		require.NoError(t, err, "a cast by somebody who is no member is not ended by a member leaving")
+		require.ElementsMatch(t, []string{"read", "write"}, holds(out))
+		_, err = h.issue(asAdminCast)
+		require.NoError(t, err)
 		_, err = h.issue(asCast)
 		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
 		castable, err = sessions.ListCastableTeams(caster, &sessionv1.ListCastableTeamsRequest{})
@@ -369,6 +521,47 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		_, err = h.check(ctx, acmeToken)
 		require.NoError(t, err, "Acme's member is untouched by Globex's removal")
 		require.NoError(t, h.svc.AddTeamMember(ctx, conformanceZoe, &gen.AddTeamMemberRequest{TeamId: ops, UserId: "00000000-0000-7000-8000-0000000000b6", Role: gen.TeamRole_TEAM_ROLE_MEMBER}))
+		_, err = h.check(ctx, acmeToken)
+		require.NoError(t, err, "nor by Globex's member returning")
+
+		// And the other way: Acme's removal and return end what Acme's member
+		// held, and nothing of Globex's.
+		held, err = h.issue(omar)
+		require.NoError(t, err)
+		require.NoError(t, remove(raceTeam, teamsRacer))
+		_, err = h.check(ctx, acmeToken)
+		refused(t, err, codes.PermissionDenied, "revoked")
+		out, err = h.check(ctx, held)
+		require.NoError(t, err, "Globex's member is untouched by Acme's removal")
+		require.Equal(t, globexOrganization, out.GetContext().GetTenantId())
+		require.NoError(t, add(raceTeam, teamsRacer))
+		_, err = h.check(ctx, held)
+		require.NoError(t, err, "nor by Acme's member returning")
+	})
+
+	t.Run("teams: deleting a team ends what each former member was issued through it", func(t *testing.T) {
+		created, err := h.svc.CreateTeam(ctx, conformanceAlex, &gen.CreateTeamRequest{OrgId: fixtureOrganization, Name: "Disbanded team"})
+		require.NoError(t, err)
+		disbanded := created.GetTeam().GetId()
+		grant(t, fixtureOrganization, acme.ID, domain.AdminRole, disbanded)
+		require.NoError(t, add(disbanded, teamsStayer))
+		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
+		token, err := h.issue(stayer)
+		require.NoError(t, err)
+		out, err := h.check(ctx, token)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{"read", "write"}, holds(out), "the race team's user role and this team's admin role")
+		epoch := personEpoch(t, teamsStayer)
+
+		require.NoError(t, h.svc.DeleteTeam(ctx, conformanceAlex, &gen.DeleteTeamRequest{TeamId: disbanded}))
+		require.Greater(t, personEpoch(t, teamsStayer), epoch, "the team's deletion removed the member's row, which moved their epoch")
+		_, err = h.check(ctx, token)
+		refused(t, err, codes.PermissionDenied, "revoked")
+		token, err = h.issue(stayer)
+		require.NoError(t, err)
+		out, err = h.check(ctx, token)
+		require.NoError(t, err)
+		require.Equal(t, []string{"read"}, holds(out), "what the member holds without the team")
 	})
 	t.Run("teams: identity-provider groups feed a team: a person joins and leaves it with their verified groups, on the next check", func(t *testing.T) {
 		const group = "probe-admins"
@@ -422,6 +615,11 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		out, err := h.check(ctx, asUser)
 		require.NoError(t, err)
 		require.Equal(t, []string{"read"}, holds(out), "before any group: the hand-edited team's user role alone")
+		// Another member of the organisation, whose groups nobody applies:
+		// what they hold now is checked after each application below.
+		stayer, _ := h.signIn(t, ctx, "fixture-team-stayer")
+		bystander, err := h.issue(stayer)
+		require.NoError(t, err)
 
 		// Added: the verified group puts the person in the team it feeds.
 		before := applied(t, teamsRacer)
@@ -432,6 +630,8 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		require.Equal(t, before+1, applied(t, teamsRacer), "the change is one row of the audit journal")
 		_, err = h.check(ctx, asUser)
 		refused(t, err, codes.PermissionDenied, "revoked")
+		_, err = h.check(ctx, bystander)
+		require.NoError(t, err, "one person's groups applied end nothing of another's")
 		asAdmin, err := h.issue(racer)
 		require.NoError(t, err)
 		out, err = h.check(ctx, asAdmin)
@@ -468,6 +668,8 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		require.Greater(t, personEpoch(t, teamsRacer), epoch)
 		_, err = h.check(ctx, asAdmin)
 		refused(t, err, codes.PermissionDenied, "revoked")
+		_, err = h.check(ctx, bystander)
+		require.NoError(t, err, "nor does their removal from the group-fed team")
 		asUser, err = h.issue(racer)
 		require.NoError(t, err)
 		out, err = h.check(ctx, asUser)
@@ -522,6 +724,8 @@ func testHostTeams(t *testing.T, ctx context.Context, h teamsHarness) {
 		}
 		_, err = h.svc.ApplyIdentityProviderGroups(ctx, fixtureOrganization, teamsRacer, nil)
 		require.NoError(t, err)
+		_, err = h.check(ctx, bystander)
+		require.NoError(t, err, "every application above, concurrent ones included, ended nothing of another person's")
 
 		// Unmapped, the team stops following the group: applying it feeds nothing.
 		require.NoError(t, h.svc.UnmapIdentityProviderGroup(ctx, conformanceAlex, fixtureOrganization, group, groupTeam))

@@ -985,8 +985,9 @@ that authority (`pkg/business/source_delegation.go`):
   the source, the person's role or their revision moves. That revision is the
   person's ordinary one — the higher of the organization's and the person's own —
   so revocation is coarser than the delegation alone: ANY organization-wide
-  revision bump (a role or membership change anywhere in the organization)
-  revokes every delegated capability in flight. A verifier answers it as stale
+  revision bump (a role or organization-membership change anywhere in the
+  organization; a team membership row moves only the revision of the person
+  it names, migration 86) revokes every delegated capability in flight. A verifier answers it as stale
   (`FAILED_PRECONDITION`), and the consumer mints again; a delegation that has
   itself ended then answers `PERMISSION_DENIED` (`DELEGATION_REVOKED`). The
   lifetime is 60 seconds, so the cost is one extra round trip, not a stall — but

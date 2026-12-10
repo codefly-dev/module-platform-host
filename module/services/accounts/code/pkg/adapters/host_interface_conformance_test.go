@@ -743,7 +743,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	})
 
 	// Teams beyond the suite, on this host's own store.
-	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer})
+	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
 
 	// Unattended work beyond the suite, on this host's own store.
 	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)

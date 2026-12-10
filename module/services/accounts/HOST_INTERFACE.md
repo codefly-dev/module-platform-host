@@ -392,6 +392,28 @@ includes. So everything issued through a team is refused on the next check
 once the person leaves it, whoever wrote the row, and there is no second
 write that could be lost between the directory change and the epoch.
 
+The row moves that person's revision and nobody else's
+(`86_team_member_person_revision`). Until migration 86 it also moved the
+organisation's, which every capability minted in the organisation is sealed
+to, so one person joining or leaving one team ended every member's
+capabilities. The person's revision alone is enough because whatever derives
+from a person's membership of a team is sealed to that person: the core seals
+a capability to its owner's epoch, and reads the owner's teams only when it
+decides for that owner (a root, a cast or role view of theirs, a module's hop
+on their chain, a delegation they gave); accounts' own Work Contexts are
+sealed to the greater of the organisation's revision and the owner's, both
+drawn from one sequence, so the owner's moving alone passes every value
+sealed before; the readable-source cursor digests its subjects' revisions.
+What a cast by somebody who is no member holds comes from the team's grants
+and from what they could grant, not from anybody's membership, so a member
+leaving does not end it; the core re-reads that rule at every check of a
+cast. What the team itself is or holds still moves more: revoking a team's
+role moves each member's grant epoch on the installation, and creating,
+re-parenting or deleting a team moves the organisation's revision
+(`teams_bump_authorization_revision`, unchanged), so a deleted team still
+ends every capability in the organisation as well as moving each former
+member's own revision through their removed rows.
+
 A team can follow a group of the organisation's identity provider
 (`identity_provider_group_teams`, migration 84;
 `pkg/business/identity_provider_groups.go`). An administrator maps a group to
@@ -410,12 +432,21 @@ proven on the store; the wiring to a provider is the next change, and the
 shared suite's `production` profile is what will hold it.
 
 `pkg/adapters/host_interface_teams_test.go` holds these on the conformance
-harness's host: a removal on the next check and for that member alone; a
-membership row and the epoch in one transaction, including a row removed by
-plain SQL and a write that does not commit; a removal racing issuance; a cast
-kept in the store and a role view that never widens; two organisations' teams
-in one store; and group-fed teams (add, remove, no change, a crash before the
-commit, concurrent applications, another organisation).
+harness's host: a removal on the next check and for that member alone, where
+the capability another member was issued before the removal passes its check
+after it and after the return, and the return revives nothing; a team's role
+being exactly what the team is granted; a membership row and the epoch in one
+transaction, including a row removed by plain SQL and a write that does not
+commit; a removal racing issuance, where a failed issuance answers
+`PermissionDenied`, `Aborted` or `Unavailable` and nothing else; a module's
+hop on a member's chain, refused once the member leaves while its hop on
+another member's stands; a cast kept in the store, a member's cast ending
+with the membership while an administrator's cast onto the same team stands,
+and a role view that never widens; two organisations' teams in one store,
+where a membership change in either ends nothing in the other; a deleted
+team; and group-fed teams (add, remove, no change, a crash before the commit,
+concurrent applications, another organisation), none of which ends anything
+of another person's.
 
 ## Profiles claimed
 
