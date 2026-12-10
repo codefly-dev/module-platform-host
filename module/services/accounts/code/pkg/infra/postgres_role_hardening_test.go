@@ -84,12 +84,12 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_synthetic_identities": {},
 	"authority_core_agent_tools":          {},
 	// The Work Context signing key ring (migration 88).
-	"work_context_signing_keys":           {},
-	"authority_core_role_grants":          {},
-	"authority_core_tombstones":           {},
-	"job_attempts":                        {},
-	"job_messages":                        {},
-	"job_state_transitions":               {},
+	"work_context_signing_keys":  {},
+	"authority_core_role_grants": {},
+	"authority_core_tombstones":  {},
+	"job_attempts":               {},
+	"job_messages":               {},
+	"job_state_transitions":      {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
