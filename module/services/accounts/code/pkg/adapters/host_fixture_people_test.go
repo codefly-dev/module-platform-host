@@ -96,3 +96,21 @@ func TestHostFixturePeopleCarryCurrentOrganizationNamesOnTheWire(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, out.GetPeople())
 }
+
+// A host that signs real people in (no development validator wired) serves
+// neither fixture membership call: a call with no session is unauthenticated,
+// before anything is said of what the host serves, and nothing is ever
+// answered OK. The administrator's Unimplemented and a member's refusal are
+// held on the real store (testHostTeams).
+func TestHostFixtureMembershipCallsAreNotServedWhereRealPeopleSignIn(t *testing.T) {
+	svc, err := business.NewService(&fixtureListingStore{})
+	require.NoError(t, err)
+	conn := agenttesting.GRPCConnection(t, func(server grpc.ServiceRegistrar) {
+		sessionv1.RegisterSessionServiceServer(server, adapters.NewHostSessionServer(svc))
+	})
+	client := sessionv1.NewSessionServiceClient(conn)
+	_, err = client.AddFixtureTeamMember(t.Context(), &sessionv1.AddFixtureTeamMemberRequest{TeamId: uuid.NewString(), PersonId: uuid.NewString()})
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "%v", err)
+	_, err = client.RemoveFixtureTeamMember(t.Context(), &sessionv1.RemoveFixtureTeamMemberRequest{TeamId: uuid.NewString(), PersonId: uuid.NewString()})
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "%v", err)
+}
