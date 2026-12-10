@@ -458,6 +458,45 @@
       },
       "type": "object"
     },
+    "saasAccountsV1Notification": {
+      "properties": {
+        "actionUrl": {
+          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken.",
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "hasAction": {
+          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself.",
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "readAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1APIKey": {
       "properties": {
         "createdAt": {
@@ -3390,7 +3429,7 @@
         },
         "notifications": {
           "items": {
-            "$ref": "#/definitions/v1Notification",
+            "$ref": "#/definitions/saasAccountsV1Notification",
             "type": "object"
           },
           "type": "array"
@@ -3783,45 +3822,6 @@
         },
         "writtenBy": {
           "description": "The platform administrator who wrote this revision.",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "v1Notification": {
-      "properties": {
-        "actionUrl": {
-          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken.",
-          "type": "string"
-        },
-        "body": {
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "hasAction": {
-          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself.",
-          "type": "boolean"
-        },
-        "id": {
-          "type": "string"
-        },
-        "orgId": {
-          "type": "string"
-        },
-        "readAt": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string"
-        },
-        "userId": {
           "type": "string"
         }
       },
@@ -6479,7 +6479,7 @@
     }
   },
   "info": {
-    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. A change in meaning is a V2 message\nbeside the V1, never a field reinterpreted.",
+    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. Work Context envelope versions share the claims layout and bind the algorithm\nto the signed typ; V1 claims and signatures retain their exact meaning.",
     "title": "host/authority/v1/work_context.proto",
     "version": "version not set"
   },
@@ -12893,6 +12893,9 @@
       "name": "ArtifactService"
     },
     {
+      "name": "AuditService"
+    },
+    {
       "name": "CompositionService"
     },
     {
@@ -12905,6 +12908,9 @@
       "name": "OfferService"
     },
     {
+      "name": "NotificationService"
+    },
+    {
       "name": "SessionService"
     },
     {
@@ -12915,9 +12921,6 @@
     },
     {
       "name": "ApprovalReviewService"
-    },
-    {
-      "name": "AuditService"
     },
     {
       "name": "AuthService"
@@ -12969,9 +12972,6 @@
     },
     {
       "name": "ModuleCapabilitiesService"
-    },
-    {
-      "name": "NotificationService"
     },
     {
       "name": "OnboardingService"

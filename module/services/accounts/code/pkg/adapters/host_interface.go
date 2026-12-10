@@ -1336,3 +1336,17 @@ func interfaceStatus(err error) error {
 	}
 	return status.Error(codes.Internal, fmt.Sprintf("%v", err))
 }
+
+// AddFixtureTeamMember and RemoveFixtureTeamMember are the session
+// interface's fixture membership calls, which a host run on its fixture
+// serves. This host signs real people in and does not serve them: a team's
+// membership is changed through TeamService, by an administrator, or by the
+// organisation's identity provider. Both answer Unimplemented, by name.
+func (s *HostSessionServer) AddFixtureTeamMember(context.Context, *sessionv1.AddFixtureTeamMemberRequest) (*sessionv1.AddFixtureTeamMemberResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
+}
+
+// RemoveFixtureTeamMember is not served (AddFixtureTeamMember).
+func (s *HostSessionServer) RemoveFixtureTeamMember(context.Context, *sessionv1.RemoveFixtureTeamMemberRequest) (*sessionv1.RemoveFixtureTeamMemberResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
+}

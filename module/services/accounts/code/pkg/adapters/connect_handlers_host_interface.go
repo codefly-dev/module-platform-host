@@ -142,6 +142,12 @@ func (h *hostSessionConnectHandler) ListCastableTeams(ctx context.Context, req *
 func (h *hostSessionConnectHandler) ListFixturePeople(ctx context.Context, req *connect.Request[sessionv1.ListFixturePeopleRequest]) (*connect.Response[sessionv1.ListFixturePeopleResponse], error) {
 	return unary(ctx, req, NewHostSessionServer(h.svc).ListFixturePeople)
 }
+func (h *hostSessionConnectHandler) AddFixtureTeamMember(ctx context.Context, req *connect.Request[sessionv1.AddFixtureTeamMemberRequest]) (*connect.Response[sessionv1.AddFixtureTeamMemberResponse], error) {
+	return unary(ctx, req, NewHostSessionServer(h.svc).AddFixtureTeamMember)
+}
+func (h *hostSessionConnectHandler) RemoveFixtureTeamMember(ctx context.Context, req *connect.Request[sessionv1.RemoveFixtureTeamMemberRequest]) (*connect.Response[sessionv1.RemoveFixtureTeamMemberResponse], error) {
+	return unary(ctx, req, NewHostSessionServer(h.svc).RemoveFixtureTeamMember)
+}
 
 type hostArtifactConnectHandler struct{ svc *business.Service }
 

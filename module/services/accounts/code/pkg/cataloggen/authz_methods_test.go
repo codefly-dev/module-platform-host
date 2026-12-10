@@ -180,5 +180,5 @@ func TestImpersonationRestrictionsMatchTheDescriptorsTheInterceptorReads(t *test
 	}
 
 	require.Equal(t, catalogued, enforced)
-	require.Len(t, enforced, 96) // +3: Suspend, Resume and ListSuspensions, the kill switches of the authority interface; 75 of the API package (56, and the 19 durable grants of impersonation_durable_grant_test.go) + OpenTeamCast, ListCastableTeams, OpenRoleView, Issue, Delegate, RevokeDelegation, GetDelegation, Install, Review, GrantRole, RevokeRole, ListRoleGrants, List, ListHeld, Current, ListOffers, ReviewOffer of the implemented interfaces; Check and ListResources are public, authenticated by the token they check, and End (session 0.6.0)
+	require.Len(t, enforced, 98) // +2: AddFixtureTeamMember and RemoveFixtureTeamMember, published with session 0.6.1 and answered Unimplemented here; +3: Suspend, Resume and ListSuspensions, the kill switches of the authority interface; 75 of the API package (56, and the 19 durable grants of impersonation_durable_grant_test.go) + OpenTeamCast, ListCastableTeams, OpenRoleView, Issue, Delegate, RevokeDelegation, GetDelegation, Install, Review, GrantRole, RevokeRole, ListRoleGrants, List, ListHeld, Current, ListOffers, ReviewOffer of the implemented interfaces; Check and ListResources are public, authenticated by the token they check, and End (session 0.6.0)
 }

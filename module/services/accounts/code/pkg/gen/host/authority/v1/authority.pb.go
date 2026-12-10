@@ -1103,7 +1103,11 @@ func (x *CheckRequest) GetAdvisory() bool {
 // CheckResponse is the verified capability.
 type CheckResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The verified capability.
+	// The verified capability: the claims of the token the request presented,
+	// unchanged. A host answers the context it verified, field for field, and
+	// never one it rebuilt: an enforcer (the hop, a module's in-process check)
+	// compares this context with the presented token's and refuses, as no
+	// answer at all, a reply that differs in any field.
 	Context *WorkContextV1 `protobuf:"bytes,1,opt,name=context,proto3" json:"context,omitempty"`
 	// The owner's authorization revision as of this check.
 	AuthorizationRevision uint64 `protobuf:"varint,2,opt,name=authorization_revision,json=authorizationRevision,proto3" json:"authorization_revision,omitempty"`
@@ -1117,7 +1121,25 @@ type CheckResponse struct {
 	// session_id is fresh, and the mark the authority reads sits on the root
 	// only. A module that must tell synthetic work from a person's reads this
 	// answer and nothing else.
-	Synthetic     bool `protobuf:"varint,4,opt,name=synthetic,proto3" json:"synthetic,omitempty"`
+	Synthetic bool `protobuf:"varint,4,opt,name=synthetic,proto3" json:"synthetic,omitempty"`
+	// How long the enforcer that asked (the hop, or the module's in-process
+	// check) may reuse this admitted answer for the same token, audience and
+	// method before it must ask again: the freshness the method's delivery
+	// declares (MethodPolicyV1.freshness_seconds), or less when the host
+	// chooses to be asked sooner: a host holds it to its own ceiling and to
+	// what an administrator approved. Zero, the default, and always zero when
+	// no method was named, the check was advisory, or the capability is not
+	// idempotent (a single-use capability is never reused): ask on every call. The reuse
+	// never outlives the capability's expiry, and a refusal is never reused.
+	// While the authority cannot be reached an enforcer serves a call only on
+	// an answer still inside this bound; otherwise it refuses.
+	FreshnessSeconds uint32 `protobuf:"varint,5,opt,name=freshness_seconds,json=freshnessSeconds,proto3" json:"freshness_seconds,omitempty"`
+	// The id the host gave the decision it recorded for this check, when it
+	// names its decisions. An enforcer that later serves a call on this answer
+	// inside freshness_seconds reports that call against this id, so the
+	// host's record of a reused call names the check that admitted it. Empty:
+	// the host names none.
+	DecisionId    string `protobuf:"bytes,6,opt,name=decision_id,json=decisionId,proto3" json:"decision_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1178,6 +1200,20 @@ func (x *CheckResponse) GetSynthetic() bool {
 		return x.Synthetic
 	}
 	return false
+}
+
+func (x *CheckResponse) GetFreshnessSeconds() uint32 {
+	if x != nil {
+		return x.FreshnessSeconds
+	}
+	return 0
+}
+
+func (x *CheckResponse) GetDecisionId() string {
+	if x != nil {
+		return x.DecisionId
+	}
+	return ""
 }
 
 // KeysRequest asks for the verification keys.
@@ -2701,12 +2737,15 @@ const file_host_authority_v1_authority_proto_rawDesc = "" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1a\n" +
 	"\baudience\x18\x02 \x01(\tR\baudience\x12\x16\n" +
 	"\x06method\x18\x03 \x01(\tR\x06method\x12\x1a\n" +
-	"\badvisory\x18\x04 \x01(\bR\badvisory\"\xba\x01\n" +
+	"\badvisory\x18\x04 \x01(\bR\badvisory\"\x88\x02\n" +
 	"\rCheckResponse\x12:\n" +
 	"\acontext\x18\x01 \x01(\v2 .host.authority.v1.WorkContextV1R\acontext\x125\n" +
 	"\x16authorization_revision\x18\x02 \x01(\x04R\x15authorizationRevision\x12\x18\n" +
 	"\arefusal\x18\x03 \x01(\tR\arefusal\x12\x1c\n" +
-	"\tsynthetic\x18\x04 \x01(\bR\tsynthetic\"\r\n" +
+	"\tsynthetic\x18\x04 \x01(\bR\tsynthetic\x12+\n" +
+	"\x11freshness_seconds\x18\x05 \x01(\rR\x10freshnessSeconds\x12\x1f\n" +
+	"\vdecision_id\x18\x06 \x01(\tR\n" +
+	"decisionId\"\r\n" +
 	"\vKeysRequest\"\x9d\x01\n" +
 	"\fKeysResponse\x12\x16\n" +
 	"\x06issuer\x18\x01 \x01(\tR\x06issuer\x120\n" +

@@ -82,12 +82,14 @@
       "name": "SessionService",
       "full_name": "host.session.v1.SessionService",
       "procedures": [
+        "/host.session.v1.SessionService/AddFixtureTeamMember",
         "/host.session.v1.SessionService/Current",
         "/host.session.v1.SessionService/End",
         "/host.session.v1.SessionService/ListCastableTeams",
         "/host.session.v1.SessionService/ListFixturePeople",
         "/host.session.v1.SessionService/OpenRoleView",
         "/host.session.v1.SessionService/OpenTeamCast",
+        "/host.session.v1.SessionService/RemoveFixtureTeamMember",
         "/host.session.v1.SessionService/SignIn"
       ]
     },
@@ -2142,6 +2144,57 @@
       }
     },
     {
+      "procedure": "/host.session.v1.SessionService/AddFixtureTeamMember",
+      "service": "SessionService",
+      "full_service": "host.session.v1.SessionService",
+      "method": "AddFixtureTeamMember",
+      "input_type": "host.session.v1.AddFixtureTeamMemberRequest",
+      "output_type": "host.session.v1.AddFixtureTeamMemberResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/session/v1/session.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT",
+        "PROTOCOL_REST"
+      ],
+      "http_bindings": [
+        {
+          "method": "POST",
+          "path": "/v1/session/fixture-teams/{team_id}/members",
+          "body": "*",
+          "response_body": ""
+        }
+      ],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_ORG_ADMIN",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "org_admin",
+      "description": "Put a fixture person in a team on a host run on its fixture; this host does not serve it and answers Unimplemented.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.session.v1.SessionService/Current",
       "service": "SessionService",
       "full_service": "host.session.v1.SessionService",
@@ -2448,6 +2501,57 @@
       },
       "policy_tier": "auth",
       "description": "Open a session that acts as one team and nothing else, for a caller who could grant that team's roles.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.session.v1.SessionService/RemoveFixtureTeamMember",
+      "service": "SessionService",
+      "full_service": "host.session.v1.SessionService",
+      "method": "RemoveFixtureTeamMember",
+      "input_type": "host.session.v1.RemoveFixtureTeamMemberRequest",
+      "output_type": "host.session.v1.RemoveFixtureTeamMemberResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/session/v1/session.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT",
+        "PROTOCOL_REST"
+      ],
+      "http_bindings": [
+        {
+          "method": "DELETE",
+          "path": "/v1/session/fixture-teams/{team_id}/members/{person_id}",
+          "body": "",
+          "response_body": ""
+        }
+      ],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_ORG_ADMIN",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "org_admin",
+      "description": "Take a fixture person out of a team on a host run on its fixture; this host does not serve it and answers Unimplemented.",
       "owner": {
         "module": "host",
         "service": "accounts"

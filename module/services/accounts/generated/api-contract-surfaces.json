@@ -122,12 +122,14 @@
       "name": "SessionService",
       "fullName": "host.session.v1.SessionService",
       "procedures": [
+        "/host.session.v1.SessionService/AddFixtureTeamMember",
         "/host.session.v1.SessionService/Current",
         "/host.session.v1.SessionService/End",
         "/host.session.v1.SessionService/ListCastableTeams",
         "/host.session.v1.SessionService/ListFixturePeople",
         "/host.session.v1.SessionService/OpenRoleView",
         "/host.session.v1.SessionService/OpenTeamCast",
+        "/host.session.v1.SessionService/RemoveFixtureTeamMember",
         "/host.session.v1.SessionService/SignIn"
       ]
     },
