@@ -140,6 +140,8 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 	h := newRestartableHost(t, ctx)
 	h.compose(t)
 	probe := restartProbe{t: t, h: h}
+	// The hooks the production profile's restart cases drive, on this run too.
+	hooks := h.restartCase("dev-bob")
 	first := h.process()
 	alex := authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}
 	desk := installedModule(t, ctx, first.core, alex, restartSeededTarget)
@@ -156,7 +158,7 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 	require.NoError(t, first.svc.RemoveTeamMember(ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: finance, UserId: restartMaya}))
 	_, err = probe.issue("fixture-maya", restartSeededTarget)
 	requireRefused(t, err, codes.PermissionDenied, "Maya, taken off the team, before the restart")
-	require.NoError(t, first.core.UninstallAsHost(ctx, fixtureOrganization, shelf))
+	require.NoError(t, hooks.Uninstall(ctx, shelf))
 	require.NotEqual(t, installationv1.Installation_STATUS_ACTIVE, probe.installations()[restartShelf].GetStatus())
 
 	// Work nobody is present for: two synthetic identities, one removed
@@ -210,8 +212,9 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 	revision := first.organizationRevision(t, ctx)
 	before := probe.installations()
 
-	h.restart(t)
+	hooks.Restart(t)
 	restarted := h.process()
+	require.NotSame(t, first.conn, h.connect(t))
 	require.NotSame(t, first.store, restarted.store)
 	require.NotSame(t, first.svc, restarted.svc)
 	require.NotSame(t, first.core, restarted.core)
@@ -251,6 +254,11 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 	// Replicas: a second start of accounts over the same store, beside the
 	// one that serves. It starts, and it decides from the store.
 	t.Run("a second start beside the first decides from what the first wrote, and the first from what it writes", func(t *testing.T) {
+		// This host is served by replicas over one store, so a second start
+		// is not refused, which is what the shared case asks of a host one
+		// process serves (docs/production-profile.md, "one process, or
+		// replicas over a store they share").
+		require.NoError(t, hooks.SecondProcess(t), "a second start over the store is refused: accounts could not run a second replica, or be rolled out")
 		second, err := h.assemble(t)
 		require.NoError(t, err)
 		t.Cleanup(second.stop)
@@ -276,7 +284,7 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 		require.NoError(t, err, "the first start issues on a role the second granted")
 
 		// Spent at the first, refused by the second: one replay store.
-		once, err := h.singleUse(ctx, "dev-bob", restartSeededTarget)
+		once, err := hooks.SingleUse(ctx, restartSeededTarget)
 		require.NoError(t, err)
 		require.NoError(t, probe.check(once, restartSeededTarget))
 		require.ErrorContains(t, checkAtSecond(once), "already consumed")

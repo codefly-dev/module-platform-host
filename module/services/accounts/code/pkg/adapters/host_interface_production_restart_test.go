@@ -448,8 +448,8 @@ func listenConnect(t *testing.T, ctx context.Context, grpcServer *GrpcServer) (u
 	ran := make(chan error, 1)
 	go func() { ran <- server.Serve(listener) }()
 	return uint16(listener.Addr().(*net.TCPAddr).Port), func() {
-		_ = server.Close()
-		<-ran
+		require.NoError(t, server.Close())
+		require.ErrorIs(t, <-ran, http.ErrServerClosed)
 	}
 }
 
@@ -550,24 +550,6 @@ func (h *restartableHost) restartCase(viewerToken string) *conformance.RestartCa
 		Restart:            h.restart,
 		SingleUse: func(ctx context.Context, audience string) (string, error) {
 			return h.singleUse(ctx, viewerToken, audience)
-		},
-	}
-}
-
-// hostFixture is the conformance.Fixture fields RunProduction delivers and
-// signs in with, for this host.
-func (h *restartableHost) hostFixture(t *testing.T) conformance.Fixture {
-	signer := h.releaseSigner
-	return conformance.Fixture{
-		Organization: fixtureOrganization, AdminToken: "dev-alice", ViewerToken: "dev-bob",
-		HostCoordinate: h.cfg.Coordinate, HostDomain: h.cfg.Domain,
-		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
-		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
-		DeliveryCredential: func(module string) string { return "delivery:" + module },
-		PagePayload:        h.pagePayload,
-		InstallModule: func(ctx context.Context, module string) error {
-			p := h.process()
-			return consentModule(ctx, p.svc, p.store, fixtureOrganization, conformanceAlex, module)
 		},
 	}
 }

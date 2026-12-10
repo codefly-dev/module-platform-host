@@ -17,9 +17,12 @@ package adapters
 // production in TestMain, the one production test replaces this file.
 
 import (
+	"context"
 	"testing"
 
 	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
+	delivery "github.com/codefly-dev/authority/libraries/delivery/go"
+	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 )
 
 type restartLaneRun func() int
@@ -44,4 +47,22 @@ func TestTheRestartPartOfTheProductionProfile(t *testing.T) {
 		})
 		return 0
 	}), conformance.Core, conformance.Installations, conformance.Production)
+}
+
+// hostFixture is the conformance.Fixture fields RunProduction delivers and
+// signs in with, for this host.
+func (h *restartableHost) hostFixture(t *testing.T) conformance.Fixture {
+	signer := h.releaseSigner
+	return conformance.Fixture{
+		Organization: fixtureOrganization, AdminToken: "dev-alice", ViewerToken: "dev-bob",
+		HostCoordinate: h.cfg.Coordinate, HostDomain: h.cfg.Domain,
+		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+		DeliveryCredential: func(module string) string { return "delivery:" + module },
+		PagePayload:        h.pagePayload,
+		InstallModule: func(ctx context.Context, module string) error {
+			p := h.process()
+			return consentModule(ctx, p.svc, p.store, fixtureOrganization, conformanceAlex, module)
+		},
+	}
 }
