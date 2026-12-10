@@ -314,7 +314,9 @@ func testHostIdentityProviderGroups(t *testing.T, ctx context.Context, h teamsHa
 	// is granted here, so its members are issued and checked over the wire.
 	all, err := h.core.Installations(ctx, authority.Person{ID: conformanceAlex, Organization: fixtureOrganization, SessionID: "conformance-harness"}, fixtureOrganization)
 	require.NoError(t, err)
-	i := slices.IndexFunc(all, func(inst domain.Installation) bool { return inst.Target == teamsSolution && inst.Status == domain.Active })
+	i := slices.IndexFunc(all, func(inst domain.Installation) bool {
+		return inst.Target == teamsSolution && inst.Status == domain.Active
+	})
 	require.GreaterOrEqual(t, i, 0, "%s is installed active at Acme", teamsSolution)
 	probe := all[i].ID
 	grant := func(t *testing.T, role, team string) {

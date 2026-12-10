@@ -326,7 +326,8 @@ func (s *Service) applyIdentityProviderGroupFeed(ctx context.Context, orgID, use
 			Directory: identityProviderGroupDirectory{store: store},
 		}
 		applied, err := core.ApplyVerifiedGroups(context.WithValue(ctx, appliedIdentityProviderGroupsKey{}, groups), sync, orgID, userID)
-		if errors.Is(err, domain.ErrNotFound) {
+		var refusal *domain.Refusal
+		if errors.Is(err, domain.ErrNotFound) || (errors.As(err, &refusal) && refusal.Code == domain.NotFound) {
 			// No member of the organisation: nothing to feed, nothing recorded.
 			return nil
 		}

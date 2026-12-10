@@ -504,11 +504,11 @@ const (
 	// The organisation's baseline of its identity provider's group counter
 	// was moved forward: every answer applied under an earlier one is void.
 	EventTeamIdentityProviderGroupsRebaselined EventType = "saas.team.identity_provider_groups_rebaselined"
-	EventSSOSetupStarted                   EventType = "saas.sso.setup.started"
-	EventSSODisabled                       EventType = "saas.sso.disabled"
-	EventOnboardingStepDone                EventType = "saas.onboarding.step_completed"
-	EventOnboardingStepSkip                EventType = "saas.onboarding.step_skipped"
-	EventActivationAchieved                EventType = "saas.activation.achieved"
+	EventSSOSetupStarted                       EventType = "saas.sso.setup.started"
+	EventSSODisabled                           EventType = "saas.sso.disabled"
+	EventOnboardingStepDone                    EventType = "saas.onboarding.step_completed"
+	EventOnboardingStepSkip                    EventType = "saas.onboarding.step_skipped"
+	EventActivationAchieved                    EventType = "saas.activation.achieved"
 
 	EventWaitlistJoined    EventType = "saas.waitlist.joined"
 	EventWaitlistPending   EventType = "saas.waitlist.pending"
