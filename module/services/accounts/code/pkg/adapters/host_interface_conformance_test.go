@@ -232,9 +232,10 @@ func runHostInterfaceFixture(t *testing.T) {
 	require.NoError(t, err)
 	authorityStore, _ := svc.Store().(business.WorkContextAuthorityStore)
 	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc,
+		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc, Keys: svc,
 	})
 	require.NoError(t, workContextSingleton.configureErr)
+	svc.SetWorkContextKeyCustody(productionKeyCustody(t))
 	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.conformance.test", "conformance-1", key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
@@ -2028,6 +2029,16 @@ installations:
 		}))
 	})
 
+	// The production profile's cases, when this run asks for them
+	// (host_interface_production_test.go). Last: a rotation is the whole
+	// host's, and the key every capability above was signed by is withdrawn.
+	runProductionProfile(t, productionHarness{conn: conn, svc: svc, host: conformance.Fixture{
+		Organization: fixtureOrganization, AdminToken: adminToken, ViewerToken: "dev-bob",
+		HostCoordinate: "conformance-host", HostDomain: "acme",
+		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+		DeliveryCredential: deliveryCredential, PagePayload: pagePayload, InstallModule: installModule,
+	}})
 }
 
 // installedModule is the id of target's active installation at Acme.

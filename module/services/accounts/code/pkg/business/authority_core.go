@@ -59,6 +59,11 @@ type authorityCoreState struct {
 	// observer is told each decision the core tells this host, before the
 	// journal (SetAuthorityDecisionObserver); nil tells nobody.
 	observer atomic.Pointer[func(authority.Decision)]
+	// keys is this process's view of the Work Context key ring, nil until a
+	// start opened it (OpenWorkContextKeyring); keyCustody is how the host
+	// keeps the ring's keys (SetWorkContextKeyCustody).
+	keys       *workContextKeyring
+	keyCustody WorkContextKeyCustody
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {
@@ -68,13 +73,12 @@ func (s *Service) authorityCoreState() *authorityCoreState {
 	return s.authorityCore
 }
 
-type staticKeys map[string]ed25519.PublicKey
-
-func (k staticKeys) PublicKeys(context.Context) (map[string]ed25519.PublicKey, error) { return k, nil }
-
 // ConfigureAuthorityCore builds the core over this host's store, signing as
-// issuer with key under keyID: the Work Context key, so every verifier pinning
-// Keys verifies what the core issues. A module is installed at an organization
+// issuer with the Work Context key ring's current key, so every verifier
+// pinning Keys verifies what the core issues. key, under keyID, is the key the
+// key service delivered at this start: the ring is opened with it
+// (OpenWorkContextKeyring), and it signs unless a rotation has moved the ring
+// to a later version. A module is installed at an organization
 // only by accounts' own consent (an administrator's install, within the module
 // envelope): the core installs none itself and reads accounts' records live
 // (HostInstallsModules), so an uninstall or a narrowed ceiling ends it there at
@@ -95,7 +99,7 @@ func (k staticKeys) PublicKeys(context.Context) (map[string]ed25519.PublicKey, e
 // host.
 func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID string, key ed25519.PrivateKey) error {
 	state := s.authorityCoreState()
-	core, err := s.newAuthorityCore(issuer, keyID, key)
+	core, err := s.newAuthorityCore(ctx, issuer, keyID, key)
 	var grants *access.Service
 	if err == nil {
 		// A store that keeps no access grants serves no access interface;
@@ -109,6 +113,10 @@ func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID stri
 	state.core, state.err, state.bootPending, state.access = core, err, waits, grants
 	state.mu.Unlock()
 	if err != nil {
+		return err
+	}
+	// A promotion another process took while the core was being built.
+	if err := s.FollowWorkContextKeyring(ctx); err != nil {
 		return err
 	}
 	// A delivery that arrived before the core was built is pending on it
@@ -210,7 +218,7 @@ func (s *Service) KeepAuthorityCoreCurrent(ctx context.Context) error {
 // difference; a task that outlives it asks again.
 const WorkContextMaxTTL = authority.DefaultMaxTTL
 
-func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey) (*authority.Service, error) {
+func (s *Service) newAuthorityCore(ctx context.Context, issuer, keyID string, key ed25519.PrivateKey) (*authority.Service, error) {
 	store, ok := s.store.(AuthorityCoreStore)
 	if !ok {
 		return nil, fmt.Errorf("%w: the store keeps no authority core records", ErrAuthorityCoreUnconfigured)
@@ -218,10 +226,21 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 	if strings.TrimSpace(issuer) == "" || strings.TrimSpace(keyID) == "" || len(key) != ed25519.PrivateKeySize {
 		return nil, fmt.Errorf("%w: an issuer, a key id and an Ed25519 signing key are required", ErrAuthorityCoreUnconfigured)
 	}
-	public, _ := key.Public().(ed25519.PublicKey)
+	// The ring: the core signs with its current key and verifies with the
+	// keys it publishes, read live at every verification.
+	// A start that opened it already, with this key, keeps that ring.
+	ring := s.workContextKeyring()
+	if ring == nil || ring.delivered.id != keyID || !ring.delivered.key.Equal(key) {
+		if err := s.OpenWorkContextKeyring(ctx, keyID, key); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrAuthorityCoreUnconfigured, err)
+		}
+		ring = s.workContextKeyring()
+	}
+	signing := ring.signing.Load()
+	ring.coreSigns.Store(&signing.id)
 	coreStore := store.AuthorityCoreWithConsent(s.moduleConsent)
 	cfg := authority.Config{
-		Issuer: issuer, KeyID: keyID, Signer: key, Keys: staticKeys{keyID: public},
+		Issuer: issuer, KeyID: signing.id, Signer: signing.key, VerificationKeys: ring,
 		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthorityAndAccess(store),
 		Decisions:           s.tellAuthorityDecision,
 		CheckSession:        s.CheckCapabilitySession,

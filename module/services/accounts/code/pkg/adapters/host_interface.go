@@ -189,8 +189,11 @@ func NewHostAuthorityServer(workContexts *WorkContextAuthorityServer) *HostAutho
 	return &HostAuthorityServer{workContexts: workContexts}
 }
 
-// Keys is the issuer and the one Work Context signing key the core signs
-// with, and apart from it the admission keys the hop registered.
+// Keys is the issuer and every Work Context key the host's ring publishes
+// (the one that signs, the one published to sign next, and the previous ones
+// still published for what they signed), read live, and apart from them the
+// admission keys the hop registered. A key carries no state: a verifier
+// trusts every key published, and only the issuer knows which one signs.
 func (s *HostAuthorityServer) Keys(ctx context.Context, _ *authorityv1.KeysRequest) (*authorityv1.KeysResponse, error) {
 	if !s.workContexts.configured() {
 		return nil, status.Error(codes.FailedPrecondition, ErrWorkContextAuthorityUnconfigured.Error())
@@ -199,10 +202,11 @@ func (s *HostAuthorityServer) Keys(ctx context.Context, _ *authorityv1.KeysReque
 	if err != nil {
 		return nil, err
 	}
-	return &authorityv1.KeysResponse{Issuer: s.workContexts.issuer, Keys: []*authorityv1.PublicKey{{
-		KeyId: s.workContexts.keyID, Algorithm: workcontext.Algorithm, PublicKey: []byte(s.workContexts.publicKey),
-		Purpose: workContextKeyPurpose,
-	}}, AdmissionKeys: admission}, nil
+	published, err := s.workContexts.publishedKeys(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
+	return &authorityv1.KeysResponse{Issuer: s.workContexts.issuer, Keys: published, AdmissionKeys: admission}, nil
 }
 
 // oneRead answers one authority question with every read the core makes for
