@@ -1507,6 +1507,41 @@ keeps what is per-source state:
   unreadable-public-repository path goes through as well); an incomplete, too-long or too-large
   listing is the terminal incomplete-listing disposition.
 
+## Enforcement profiles and declared freshness
+
+A delivery's authority document names what stands between a caller and its
+module's handlers (`enforcement`: `hop`, `in-process`, or none) and, per
+method, how long an enforcer may reuse an admitted `Check` answer
+(`freshness_seconds`). The authority core decides both; this host's part is
+four things.
+
+- **It hands the core what was delivered and keeps it.** `documentOf`
+  (`business/authority_core_delivery.go`) reads both fields, and the stored
+  module document keeps them (`infra/postgres_authority_core.go`,
+  `moduleDocument.Enforcement`, `storedMethod.FreshnessSeconds`), on the
+  delivered declaration and on the approved one. A redelivery lengthening a
+  freshness is therefore an upgrade like any other widening, answered at the
+  approved value until an administrator approves it.
+- **It states three things of its own**, from the `federation` group
+  (`AUTHORITY_IN_PROCESS_MODULES`, `AUTHORITY_MAX_FRESHNESS`,
+  `AUTHORITY_REQUIRE_ENFORCEMENT`; `business.ParseAuthorityEnforcement`,
+  `business/authority_core_enforcement.go`), read at boot before the core is
+  built. The ceiling is the host's alone: no delivery raises it.
+- **`Check` answers what the core says** (`HostAuthorityServer.Check`): the
+  freshness `authority.Service.ReusableFor` computes for an admitted check,
+  read in the transaction that decided, zero for advice reporting a refusal;
+  and the id of the decision it recorded. The context it answers is the
+  verified capability carried over the wire into this host's binding
+  (`workContextToWire`), never rebuilt field by field: both shipped enforcers
+  compare it to the claims they authenticated and refuse a call on any
+  difference (`host_interface_check_claims_test.go`).
+- **A module the store holds in-process that the configuration no longer
+  lists is served nothing** (`business.Service.RefusedModule`): no check, no
+  issue at it and no workload verified as it, each refused `PermissionDenied`
+  by name, until it is listed again or delivered behind the hop. The rest of
+  the host goes on serving. `RefusedModules` names them; the set is read when
+  the core is built and after every delivery pass.
+
 ## Canonical solution installation
 
 New solution installation uses `ReviewSolutionInstall` followed by
