@@ -90,6 +90,11 @@ func testHostEnforcementAfterARestart(t *testing.T, ctx context.Context, h enfor
 		require.Contains(t, status.Convert(err).Message(), module)
 		_, err = client.Issue(h.alex, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: module})
 		require.True(t, notServed(err), "an issue at the unlisted module: %v", err)
+		// Which resources a capability covers is not answered at it either:
+		// ListResources asks the same module, and an unserved one is told
+		// nothing of what anybody holds there.
+		_, err = client.ListResources(ctx, &authorityv1.ListResourcesRequest{Token: own.GetToken(), Audience: module, ResourceKind: "example-entries", Action: "read"})
+		require.True(t, notServed(err), "a listing at the unlisted module: %v", err)
 		// Every other module is served as it was, the listed in-process ones included.
 		require.False(t, notServed(served(other)), "%v", served(other))
 		require.NoError(t, served("records"))
@@ -97,5 +102,7 @@ func testHostEnforcementAfterARestart(t *testing.T, ctx context.Context, h enfor
 		restart(configured)
 		require.Empty(t, h.svc.RefusedModules(), "listed again, the module is served again")
 		require.False(t, notServed(served(module)), "%v", served(module))
+		_, err = client.ListResources(ctx, &authorityv1.ListResourcesRequest{Token: own.GetToken(), Audience: module, ResourceKind: "example-entries", Action: "read"})
+		require.False(t, notServed(err), "listed again, a listing at the module is the core's to answer: %v", err)
 	})
 }

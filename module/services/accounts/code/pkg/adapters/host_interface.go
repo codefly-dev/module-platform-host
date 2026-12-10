@@ -406,6 +406,11 @@ func (s *HostAuthorityServer) ListResources(ctx context.Context, req *authorityv
 	if err != nil {
 		return nil, err
 	}
+	// A module this host does not serve is answered nothing, as at Check
+	// (business.Service.RefusedModule).
+	if err := service.RefusedModule(req.GetAudience()); err != nil {
+		return nil, coreStatus(err)
+	}
 	var grants []authority.Grant
 	err = oneRead(ctx, func(ctx context.Context) (err error) {
 		grants, err = core.ListResources(ctx, req.GetToken(), req.GetAudience(), req.GetResourceKind(), req.GetAction())
