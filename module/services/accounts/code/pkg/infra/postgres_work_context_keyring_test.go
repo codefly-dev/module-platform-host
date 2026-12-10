@@ -447,3 +447,42 @@ func TestAReplacedKeyServiceKeyStaysPublishedAsPrevious(t *testing.T) {
 	require.Equal(t, next, later.signsWith(), "the ring's own version signs whatever the key service delivers")
 	require.NotContains(t, later.published(), third)
 }
+
+// A step of a rotation waits for the one in flight, at whichever process it
+// is taken: the store holds one lock for the ring, and a step that did not
+// take it would read the ring another step is changing. Here the step in
+// flight is a transaction of the test's own that holds the ring's lock.
+func TestAWorkContextKeyRotationStepWaitsForTheOneInFlight(t *testing.T) {
+	emptyRing(t)
+	first, key := deliveredKey(t)
+	host := startRingProcess(t, first, key, ringOverlap{retention: time.Hour})
+
+	conn, err := pgx.Connect(testCtx, storeSecret(t, "owner-connection"))
+	require.NoError(t, err)
+	defer conn.Close(context.Background()) //nolint:errcheck // closing a test fixture connection
+	inFlight, err := conn.Begin(testCtx)
+	require.NoError(t, err)
+	defer inFlight.Rollback(context.Background()) //nolint:errcheck // a no-op after the rollback below
+	_, err = inFlight.Exec(testCtx, `SELECT pg_advisory_xact_lock(hashtextextended('work-context-signing-keys',0))`)
+	require.NoError(t, err)
+
+	type published struct {
+		id  string
+		err error
+	}
+	taken := make(chan published, 1)
+	go func() {
+		id, err := host.svc.PublishNextWorkContextKey(testCtx)
+		taken <- published{id, err}
+	}()
+	select {
+	case step := <-taken:
+		t.Fatalf("a step was taken while another held the ring (published %q, %v)", step.id, step.err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	require.Equal(t, map[string]authority.KeyState{first: authority.KeyCurrent}, host.published(), "the waiting step has published nothing, and reading the ring does not wait")
+	require.NoError(t, inFlight.Rollback(testCtx))
+	step := <-taken
+	require.NoError(t, step.err)
+	require.Equal(t, authority.KeyNext, host.published()[step.id])
+}

@@ -17,8 +17,9 @@ import (
 // says so; with CONFORMANCE_REQUIRE_CLAIM=1 it fails, which is how `make
 // verify-host` and CI run this package.
 //
-// production is registered by the suite and holds no case at the pinned
-// authority, so no host can claim it yet (conformance.Main refuses the claim).
+// production is not claimed yet: its fixture is three parts, of which the key
+// rotation is filled (host_interface_production_test.go). claimedProfiles adds
+// it for a run that asks for its filled cases by name.
 func TestMain(m *testing.M) {
 	os.Exit(conformance.Main(m, claimedProfiles(conformance.Core, conformance.Installations, conformance.Access)...))
 }

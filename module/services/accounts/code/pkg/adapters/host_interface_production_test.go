@@ -1,5 +1,3 @@
-//go:build !pure
-
 package adapters
 
 // The production profile of the shared conformance suite
