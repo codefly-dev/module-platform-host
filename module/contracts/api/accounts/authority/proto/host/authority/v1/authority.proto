@@ -387,7 +387,11 @@ message CheckRequest {
 
 // CheckResponse is the verified capability.
 message CheckResponse {
-  // The verified capability.
+  // The verified capability: the claims of the token the request presented,
+  // unchanged. A host answers the context it verified, field for field, and
+  // never one it rebuilt: an enforcer (the hop, a module's in-process check)
+  // compares this context with the presented token's and refuses, as no
+  // answer at all, a reply that differs in any field.
   WorkContextV1 context = 1;
   // The owner's authorization revision as of this check.
   uint64 authorization_revision = 2;
@@ -402,6 +406,24 @@ message CheckResponse {
   // only. A module that must tell synthetic work from a person's reads this
   // answer and nothing else.
   bool synthetic = 4;
+  // How long the enforcer that asked (the hop, or the module's in-process
+  // check) may reuse this admitted answer for the same token, audience and
+  // method before it must ask again: the freshness the method's delivery
+  // declares (MethodPolicyV1.freshness_seconds), or less when the host
+  // chooses to be asked sooner: a host holds it to its own ceiling and to
+  // what an administrator approved. Zero, the default, and always zero when
+  // no method was named, the check was advisory, or the capability is not
+  // idempotent (a single-use capability is never reused): ask on every call. The reuse
+  // never outlives the capability's expiry, and a refusal is never reused.
+  // While the authority cannot be reached an enforcer serves a call only on
+  // an answer still inside this bound; otherwise it refuses.
+  uint32 freshness_seconds = 5;
+  // The id the host gave the decision it recorded for this check, when it
+  // names its decisions. An enforcer that later serves a call on this answer
+  // inside freshness_seconds reports that call against this id, so the
+  // host's record of a reused call names the check that admitted it. Empty:
+  // the host names none.
+  string decision_id = 6;
 }
 
 // KeysRequest asks for the verification keys.
