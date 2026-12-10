@@ -19,6 +19,7 @@ import (
 	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
+	"github.com/codefly-dev/core/wool"
 	"github.com/codefly-dev/core/workcontext"
 
 	"accounts/pkg/permissioncatalog"
@@ -59,6 +60,13 @@ type authorityCoreState struct {
 	// observer is told each decision the core tells this host, before the
 	// journal (SetAuthorityDecisionObserver); nil tells nobody.
 	observer atomic.Pointer[func(authority.Decision)]
+	// enforcement is what this host states of enforcement profiles and
+	// declared freshness (SetAuthorityEnforcement), read when the core is
+	// built.
+	enforcement AuthorityEnforcement
+	// unpermitted are the modules this host refuses to serve, by name and by
+	// principal, each answering its name (refuseUnpermittedInProcess).
+	unpermitted map[string]string
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {
@@ -110,6 +118,11 @@ func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID stri
 	state.mu.Unlock()
 	if err != nil {
 		return err
+	}
+	// A module the store holds in-process that this host no longer lists is
+	// refused before anything is served, and named.
+	if err := s.refuseUnpermittedInProcess(ctx, core); err != nil {
+		wool.Get(ctx).In("ConfigureAuthorityCore").Error("the modules held in-process that this host does not list could not be read, so none is refused until a delivery pass reads them", wool.ErrField(err))
 	}
 	// A delivery that arrived before the core was built is pending on it
 	// (applyCoreModule): a pass now applies it, rather than the next interval.
@@ -198,6 +211,11 @@ func (s *Service) KeepAuthorityCoreCurrent(ctx context.Context) error {
 			failures = append(failures, fmt.Errorf("authority core: hold the composed module pages at their reach: %w", err))
 		}
 	}
+	if core, err := s.AuthorityCore(); err == nil {
+		if err := s.refuseUnpermittedInProcess(ctx, core); err != nil {
+			failures = append(failures, err)
+		}
+	}
 	return errors.Join(failures...)
 }
 
@@ -220,6 +238,7 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 	}
 	public, _ := key.Public().(ed25519.PublicKey)
 	coreStore := store.AuthorityCoreWithConsent(s.moduleConsent)
+	enforcement := s.AuthorityEnforcement()
 	cfg := authority.Config{
 		Issuer: issuer, KeyID: keyID, Signer: key, Keys: staticKeys{keyID: public},
 		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthorityAndAccess(store),
@@ -233,6 +252,12 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 		// A deployed host, never the local profile: agent bounds are enforced,
 		// and the core refuses to observe them instead (ObserveAgentBounds).
 		LocalProfile: false,
+		// What this host states of enforcement (SetAuthorityEnforcement):
+		// the modules it permits the in-process profile, its ceiling on a
+		// declared freshness, and whether a delivery must name a profile.
+		PermitsInProcess:   enforcement.permitsInProcess,
+		MaxFreshness:       enforcement.MaxFreshness,
+		RequireEnforcement: enforcement.RequireProfile,
 	}
 	// Work nobody is present for: the synthetic identities this host's
 	// operator configured and what each agent's tools declare, read live from

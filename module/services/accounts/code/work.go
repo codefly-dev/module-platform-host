@@ -574,6 +574,14 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, fmt.Errorf("configure solution host binding reconciler: %w", err)
 	}
 
+	// What this host states of enforcement profiles and declared freshness,
+	// read before the authority core is built from it (NewGrpServer).
+	authorityEnforcement, err := configuredAuthorityEnforcement()
+	if err != nil {
+		return nil, fmt.Errorf("configure authority enforcement: %w", err)
+	}
+	service.SetAuthorityEnforcement(authorityEnforcement)
+
 	// A narrowing of authority (removing a member, revoking a grant,
 	// uninstalling, closing a withdrawn target) applies directly, recorded in
 	// the audit journal in the same transaction (business/narrowing.go).
@@ -2180,6 +2188,19 @@ func configuredSolutionHostBindingReconciler(
 	// a lost credential stops both halves.
 	service.SetExecutionBinding(reviewer)
 	return reconciler, nil
+}
+
+// configuredAuthorityEnforcement reads, from the federation group, the three
+// things this host states of how delivered modules are protected: which
+// modules it permits the in-process enforcement profile (none when empty),
+// its ceiling on a method's declared freshness (the core's default of 60s
+// when empty), and whether a delivery that serves methods must name a profile
+// (not required when empty). A value that does not read fails the boot.
+func configuredAuthorityEnforcement() (business.AuthorityEnforcement, error) {
+	return business.ParseAuthorityEnforcement(
+		workspaceEnv("federation", "AUTHORITY_IN_PROCESS_MODULES"),
+		workspaceEnv("federation", "AUTHORITY_MAX_FRESHNESS"),
+		workspaceEnv("federation", "AUTHORITY_REQUIRE_ENFORCEMENT"))
 }
 
 func workspaceEnv(configuration, key string) string {

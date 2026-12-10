@@ -54,7 +54,10 @@ func readCoreModule(manifest *solutionhost.ModuleManifest, carrierDocument []byt
 // documentOf reads this host's binding of the authority's document as the core's.
 func documentOf(in *compositionv1.AuthorityManifestV1) *coredelivered.Document {
 	doc := &coredelivered.Document{Module: in.GetModule(), Generation: in.GetGeneration(), CoreManifestDigest: in.GetCoreManifestDigest(),
-		ScopeCeilings: wireScopes(in.GetScopeCeilings()), OwnerAware: in.GetOwnerAware(), InstallationRole: in.GetInstallationRole()}
+		ScopeCeilings: wireScopes(in.GetScopeCeilings()), OwnerAware: in.GetOwnerAware(), InstallationRole: in.GetInstallationRole(),
+		// The profile is read as named: the core holds it to the two the
+		// contract names and refuses any other by name (decide.ValidEnforcement).
+		Enforcement: in.GetEnforcement()}
 	for _, edge := range in.GetEdgeDependencies() {
 		doc.EdgeDependencies = append(doc.EdgeDependencies, domain.EdgeDependency{Module: edge.GetModule(), Presence: edge.GetPresence()})
 	}
@@ -64,7 +67,10 @@ func documentOf(in *compositionv1.AuthorityManifestV1) *coredelivered.Document {
 			// What a method carries is the core's to hold to what the module
 			// serves: dropped here, a delivery carrying a permission no
 			// handler will ever be handed is composed as if it carried none.
-			Carries: wireScopes(m.GetCarries())})
+			Carries: wireScopes(m.GetCarries()),
+			// The declared freshness is the core's to bound by what was
+			// approved and by this host's ceiling (authority.Service.ReusableFor).
+			FreshnessSeconds: m.GetFreshnessSeconds()})
 	}
 	for _, r := range in.GetRoles() {
 		role := coredelivered.Role{Name: r.GetName(), Scopes: wireScopes(r.GetScopes()), InstallationOwned: wireScopes(r.GetInstallationOwnedScopes())}

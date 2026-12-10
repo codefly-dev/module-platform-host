@@ -85,6 +85,8 @@ func coreStatus(err error) error {
 		return status.Error(codes.Unauthenticated, err.Error())
 	case errors.Is(err, authority.ErrConflict):
 		return status.Error(codes.Aborted, err.Error())
+	case errors.Is(err, business.ErrModuleNotServed):
+		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, business.ErrAuthorityCoreUnconfigured):
 		return status.Error(codes.Unavailable, err.Error())
 	}
@@ -167,6 +169,11 @@ func workload(ctx context.Context, credential, which string) (authority.Workload
 		refusal, _ := classifyCredentialError(ctx, err, which)
 		return authority.Workload{}, refusal
 	}
+	// A module this host does not serve calls nothing: its workload is not
+	// verified as it (business.Service.RefusedModule).
+	if err := service.RefusedModule(module); err != nil {
+		return authority.Workload{}, coreStatus(err)
+	}
 	tenant, err := service.ModuleTenant(ctx, module)
 	if err != nil {
 		return authority.Workload{}, status.Errorf(codes.Unavailable, "the module registry could not be read current: %v", err)
@@ -221,11 +228,31 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 	if err != nil {
 		return nil, err
 	}
+	// A module this host does not serve admits nothing
+	// (business.Service.RefusedModule).
+	if err := service.RefusedModule(req.GetAudience()); err != nil {
+		return nil, coreStatus(err)
+	}
+	// The decision this check records is named here and returned to the
+	// enforcer that asked: a call it later serves on the same answer cites it.
+	decision := uuid.NewString()
 	var verified *workcontext.Verified
 	var revision uint64
 	var refused error
+	var freshness uint32
 	err = oneRead(ctx, func(ctx context.Context) (err error) {
-		verified, revision, refused, err = core.CheckMethod(ctx, req.GetToken(), req.GetAudience(), req.GetMethod(), req.GetAdvisory())
+		freshness = 0
+		verified, revision, refused, err = core.CheckMethod(authority.WithDecisionID(ctx, decision), req.GetToken(), req.GetAudience(), req.GetMethod(), req.GetAdvisory())
+		if err != nil || refused != nil {
+			return err
+		}
+		// The enforcer that asked may reuse an admitted answer only as long
+		// as the core says: the method's declared freshness, held to what
+		// was approved and to this host's ceiling, and nothing for a
+		// single-use capability, a check that named no method, or advice
+		// that reports a refusal. Read in the transaction that decided, so
+		// the answer and its freshness are of one composition.
+		freshness, err = core.ReusableFor(ctx, verified.Context(), req.GetAudience(), req.GetMethod())
 		return err
 	})
 	if err != nil {
@@ -236,7 +263,8 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	// Synthetic is answered, never left for a callee to infer from a claim.
-	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision, Synthetic: authority.IsSynthetic(verified.Context())}
+	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision, Synthetic: authority.IsSynthetic(verified.Context()),
+		FreshnessSeconds: freshness, DecisionId: decision}
 	if refused != nil {
 		// The advisory answer names the refusal exactly as an enforced check reports it.
 		out.Refusal = status.Convert(coreStatus(refused)).Message()
@@ -259,6 +287,10 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 	}
 	r := authority.IssueRequest{Audience: req.GetAudience(), Binding: req.GetOperationBindingId(), Operation: req.GetOperation(),
 		Organization: req.GetOrganizationId(), Scopes: scopesFromWire(req.GetScopes()), TTL: time.Duration(req.GetTtlSeconds()) * time.Second}
+	// Nothing is issued at a module this host does not serve.
+	if err := service.RefusedModule(r.Audience); err != nil {
+		return nil, coreStatus(err)
+	}
 	var out authority.Issued
 	switch as := req.GetAs().(type) {
 	case *authorityv1.IssueRequest_Person:
