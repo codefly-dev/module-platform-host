@@ -2023,6 +2023,9 @@ installations:
 		testInstalledContentReadIsRefusedByTheAccessCore(t, accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
 			admin: signIn("fixture-alex"), reader: signIn("fixture-maya"), readerID: conformanceMaya})
 	})
+	// Enforcement beyond the suite, on this host's own store. It rebuilds the
+	// core as a restart does, so it runs after everything that holds the first.
+	testHostEnforcement(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex"), recordsCredential: recordsCredential})
 	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
 		t.Setenv("DEV_FIXTURE_PATH", "")
 		require.NoError(t, fixtures.Seed(ctx, svc, "dev-admin"))

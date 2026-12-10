@@ -160,3 +160,51 @@ func TestALegacyStoredDeclarationReadsWithNoAudienceRolesAndKeepsItsOfferDigest(
 		t.Fatalf("stored again, the legacy declaration digests %s, want %s", got, approved)
 	}
 }
+
+// A module's enforcement profile and each method's declared freshness are
+// stored and read back. A store that dropped the profile would let a restart
+// forget a module is held in-process, and one that dropped the freshness
+// would answer every method as declaring none (and an approved declaration as
+// approving none). A declaration stored before either existed reads as naming
+// neither, and one naming neither adds no field to what was stored.
+func TestCanonicalDeclarationStorageKeepsTheEnforcementProfileAndDeclaredFreshness(t *testing.T) {
+	read := []*basev1.WorkScopeV1{{ResourceKind: "acme.note", Actions: []string{"read"}}}
+	for _, profile := range []string{domain.EnforcementHop, domain.EnforcementInProcess, ""} {
+		m := domain.Module{Name: "acme.notes", Enforcement: profile, Methods: map[string]domain.MethodPolicy{
+			"/acme.Notes/Read": {Requires: read, FreshnessSeconds: 30},
+			"/acme.Notes/Live": {Requires: read},
+			"/acme.Notes/Open": {AnyCheckedCaller: true, FreshnessSeconds: ^uint32(0)},
+		}}
+		raw, err := encodeModule(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := domain.Module{Name: m.Name}
+		if err := decodeModule(&got, raw); err != nil {
+			t.Fatal(err)
+		}
+		if got.Enforcement != profile {
+			t.Fatalf("the enforcement profile %q reads back as %q", profile, got.Enforcement)
+		}
+		for method, policy := range m.Methods {
+			if got.Methods[method].FreshnessSeconds != policy.FreshnessSeconds {
+				t.Fatalf("%s declares a freshness of %ds and reads back %ds", method, policy.FreshnessSeconds, got.Methods[method].FreshnessSeconds)
+			}
+		}
+	}
+	// Neither named: what is stored is what was stored before the fields.
+	raw, err := encodeModule(domain.Module{Methods: map[string]domain.MethodPolicy{"/acme.Notes/Live": {AnyCheckedCaller: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"methods":{"/acme.Notes/Live":{"any_checked_caller":true}},"has_methods":true}`; string(raw) != want {
+		t.Fatalf("a declaration naming no profile and no freshness changed in storage:\n got  %s\n want %s", raw, want)
+	}
+	var legacy domain.Module
+	if err := decodeModule(&legacy, []byte(legacyModuleDocument)); err != nil {
+		t.Fatal(err)
+	}
+	if legacy.Enforcement != "" {
+		t.Fatalf("a declaration stored before the profile existed reads as %q", legacy.Enforcement)
+	}
+}
