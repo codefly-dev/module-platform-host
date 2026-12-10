@@ -179,7 +179,7 @@ require (
 	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261026111022-6870db87da8b
 )
 `, same: func(_, library, _, revision string) (bool, error) {
-			return !(library == AuthorityLibraryPrefix+"authority-core/go" && revision == "6870db87da8b"), nil
+			return library != AuthorityLibraryPrefix+"authority-core/go" || revision != "6870db87da8b", nil
 		}, want: "authority-core/go at v0.0.0-20261030222015-dea37afac9ad is not what the suite's revision 6870db87da8b carries"},
 		"a library that cannot be compared": {goMod: `module accounts
 
