@@ -8,7 +8,7 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.5.0
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1-0.20261210003347-6cf9d41e9754
 	github.com/codefly-dev/authority/libraries/authority-core/go v0.5.0
 	github.com/codefly-dev/authority/libraries/conformance/go v0.2.0
 	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261210003347-6cf9d41e9754

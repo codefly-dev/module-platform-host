@@ -96,8 +96,8 @@ github.com/cloudflare/circl v1.6.3/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJ
 github.com/cncf/udpa/go v0.0.0-20191209042840-269d4d468f6f/go.mod h1:M8M6+tZqaGXZJjfX53e64911xZQV5JYwmTeXPW+k8Sc=
 github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 h1:aBangftG7EVZoUb69Os8IaYg++6uMOdKK83QtkkvJik=
 github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2/go.mod h1:qwXFYgsP6T7XnJtbKlf1HP8AjxZZyzxMmc+Lq5GjlU4=
-github.com/codefly-dev/authority/libraries/authority-client/go v0.5.0 h1:epjBPohU1x1aO28MZEKcmqBLc+SD/yB9UhtBNs1rrz4=
-github.com/codefly-dev/authority/libraries/authority-client/go v0.5.0/go.mod h1:hslrmwYIBjCtX+urICj4898znj4FrGKZ3kZ8fADrHDw=
+github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1-0.20261210003347-6cf9d41e9754 h1:REdZBzrxW5DZ+KMOzVsDeR2UvnBL4+O+UT1909sROEI=
+github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1-0.20261210003347-6cf9d41e9754/go.mod h1:hslrmwYIBjCtX+urICj4898znj4FrGKZ3kZ8fADrHDw=
 github.com/codefly-dev/authority/libraries/authority-core/go v0.5.0 h1:ZECZkX8CJGl3u9fQJhZm0wVhRMk9sgsMFyiJ07Fi7/8=
 github.com/codefly-dev/authority/libraries/authority-core/go v0.5.0/go.mod h1:NHBnOAUjkI7mmvfiiUshK7hV1WnEeWUi4rQG+wnXaqs=
 github.com/codefly-dev/authority/libraries/conformance/go v0.2.0 h1:Ef0QUsfFrMWgEPVxAFscrOA3Mdiy/e67c9kWTpts6rE=
