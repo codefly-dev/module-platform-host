@@ -226,6 +226,26 @@ func testTwoProcessesOverOneStore(t *testing.T, ctx context.Context, h *restarta
 			_, err = b.authority().Issue(ofSession, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: restartSeededTarget})
 			requireRefused(t, err, codes.Unauthenticated, "the second process, asked to issue to a session the first ended")
 			require.NoError(t, b.check(bob, restartSeededTarget), "ending one session ended another's capability")
+
+			// The other way round: a session the second process opened is the
+			// first's too, and one the second ended is refused at the first.
+			atSecond, err := sessionv1.NewSessionServiceClient(b.wire()).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-bob"})
+			require.NoError(t, err)
+			ofSecond := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+atSecond.GetBearer())
+			current, err := sessionv1.NewSessionServiceClient(a.wire()).Current(ofSecond, &sessionv1.CurrentRequest{})
+			require.NoError(t, err, "the first process does not know a session the second opened")
+			require.Equal(t, restartBob, current.GetPersonId(), "the first process reads another person from the second's session")
+			fromSecond, err := a.authority().Issue(ofSecond, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: restartSeededTarget})
+			require.NoError(t, err, "the first process refuses to issue to a session the second opened")
+			require.NoError(t, b.check(fromSecond.GetToken(), restartSeededTarget))
+			_, err = sessionv1.NewSessionServiceClient(b.wire()).End(ofSecond, &sessionv1.EndRequest{})
+			require.NoError(t, err)
+			requireRefused(t, a.check(fromSecond.GetToken(), restartSeededTarget), codes.Unauthenticated, "the first process, of a capability whose session the second ended")
+			_, err = a.authority().Issue(ofSecond, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: restartSeededTarget})
+			requireRefused(t, err, codes.Unauthenticated, "the first process, asked to issue to a session the second ended")
+			_, err = sessionv1.NewSessionServiceClient(a.wire()).Current(ofSecond, &sessionv1.CurrentRequest{})
+			requireRefused(t, err, codes.Unauthenticated, "the first process, asked who a session the second ended is")
+			require.NoError(t, a.check(bob, restartSeededTarget), "ending one session ended another's capability")
 		})
 
 		t.Run("a single-use capability spent at one process is spent at the other", func(t *testing.T) {
@@ -427,6 +447,58 @@ func testTwoProcessesOverOneStore(t *testing.T, ctx context.Context, h *restarta
 			require.Error(t, err, "the second process issues at an installation the first uninstalled")
 			require.NotEqual(t, installationv1.Installation_STATUS_ACTIVE, b.installations()[restartSeededTarget].GetStatus())
 			agree(t)
+		})
+
+		// Last, because nothing after it can ask the first process: the
+		// second is no follower of the first. With the first stopped it goes
+		// on deciding from the store, admitting what stands and refusing what
+		// was ended, and a change made through it alone takes effect.
+		t.Run("the second process goes on deciding once the first is stopped", func(t *testing.T) {
+			// The cases above withdrew and uninstalled much; the ledger
+			// stands, and Bob is given its user role through the first
+			// process while both serve.
+			const standing = restartLedger
+			ledger := a.installations()[standing]
+			require.Equal(t, installationv1.Installation_STATUS_ACTIVE, ledger.GetStatus(), "the ledger no longer stands, so the case would prove only refusals")
+			role(t, a, true, ledger.GetId(), restartBob)
+			opened, err := sessionv1.NewSessionServiceClient(b.wire()).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-bob"})
+			require.NoError(t, err)
+			ofOpened := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+opened.GetBearer())
+			before := b.installations()
+
+			first.stop()
+			_, err = a.authority().Check(ctx, &authorityv1.CheckRequest{Token: bob, Audience: restartSeededTarget})
+			// Its listener and its connection are closed with it: a call is
+			// not answered at all.
+			require.Contains(t, []codes.Code{codes.Unavailable, codes.Canceled}, status.Code(err), "the first process still answers after it was stopped, so nothing below is the second's alone: %v", err)
+
+			// What stands is admitted: a session opened before the stop, a
+			// sign-in after it, an issue and its check.
+			issued, err := b.authority().Issue(ofOpened, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: standing})
+			require.NoError(t, err, "the second process refuses a standing session at %s once the first is stopped", standing)
+			require.NoError(t, b.check(issued.GetToken(), standing))
+			again, err := b.issue("dev-bob", standing)
+			require.NoError(t, err, "the second process signs nobody in once the first is stopped")
+			require.NoError(t, b.check(again, standing))
+			// What was ended stays ended.
+			require.Error(t, b.check(bob, restartSeededTarget), "the second process admits a capability of the uninstalled installation once the first is stopped")
+			_, err = b.issue("dev-bob", restartSeededTarget)
+			require.Error(t, err, "the second process issues at the uninstalled installation once the first is stopped")
+			after := b.installations()
+			require.Len(t, after, len(before))
+			for target, inst := range before {
+				require.Equal(t, inst.GetStatus(), after[target].GetStatus(), "%s", target)
+				require.GreaterOrEqual(t, after[target].GetRevision(), inst.GetRevision(), "%s: its revision went backwards once the first process stopped", target)
+			}
+			// And a change made through the second alone takes effect there.
+			_, err = sessionv1.NewSessionServiceClient(b.wire()).End(ofOpened, &sessionv1.EndRequest{})
+			require.NoError(t, err)
+			requireRefused(t, b.check(issued.GetToken(), standing), codes.Unauthenticated, "the second process, of a capability whose session it ended with the first stopped")
+			require.NoError(t, b.check(again, standing), "ending one session ended another's capability")
+			role(t, b, false, ledger.GetId(), restartBob)
+			requireRefused(t, b.check(again, standing), codes.PermissionDenied, "the second process, of a capability whose role it revoked with the first stopped")
+			_, err = b.issue("dev-bob", standing)
+			requireRefused(t, err, codes.PermissionDenied, "the second process, asked to issue on a role it revoked with the first stopped")
 		})
 	})
 }
