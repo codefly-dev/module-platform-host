@@ -65,6 +65,9 @@ pkg/business/gdpr.go: (*Service).PurgeExpiredPrivacyArtifacts: WithControlPlane
 pkg/business/hop_admission_keys.go: (*Service).PublishedAdmissionKeys: WithControlPlane
 pkg/business/hop_admission_keys.go: (*Service).RegisterAdmissionKey: WithControlPlane
 pkg/business/host_installation.go: (*Service).ReadHostInstallation: WithControlPlane
+pkg/business/host_services.go: (*Service).DeclareHostAuditEventTypes: WithControlPlane
+pkg/business/host_services.go: (*Service).EmitHostAuditEvent: WithControlPlane
+pkg/business/host_services.go: (*Service).hostNotificationRecipients: WithControlPlane
 pkg/business/installation_exposure.go: (*Service).ListOrganizationInstallations: WithControlPlane
 pkg/business/installation_jobs.go: (*Service).RetryInstallation: WithControlPlane
 pkg/business/installation_principal_target.go: (*Service).ResolveInstallationPrincipal: WithControlPlane
