@@ -2,10 +2,11 @@
 
 accounts implements the host interfaces published by `codefly-dev/authority`:
 `codefly.dev/access@0.1.0`, `codefly.dev/artifact@0.1.0`,
-`codefly.dev/authority@0.3.7`, `codefly.dev/composition@0.2.1`,
-`codefly.dev/installation@0.5.0` and `codefly.dev/session@0.6.0`, as
+`codefly.dev/audit@0.1.0`, `codefly.dev/authority@0.3.7`,
+`codefly.dev/composition@0.2.1`, `codefly.dev/installation@0.5.0`,
+`codefly.dev/notification@0.1.0` and `codefly.dev/session@0.6.0`, as
 `module/module.codefly.yaml` declares them. The local authority implements the
-same six on a laptop. The shared conformance
+same eight on a laptop. The shared conformance
 suite (`libraries/conformance/go`) proves that the two agree, and the
 declaration gate (`module-package verify-host-interfaces`, under Proof below)
 holds each version named here and in the manifest to the version the interface
@@ -223,9 +224,22 @@ installation of their own organisation, and lifts what an administrator
 placed. Suspending an organisation, or holding a subject in every
 organisation, is the host operator's alone and is no call of the interface:
 `business.Service.SuspendAsOperator`, `ResumeAsOperator` and
-`SuspensionsAsOperator` are that path. No product surface calls them yet: an
-operator has no page or RPC for them in this release, which is recorded as
-unbuilt, not as served.
+`SuspensionsAsOperator` are that path, and the operator reaches it through
+`PlatformAdminService` (`SuspendAuthoritySubject`, `ResumeAuthoritySubject`,
+`ListAuthoritySuspensions`; `pkg/adapters/platform_authority_suspension_rpcs.go`).
+
+- **The operator** is a platform `super_admin` on their own session: never an
+  impersonated one, and for the two switches only with a second factor no
+  older than the step-up window (`RECENT_STEP_UP`; an API key has none and is
+  refused). The suspension and its journal row name that administrator's id as
+  the operator who acted. Reading the history asks for the role alone.
+- **What it adds to an administrator's switch**: an organisation as the
+  subject, an empty organisation (a person or an agent held in every
+  organisation), and lifting a suspension whoever placed it. An organisation's
+  administrator cannot lift what the operator placed.
+- **No page.** The three procedures are Connect procedures with no REST
+  mapping and no screen in the product's administration pages: an operator
+  calls them with a client. That is recorded as unbuilt, not as served.
 
 - **The record** is `authority_core_suspensions` (migration 82), written in
   the core's own transaction: one row when a suspension is placed, the same
@@ -448,15 +462,77 @@ team; and group-fed teams (add, remove, no change, a crash before the commit,
 concurrent applications, another organisation), none of which ends anything
 of another person's.
 
+## A module's own audit events and notifications
+
+`host.audit.v1` (`codefly.dev/audit`) and `host.notification.v1`
+(`codefly.dev/notification`) are the two optional host interfaces a composed
+module calls as itself. Neither is authority: nothing in them issues or checks
+a capability, no decision of the core reads what they keep, and the ids they
+answer are refused as tokens. They are served on the Connect listener beside
+the other interfaces (`pkg/adapters/host_interface_services.go`,
+`pkg/business/host_services.go`).
+
+- **The caller** is a composed module, proved by the workload credential in
+  the request (`actor_credential`), attested as every other interface call
+  attests a workload (`workload`). A call with no credential, a credential
+  the reviewer refuses and a person's session are all `PermissionDenied`.
+- **Where.** Each call but `DeclareEventTypes` names an organisation, and the
+  module must hold an active installation there, read from the core's own
+  installation record; a module the registry pins to one organisation acts
+  there alone. Anything else is `PermissionDenied`, the same for an
+  organisation this host holds and one it does not.
+- **Declared event types** are each module's whole set, which a declaration
+  replaces (`host_audit_event_types`, migration 94): a type left out is no
+  longer emitted, and `Emit` of an undeclared type is `NotFound`. It is not
+  the registry of `audit_event_types`, which is additive and bound per
+  namespace by the operator; a change of the set is journalled
+  (`saas.module.audit_types_declared`).
+- **An event** is one row of `audit_events`, type `saas.module.event_filed`,
+  written by the durable emitter in the organisation's transaction: the actor
+  is the module's principal as a `system` actor, the resource is the module,
+  and the payload carries the module, its declared `type`, `occurred_at`, and
+  the module's claims (`subject`, `actor`, each `detail` as `key=value`).
+  `subject` and `actor` are personal fields an export redacts. The row's
+  resource id is the subject only when it is an identifier and not a locator,
+  the journal's rule for that column. Like every row of the journal it is
+  read by the organisation's audit readers, exported, retained, and delivered
+  to the organisation's webhook subscriptions.
+- **A notification** is one in-app row per recipient (`notifications`), made
+  by `CreateNotification` as a product notice: a recipient who turned in-app
+  notifications off is written none. `NotifyUser` tells the person named when
+  they are a member of the organisation and nobody otherwise, answering the
+  same either way; `NotifyOrgAdmins` tells each member holding the `admin` or
+  the `owner` role as of the call. The request is one row of the journal
+  (`saas.module.notification_requested`) whose id is the notification's,
+  carrying the counts and never who was told.
+- **The link** is a path within the module's own page. This host serves a
+  module's page at `/s/<module>` and routes nothing beneath it, so the stored
+  destination is `/s/<module>#<link>`: the page reads its own path from the
+  fragment. A link that is not one same-origin path is `InvalidArgument`.
+- **Idempotency** is the journal's own guard (`audit_event_idempotency`), per
+  organisation, event type and the module's key: the same key answers the
+  event, or the notification, first recorded. A keyed notification's rows are
+  written before its journal row, each under an id derived from the
+  notification's, so a call that fails between the two is repeated safely.
+- **Delivery is the inbox and nothing else.** No email, message or text is
+  sent for a module's notification: the external transports of
+  `pkg/notificationdelivery` are not wired to it
+  ([NOTIFICATIONS.md](../../NOTIFICATIONS.md)).
+
+Not held: a module that is suspended by a kill switch still files events and
+asks for notifications (neither interface is a decision of the core); two
+calls racing with one new idempotency key and two different people can each
+write a row before either records the request; and whether a module's page
+reads the fragment is the page's own, which nothing here checks.
+
 ## Profiles claimed
 
 `TestMain` of `pkg/adapters` declares what this host claims of the shared
-suite: `core`, `installations` and `access` (`conformance.Main`). `production`
-is registered by the suite and holds no case at the pinned authority, so no
-host can claim it; its cases arrive with a later authority revision. `audit`
-and `notifications` are the suite's two optional host interfaces, one case
-each: this host serves neither and claims neither, so the suite reports each
-as not run. A run of
+suite: `core`, `installations`, `access`, `audit` and `notifications`
+(`conformance.Main`). `production` is not claimed here. `audit` and
+`notifications` are the suite's two optional host interfaces, one case each
+([A module's own audit events and notifications](#a-modules-own-audit-events-and-notifications)).
+A run of
 every test of the package checks the claim (a required entry point or a case
 of a claimed profile that never ran fails the binary); a run narrowed with
 `-run` cannot, and fails under `CONFORMANCE_REQUIRE_CLAIM=1`, which `make

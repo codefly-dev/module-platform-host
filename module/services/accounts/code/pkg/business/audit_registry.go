@@ -674,7 +674,7 @@ var auditEventCatalog = []AuditEventDefinition{
 		str("idempotency_key")),
 	mutation(EventModuleEventFiled, CategorySystem, "A composed module filed an audit event of its own, of a type it declared, in an organization where it is installed. The module is the host's record; the subject, the actor and the detail are the module's claim.",
 		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "type", Kind: FieldString, Required: true},
-		PayloadField{Name: "occurred_at", Kind: FieldString, Required: true}, str("actor"), strs("detail"), str("idempotency_key")),
+		PayloadField{Name: "occurred_at", Kind: FieldString, Required: true}, pii(str("subject")), pii(str("actor")), strs("detail"), str("idempotency_key")),
 	mutation(EventModuleNotificationRequested, CategorySystem, "A composed module asked the host to notify one member or the organization's administrators; the host resolved the recipients and wrote each an in-app notification.",
 		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "to_administrators", Kind: FieldBool, Required: true},
 		PayloadField{Name: "recipients", Kind: FieldInt, Required: true}, PayloadField{Name: "delivered", Kind: FieldInt, Required: true},

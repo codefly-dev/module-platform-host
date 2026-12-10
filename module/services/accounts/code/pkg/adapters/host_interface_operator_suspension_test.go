@@ -165,6 +165,15 @@ func testHostOperatorSuspension(t *testing.T, ctx context.Context, conn grpc.Cli
 		_, err = client.Check(ctx, &authorityv1.CheckRequest{Token: token, Audience: "records"})
 		require.NoError(t, err)
 
+		// accounts' own Authenticate, which is what a browser calls.
+		authenticate := func() (*gen.AuthenticateResponse, error) {
+			return gen.NewAuthServiceClient(conn).Authenticate(ctx, &gen.AuthenticateRequest{Provider: "email",
+				Authentication: &gen.AuthenticateRequest_Fixture{Fixture: &gen.FixtureAuthentication{Token: "dev-alice"}}})
+		}
+		signed, err := authenticate()
+		require.NoError(t, err)
+		require.NotEmpty(t, signed.GetAccessToken())
+
 		placed, err := o.suspend(ctx, conformanceOperatorToken, alice, why)
 		require.NoError(t, err)
 		t.Cleanup(func() { _, _ = o.resume(context.WithoutCancel(ctx), conformanceOperatorToken, alice, "cleanup") })
@@ -182,11 +191,10 @@ func testHostOperatorSuspension(t *testing.T, ctx context.Context, conn grpc.Cli
 			require.NotContains(t, status.Convert(err).Message(), why, "%s: the refusal never tells why", what)
 		}
 		// Sign-in, through the host interface and through accounts' own
-		// Authenticate, which is what a browser calls.
+		// Authenticate.
 		_, err = sessions.SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-alice"})
 		refused("sign-in", err)
-		_, err = gen.NewAuthServiceClient(conn).Authenticate(ctx, &gen.AuthenticateRequest{
-			Authentication: &gen.AuthenticateRequest_Fixture{Fixture: &gen.FixtureAuthentication{Token: "dev-alice"}}})
+		_, err = authenticate()
 		refused("Authenticate", err)
 		// The capability she was issued before no longer checks, and the
 		// session she already holds is issued nothing.
@@ -230,6 +238,9 @@ func testHostOperatorSuspension(t *testing.T, ctx context.Context, conn grpc.Cli
 		// issued anew.
 		after, err := o.signedIn(ctx, "dev-alice")
 		require.NoError(t, err)
+		signed, err = authenticate()
+		require.NoError(t, err)
+		require.NotEmpty(t, signed.GetAccessToken())
 		_, err = client.Check(ctx, &authorityv1.CheckRequest{Token: token, Audience: "records"})
 		require.NoError(t, err, "the capability issued before the suspension checks again")
 		_, err = issue(after)

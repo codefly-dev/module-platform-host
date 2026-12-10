@@ -217,6 +217,7 @@ func testHostServices(t *testing.T, ctx context.Context, h hostServicesHarness) 
 		require.Equal(t, business.ModulePrincipalID(hostServicesModule), actor)
 		require.Equal(t, business.ActorTypeSystem, actorType)
 		require.Equal(t, hostServicesMember, payload["actor"])
+		require.Equal(t, "document-42", payload["subject"])
 		require.Equal(t, "surface.exported", payload["type"])
 		require.Equal(t, hostServicesModule, payload["module"])
 		require.Equal(t, []any{"format=pdf", "pages=3"}, payload["detail"])
@@ -230,6 +231,17 @@ func testHostServices(t *testing.T, ctx context.Context, h hostServicesHarness) 
 			require.NoError(t, err)
 			require.Len(t, entries, want, "rows of the event in the journal of %s", organization)
 		}
+
+		// A subject that is a locator, not an identifier, is the module's
+		// claim in the payload and never the row's resource id, which no
+		// export redacts.
+		located, err := audit.Emit(ctx, &auditv1.EmitRequest{ActorCredential: h.credential, OrganizationId: fixtureOrganization, Type: "surface.exported",
+			Subject: "clients/jane.doe@example.com/2026-Q1.pdf"})
+		require.NoError(t, err)
+		_, _, _, subject, _, _, payload, found = h.journalled(t, ctx, located.GetEventId())
+		require.True(t, found)
+		require.Empty(t, subject)
+		require.Equal(t, "clients/jane.doe@example.com/2026-Q1.pdf", payload["subject"])
 
 		// The same key from the same module answers the first event; the
 		// journal holds one row under it.

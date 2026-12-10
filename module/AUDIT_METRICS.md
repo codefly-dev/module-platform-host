@@ -135,6 +135,17 @@ does not silently match this source filter. Document producers must send the
 actual collection node in `fields.boundary`, with the document entry as entry_id.
 No consumer-specific identity is built into the module.
 
+A composed module also files events of its own through the published audit
+interface, `host.audit.v1` (`codefly.dev/audit`): it declares its whole set of
+event types and emits one of them into the journal of an organisation where it
+is installed. Each is a row of type `saas.module.event_filed` with
+`resource=<module>`, the module's principal as a `system` actor, and the
+module's own type, subject, actor and detail in the payload. Those types are
+the module's set (`host_audit_event_types`), not rows of `audit_event_types`,
+so they are not facets of the registry: a reader filters them by payload
+(`module`, `type`). See
+[services/accounts/HOST_INTERFACE.md](./services/accounts/HOST_INTERFACE.md#a-modules-own-audit-events-and-notifications).
+
 Registered source completion/failure fields are `job_id`, `processed`,
 `new_versions`, `deleted`, `failed`, `attempt`, `retryable`, plus source/provenance
 fields. Count distinct `job_id` for logical completed/affected jobs; use count

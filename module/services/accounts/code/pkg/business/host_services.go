@@ -183,7 +183,9 @@ func (s *Service) DeclareHostAuditEventTypes(ctx context.Context, module string,
 // EmitHostAuditEvent files one event of a type module declared in the journal
 // of an organization where it is installed. The host records who emitted it
 // (the module, as a system actor) and when; the subject, the actor and the
-// detail are the module's claim and are recorded as that. With an idempotency
+// detail are the module's claim and are recorded as that, in the row's
+// payload: the subject and the actor as personal fields an export redacts,
+// each detail as one "key=value" entry. With an idempotency
 // key the same key answers the event first recorded and records nothing.
 func (s *Service) EmitHostAuditEvent(ctx context.Context, module, pinned string, e HostAuditEvent) (HostAuditRecord, error) {
 	if err := s.moduleInstalledAt(ctx, module, pinned, e.Organization); err != nil {
@@ -225,6 +227,9 @@ func (s *Service) EmitHostAuditEvent(ctx context.Context, module, pinned string,
 		occurred = now
 	}
 	payload := map[string]any{"module": module, "type": e.Type, "occurred_at": occurred.UTC().Format(time.RFC3339)}
+	if e.Subject != "" {
+		payload["subject"] = e.Subject
+	}
 	if e.ActorID != "" {
 		payload["actor"] = e.ActorID
 	}
@@ -234,7 +239,11 @@ func (s *Service) EmitHostAuditEvent(ctx context.Context, module, pinned string,
 	if e.IdempotencyKey != "" {
 		payload["idempotency_key"] = e.IdempotencyKey
 	}
-	entry := s.buildAuditEntry(ctx, ModulePrincipalID(module), ActorTypeSystem, EventModuleEventFiled, module, e.Subject, e.Organization, payload)
+	// The subject is the module's, kept as it said it in the payload, where a
+	// reader's export redacts it as a personal field. It is also the row's
+	// resource id when it is an identifier and not a locator: that column is
+	// exported as written and never corrected (opaqueAuditEntryID).
+	entry := s.buildAuditEntry(ctx, ModulePrincipalID(module), ActorTypeSystem, EventModuleEventFiled, module, opaqueAuditEntryID(ctx, e.Subject), e.Organization, payload)
 	entry.ID, entry.CreatedAt = NewIDString(), now
 	entry.IdempotencyKey = hostServiceJournalKey(module, e.IdempotencyKey)
 	record := HostAuditRecord{ID: entry.ID, RecordedAt: entry.CreatedAt}
