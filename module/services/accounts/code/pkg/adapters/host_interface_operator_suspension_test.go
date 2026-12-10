@@ -194,8 +194,11 @@ func testHostOperatorSuspension(t *testing.T, ctx context.Context, conn grpc.Cli
 		// Authenticate.
 		_, err = sessions.SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-alice"})
 		refused("sign-in", err)
+		// accounts' own Authenticate answers every refused sign-in alike, as
+		// it answers a wrong credential: no session, and nothing of why.
 		_, err = authenticate()
-		refused("Authenticate", err)
+		require.Equal(t, codes.Unauthenticated, status.Code(err), "Authenticate: %v", err)
+		require.NotContains(t, status.Convert(err).Message(), "suspended")
 		// The capability she was issued before no longer checks, and the
 		// session she already holds is issued nothing.
 		_, err = client.Check(ctx, &authorityv1.CheckRequest{Token: token, Audience: "records"})
