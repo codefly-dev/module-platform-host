@@ -32,20 +32,29 @@ type enforcementHarness struct {
 	recordsCredential string
 }
 
-func testHostEnforcement(t *testing.T, ctx context.Context, h enforcementHarness) {
+// testHostCheckAnswersClaims holds Check to the claims of two capabilities
+// the core signed: a person's own, and a hop made on it through a binding,
+// which carries an actor chain, granted scopes and an operation binding.
+func testHostCheckAnswersClaims(t *testing.T, ctx context.Context, h enforcementHarness) {
 	client := authorityv1.NewAuthorityServiceClient(h.conn)
-	// A person's own capability, and a hop made on it through a binding: the
-	// second carries an actor chain, granted scopes and an operation binding.
 	own, err := client.Issue(h.alex, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: "records"})
 	require.NoError(t, err)
 	hop, err := client.Issue(ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: own.GetToken()},
 		Actor: &authorityv1.WorkloadCredential{Credential: h.recordsCredential}, OperationBindingId: "model", Audience: "model"})
 	require.NoError(t, err)
+	require.NotEmpty(t, hop.GetContext().GetActorChain(), "the hop carries its actor chain")
 	testCheckAnswersTheTokensClaims(t, ctx, client, map[string]struct{ Token, Audience, Method string }{
 		"a person's own capability": {Token: own.GetToken(), Audience: "records"},
 		"a hop through a binding":   {Token: hop.GetToken(), Audience: "model"},
 	})
+}
 
+// testHostEnforcementAfterARestart rebuilds the core as a restart does, so it
+// runs after everything that holds the first.
+func testHostEnforcementAfterARestart(t *testing.T, ctx context.Context, h enforcementHarness) {
+	client := authorityv1.NewAuthorityServiceClient(h.conn)
+	own, err := client.Issue(h.alex, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: "records"})
+	require.NoError(t, err)
 	t.Run("a module held in-process that a restarted host no longer lists is served nothing until it is listed again", func(t *testing.T) {
 		// The suite delivered this module under the in-process profile while
 		// the host listed it, and the store holds it so.

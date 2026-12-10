@@ -765,6 +765,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		require.NoError(t, err)
 		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+sess.GetBearer())
 	}
+	// Check answers the claims of what the core signed, on the composition
+	// the suite left: before the cases below move the module registry.
+	testHostCheckAnswersClaims(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex"), recordsCredential: recordsCredential})
 	t.Run("artifact consent stays with its policy", func(t *testing.T) {
 		testHostArtifactPolicyIsolation(t, ctx, conn, signIn("fixture-alex"), artifactModule, credential(artifactModule))
 	})
@@ -2025,7 +2028,7 @@ installations:
 	})
 	// Enforcement beyond the suite, on this host's own store. It rebuilds the
 	// core as a restart does, so it runs after everything that holds the first.
-	testHostEnforcement(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex"), recordsCredential: recordsCredential})
+	testHostEnforcementAfterARestart(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex")})
 	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
 		t.Setenv("DEV_FIXTURE_PATH", "")
 		require.NoError(t, fixtures.Seed(ctx, svc, "dev-admin"))
