@@ -1,0 +1,31 @@
+# The fixture of the host the production profile's restart cases restart
+# (host_interface_production_restart_test.go): Acme's owner and two
+# administrators, the viewer the suite grants a role to, and two members. It
+# is applied at every start of that host, as a selected fixture is at every
+# start of accounts. It is a test fixture: no deployment selects it.
+users:
+  - {id: 00000000-0000-7000-8000-0000000000a1, email: admin@acme.com, name: Sarah Chen, role: super_admin, provider: email, provider_id: dev-admin}
+  - {id: 00000000-0000-7000-8000-0000000000a2, email: alice@acme.com, name: Alice Johnson, role: admin, provider: email, provider_id: dev-alice}
+  - {id: 00000000-0000-7000-8000-0000000000a3, email: bob@acme.com, name: Bob Williams, role: member, provider: email, provider_id: dev-bob}
+  - {id: 00000000-0000-7000-8000-0000000000b1, email: maya@acme.test, name: Maya Rossi, role: member, provider: email, provider_id: fixture-maya}
+  - {id: 00000000-0000-7000-8000-0000000000b2, email: remi@acme.test, name: Remi Laurent, role: member, provider: email, provider_id: fixture-remi}
+  - {id: 00000000-0000-7000-8000-0000000000b3, email: alex@acme.test, name: Alex Admin, role: member, provider: email, provider_id: fixture-alex}
+
+organizations:
+  - id: 00000000-0000-7000-8000-0000000000c1
+    name: Acme Corp
+    owner: admin@acme.com
+    members:
+      - {email: alice@acme.com, role: admin}
+      - {email: bob@acme.com, role: member}
+      - {email: maya@acme.test, role: member}
+      - {email: remi@acme.test, role: member}
+      - {email: alex@acme.test, role: admin}
+
+teams:
+  - {name: Finance, org: Acme Corp, members: [maya@acme.test]}
+
+installations:
+  # The host's own target, delivered by the harness once: its seed installs
+  # it, and the restart cases hold the host to not seeding it again.
+  - {org: Acme Corp, target: restart-desk, role: user, owner: alex@acme.test, teams: [Finance]}
