@@ -124,11 +124,17 @@ func (h *restartableHost) startReplica(t *testing.T) *replicaProcess {
 	stop := func() {
 		once.Do(func() {
 			_ = stdin.Close()
+			// How the second process ended is said, never dropped: asked to
+			// stop it exits cleanly, and killed it reports the kill.
+			var ended error
 			select {
-			case <-exited:
+			case ended = <-exited:
 			case <-time.After(time.Minute):
 				_ = cmd.Process.Kill()
-				<-exited
+				ended = <-exited
+			}
+			if ended != nil {
+				t.Logf("the second process ended with: %v", ended)
 			}
 			if t.Failed() {
 				t.Logf("the second process's output:\n%s", output.tail())
