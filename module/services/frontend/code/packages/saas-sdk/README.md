@@ -165,7 +165,7 @@ npm run generate
 
 This runs `scripts/generate.mjs`, which performs **both** generation steps. The
 first, `codefly generate client --from contracts:… --endpoint accounts/connect
---services AccessibleScopeService,AuditService,DatasourceService,DirectoryService,WebhookService`,
+--services AccessibleScopeService,saas.accounts.v1.AuditService,DatasourceService,DirectoryService,WebhookService`,
 writes the bindings
 (`generated/typescript/src/gen`), the `accounts` facade
 (`generated/typescript/src/accounts_facade.ts`), and the resolved
