@@ -9,9 +9,10 @@ package adapters
 // yet held by a case"): an approved service dependency, a synthetic identity
 // and one that was removed, an agent's tool declaration, the fixture's own
 // teams and installations as an administrator and an operator left them, and
-// the revisions, which a restart does not move. Then a second start of
-// accounts beside the first, over the same store: this host runs replicas,
-// so the second one starts, and each decides from what the other wrote.
+// the revisions, which a restart does not move. Then a second process of
+// accounts beside the first, over the same store
+// (host_interface_two_processes_test.go): this host runs replicas, so the
+// second one starts, and each decides from what the other wrote.
 
 import (
 	"context"
@@ -23,6 +24,7 @@ import (
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -50,15 +52,27 @@ const (
 type restartProbe struct {
 	t *testing.T
 	h *restartableHost
+	// conn names one process to ask; nil asks the start serving now in the
+	// test's own process.
+	conn grpc.ClientConnInterface
+}
+
+// wire is the connection the probe asks over: conn when it names a process,
+// and otherwise the start serving now in the test's own process.
+func (r restartProbe) wire() grpc.ClientConnInterface {
+	if r.conn != nil {
+		return r.conn
+	}
+	return r.h.process().conn
 }
 
 func (r restartProbe) authority() authorityv1.AuthorityServiceClient {
-	return authorityv1.NewAuthorityServiceClient(r.h.process().conn)
+	return authorityv1.NewAuthorityServiceClient(r.wire())
 }
 
 func (r restartProbe) signIn(token string) context.Context {
 	r.t.Helper()
-	sess, err := sessionv1.NewSessionServiceClient(r.h.process().conn).SignIn(r.h.ctx, &sessionv1.SignInRequest{FixtureToken: token})
+	sess, err := sessionv1.NewSessionServiceClient(r.wire()).SignIn(r.h.ctx, &sessionv1.SignInRequest{FixtureToken: token})
 	require.NoError(r.t, err, "sign in %s", token)
 	return metadata.AppendToOutgoingContext(r.h.ctx, "authorization", "Bearer "+sess.GetBearer())
 }
@@ -127,7 +141,7 @@ func (r restartProbe) atCounter() string {
 // target: the status and the revision of each.
 func (r restartProbe) installations() map[string]*installationv1.Installation {
 	r.t.Helper()
-	listed, err := installationv1.NewInstallationServiceClient(r.h.process().conn).List(r.signIn("dev-alice"), &installationv1.ListRequest{OrganizationId: fixtureOrganization})
+	listed, err := installationv1.NewInstallationServiceClient(r.wire()).List(r.signIn("dev-alice"), &installationv1.ListRequest{OrganizationId: fixtureOrganization})
 	require.NoError(r.t, err)
 	out := map[string]*installationv1.Installation{}
 	for _, inst := range listed.GetInstallations() {
@@ -257,77 +271,5 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 		requireRefused(t, probe.consume(""), codes.PermissionDenied, "the counter's hop exercising no dependency")
 	})
 
-	// Replicas: a second start of accounts over the same store, beside the
-	// one that serves. It starts, and it decides from the store.
-	t.Run("a second start beside the first decides from what the first wrote, and the first from what it writes", func(t *testing.T) {
-		// This host is served by replicas over one store, so a second start
-		// is not refused, which is what the shared case asks of a host one
-		// process serves (docs/production-profile.md, "one process, or
-		// replicas over a store they share").
-		require.NoError(t, hooks.SecondProcess(t), "a second start over the store is refused: accounts could not run a second replica, or be rolled out")
-		second, err := h.assemble(t)
-		require.NoError(t, err)
-		t.Cleanup(second.stop)
-		require.NoError(t, h.decide(t, second))
-		require.Equal(t, revision, restarted.organizationRevision(t, ctx), "the second start moved the organisation's revision")
-		checkAtSecond := func(token string) error {
-			_, _, err := second.core.Check(ctx, token, restartSeededTarget)
-			return err
-		}
-		require.NoError(t, checkAtSecond(held), "the second start admits what the first issued")
-
-		// Revoked through the first, refused by the second on its next check.
-		admin := probe.signIn("dev-alice")
-		_, err = installationv1.NewInstallationServiceClient(restarted.conn).RevokeRole(admin, &installationv1.RevokeRoleRequest{
-			OrganizationId: fixtureOrganization, InstallationId: desk, Role: domain.UserRole, PersonId: restartRemi})
-		require.NoError(t, err)
-		require.Error(t, checkAtSecond(held), "the second start admits a capability whose role the first revoked")
-
-		// Granted through the second, issued by the first.
-		_, err = second.core.GrantRoleAsHost(ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: desk, Role: domain.UserRole, PersonID: restartBob})
-		require.NoError(t, err)
-		granted, err := probe.issue("dev-bob", restartSeededTarget)
-		require.NoError(t, err, "the first start issues on a role the second granted")
-
-		// Spent at the first, refused by the second: one replay store.
-		once, err := hooks.SingleUse(ctx, restartSeededTarget)
-		require.NoError(t, err)
-		require.NoError(t, probe.check(once, restartSeededTarget))
-		require.ErrorContains(t, checkAtSecond(once), "already consumed")
-
-		// Suspended through the second, refused by the first; lifted there,
-		// served again here.
-		suspend := authority.SuspendRequest{Kind: domain.SubjectPerson, Subject: restartBob, Organization: fixtureOrganization, Reason: "restart: stopped at the second start"}
-		_, err = second.svc.SuspendAsOperator(ctx, conformanceOperator, suspend)
-		require.NoError(t, err)
-		require.ErrorContains(t, probe.check(granted, restartSeededTarget), "suspended")
-		_, err = second.svc.ResumeAsOperator(ctx, conformanceOperator, suspend)
-		require.NoError(t, err)
-		require.NoError(t, probe.check(granted, restartSeededTarget))
-
-		// A session ended at the first: what it was issued is refused by the
-		// second, which never held the session.
-		session, err := sessionv1.NewSessionServiceClient(restarted.conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-bob"})
-		require.NoError(t, err)
-		ofSession := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+session.GetBearer())
-		issued, err := probe.authority().Issue(ofSession, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: restartSeededTarget})
-		require.NoError(t, err)
-		require.NoError(t, checkAtSecond(issued.GetToken()))
-		_, err = sessionv1.NewSessionServiceClient(restarted.conn).End(ofSession, &sessionv1.EndRequest{})
-		require.NoError(t, err)
-		require.ErrorContains(t, checkAtSecond(issued.GetToken()), "no open session", "the second start admits a capability whose session the first ended")
-
-		// A module withdrawn through the first: the second, whose own delivery
-		// pass has not run since, admits nothing addressed to it from its next
-		// check. What the second holds of the composition in memory decides
-		// nothing here: the check reads the module from the store.
-		counter := installedModule(t, ctx, restarted.core, alex, restartCounter)
-		atCounter := probe.atCounter()
-		_, _, err = second.core.Check(ctx, atCounter, restartCounter)
-		require.NoError(t, err, "the second start admits a capability addressed to the counter while it is delivered")
-		require.NoError(t, hooks.Uninstall(ctx, counter), "the counter's withdrawal, delivered to the first start")
-		_, _, err = second.core.Check(ctx, atCounter, restartCounter)
-		require.Error(t, err, "the second start admits a capability addressed to a module the first withdrew")
-		require.Error(t, probe.check(atCounter, restartCounter), "the first start admits a capability addressed to the module it withdrew")
-	})
+	testTwoProcessesOverOneStore(t, ctx, h, probe, hooks, twoProcessState{desk: desk, front: front.ID, held: held, revision: revision})
 }

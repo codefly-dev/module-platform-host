@@ -87,12 +87,11 @@ func productionKeyRotation(current func() *business.Service) *conformance.KeyRot
 // withdraws the replaced key itself rather than waiting for a retention. The
 // key service that seals each new version's private half is a cipher in this
 // process, at the seam production binds Vault Transit or the cell's cloud key
-// service at (keyservice.Sealer): the harness boots neither.
-func productionKeyCustody(t *testing.T) business.WorkContextKeyCustody {
+// service at (keyservice.Sealer): the harness boots neither. key is that key
+// service's AES-256 key: every start and every process of one host is handed
+// the same one.
+func productionKeyCustody(t *testing.T, key []byte) business.WorkContextKeyCustody {
 	t.Helper()
-	key := make([]byte, 32)
-	_, err := rand.Read(key)
-	require.NoError(t, err)
 	block, err := aes.NewCipher(key)
 	require.NoError(t, err)
 	aead, err := cipher.NewGCM(block)

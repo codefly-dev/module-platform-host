@@ -15,11 +15,20 @@ package adapters
 // names, pinned key ids), never an object an earlier start built, so what a
 // start knows of the one before it is what Postgres holds.
 //
-// What a start is not. It is not another operating-system process: the
-// package's servers are package-level values (service, workContextSingleton),
-// reconfigured by a start rather than made again, and accounts' binary is not
-// what runs (work.go's wiring is mirrored here, as it is in
-// runHostInterfaceFixture). Two things stand outside the host and outlive
+// A start is keyed as work.go keys accounts: one signing key, which signs
+// access tokens and is the Work Context ring's first, handed to the
+// permissions plugin under the minter's id for it before the servers are
+// built. Building the servers (NewGrpServer, configurePermissionServerKeys)
+// is then what opens the key ring and builds the authority core, as it is in
+// the binary; the harness calls neither itself.
+//
+// What a start is not. A restart is not another operating-system process:
+// the package's servers are package-level values (service,
+// workContextSingleton), reconfigured by a start rather than made again, and
+// accounts' binary is not what runs (work.go's wiring is mirrored here, as it
+// is in runHostInterfaceFixture). A second replica is another process
+// (host_interface_replica_process_test.go): this same start, in a process of
+// its own. Two things stand outside the host and outlive
 // it, as they do in a deployment: the cluster that reviews workload
 // credentials (restartableHost.pods, replayed into a new executiontest
 // cluster at every start) and the artifact source of the one page payload.
@@ -31,6 +40,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"fmt"
 	"net"
@@ -69,6 +79,7 @@ import (
 	sessionv1 "accounts/pkg/gen/host/session/v1"
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
+	"accounts/pkg/permissionsplugin"
 )
 
 // restartFixtureName is the fixture the restarted host selects, in testdata.
@@ -90,12 +101,15 @@ const restartSeededToken, restartSeededRole = "fixture-remi", "user"
 type restartConfiguration struct {
 	// Fixture is the selected fixture's name; FixturePath its file.
 	Fixture, FixturePath string
-	// Issuer and KeyID name the Work Context signing key; WorkContextSeed is
-	// its Ed25519 seed, as the permissions plugin's configuration holds it.
-	Issuer, KeyID   string
-	WorkContextSeed [ed25519.SeedSize]byte
-	// SessionSeed is the access-token signing key's seed.
-	SessionSeed [ed25519.SeedSize]byte
+	// Issuer is the issuer Work Contexts name. SigningSeed is the seed of the
+	// host's one signing key, as its key service delivers it at every start:
+	// it signs access tokens and is the Work Context ring's first key, under
+	// the id the minter derives from it.
+	Issuer      string
+	SigningSeed [ed25519.SeedSize]byte
+	// CustodyKey is the key of the key service that seals the ring's later
+	// key versions (productionKeyCustody).
+	CustodyKey [32]byte
 	// Coordinate and Domain are this host's delivery coordinate and the
 	// ownership domain its pinned release key (ReleaseKey) signs for.
 	Coordinate, Domain, ReleaseKey string
@@ -103,8 +117,8 @@ type restartConfiguration struct {
 
 // restartPod is one workload the cluster runs: the token projected into it.
 type restartPod struct {
-	token    string
-	workload executiontest.Workload
+	Token    string
+	Workload executiontest.Workload
 }
 
 // restartableHost is accounts, started over the test's store, that can be
@@ -142,6 +156,10 @@ type restartProcess struct {
 	core    *authority.Service
 	cluster *executiontest.Cluster
 	conn    *grpc.ClientConn
+	// port is the port this start's listener serves on; keyID the id the
+	// minter derives from the signing key.
+	port  uint16
+	keyID string
 	// installations are the fixture's declared installations, as this start
 	// read them.
 	installations *fixtures.Installations
@@ -163,16 +181,15 @@ func newRestartableHost(t *testing.T, ctx context.Context) *restartableHost {
 	t.Helper()
 	path := restartFixturePath(t)
 	t.Setenv("DEV_FIXTURE_PATH", path)
-	h := &restartableHost{ctx: ctx, cfg: restartConfiguration{
+	cfg := restartConfiguration{
 		Fixture: restartFixtureName, FixturePath: path,
-		Issuer: "https://accounts.restart.test", KeyID: "restart-1",
-		WorkContextSeed: sha256.Sum256([]byte("restart host: work context key")),
-		SessionSeed:     sha256.Sum256([]byte("restart host: session key")),
-		Coordinate:      "conformance-host", Domain: "acme", ReleaseKey: "conformance-release",
-	}}
-	h.pagePayload, h.pageSource = conformancePage(t)
-	h.releaseSigner = deliverytest.Signer(t, h.cfg.ReleaseKey)
-	h.custody = productionKeyCustody(t)
+		Issuer:      "https://accounts.restart.test",
+		SigningSeed: sha256.Sum256([]byte("restart host: signing key")),
+		Coordinate:  "conformance-host", Domain: "acme", ReleaseKey: "conformance-release",
+	}
+	_, err := rand.Read(cfg.CustodyKey[:])
+	require.NoError(t, err)
+	h := hostOf(t, ctx, cfg, nil)
 	h.running = h.serve(t)
 	t.Cleanup(func() {
 		h.mu.Lock()
@@ -183,6 +200,19 @@ func newRestartableHost(t *testing.T, ctx context.Context) *restartableHost {
 		}
 		service = nil
 	})
+	return h
+}
+
+// hostOf is the host of a configuration, not started: what stands outside it
+// (the page's artifact source, the deliverer's release key, the key service,
+// the cluster's pods) made from the configuration's values alone, so another
+// process handed the same configuration is the same host.
+func hostOf(t *testing.T, ctx context.Context, cfg restartConfiguration, pods []restartPod) *restartableHost {
+	t.Helper()
+	h := &restartableHost{ctx: ctx, cfg: cfg, pods: pods}
+	h.pagePayload, h.pageSource = conformancePage(t)
+	h.releaseSigner = deliverytest.Signer(t, cfg.ReleaseKey)
+	h.custody = productionKeyCustody(t, cfg.CustodyKey[:])
 	return h
 }
 
@@ -250,12 +280,12 @@ func (h *restartableHost) credential(module, service string) string {
 	defer h.mu.Unlock()
 	workload := executiontest.Workload{Namespace: module, ServiceAccount: service, Container: "app"}
 	for _, pod := range h.pods {
-		if pod.workload == workload {
-			return pod.token
+		if pod.Workload == workload {
+			return pod.Token
 		}
 	}
 	token := h.running.cluster.Run(workload)
-	h.pods = append(h.pods, restartPod{token: token, workload: workload})
+	h.pods = append(h.pods, restartPod{Token: token, Workload: workload})
 	return token
 }
 
@@ -275,25 +305,39 @@ func (h *restartableHost) restart(t *testing.T) {
 	h.mu.Unlock()
 }
 
-// serve is one start, serving: assembled, then the package's servers
-// configured for it and a listener opened.
+// serve is one start, serving: assembled, then keyed and its servers built as
+// accounts' binary does it, and a listener opened.
 func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	t.Helper()
 	p, err := h.assemble(t)
 	require.NoError(t, err, "start accounts over its store")
 	t.Logf("start %d: the organisation's revision is %d once the fixture is applied", h.starts, p.organizationRevision(t, h.ctx))
 	service = p.svc
+	// The key service's delivery, handed to the permissions plugin as work.go
+	// hands it. Building the servers then opens the Work Context key ring
+	// with it and builds the authority core (configurePermissionServerKeys):
+	// the path a start of the binary takes, and the only one taken here.
+	plugin := permissionsplugin.Default()
+	keyed := *plugin
+	t.Cleanup(func() { *plugin = keyed })
+	plugin.WithEd25519Key(ed25519.NewKeyFromSeed(h.cfg.SigningSeed[:])).WithWorkContextAuthority(h.cfg.Issuer, p.keyID)
 	grpcServer, err := NewGrpServer(&Configuration{})
 	require.NoError(t, err)
-	key := ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:])
-	authorityStore, _ := p.svc.Store().(business.WorkContextAuthorityStore)
-	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, PrivateKey: key, Authority: authorityStore, Seals: p.svc, Keys: p.svc,
-	})
 	require.NoError(t, workContextSingleton.configureErr)
-	require.NoError(t, h.decide(t, p), "start accounts over its store")
+	p.core, err = p.svc.AuthorityCore()
+	require.NoError(t, err, "building the servers builds the authority core")
+	signing, _, err := p.svc.WorkContextSigningKey()
+	require.NoError(t, err, "building the servers opens the Work Context key ring")
+	t.Logf("start %d: Work Contexts are signed by key %s", h.starts, signing)
+	// The first delivery pass of a start, which also runs the core's boot
+	// reconciliation, and the fixture's declared installations after it, as
+	// the reconciler does at boot.
+	p.svc.SetAuthorityInstallStep(canonicalConformanceStep(t, h.ctx, p.svc, p.store))
+	require.NoError(t, p.reconcile(h.ctx), "the first delivery pass")
+	require.NoError(t, p.installations.ConvergeAuthority(h.ctx), "the fixture's declared installations")
 	t.Logf("start %d: the organisation's revision is %d once the core has reconciled", h.starts, p.organizationRevision(t, h.ctx))
 	port, closeListener := listenConnect(t, h.ctx, grpcServer)
+	p.port = port
 	p.closers = append(p.closers, closeListener)
 	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
 	require.NoError(t, err)
@@ -302,10 +346,8 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	return p
 }
 
-// assemble builds one start of accounts over the store, up to its authority
-// core (decide), and opens no listener. It
-// touches no package-level value, so a second one can be assembled beside the
-// start that serves.
+// assemble builds one start of accounts over the store, up to its servers
+// (serve), and opens no listener.
 func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) {
 	t.Helper()
 	ctx := h.ctx
@@ -337,7 +379,8 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	svc.SetWorkContextKeyCustody(h.custody)
 	sessionStore := pgauth.NewSessionStore(store)
 	svc.SetIdentityResolver(pgauth.NewResolver(store))
-	minter := ed25519minter.New(ed25519minter.Config{Issuer: "accounts-restart", Audience: "accounts-restart"}, ed25519.NewKeyFromSeed(h.cfg.SessionSeed[:]), sessionStore)
+	minter := ed25519minter.New(ed25519minter.Config{Issuer: "accounts-restart", Audience: "accounts-restart"}, ed25519.NewKeyFromSeed(h.cfg.SigningSeed[:]), sessionStore)
+	p.keyID = minter.KeyID()
 	// Empty at every start: nothing a case reads after a restart comes from
 	// this list.
 	minter.SetRevoker(&memoryRevoker{})
@@ -369,7 +412,7 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	// scheduled.
 	p.cluster = executiontest.New()
 	for _, pod := range pods {
-		p.cluster.RunWithToken(pod.token, pod.workload)
+		p.cluster.RunWithToken(pod.Token, pod.Workload)
 	}
 	svc.SetExecutionBinding(p.cluster)
 
@@ -394,32 +437,6 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 
 	p.reconcile = reconciler.RunOnce
 	return p, nil
-}
-
-// decide builds the start's authority core, signing with the configured key,
-// runs its boot reconciliation and the first delivery pass of a start, and
-// performs the fixture's declared installations after it, as the reconciler
-// does at boot. It follows the package's servers being built: building them
-// configures the core from the permissions plugin (configurePermissionServerKeys),
-// which this harness does not load.
-func (h *restartableHost) decide(t *testing.T, p *restartProcess) (err error) {
-	t.Helper()
-	ctx := h.ctx
-	key := ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:])
-	if err := p.svc.ConfigureAuthorityCore(ctx, h.cfg.Issuer, h.cfg.KeyID, key); err != nil {
-		return fmt.Errorf("configure the authority core: %w", err)
-	}
-	if p.core, err = p.svc.AuthorityCore(); err != nil {
-		return err
-	}
-	p.svc.SetAuthorityInstallStep(canonicalConformanceStep(t, ctx, p.svc, p.store))
-	if err := p.reconcile(ctx); err != nil {
-		return fmt.Errorf("the first delivery pass: %w", err)
-	}
-	if err := p.installations.ConvergeAuthority(ctx); err != nil {
-		return fmt.Errorf("the fixture's declared installations: %w", err)
-	}
-	return nil
 }
 
 // organizationRevision is Acme's authorization revision as the store holds
@@ -461,17 +478,20 @@ func listenConnect(t *testing.T, ctx context.Context, grpcServer *GrpcServer) (u
 	}
 }
 
-// secondProcess is conformance.RestartCase.SecondProcess: a second start of
-// accounts assembled over the same store while the first serves. It answers
-// why the second did not start, and nil when it did.
+// secondProcess is conformance.RestartCase.SecondProcess: a second process of
+// accounts started over the same store while the first serves
+// (host_interface_replica_process_test.go). It answers why the second did not
+// start, and nil when it did, which is what it answers on this host: accounts
+// holds no single-writer lock, so nothing refuses a second replica. A second
+// process that did not come up is a failure of the harness, never reported as
+// a refusal: this host has none to report.
 func (h *restartableHost) secondProcess(t *testing.T) error {
 	t.Helper()
-	second, err := h.assemble(t)
-	if err != nil {
-		return err
-	}
+	second := h.startReplica(t)
 	defer second.stop()
-	return h.decide(t, second)
+	_, err := authorityv1.NewAuthorityServiceClient(second.conn).Keys(h.ctx, &authorityv1.KeysRequest{})
+	require.NoError(t, err, "the second process serves")
+	return nil
 }
 
 // singleUse is conformance.RestartCase.SingleUse: a single-use capability
@@ -535,10 +555,16 @@ func (h *restartableHost) uninstall(ctx context.Context, installationID string) 
 	if composed.Kind == domain.KindSolution {
 		return p.core.UninstallAsHost(ctx, fixtureOrganization, installationID)
 	}
-	manifest := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: composed.Name, Alias: composed.Name, Kind: solutionhost.KindModule,
-		Generation: composed.Generation + 1, Removed: true,
+	return h.withdraw(ctx, p.conn, composed.Name, solutionhost.KindModule, composed.Generation+1)
+}
+
+// withdraw delivers the withdrawal of alias, at generation, to the process
+// conn reaches, as the CLI delivers one: a signed manifest that lists nothing.
+func (h *restartableHost) withdraw(ctx context.Context, conn grpc.ClientConnInterface, alias string, kind solutionhost.Kind, generation uint64) error {
+	manifest := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: alias, Alias: alias, Kind: kind,
+		Generation: generation, Removed: true,
 		Host:    solutionhost.HostTarget{Coordinate: h.cfg.Coordinate, Domain: h.cfg.Domain},
-		Release: solutionhost.Release{Publisher: "conformance", Name: composed.Name, Version: "0.1.0"}}
+		Release: solutionhost.Release{Publisher: "conformance", Name: alias, Version: "0.1.0"}}
 	raw, err := solutionhost.SignedPayload(manifest)
 	if err != nil {
 		return err
@@ -547,8 +573,8 @@ func (h *restartableHost) uninstall(ctx context.Context, installationID string) 
 	if err != nil {
 		return err
 	}
-	_, err = compositionv1.NewCompositionServiceClient(p.conn).ApplyManifest(ctx, &compositionv1.ApplyManifestRequest{
-		Carrier: &compositionv1.SignedManifestV1{Document: raw, Envelope: envelope}, Credential: "delivery:" + composed.Name})
+	_, err = compositionv1.NewCompositionServiceClient(conn).ApplyManifest(ctx, &compositionv1.ApplyManifestRequest{
+		Carrier: &compositionv1.SignedManifestV1{Document: raw, Envelope: envelope}, Credential: "delivery:" + alias})
 	return err
 }
 

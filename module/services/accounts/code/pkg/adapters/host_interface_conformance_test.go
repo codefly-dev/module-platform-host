@@ -63,6 +63,7 @@ import (
 	gen "accounts/pkg/gen/saas/accounts/v1"
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
+	"accounts/pkg/permissionsplugin"
 )
 
 // fixtureOrganization is Acme Corp in the harness's fixture, globexOrganization
@@ -227,23 +228,28 @@ func runHostInterfaceFixture(t *testing.T) {
 	service = svc
 	t.Cleanup(func() { service = previous })
 
-	// The servers, as production builds them; then the Work Context key and the
-	// authority core configured against this store with a test key, as
-	// configurePermissionServerKeys does from the permissions plugin.
-	grpcServer, err := NewGrpServer(&Configuration{})
+	// What this host states of enforcement, set as its boot sets it from the
+	// federation group, before the core is built from it, and how it keeps
+	// its ring's keys.
+	svc.SetAuthorityEnforcement(conformanceEnforcement(t))
+	custodyKey := make([]byte, 32)
+	_, err = rand.Read(custodyKey)
 	require.NoError(t, err)
+	svc.SetWorkContextKeyCustody(productionKeyCustody(t, custodyKey))
+	// The servers, as production builds them: the Work Context key is handed
+	// to the permissions plugin first, as work.go hands it, and building the
+	// servers opens the key ring with it and builds the authority core
+	// against this store (configurePermissionServerKeys). Nothing here
+	// configures either a second time.
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
-	authorityStore, _ := svc.Store().(business.WorkContextAuthorityStore)
-	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc, Keys: svc,
-	})
+	plugin := permissionsplugin.Default()
+	keyed := *plugin
+	t.Cleanup(func() { *plugin = keyed })
+	plugin.WithEd25519Key(key).WithWorkContextAuthority("https://accounts.conformance.test", "conformance-1")
+	grpcServer, err := NewGrpServer(&Configuration{})
+	require.NoError(t, err)
 	require.NoError(t, workContextSingleton.configureErr)
-	// What this host states of enforcement, set as its boot sets it from the
-	// federation group, before the core is built from it.
-	svc.SetAuthorityEnforcement(conformanceEnforcement(t))
-	svc.SetWorkContextKeyCustody(productionKeyCustody(t))
-	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.conformance.test", "conformance-1", key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
 	acknowledgeSetup := canonicalConformanceStep(t, ctx, svc, store)
