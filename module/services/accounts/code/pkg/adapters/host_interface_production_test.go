@@ -30,8 +30,8 @@ package adapters
 // by replicas over one store, so a second start is not refused, and the hook
 // says so truthfully rather than report a refusal that did not happen; the
 // property the case is after (what one process revokes the other refuses) is
-// held by this host's own test of two starts
-// (host_interface_restart_test.go). HOST_INTERFACE.md, "Profiles claimed",
+// held by this host's own test of two operating-system processes over one
+// store (host_interface_two_processes_test.go). HOST_INTERFACE.md, "Profiles claimed",
 // states the finding.
 
 import (

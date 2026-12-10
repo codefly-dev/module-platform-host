@@ -586,9 +586,13 @@ as one fixture, on a host of its own: accounts started over its own database
 by a harness that can stop it and start it again
 (`host_interface_production_restart_test.go`). A start builds everything
 accounts builds when it starts (store, service, fixture applied again, delivery
-verifier, authority core and its boot reconciliation, servers, a listener) from
-configuration values and Postgres alone, and every hook acts on the start that
-serves when it is called. Two things outlive a start because they are not the
+verifier, servers, a listener) from configuration values and Postgres alone,
+and every hook acts on the start that serves when it is called. A start is
+keyed as `work.go` keys the binary: the one signing key is handed to the
+permissions plugin under the minter's id for it, and building the servers
+(`NewGrpServer`, `configurePermissionServerKeys`) is what opens the Work
+Context key ring and builds the authority core; the harness calls neither
+itself, and a healthy start logs no error. Two things outlive a start because they are not the
 host's: the key service that seals the ring's key versions and the identity
 provider.
 
@@ -618,17 +622,44 @@ taken to satisfy the case, or a hook that answered an error nothing produced,
 would be a false pass.
 
 What the case is after is that no process goes on deciding from memory what
-another revoked. This host's own test holds that
-(`TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver`, "a second
-start beside the first…"): with two starts over one store, a role revoked
-through one is refused by the other's next check, a role granted through one
-is issued on by the other, a single-use capability spent at one is refused at
-the other, a suspension placed and lifted through one stops and frees the
-other, a session ended at one ends what it was issued at the other, and a
-module withdrawn through one is admitted nothing at the other before the
-other's own delivery pass. The store both read is held to `storetest.Run`,
-`RunSuspensions` and `RunAccess` (`make verify-host`), and the key ring to
+another revoked. This host holds that with **two operating-system processes**
+(`host_interface_two_processes_test.go`, the last part of
+`TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver`): the test's
+own process, and the test binary run again as a second replica
+(`TestAccountsReplicaProcess`, `host_interface_replica_process_test.go`) over
+the same Postgres, handed the configuration as values in a file (the fixture's
+name, the signing key's seed, the key service's key, the coordinate, the pods
+the cluster runs). The second runs the same start, serves the package's real
+servers on its own listener, and has its own module registry, audience
+vocabulary and view of the key ring. Every question is asked over a process's
+listener, and every change made through one is read at the other on its next
+call, with no wait except the stated one:
+
+| Made through one process | Held at the other, over the wire |
+| --- | --- |
+| nothing | each admits what the other issued; both list the same installations at the same revisions and report the same authorization revision for one capability; no revision goes backwards (checked after every row below) |
+| a role revoked (first, then granted and revoked through the second) | `Check` of what was held and `Issue` answer `PermissionDenied` |
+| a person suspended, then resumed (through the second, then the first) | `Check` is refused as suspended and sign-in fails; lifted, `Check` passes |
+| a session ended (first) | `Check` of what it was issued and `Issue` on its bearer answer `Unauthenticated` |
+| a single-use capability spent (at the first, then one at the second) | `Unauthenticated`, `already consumed` |
+| a delegation revoked (one through each) | read as not standing; the other stands until its own revocation |
+| a key published, promoted and withdrawn (first) | the published key is in the second's `Keys`; what the promoted key signs passes the second's `Check` at once; the second signs with the promoted key within its follow interval (5 s, waited for on the condition; 3.8 s in the run recorded) and what it signs meanwhile passes the first's `Check`; the withdrawn key leaves the second's `Keys` and what it signed is `Unauthenticated` there |
+| a member removed from the organisation (first, whose membership cache is made to answer "member" for ever) | `Issue` on her session and `Check` of what she held are refused at both |
+| a module withdrawn (delivered to the first) | `Check` of a capability addressed to it is refused at the second before any delivery pass of its own; its workload's credential is answered `Unavailable` there (the registry fence) and `PermissionDenied` at the first; its workload cannot hop |
+| a solution withdrawn (delivered to the second, while the first's native audience vocabulary still names it) | `Check` and `Issue` are refused at both |
+| an installation uninstalled by the operator (first) | `Check` and `Issue` are refused at the second, which lists it as the first does |
+
+The store both read is held to `storetest.Run`, `RunSuspensions` and
+`RunAccess` (`make verify-host`), and the key ring to
 `TestTwoProcessesReadOneWorkContextKeyRing`.
+
+The replica form of the shared case is written as a patch to the suite
+(`RestartCase.Replica`, a second process's connection, in place of
+`SecondProcess`), proposed to the authority repository and not part of any
+released suite. Run against it with `Replica` wired to the second process
+above, this host passes all ten production cases; the reference local host,
+which uses `SecondProcess`, still passes all ten. Until a suite with it is
+released the committed hook stays `SecondProcess` and the case fails by name.
 
 What a replica does hold in memory, and for how long it can differ from
 another:
@@ -637,8 +668,8 @@ another:
 | --- | --- | --- |
 | the key it signs with | 5 s (the follow timer) | it signs with the key it followed last, still published as previous and admitted; if that key is withdrawn inside the window, what it signs is refused everywhere (closed) |
 | the module registry of the native Work Context paths | one delivery pass (30 s by default) | a decision compares the registry with the committed envelope revision and the applied generations and is refused `Unavailable` until the replica's pass (closed) |
-| the declared solution audiences of the native mint | 120 s (`HostAudienceCacheBound`) | the audience gate still names a solution another replica withdrew (open at that gate; the authority core's decisions and the seal read the store) |
-| organization membership (the native RBAC gate) | one cache notice; 5 s if the notice is lost; 30 s if the invalidation fails | a removed member's cached role is served (open, for the native surfaces; the authority core reads people and grants from the store) |
+| the declared solution audiences of the native mint | 120 s (`HostAudienceCacheBound`) | the native mint's audience gate still names a solution another replica withdrew (open at that gate alone). No authority-interface handler reads it: with the vocabulary still naming a withdrawn solution, `Issue` and `Check` at it are refused (the two-process test) |
+| organization membership (the native RBAC gate, and the member gate in front of a person's `Issue`) | one cache notice; 5 s if the notice is lost; 30 s if the invalidation fails | a removed member's cached role is served to the native surfaces (open there). It issues and admits no authority capability: the removal ends every grant the member held in its own transaction, and their sessions, which every `Issue` and `Check` reads from the store, so with a cache that answers "member" for ever both are refused (the two-process test) |
 
 Nothing the authority interfaces decide (`Issue`, `Check`, role and access
 grants, suspensions, delegations, ended sessions, the published keys, spent
