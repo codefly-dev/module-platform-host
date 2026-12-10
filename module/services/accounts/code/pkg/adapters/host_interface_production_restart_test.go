@@ -36,6 +36,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -64,6 +65,7 @@ import (
 	"accounts/pkg/business"
 	"accounts/pkg/business/executiontest"
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
+	compositionv1 "accounts/pkg/gen/host/composition/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
@@ -113,6 +115,9 @@ type restartableHost struct {
 	// artifact source that serves it, which is not the host's.
 	pagePayload *solutionhost.FrontendPayload
 	pageSource  conformancePageSource
+	// releaseSigner is the release key deliveries are signed with: the
+	// deliverer's, which the host pins by id and public half alone.
+	releaseSigner *solutionhost.InMemorySigner
 
 	mu sync.Mutex
 	// pods is the cluster's record, which is not the host's either.
@@ -157,6 +162,7 @@ func newRestartableHost(t *testing.T, ctx context.Context) *restartableHost {
 		Coordinate:      "conformance-host", Domain: "acme", ReleaseKey: "conformance-release",
 	}}
 	h.pagePayload, h.pageSource = conformancePage(t)
+	h.releaseSigner = deliverytest.Signer(t, h.cfg.ReleaseKey)
 	h.running = h.serve(t)
 	t.Cleanup(func() {
 		h.mu.Lock()
@@ -204,7 +210,7 @@ func (h *restartableHost) compose(t *testing.T) {
 	t.Helper()
 	p := h.process()
 	item := wireScope(restartSeededTarget+".item", "read")
-	deliverSolution(t, h.ctx, p.conn, h.signer(t), conformanceSolution{alias: restartSeededTarget, generation: 1,
+	deliverSolution(t, h.ctx, p.conn, h.releaseSigner, conformanceSolution{alias: restartSeededTarget, generation: 1,
 		ceilings: []*authorityv1.WorkScopeV1{wireScope(restartSeededTarget+".item", "read", "write")},
 		roles: map[string][]*authorityv1.WorkScopeV1{
 			domain.AdminRole: {wireScope(restartSeededTarget+".item", "read", "write")},
@@ -223,12 +229,6 @@ func (h *restartableHost) process() *restartProcess {
 // connect is conformance.ProductionCase.Connect: the connection of the start
 // serving now.
 func (h *restartableHost) connect(*testing.T) grpc.ClientConnInterface { return h.process().conn }
-
-// signer is the release key the deliveries are signed with: the deliverer's,
-// which the host pins by id and public half alone.
-func (h *restartableHost) signer(t testing.TB) *solutionhost.InMemorySigner {
-	return deliverytest.Signer(t, h.cfg.ReleaseKey)
-}
 
 // credential is the credential the cluster projects into a pod of service in
 // module's namespace. The cluster keeps running it across the host's starts.
@@ -360,7 +360,7 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	svc.SetExecutionBinding(p.cluster)
 
 	// Signed delivery: the pinned release key, read from the configuration.
-	signer := h.signer(t)
+	signer := h.releaseSigner
 	verifier := deliverytest.Verifier(t, map[string][]string{h.cfg.ReleaseKey: {h.cfg.Domain}})
 	svc.SetSolutionDelivery(verifier, store, conformanceCarrier{})
 	svc.SetSolutionDeliveryCoordinate(h.cfg.Coordinate)
@@ -489,16 +489,54 @@ func (h *restartableHost) singleUse(ctx context.Context, token, audience string)
 	return minted, err
 }
 
+// uninstall is conformance.RestartCase.Uninstall: the installation removed
+// by this host's own path, which no caller of the installation interface
+// reaches. A solution's installation is uninstalled by the host's operator
+// (the core's UninstallAsHost). A module's is not anybody's to uninstall at
+// one organisation here: composition installs every module at every
+// organisation, and what removes its installations is the module's delivered
+// withdrawal, so that is what is delivered, at the generation after the one
+// applied.
+func (h *restartableHost) uninstall(ctx context.Context, installationID string) error {
+	p := h.process()
+	all, err := p.core.Installations(ctx, authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}, fixtureOrganization)
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(all, func(inst domain.Installation) bool { return inst.ID == installationID })
+	if i < 0 {
+		return fmt.Errorf("%s holds no installation %s", fixtureOrganization, installationID)
+	}
+	composed, err := p.core.Composed(ctx, all[i].Target)
+	if err != nil {
+		return err
+	}
+	if composed.Kind == domain.KindSolution {
+		return p.core.UninstallAsHost(ctx, fixtureOrganization, installationID)
+	}
+	manifest := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: composed.Name, Alias: composed.Name, Kind: solutionhost.KindModule,
+		Generation: composed.Generation + 1, Removed: true,
+		Host:    solutionhost.HostTarget{Coordinate: h.cfg.Coordinate, Domain: h.cfg.Domain},
+		Release: solutionhost.Release{Publisher: "conformance", Name: composed.Name, Version: "0.1.0"}}
+	raw, err := solutionhost.SignedPayload(manifest)
+	if err != nil {
+		return err
+	}
+	envelope, err := solutionhost.SignEnvelope(raw, h.releaseSigner)
+	if err != nil {
+		return err
+	}
+	_, err = compositionv1.NewCompositionServiceClient(p.conn).ApplyManifest(ctx, &compositionv1.ApplyManifestRequest{
+		Carrier: &compositionv1.SignedManifestV1{Document: raw, Envelope: envelope}, Credential: "delivery:" + composed.Name})
+	return err
+}
+
 // restartCase is this host's part of conformance.ProductionCase: the restart
 // hooks, each acting on the start serving when it is called. viewerToken is
 // the suite's ViewerToken, whom SingleUse mints for.
 func (h *restartableHost) restartCase(viewerToken string) *conformance.RestartCase {
 	return &conformance.RestartCase{
-		// An operator's uninstall: the host's own path, which no caller of
-		// the installation interface reaches.
-		Uninstall: func(ctx context.Context, installationID string) error {
-			return h.process().core.UninstallAsHost(ctx, fixtureOrganization, installationID)
-		},
+		Uninstall:          h.uninstall,
 		WorkloadCredential: h.credential,
 		SecondProcess:      h.secondProcess,
 		Restart:            h.restart,
@@ -511,7 +549,7 @@ func (h *restartableHost) restartCase(viewerToken string) *conformance.RestartCa
 // hostFixture is the conformance.Fixture fields RunProduction delivers and
 // signs in with, for this host.
 func (h *restartableHost) hostFixture(t *testing.T) conformance.Fixture {
-	signer := h.signer(t)
+	signer := h.releaseSigner
 	return conformance.Fixture{
 		Organization: fixtureOrganization, AdminToken: "dev-alice", ViewerToken: "dev-bob",
 		HostCoordinate: h.cfg.Coordinate, HostDomain: h.cfg.Domain,

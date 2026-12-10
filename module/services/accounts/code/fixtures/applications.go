@@ -43,12 +43,39 @@ import (
 const identityPart = "identity"
 
 // seededIdentity is what the identity part resolved to: the ids a later start
-// reads instead of seeding again. Teams are keyed as fixtureScopedKey keys
-// them.
+// reads instead of seeding again.
 type seededIdentity struct {
 	Users         map[string]string `json:"users"`
 	Organizations map[string]string `json:"organizations"`
-	Teams         map[string]string `json:"teams"`
+	Teams         []seededTeam      `json:"teams"`
+}
+
+// seededTeam is one team's id, by its organisation's name and its own.
+type seededTeam struct {
+	Org  string `json:"org"`
+	Name string `json:"name"`
+	ID   string `json:"id"`
+}
+
+// seededTeams are the teams f seeds that the seed resolved, by ids as
+// seedTeams keys them (fixtureScopedKey).
+func seededTeams(f *fixtureFile, ids map[string]string) []seededTeam {
+	var out []seededTeam
+	for _, team := range f.Teams {
+		if id, ok := ids[fixtureScopedKey(team.Org, team.Name)]; ok {
+			out = append(out, seededTeam{Org: team.Org, Name: team.Name, ID: id})
+		}
+	}
+	return out
+}
+
+// teamIDs is the seeded teams keyed as seedTeams keys them.
+func (s seededIdentity) teamIDs() map[string]string {
+	out := make(map[string]string, len(s.Teams))
+	for _, team := range s.Teams {
+		out[fixtureScopedKey(team.Org, team.Name)] = team.ID
+	}
+	return out
 }
 
 // applications is what the selected fixture has applied to the store, as the

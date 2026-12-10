@@ -306,7 +306,7 @@ func SeedWithInstallations(ctx context.Context, service *business.Service, name 
 	}
 	if before {
 		w.Info("fixture already applied to this store: its people, organisations, teams, roles and collections are left as they stand", wool.Field("fixture", name))
-		installations, err := newInstallations(service, applied, f.Installations, seeded.Organizations, seeded.Users, seeded.Teams)
+		installations, err := newInstallations(service, applied, f.Installations, seeded.Organizations, seeded.Users, seeded.teamIDs())
 		if err != nil {
 			return nil, err
 		}
@@ -343,7 +343,7 @@ func SeedWithInstallations(ctx context.Context, service *business.Service, name 
 	if err := seedCollections(ctx, service, f.Collections, orgIDs, orgOwnerIDs, userIDs, roleIDs); err != nil {
 		return nil, err
 	}
-	if err := applied.record(ctx, identityPart, digest, seededIdentity{Users: userIDs, Organizations: orgIDs, Teams: teamIDs}); err != nil {
+	if err := applied.record(ctx, identityPart, digest, seededIdentity{Users: userIDs, Organizations: orgIDs, Teams: seededTeams(f, teamIDs)}); err != nil {
 		return nil, err
 	}
 
