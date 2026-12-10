@@ -223,20 +223,17 @@ type productionGroups struct {
 }
 
 // productionGroupsCase is this host's GroupTeamsCase, for the production
-// profile's fixture (conformance.ProductionCase.Groups). current answers the
-// service of the process serving now: the provider outlives a restart of the
-// host, and delivers each change to whichever process then serves.
-func productionGroupsCase(t *testing.T, ctx context.Context, current func() *business.Service) *conformance.GroupTeamsCase {
-	t.Helper()
-	return &newProductionGroups(t, ctx, current).GroupTeamsCase
-}
-
-// newProductionGroups maps productionGroup to its team and signs both of its
-// people in through the provider, which holds them in the group: on return
-// they are in the team because the provider said so, and for no other reason.
-// RemoveFromGroup and AddToGroup change the group at the provider and have
-// the person sign in, the one way this host learns of a change.
-func newProductionGroups(t *testing.T, ctx context.Context, current func() *business.Service) *productionGroups {
+// profile's fixture (conformance.ProductionCase.Groups), and the fake
+// provider behind it. current answers the service of the process serving
+// now: the provider outlives a restart of the host, and delivers each change
+// to whichever process then serves.
+//
+// It maps productionGroup to its team and signs both of its people in through
+// the provider, which holds them in the group: on return they are in the team
+// because the provider said so, and for no other reason. RemoveFromGroup and
+// AddToGroup change the group at the provider and have the person sign in,
+// the one way this host learns of a change.
+func productionGroupsCase(t *testing.T, ctx context.Context, current func() *business.Service) (*conformance.GroupTeamsCase, *groupsIdentityProvider) {
 	t.Helper()
 	provider := newGroupsIdentityProvider(t)
 	team := teamNamed(t, ctx, current(), fixtureOrganization, productionGroupTeam)
@@ -255,9 +252,8 @@ func newProductionGroups(t *testing.T, ctx context.Context, current func() *busi
 	for _, person := range []string{productionGroupMember, productionGroupOther} {
 		require.NoError(t, deliver(true)(ctx, person, productionGroup), "the provider holds %s in %s", person, productionGroup)
 	}
-	return &productionGroups{provider: provider, GroupTeamsCase: conformance.GroupTeamsCase{
-		Group: productionGroup, Team: team, MemberToken: "fixture-group-member", OtherMemberToken: "fixture-group-other",
-		RemoveFromGroup: deliver(false), AddToGroup: deliver(true)}}
+	return &conformance.GroupTeamsCase{Group: productionGroup, Team: team, MemberToken: "fixture-group-member", OtherMemberToken: "fixture-group-other",
+		RemoveFromGroup: deliver(false), AddToGroup: deliver(true)}, provider
 }
 
 func testHostIdentityProviderGroups(t *testing.T, ctx context.Context, h teamsHarness) {
@@ -325,12 +321,13 @@ func testHostIdentityProviderGroups(t *testing.T, ctx context.Context, h teamsHa
 		require.NoError(t, err)
 	}
 
-	groups := newProductionGroups(t, ctx, func() *business.Service { return h.svc })
+	groupsCase, provider := productionGroupsCase(t, ctx, func() *business.Service { return h.svc })
+	groups := productionGroups{GroupTeamsCase: *groupsCase, provider: provider}
 	team := groups.Team
 
 	t.Run("groups: a sign-in through the identity provider reads the group claim: a person the provider holds in a group is in the team it feeds, and removed from the group they leave it on their next sign-in, their capabilities alone ending", func(t *testing.T) {
 		// Both people signed in through the provider while it held them in the
-		// group (newProductionGroups): that alone put them in the team.
+		// group (productionGroupsCase): that alone put them in the team.
 		require.Equal(t, []string{productionGroupMember, productionGroupOther}, members(t, team), "the group claim of each sign-in seated its person")
 		require.Equal(t, uint64(1), applied(t, productionGroupMember), "the first answer applied to a person is version 1 of the feed")
 
