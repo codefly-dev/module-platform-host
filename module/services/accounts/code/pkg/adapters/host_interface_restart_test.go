@@ -106,15 +106,21 @@ func (r restartProbe) agent(installation string) []string {
 // at the counter through the front, exercising operation.
 func (r restartProbe) consume(operation string) error {
 	r.t.Helper()
+	_, err := r.authority().Issue(r.h.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: r.atCounter()},
+		Actor: &authorityv1.WorkloadCredential{Credential: r.h.credential(restartCounter, restartCounter)}, OperationBindingId: "vault", Audience: restartVault, Operation: operation})
+	return err
+}
+
+// atCounter is a capability Remi is issued at the counter through the front.
+func (r restartProbe) atCounter() string {
+	r.t.Helper()
 	root, err := r.authority().Issue(r.signIn(restartSeededToken), &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}},
 		Audience: restartFront, OperationBindingId: "counter"})
 	require.NoError(r.t, err, "Remi is issued at the front")
 	atCounter, err := r.authority().Issue(r.h.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: root.GetToken()},
 		Actor: &authorityv1.WorkloadCredential{Credential: r.h.credential(restartFront, restartFront)}, OperationBindingId: "counter", Audience: restartCounter})
 	require.NoError(r.t, err, "the front hops to the counter")
-	_, err = r.authority().Issue(r.h.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: atCounter.GetToken()},
-		Actor: &authorityv1.WorkloadCredential{Credential: r.h.credential(restartCounter, restartCounter)}, OperationBindingId: "vault", Audience: restartVault, Operation: operation})
-	return err
+	return atCounter.GetToken()
 }
 
 // installations is Acme's installations as its administrator lists them, by
@@ -298,5 +304,30 @@ func TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver(t *testing.T)
 		_, err = second.svc.ResumeAsOperator(ctx, conformanceOperator, suspend)
 		require.NoError(t, err)
 		require.NoError(t, probe.check(granted, restartSeededTarget))
+
+		// A session ended at the first: what it was issued is refused by the
+		// second, which never held the session.
+		session, err := sessionv1.NewSessionServiceClient(restarted.conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "dev-bob"})
+		require.NoError(t, err)
+		ofSession := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+session.GetBearer())
+		issued, err := probe.authority().Issue(ofSession, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: restartSeededTarget})
+		require.NoError(t, err)
+		require.NoError(t, checkAtSecond(issued.GetToken()))
+		_, err = sessionv1.NewSessionServiceClient(restarted.conn).End(ofSession, &sessionv1.EndRequest{})
+		require.NoError(t, err)
+		require.ErrorContains(t, checkAtSecond(issued.GetToken()), "no open session", "the second start admits a capability whose session the first ended")
+
+		// A module withdrawn through the first: the second, whose own delivery
+		// pass has not run since, admits nothing addressed to it from its next
+		// check. What the second holds of the composition in memory decides
+		// nothing here: the check reads the module from the store.
+		counter := installedModule(t, ctx, restarted.core, alex, restartCounter)
+		atCounter := probe.atCounter()
+		_, _, err = second.core.Check(ctx, atCounter, restartCounter)
+		require.NoError(t, err, "the second start admits a capability addressed to the counter while it is delivered")
+		require.NoError(t, hooks.Uninstall(ctx, counter), "the counter's withdrawal, delivered to the first start")
+		_, _, err = second.core.Check(ctx, atCounter, restartCounter)
+		require.Error(t, err, "the second start admits a capability addressed to a module the first withdrew")
+		require.Error(t, probe.check(atCounter, restartCounter), "the first start admits a capability addressed to the module it withdrew")
 	})
 }

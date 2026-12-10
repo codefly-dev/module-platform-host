@@ -569,15 +569,80 @@ reads the fragment is the page's own, which nothing here checks.
 ## Profiles claimed
 
 `TestMain` of `pkg/adapters` declares what this host claims of the shared
-suite: `core`, `installations`, `access`, `audit` and `notifications`
-(`conformance.Main`). `production` is not claimed here. `audit` and
-`notifications` are the suite's two optional host interfaces, one case each
+suite (`conformance.Main`): every profile, `core`, `installations`, `access`,
+`production`, `audit` and `notifications`. `audit` and `notifications` are the
+suite's two optional host interfaces, one case each
 ([A module's own audit events and notifications](#a-modules-own-audit-events-and-notifications)).
 A run of
 every test of the package checks the claim (a required entry point or a case
 of a claimed profile that never ran fails the binary); a run narrowed with
 `-run` cannot, and fails under `CONFORMANCE_REQUIRE_CLAIM=1`, which `make
 verify-host` and CI set.
+
+### The production profile
+
+`TestAccountsPassesTheProductionProfile` runs `conformance.RunProduction` once,
+as one fixture, on a host of its own: accounts started over its own database
+by a harness that can stop it and start it again
+(`host_interface_production_restart_test.go`). A start builds everything
+accounts builds when it starts (store, service, fixture applied again, delivery
+verifier, authority core and its boot reconciliation, servers, a listener) from
+configuration values and Postgres alone, and every hook acts on the start that
+serves when it is called. Two things outlive a start because they are not the
+host's: the key service that seals the ring's key versions and the identity
+provider.
+
+| Part of the fixture | What drives it |
+| --- | --- |
+| `Keys` | the ring's own steps (`PublishNextWorkContextKey`, `PromoteWorkContextKey`, `WithdrawWorkContextKey`) on the rows of `work_context_signing_keys`; the key service behind them is a cipher in the test process, at the seam production binds its key service (`keyservice.Sealer`) |
+| `Restart` | the harness's stop and start; `Uninstall` is the operator's `UninstallAsHost` for a solution and a delivered withdrawal for a module; `SingleUse` is signed with the key the serving start signs with and spent in the replay store in Postgres |
+| `Groups` | a fake OpenID Connect provider; a change of a group reaches the host at the person's next sign-in through it, which is how this host learns of one |
+
+Nine of the ten cases pass. **One does not, and it is left failing by name
+rather than made to pass:**
+
+> a second process over the host's durable state is refused while the first serves
+
+Accounts is not a host one process serves. It is built to run as replicas over
+one Postgres, each deciding every authority question from that store, and it
+holds no single-writer lock: a second start beside the first starts, which is
+what a second replica and every rolling deployment are. The profile's own
+document allows exactly this ("have one process decide from its durable state,
+or replicas over one store"; "A host that needs more than one process runs
+replicas over a store they share and holds it to `storetest`, as Accounts
+does"), and names the gap itself ("Replicas. The restart cases prove one
+process over its store, and that a second one is refused"); the case as
+written (`production.go`, `secondProcess`) admits only the first of the two
+designs. The hook answers truthfully that the second start started. A lock
+taken to satisfy the case, or a hook that answered an error nothing produced,
+would be a false pass.
+
+What the case is after is that no process goes on deciding from memory what
+another revoked. This host's own test holds that
+(`TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver`, "a second
+start beside the first…"): with two starts over one store, a role revoked
+through one is refused by the other's next check, a role granted through one
+is issued on by the other, a single-use capability spent at one is refused at
+the other, a suspension placed and lifted through one stops and frees the
+other, a session ended at one ends what it was issued at the other, and a
+module withdrawn through one is admitted nothing at the other before the
+other's own delivery pass. The store both read is held to `storetest.Run`,
+`RunSuspensions` and `RunAccess` (`make verify-host`), and the key ring to
+`TestTwoProcessesReadOneWorkContextKeyRing`.
+
+What a replica does hold in memory, and for how long it can differ from
+another:
+
+| In memory | Behind another replica by at most | Meanwhile |
+| --- | --- | --- |
+| the key it signs with | 5 s (the follow timer) | it signs with the key it followed last, still published as previous and admitted; if that key is withdrawn inside the window, what it signs is refused everywhere (closed) |
+| the module registry of the native Work Context paths | one delivery pass (30 s by default) | a decision compares the registry with the committed envelope revision and the applied generations and is refused `Unavailable` until the replica's pass (closed) |
+| the declared solution audiences of the native mint | 120 s (`HostAudienceCacheBound`) | the audience gate still names a solution another replica withdrew (open at that gate; the authority core's decisions and the seal read the store) |
+| organization membership (the native RBAC gate) | one cache notice; 5 s if the notice is lost; 30 s if the invalidation fails | a removed member's cached role is served (open, for the native surfaces; the authority core reads people and grants from the store) |
+
+Nothing the authority interfaces decide (`Issue`, `Check`, role and access
+grants, suspensions, delegations, ended sessions, the published keys, spent
+capabilities) is read from a replica's memory.
 
 ## The authority's decisions are rows of the audit journal
 
