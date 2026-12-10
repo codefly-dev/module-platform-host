@@ -231,6 +231,9 @@ pkg/infra/postgres_solution_registry.go: (*PostgresStore).SolutionRuntimeBoundar
 pkg/infra/postgres_solution_registry.go: (*PostgresStore).SolutionRuntimeBoundarySeeds: WithControlPlane
 pkg/infra/postgres_webhook_relay.go: (*PostgresWebhookRelay).Deliver: txbind.BindWorker
 pkg/infra/postgres_webhook_secrets.go: (*PostgresStore).MigrateLegacyWebhookSecrets: WithControlPlane
+pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).ChangeWorkContextKeyring: withIndependentControlPlaneWrite
+pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).CurrentWorkContextKey: withControlPlaneTx
+pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).PublishedWorkContextKeys: withControlPlaneTx
 pkg/infra/postgres_work_context_seal.go: (*PostgresStore).sealRead: WithControlPlaneReadSnapshot
 pkg/infra/scoped.go: (*Scoped).Within: WithControlPlane
 pkg/infra/tenant_tx.go: (*PostgresStore).WithControlPlane: withControlPlaneTx

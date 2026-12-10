@@ -73,7 +73,7 @@ func TestResealEnvelopesMovesEveryColumnAndReportsWhatIsLeft(t *testing.T) {
 
 	outcomes, err := testStore.ResealEnvelopes(testCtx, cutover)
 	require.NoError(t, err)
-	require.Len(t, outcomes, 9, "every enveloped column must be reported, including the ones with no rows")
+	require.Len(t, outcomes, 10, "every enveloped column must be reported, including the ones with no rows")
 
 	resealed, remaining, detail := infra.ResealReport(outcomes)
 	require.Empty(t, remaining,
@@ -154,6 +154,7 @@ type sealedRow struct {
 func seedEveryEnvelopedColumn(t *testing.T, sealer *keyservice.Cipher) map[string]sealedRow {
 	t.Helper()
 	clearEnvelopedTables(t)
+	asStoreOwner(t, `DELETE FROM public.work_context_signing_keys`)
 
 	userID := seedUser(t)
 	orgID := seedOrg(t, userID)
@@ -259,7 +260,18 @@ func seedEveryEnvelopedColumn(t *testing.T, sealer *keyservice.Cipher) map[strin
 	record("connector_credentials", "secret_encrypted",
 		business.ConnectorSecretPurpose(sourceID), `{"token":"ghp"}`, "id", credentialID)
 
-	require.Len(t, seeded, 9, "every enveloped column must be seeded, or the sweep is only partly exercised")
+	// A Work Context signing key a rotation created (migration 88): its
+	// private half, sealed under its key id. The ring is the host's, one per
+	// store, so it is left empty for the tests after this one.
+	ringKeyID := "reseal-" + business.NewIDString()
+	exec(`INSERT INTO work_context_signing_keys (key_id, state, algorithm, public_key, private_key_sealed, since)
+	      VALUES ($1, 'previous', 'Ed25519', $2, $3, now())`,
+		ringKeyID, []byte("a public key"), seal(business.WorkContextSigningKeyPurpose(ringKeyID), "a sealed seed"))
+	t.Cleanup(func() { asStoreOwner(t, `DELETE FROM public.work_context_signing_keys`) })
+	record("work_context_signing_keys", "private_key_sealed",
+		business.WorkContextSigningKeyPurpose(ringKeyID), "a sealed seed", "key_id", ringKeyID)
+
+	require.Len(t, seeded, 10, "every enveloped column must be seeded, or the sweep is only partly exercised")
 	// Read each stored value back, so a later assertion can prove an untouched
 	// row is untouched byte for byte without assuming the sealer is
 	// deterministic.

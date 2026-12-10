@@ -4,7 +4,6 @@ package business_test
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"slices"
 	"testing"
@@ -85,9 +84,8 @@ func installForExposure(t *testing.T, adminID, orgID string) (installationID, ta
 // world itself installs nothing that needs it.
 func withAuthorityCore(t *testing.T) {
 	t.Helper()
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	require.NoError(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "exposure-test", key))
+	keyID, key := hostSigningKey(t)
+	require.NoError(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key))
 	t.Cleanup(testService.UnconfigureAuthorityCoreForTest)
 }
 

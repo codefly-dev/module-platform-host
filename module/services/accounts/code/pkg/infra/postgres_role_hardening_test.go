@@ -83,11 +83,13 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	// operator's synthetic identities and each agent's tool declaration.
 	"authority_core_synthetic_identities": {},
 	"authority_core_agent_tools":          {},
-	"authority_core_role_grants":          {},
-	"authority_core_tombstones":           {},
-	"job_attempts":                        {},
-	"job_messages":                        {},
-	"job_state_transitions":               {},
+	// The Work Context signing key ring (migration 88).
+	"work_context_signing_keys":  {},
+	"authority_core_role_grants": {},
+	"authority_core_tombstones":  {},
+	"job_attempts":               {},
+	"job_messages":               {},
+	"job_state_transitions":      {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
@@ -510,6 +512,11 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			// for request traffic.
 			if relation == "identity_provider_group_teams" {
 				want = relationPrivileges{selectRows: true, insertRows: true, deleteRows: true}
+			}
+			// work_context_signing_keys (migration 88): a key id names one key
+			// for ever, so a ring key is retired by an update and never deleted.
+			if relation == "work_context_signing_keys" {
+				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
 			}
 			// team_membership_quarantine records what migration 127 removed. Only
 			// the migration writes it, and it is evidence of a repair — the

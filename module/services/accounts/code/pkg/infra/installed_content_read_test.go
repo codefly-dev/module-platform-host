@@ -4,8 +4,6 @@ package infra_test
 
 import (
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/json"
 	"testing"
 
@@ -151,11 +149,10 @@ func TestInstalledContentReadPostgresRetainedBinding(t *testing.T) {
 		}
 		return testStore.GrantScope(ctx, &gen.ScopeGrant{Id: business.NewIDString(), OrgId: s.tenant, SubjectId: owner, SubjectKind: gen.SubjectKind_SUBJECT_KIND_PRINCIPAL, ScopePath: path, RoleId: role})
 	}))
-	_, key, err := ed25519.GenerateKey(rand.Reader)
-	require.NoError(t, err)
+	keyID, key := hostSigningKey(t)
 	// The host's authority core, built as boot builds it: a module audience is
 	// resolved there first.
-	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "accounts.test", "content-test", key))
+	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "accounts.test", keyID, key))
 	previous := *adapters.WorkContextSingleton()
 	t.Cleanup(func() {
 		*adapters.WorkContextSingleton() = previous
@@ -163,7 +160,7 @@ func TestInstalledContentReadPostgresRetainedBinding(t *testing.T) {
 		adapters.SetInternalToken("")
 	})
 	issuer := adapters.WorkContextSingleton()
-	issuer.Configure(adapters.WorkContextAuthorityConfiguration{Issuer: "accounts.test", KeyID: "content-test", PrivateKey: key, Authority: testStore, Seals: svc})
+	issuer.Configure(adapters.WorkContextAuthorityConfiguration{Issuer: "accounts.test", KeyID: keyID, PrivateKey: key, Authority: testStore, Seals: svc})
 	adapters.WithService(svc)
 	adapters.SetInternalToken(delegationExchangeInternalToken)
 	caller := auth.WithVerifiedDatabaseIdentity(testCtx, owner, s.tenant)

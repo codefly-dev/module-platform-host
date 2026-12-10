@@ -350,6 +350,16 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	}
 	cipher := keys.Cipher
 	service.SetHasher(cipher)
+	// The Work Context key ring: a key version a rotation creates is sealed
+	// by the key service, and the rotation runs on a timer as the
+	// `key-service` group states it (work_context_keys.go).
+	workContextKeys, err := configuredWorkContextKeyRotation()
+	if err != nil {
+		return nil, err
+	}
+	service.SetWorkContextKeyCustody(business.WorkContextKeyCustody{
+		Cipher: cipher, Prepublication: workContextKeys.prepublication, Retention: workContextKeys.retention,
+	})
 	service.SetMFASecretCipher(cipher)
 	service.SetOrgIdentityProviderCipher(cipher)
 	service.SetConnectorCipher(cipher)
@@ -1272,6 +1282,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, fmt.Errorf("register retention metrics: %w", err)
 	}
 	retentionCtx, retentionCancel := context.WithCancel(ctx)
+	go keepWorkContextKeyring(retentionCtx, service, workContextKeys)
 	go func() {
 		rw := wool.Get(retentionCtx).In("retention")
 		runRetention := func() { runScheduledRetention(retentionCtx, service, retentionMetrics) }

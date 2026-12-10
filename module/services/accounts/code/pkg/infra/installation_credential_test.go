@@ -5,8 +5,6 @@ package infra_test
 import (
 	"bytes"
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"fmt"
 	"io"
 	"strings"
@@ -119,13 +117,12 @@ func TestSealedModuleCredentialDBLiveInstallationAtEveryEntryPoint(t *testing.T)
 	svc.SetWorkContextSealStore(testStore)
 	cluster := executiontest.New()
 	svc.SetExecutionBinding(cluster)
-	_, key, err := ed25519.GenerateKey(rand.Reader)
-	require.NoError(t, err)
+	keyID, key := hostSigningKey(t)
 	// The authority core signs with the Work Context key, as production
 	// configures it beside the issuer; the entitlement read merges its holders.
-	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "accounts.test", "example-key", key))
+	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "accounts.test", keyID, key))
 	issuer := &adapters.WorkContextAuthorityServer{}
-	issuer.Configure(adapters.WorkContextAuthorityConfiguration{Issuer: "accounts.test", KeyID: "example-key", PrivateKey: key, Authority: testStore, Seals: svc})
+	issuer.Configure(adapters.WorkContextAuthorityConfiguration{Issuer: "accounts.test", KeyID: keyID, PrivateKey: key, Authority: testStore, Seals: svc})
 	credential, _, err := issuer.StartModuleTask(testCtx, business.ModuleWorkContextAuthority{
 		PrincipalID: principal, Tenant: org, InstallationID: installation.Id, InstallationRevision: 1,
 	})

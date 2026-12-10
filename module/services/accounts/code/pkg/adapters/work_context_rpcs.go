@@ -42,6 +42,12 @@ type WorkContextAuthorityConfiguration struct {
 	// capability is minted against and verified against. Required: core has no
 	// mode in which they are skipped, so a host without them issues nothing.
 	Seals workContextSealAnswers
+	// Keys is the host's Work Context key ring: the key that signs now and
+	// the keys published, read at every mint and every verification, so a
+	// rotation is this service's as it is the authority core's. Nil signs and
+	// verifies with PrivateKey alone, under KeyID, for a server configured
+	// apart from a host.
+	Keys workContextKeyRing
 }
 
 // WorkContextAuthorityServer is the permissions-plugin-owned issuer. It never
@@ -55,6 +61,7 @@ type WorkContextAuthorityServer struct {
 	keyID        string
 	key          ed25519.PrivateKey
 	publicKey    ed25519.PublicKey
+	ring         workContextKeyRing
 	seals        workContextSealAnswers
 	authority    business.WorkContextAuthorityStore
 	consumer     business.WorkContextConsumerAuthorityStore
@@ -71,6 +78,7 @@ func (s *WorkContextAuthorityServer) Configure(config WorkContextAuthorityConfig
 	s.keyID = ""
 	s.key = nil
 	s.publicKey = nil
+	s.ring = nil
 	s.seals = nil
 	s.authority = nil
 	s.consumer = nil
@@ -104,6 +112,7 @@ func (s *WorkContextAuthorityServer) Configure(config WorkContextAuthorityConfig
 	s.keyID = config.KeyID
 	s.key = privateKey
 	s.publicKey = publicKey
+	s.ring = config.Keys
 	s.seals = config.Seals
 	s.authority = config.Authority
 	s.consumer, _ = config.Authority.(business.WorkContextConsumerAuthorityStore)

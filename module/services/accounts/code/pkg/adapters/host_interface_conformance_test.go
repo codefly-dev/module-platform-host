@@ -236,12 +236,13 @@ func runHostInterfaceFixture(t *testing.T) {
 	require.NoError(t, err)
 	authorityStore, _ := svc.Store().(business.WorkContextAuthorityStore)
 	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc,
+		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc, Keys: svc,
 	})
 	require.NoError(t, workContextSingleton.configureErr)
 	// What this host states of enforcement, set as its boot sets it from the
 	// federation group, before the core is built from it.
 	svc.SetAuthorityEnforcement(conformanceEnforcement(t))
+	svc.SetWorkContextKeyCustody(productionKeyCustody(t))
 	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.conformance.test", "conformance-1", key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
@@ -531,7 +532,7 @@ func runHostInterfaceFixture(t *testing.T) {
 		// The decisions the core told this host and the ceiling its
 		// configuration states (host_interface_enforcement_fixture_test.go).
 		Enforcement: conformanceEnforcementCase(svc, decisions),
-		Audience: "records", ReadKind: "example-entries",
+		Audience:    "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
 		// The installed proposals solution and its own workload. Its roles name
 		// its own kind alone, so records (Audience) is unrelated to it.
@@ -747,6 +748,21 @@ func runHostInterfaceFixture(t *testing.T) {
 		},
 		CollectionKind: "access.collection",
 	}
+
+	// The production profile's cases, when this run asks for them
+	// (host_interface_production_test.go). After the shared suites and before
+	// this host's own cases below, which leave the composition as the suite's
+	// own delivery cannot use it (the last ones commit module envelopes no
+	// reconcile pass has derived the registry from). A rotation is the whole
+	// host's: every capability issued above was signed by a key it withdraws,
+	// and the cases below issue their own.
+	runProductionProfile(t, productionHarness{conn: conn, svc: svc, host: conformance.Fixture{
+		Organization: fixtureOrganization, AdminToken: adminToken, ViewerToken: "dev-bob",
+		HostCoordinate: "conformance-host", HostDomain: "acme",
+		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+		DeliveryCredential: deliveryCredential, PagePayload: pagePayload, InstallModule: installModule,
+	}})
 
 	// Teams beyond the suite, on this host's own store.
 	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
@@ -2045,7 +2061,6 @@ installations:
 			return nil
 		}))
 	})
-
 }
 
 // installedModule is the id of target's active installation at Acme.

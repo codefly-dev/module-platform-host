@@ -31,7 +31,7 @@ What accounts adds, and where:
 | Identity, read only: organizations, memberships, teams, and the name of the organisation role a member administers by (`admin`, `owner`) and nothing else. An organisation role decides administration only and reaches no module, so accounts' RBAC (role assignments, scope grants) is never handed to the core: a person reaches a module only through a role on an installation | `pkg/infra/postgres_authority_core.go` (`Member`, `memberRoles`) |
 | Revocation levers shared with the product: the organization's authorization revision is accounts' own, and a person's epoch includes their principal revisions | same file |
 | Who the caller is: the session the perimeter verified (`signedInPerson`), or a workload credential the execution reviewer reviewed (`workload`), bound to the organization the module envelope pins the module to | `pkg/adapters/host_interface.go` |
-| The signing key the core signs with, the Work Context key `Keys` publishes | `pkg/business/authority_core.go` (`ConfigureAuthorityCore`) |
+| The Work Context signing keys, as a ring kept in the store: the key the core and the Work Context service sign with, the keys `Keys` publishes (next, current, previous) and both verify with, read live at every verification, and the rotation that moves them (the core's `authority.Keyring` rules, one serialized transaction per step; `module/KEY_ROTATION.md`, "The Work Context key ring") | migration 88 (`work_context_signing_keys`), `pkg/business/work_context_keyring.go`, `pkg/infra/postgres_work_context_keyring.go`, `work_context_keys.go` |
 | Delivery: the signed carrier and the authority document are verified and recorded by accounts' delivery owner, then composed in the core through the core's `delivered` package; every applied delivery is composed again when the core is configured | `pkg/business/authority_delivery.go`, `pkg/business/authority_core_delivery.go` |
 | Audit: each change the core journals is recorded in the core's own transaction (`saas.authority.*`, `saas.module_delegation.*`); each decision the core makes for a caller is told to this host before the caller is answered (`authority.Config.Decisions`), which records issues and refusals and nothing else ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)) | `pkg/business/authority_core_audit.go` |
 | The hop's admission keys: leased rows judged by the database's clock, published apart from the Work Context key; each registration proves its key once (its nonce is kept in `hop_admission_proofs`), and one key is pinned per hop instance (its pod) while its registration holds | migrations 55 and 58, `pkg/business/hop_admission_keys.go`, `pkg/adapters/host_interface_admission.go` |
@@ -455,8 +455,12 @@ of another person's.
 
 `TestMain` of `pkg/adapters` declares what this host claims of the shared
 suite: `core`, `installations` and `access` (`conformance.Main`). `production`
-is registered by the suite and holds no case at the pinned authority, so no
-host can claim it; its cases arrive with a later authority revision. `audit`
+holds ten cases at the pinned authority (`conformance.RunProduction`) and is
+not claimed yet: its fixture is three parts, and the one filled here is the
+key rotation (`pkg/adapters/host_interface_production_test.go`, the Work
+Context key ring's own procedure). Its case runs when a run asks for the
+profile by name (`ACCOUNTS_CONFORMANCE_PRODUCTION=1` with `-run` on the
+rotation case), which is a narrowed run and proves no claim. `audit`
 and `notifications` are the suite's two optional host interfaces, one case
 each: this host serves neither and claims neither, so the suite reports each
 as not run. A run of

@@ -589,14 +589,24 @@ that ACTS on a capability or derives from it (an exchange, a renewal, a child)
 verifies and consumes with `verifyIssued`; do not move one onto `readBack`, and
 do not answer a question through `verifyIssued`.
 
-**A read-back trusts only the current signing key.** `Authority.ReadBack` checks
-the signature under the authority's own key id and nothing else, where a
-verifier holds a key map that can also carry a previous key. So during a key
-rotation, a capability signed under the PREVIOUS key is refused by every
-read-back — fail closed, as an invalid capability — while a consumer whose JWKS
-still lists that key accepts it. The capability's lifetime bounds the window:
-its holder mints a new one under the current key. Rotating the Work Context key
-therefore briefly refuses questions about capabilities already in flight.
+**A read-back is verified by the published key the capability names.**
+`Authority.ReadBack` checks the signature under the authority's own key id and
+nothing else, where a verifier holds a key map. So a read-back builds its
+authority over the key the capability was signed by, when the host's Work
+Context key ring publishes it (`readBackAuthority`): the current key, or a
+previous one through a rotation's overlap. A capability signed by a key the
+ring no longer publishes is refused, as it is by `verifyIssued`. Do not go
+back to `coreAuthority(...).ReadBack`: it trusts the current key alone, and
+every rotation would then refuse questions about capabilities in flight.
+
+**Every Work Context key comes from the ring.** This service and the authority
+core sign with the ring's current key and verify with the keys it publishes,
+read at each call (`signingKey`, `verificationKeys`; `business.Service` is the
+ring, `pkg/business/work_context_keyring.go`). The `KeyID` and `PrivateKey` of
+`WorkContextAuthorityConfiguration` are what a server configured apart from a
+host uses, in tests; a new mint or verify path that reads `s.key`, `s.keyID`
+or `s.publicKey` directly issues or admits by a key `Keys` may not publish.
+The rotation itself is `module/KEY_ROTATION.md`, "The Work Context key ring".
 
 ## A person's capability is sealed to its audience's installation
 
