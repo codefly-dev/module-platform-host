@@ -516,18 +516,11 @@ func runHostInterfaceFixture(t *testing.T) {
 			Kinds:         map[string]conformance.Expectation{"documents": {Kind: "example-records", Action: "read"}},
 		},
 		// The host's operator: the one path that suspends an organisation, which
-		// no caller of the interface reaches (business.Service.SuspendAsOperator).
-		Suspension: &conformance.SuspensionCase{
-			Suspend: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
-				_, err := svc.SuspendAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
-				return err
-			},
-			Resume: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
-				_, err := svc.ResumeAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
-				return err
-			},
-		},
-		Synthetic: syntheticCase, AgentBounds: agentBoundsCase,
+		// no caller of the authority interface reaches. It is the operator's
+		// own surface, PlatformAdminService, called as the fixture's operator
+		// (host_interface_operator_suspension_test.go).
+		Suspension: operatorSurface{conn: conn}.suspensionCase(),
+		Synthetic:  syntheticCase, AgentBounds: agentBoundsCase,
 		Audit: auditCase, Notifications: notificationCase,
 		Audience: "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
@@ -757,6 +750,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	// Unattended work beyond the suite, on this host's own store.
 	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
 	testHostServices(t, ctx, hostServices)
+	testHostOperatorSuspension(t, ctx, conn, store)
 
 	signIn := func(token string) context.Context {
 		t.Helper()

@@ -599,7 +599,15 @@ publishes:
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
+  - type: saas.module.event_filed
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
   - type: saas.module.executable_artifact_decision
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.module.notification_requested
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d

@@ -1637,12 +1637,34 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.module.event_filed": {
+      "address": "saas.module.event_filed",
+      "title": "saas.module.event_filed",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.module.event_filed"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.module.executable_artifact_decision": {
       "address": "saas.module.executable_artifact_decision",
       "title": "saas.module.executable_artifact_decision",
       "messages": {
         "envelope": {
           "$ref": "#/components/messages/saas.module.executable_artifact_decision"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.module.notification_requested": {
+      "address": "saas.module.notification_requested",
+      "title": "saas.module.notification_requested",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.module.notification_requested"
         }
       },
       "x-visibility": "external",
@@ -3532,12 +3554,26 @@
       },
       "title": "saas publishes saas.module.delegated_audience_exchange"
     },
+    "send:saas.module.event_filed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.module.event_filed"
+      },
+      "title": "saas publishes saas.module.event_filed"
+    },
     "send:saas.module.executable_artifact_decision": {
       "action": "send",
       "channel": {
         "$ref": "#/channels/saas.module.executable_artifact_decision"
       },
       "title": "saas publishes saas.module.executable_artifact_decision"
+    },
+    "send:saas.module.notification_requested": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.module.notification_requested"
+      },
+      "title": "saas publishes saas.module.notification_requested"
     },
     "send:saas.module.operation_context_minted": {
       "action": "send",
@@ -5110,9 +5146,23 @@
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
       },
+      "saas.module.event_filed": {
+        "name": "saas.module.event_filed",
+        "title": "saas.module.event_filed",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
       "saas.module.executable_artifact_decision": {
         "name": "saas.module.executable_artifact_decision",
         "title": "saas.module.executable_artifact_decision",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.module.notification_requested": {
+        "name": "saas.module.notification_requested",
+        "title": "saas.module.notification_requested",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
