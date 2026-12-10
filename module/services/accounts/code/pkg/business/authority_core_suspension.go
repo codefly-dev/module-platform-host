@@ -86,3 +86,35 @@ func (s *Service) refuseSuspendedSignIn(ctx context.Context, organization, perso
 	}
 	return nil
 }
+
+// SuspendAsPlatformAdministrator is the operator's entry point to the kill
+// switches (PlatformAdminService.SuspendAuthoritySubject): a platform
+// super_admin, never an impersonated session, places a suspension as the
+// host's operator, named in the suspension and in its journal row by their
+// own id. What may be suspended, and where, is the core's decision.
+func (s *Service) SuspendAsPlatformAdministrator(ctx context.Context, actorID string, r authority.SuspendRequest) (domain.Suspension, error) {
+	if err := s.requirePlatformRole(ctx, actorID, "super_admin"); err != nil {
+		return domain.Suspension{}, NewStoreError(err, ErrTypePermission)
+	}
+	return s.SuspendAsOperator(ctx, actorID, r)
+}
+
+// ResumeAsPlatformAdministrator lifts the standing suspension r names, as the
+// host's operator (PlatformAdminService.ResumeAuthoritySubject): any one, an
+// organisation administrator's included.
+func (s *Service) ResumeAsPlatformAdministrator(ctx context.Context, actorID string, r authority.SuspendRequest) (domain.Suspension, error) {
+	if err := s.requirePlatformRole(ctx, actorID, "super_admin"); err != nil {
+		return domain.Suspension{}, NewStoreError(err, ErrTypePermission)
+	}
+	return s.ResumeAsOperator(ctx, actorID, r)
+}
+
+// SuspensionsForPlatformAdministrator is the kill-switch history a platform
+// super_admin reads (PlatformAdminService.ListAuthoritySuspensions): one
+// organisation's, or every suspension this host keeps.
+func (s *Service) SuspensionsForPlatformAdministrator(ctx context.Context, actorID, organization string) ([]domain.Suspension, error) {
+	if err := s.requirePlatformRole(ctx, actorID, "super_admin"); err != nil {
+		return nil, NewStoreError(err, ErrTypePermission)
+	}
+	return s.SuspensionsAsOperator(ctx, organization)
+}

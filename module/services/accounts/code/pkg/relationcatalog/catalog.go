@@ -113,6 +113,7 @@ var authorities = map[string]Authority{
 	"hop_admission_keys":                  {Scope: ScopeGlobal},
 	"hop_admission_proofs":                {Scope: ScopeGlobal},
 	"work_context_signing_keys":           {Scope: ScopeGlobal},
+	"host_audit_event_types":              {Scope: ScopeGlobal},
 	"authority_core_clients":              {Scope: ScopeGlobal},
 	"authority_core_delegations":          {Scope: ScopeGlobal},
 	"authority_core_grant_epochs":         {Scope: ScopeGlobal},

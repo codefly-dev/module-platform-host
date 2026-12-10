@@ -70,6 +70,14 @@
       ]
     },
     {
+      "name": "AuditService",
+      "fullName": "host.audit.v1.AuditService",
+      "procedures": [
+        "/host.audit.v1.AuditService/DeclareEventTypes",
+        "/host.audit.v1.AuditService/Emit"
+      ]
+    },
+    {
       "name": "AuthorityService",
       "fullName": "host.authority.v1.AuthorityService",
       "procedures": [
@@ -116,6 +124,14 @@
       "procedures": [
         "/host.installation.v1.OfferService/ListOffers",
         "/host.installation.v1.OfferService/ReviewOffer"
+      ]
+    },
+    {
+      "name": "NotificationService",
+      "fullName": "host.notification.v1.NotificationService",
+      "procedures": [
+        "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+        "/host.notification.v1.NotificationService/NotifyUser"
       ]
     },
     {
@@ -472,6 +488,7 @@
         "/saas.accounts.v1.PlatformAdminService/ImpersonateUser",
         "/saas.accounts.v1.PlatformAdminService/ListActiveSessions",
         "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations",
+        "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
         "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
         "/saas.accounts.v1.PlatformAdminService/ListJobs",
         "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins",
@@ -479,10 +496,12 @@
         "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement",
         "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope",
         "/saas.accounts.v1.PlatformAdminService/ReplayJob",
+        "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
         "/saas.accounts.v1.PlatformAdminService/RevokeSession",
         "/saas.accounts.v1.PlatformAdminService/SearchUsers",
         "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+        "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/SuspendUser",
         "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
       ]

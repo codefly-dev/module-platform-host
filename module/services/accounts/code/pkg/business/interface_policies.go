@@ -7,9 +7,11 @@ import (
 	// generators to see them; the policy sidecar below is what names them.
 	_ "accounts/pkg/gen/host/access/v1"
 	_ "accounts/pkg/gen/host/artifact/v1"
+	_ "accounts/pkg/gen/host/audit/v1"
 	_ "accounts/pkg/gen/host/authority/v1"
 	_ "accounts/pkg/gen/host/composition/v1"
 	_ "accounts/pkg/gen/host/installation/v1"
+	_ "accounts/pkg/gen/host/notification/v1"
 	_ "accounts/pkg/gen/host/session/v1"
 	policyv1 "accounts/pkg/gen/saas/policy/v1"
 )
@@ -118,6 +120,12 @@ var credentialInRequest = map[string]struct{}{
 	"/host.artifact.v1.ArtifactService/Approve":         {},
 	"/host.artifact.v1.ArtifactService/Authorize":       {},
 	"/host.artifact.v1.ArtifactService/Revoke":          {},
+	// The audit and notification interfaces, each called by a composed
+	// module with its workload credential.
+	"/host.audit.v1.AuditService/DeclareEventTypes":             {},
+	"/host.audit.v1.AuditService/Emit":                          {},
+	"/host.notification.v1.NotificationService/NotifyUser":      {},
+	"/host.notification.v1.NotificationService/NotifyOrgAdmins": {},
 }
 
 // CredentialInRequest reports whether procedure is one a workload calls with
@@ -202,6 +210,13 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		p.Audit = &policyv1.AuditPolicy{Events: []string{string(event)}, Emission: policyv1.AuditEmission_AUDIT_EMISSION_SUCCESS}
 		return p
 	}
+	// A module's own record, filed through the audit or the notification
+	// interface: the journal row is written in the transaction that makes it.
+	moduleRecord := func(event EventType) *policyv1.MethodPolicy {
+		p := workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET)
+		p.Audit = &policyv1.AuditPolicy{Events: []string{string(event)}, Emission: policyv1.AuditEmission_AUDIT_EMISSION_SUCCESS}
+		return p
+	}
 	// An artifact consent or its withdrawal is a mutation the decision records
 	// in the audit journal (saas.module.executable_artifact_decision).
 	artifactConsent := func() *policyv1.MethodPolicy {
@@ -272,6 +287,14 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		// A module authenticates by its workload credential and a current parent
 		// addressed to it; it reads its own installation's metadata and nothing more.
 		"/host.installation.v1.InstallationService/Current": workloadCall(policyv1.Sensitivity_SENSITIVITY_SECRET),
+		// The audit and notification interfaces: a composed module proves
+		// itself by its workload credential in the request and names an
+		// organization where it is installed. Each call that changes
+		// something is one row of the audit journal (host_services.go).
+		"/host.audit.v1.AuditService/DeclareEventTypes":             moduleRecord(EventModuleAuditTypesDeclared),
+		"/host.audit.v1.AuditService/Emit":                          moduleRecord(EventModuleEventFiled),
+		"/host.notification.v1.NotificationService/NotifyUser":      moduleRecord(EventModuleNotificationRequested),
+		"/host.notification.v1.NotificationService/NotifyOrgAdmins": moduleRecord(EventModuleNotificationRequested),
 		// The artifact interface: a module proves itself by its workload
 		// credential and presents a parent capability addressed to it; consent
 		// is the person's, decided by accounts' one artifact decision.
@@ -402,7 +425,7 @@ func implementedHere(service protoreflect.ServiceDescriptor) bool {
 // interfaces this service implements.
 func interfacePackage(name string) bool {
 	switch name {
-	case "host.access.v1", "host.artifact.v1", "host.authority.v1", "host.composition.v1", "host.installation.v1", "host.session.v1":
+	case "host.access.v1", "host.artifact.v1", "host.audit.v1", "host.authority.v1", "host.composition.v1", "host.installation.v1", "host.notification.v1", "host.session.v1":
 		return true
 	}
 	return false
@@ -429,6 +452,10 @@ var interfaceDescriptions = map[string]string{
 	"AccessService/Check":                    "Decide one action on one placed resource for the viewer and every actor of the forwarded Work Context.",
 	"AccessService/CheckBatch":               "Decide one action on many placed resources, in request order, from one state of the grants.",
 	"AccessService/ListViewerGrants":         "Page the references the viewer of the forwarded Work Context holds by a direct grant.",
+	"AuditService/DeclareEventTypes":         "State the whole set of event types the calling module emits, replacing what it declared before.",
+	"AuditService/Emit":                      "File one event of a type the calling module declared in the audit journal of an organization where it is installed.",
+	"NotificationService/NotifyUser":         "Tell one member of an organization where the calling module is installed; a person who is no member is answered the same and told nothing.",
+	"NotificationService/NotifyOrgAdmins":    "Tell every administrator of an organization where the calling module is installed, without saying who or how many they are.",
 	"ArtifactService/Approve":                "Record a person's consent to an exact artifact a module runs, for one installation, under one of its installed artifact policies.",
 	"ArtifactService/Authorize":              "Answer whether a standing approval covers an artifact for a run, under the policy's run permission.",
 	"ArtifactService/Revoke":                 "Withdraw a person's approval of an artifact, for the person present.",

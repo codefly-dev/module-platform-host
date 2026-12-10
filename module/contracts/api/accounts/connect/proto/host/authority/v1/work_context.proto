@@ -2,8 +2,8 @@ syntax = "proto3";
 // Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.
 // Every message, field name and field number is unchanged, so the deterministic
 // bytes a verifier reads are identical; only the package and the Go import path
-// differ. The conformance fixtures prove it. A change in meaning is a V2 message
-// beside the V1, never a field reinterpreted.
+// differ. The conformance fixtures prove it. Work Context envelope versions share the claims layout and bind the algorithm
+// to the signed typ; V1 claims and signatures retain their exact meaning.
 package host.authority.v1;
 
 option go_package = "gateway/pkg/gen/host/authority/v1;authorityv1";
@@ -19,10 +19,16 @@ import "buf/validate/validate.proto";
 // Starting a child agent keeps that tuple and exchanges the parent capability
 // for a new child session capability. It never mutates an existing capability.
 message WorkContextV1 {
-  // typ is fixed to "codefly.work-context/v1".
-  string typ = 1 [(buf.validate.field).string.const = "codefly.work-context/v1"];
-  // algorithm is fixed to "Ed25519".
-  string algorithm = 2 [(buf.validate.field).string.const = "Ed25519"];
+  // Each signed envelope version specifies exactly one signature algorithm.
+  option (buf.validate.message).cel = {
+    id: "work_context.signature_suite"
+    message: "the signature algorithm must match the work context version"
+    expression: "(this.typ == 'codefly.work-context/v1' && this.algorithm == 'Ed25519') || (this.typ == 'codefly.work-context/v2' && this.algorithm == 'ML-DSA-87')"
+  };
+  // typ is the signature envelope version. The claims fields are shared.
+  string typ = 1 [(buf.validate.field).string.in = "codefly.work-context/v1", (buf.validate.field).string.in = "codefly.work-context/v2"];
+  // algorithm names the signature suite bound to typ and the trusted verification key.
+  string algorithm = 2 [(buf.validate.field).string.in = "Ed25519", (buf.validate.field).string.in = "ML-DSA-87"];
   // key_id selects one public verification key during rotation.
   string key_id = 3 [(buf.validate.field).string.min_len = 1, (buf.validate.field).string.max_len = 128];
   // issuer is the authority that verified identity and minted this context.

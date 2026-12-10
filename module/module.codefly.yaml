@@ -26,9 +26,11 @@ interface:
           implements:
               - codefly.dev/access@0.1.0
               - codefly.dev/artifact@0.1.0
+              - codefly.dev/audit@0.1.0
               - codefly.dev/authority@0.3.7
               - codefly.dev/composition@0.2.1
               - codefly.dev/installation@0.5.0
+              - codefly.dev/notification@0.1.0
               - codefly.dev/session@0.6.0
         - service: auth-gateway
           endpoint: grpc

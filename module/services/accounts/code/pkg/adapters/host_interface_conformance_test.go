@@ -485,6 +485,14 @@ func runHostInterfaceFixture(t *testing.T) {
 	// declaration, configured through this host's operator paths.
 	decisions := &decisionTap{}
 	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule, tap: decisions})
+	// The two optional host interfaces: a module of the harness's own, held
+	// back from composition and installed at Acme alone, files its events and
+	// asks for its notifications (host_interface_services_fixture_test.go).
+	faults.blockComposition(hostServicesModule)
+	deliverModule(t, ctx, conn, signer, conformanceModule{alias: hostServicesModule, ceilings: []*authorityv1.WorkScopeV1{wireScope(hostServicesModule+".item", "read")}})
+	require.NoError(t, consentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, hostServicesModule))
+	hostServices := hostServicesHarness{conn: conn, svc: svc, store: store, credential: credential(hostServicesModule), other: documentsCredential}
+	auditCase, notificationCase := hostServiceCases(t, ctx, hostServices)
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
@@ -517,18 +525,12 @@ func runHostInterfaceFixture(t *testing.T) {
 			Kinds:         map[string]conformance.Expectation{"documents": {Kind: "example-records", Action: "read"}},
 		},
 		// The host's operator: the one path that suspends an organisation, which
-		// no caller of the interface reaches (business.Service.SuspendAsOperator).
-		Suspension: &conformance.SuspensionCase{
-			Suspend: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
-				_, err := svc.SuspendAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
-				return err
-			},
-			Resume: func(ctx context.Context, s conformance.SuspensionSubject, reason string) error {
-				_, err := svc.ResumeAsOperator(ctx, "conformance-operator", authority.SuspendRequest{Kind: domain.SubjectKind(s.Kind), Subject: s.ID, Organization: s.Organization, Reason: reason})
-				return err
-			},
-		},
-		Synthetic: syntheticCase, AgentBounds: agentBoundsCase,
+		// no caller of the authority interface reaches. It is the operator's
+		// own surface, PlatformAdminService, called as the fixture's operator
+		// (host_interface_operator_suspension_test.go).
+		Suspension: operatorSurface{conn: conn}.suspensionCase(),
+		Synthetic:  syntheticCase, AgentBounds: agentBoundsCase,
+		Audit: auditCase, Notifications: notificationCase,
 		// The decisions the core told this host and the ceiling its
 		// configuration states (host_interface_enforcement_fixture_test.go).
 		Enforcement: conformanceEnforcementCase(svc, decisions),
@@ -774,6 +776,8 @@ func runHostInterfaceFixture(t *testing.T) {
 
 	// Unattended work beyond the suite, on this host's own store.
 	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
+	testHostServices(t, ctx, hostServices)
+	testHostOperatorSuspension(t, ctx, conn, store)
 
 	signIn := func(token string) context.Context {
 		t.Helper()

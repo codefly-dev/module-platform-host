@@ -97,6 +97,8 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	// What a selected fixture already applied (migration 90): the host's own
 	// start reads and writes it, on the control plane.
 	"fixture_applications": {},
+	// A module's declared event types (migration 94): the control plane's.
+	"host_audit_event_types": {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},

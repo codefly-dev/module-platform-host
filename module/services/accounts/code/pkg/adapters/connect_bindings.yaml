@@ -199,3 +199,11 @@ services:
     handler: hostAccessConnectHandler
     source:
       kind: business
+  host.audit.v1.AuditService:
+    handler: hostAuditConnectHandler
+    source:
+      kind: business
+  host.notification.v1.NotificationService:
+    handler: hostNotificationConnectHandler
+    source:
+      kind: business

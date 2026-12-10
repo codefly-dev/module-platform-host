@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contracts/api/accounts/authority/contract.binpb",
-      "digest": "sha256:5d03b19f48a4a7c55ed9f0603c8fe7329281286d9f18c84afd344d35783daeb4",
+      "digest": "sha256:b90819b0b9c32c38ce1916b1d7675498f5ebfd9483fc5b0142b17870a36cf84f",
       "services": [
         {
           "name": "ModuleCapabilitiesService",
@@ -66,7 +66,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contracts/api/accounts/connect/contract.binpb",
-      "digest": "sha256:5d03b19f48a4a7c55ed9f0603c8fe7329281286d9f18c84afd344d35783daeb4",
+      "digest": "sha256:b90819b0b9c32c38ce1916b1d7675498f5ebfd9483fc5b0142b17870a36cf84f",
       "services": [
         {
           "name": "AccessService",
@@ -88,6 +88,14 @@
             "/host.artifact.v1.ArtifactService/Approve",
             "/host.artifact.v1.ArtifactService/Authorize",
             "/host.artifact.v1.ArtifactService/Revoke"
+          ]
+        },
+        {
+          "name": "AuditService",
+          "fullName": "host.audit.v1.AuditService",
+          "procedures": [
+            "/host.audit.v1.AuditService/DeclareEventTypes",
+            "/host.audit.v1.AuditService/Emit"
           ]
         },
         {
@@ -140,15 +148,25 @@
           ]
         },
         {
+          "name": "NotificationService",
+          "fullName": "host.notification.v1.NotificationService",
+          "procedures": [
+            "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+            "/host.notification.v1.NotificationService/NotifyUser"
+          ]
+        },
+        {
           "name": "SessionService",
           "fullName": "host.session.v1.SessionService",
           "procedures": [
+            "/host.session.v1.SessionService/AddFixtureTeamMember",
             "/host.session.v1.SessionService/Current",
             "/host.session.v1.SessionService/End",
             "/host.session.v1.SessionService/ListCastableTeams",
             "/host.session.v1.SessionService/ListFixturePeople",
             "/host.session.v1.SessionService/OpenRoleView",
             "/host.session.v1.SessionService/OpenTeamCast",
+            "/host.session.v1.SessionService/RemoveFixtureTeamMember",
             "/host.session.v1.SessionService/SignIn"
           ]
         },
@@ -491,6 +509,7 @@
             "/saas.accounts.v1.PlatformAdminService/ImpersonateUser",
             "/saas.accounts.v1.PlatformAdminService/ListActiveSessions",
             "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations",
+            "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
             "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
             "/saas.accounts.v1.PlatformAdminService/ListJobs",
             "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins",
@@ -498,10 +517,12 @@
             "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement",
             "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope",
             "/saas.accounts.v1.PlatformAdminService/ReplayJob",
+            "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
             "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
             "/saas.accounts.v1.PlatformAdminService/RevokeSession",
             "/saas.accounts.v1.PlatformAdminService/SearchUsers",
             "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+            "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
             "/saas.accounts.v1.PlatformAdminService/SuspendUser",
             "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
           ]

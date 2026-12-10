@@ -71,6 +71,10 @@ users:
   - {id: 00000000-0000-7000-8000-0000000000e3, email: newcomer@example.test, name: Nell Newcomer, role: member, provider: email, provider_id: fixture-newcomer}
   - {id: 00000000-0000-7000-8000-0000000000e4, email: departing@example.test, name: Dana Departing, role: member, provider: email, provider_id: fixture-departing}
   - {id: 00000000-0000-7000-8000-0000000000e5, email: steward@example.test, name: Sol Steward, role: member, provider: email, provider_id: fixture-steward}
+  # The host's operator: a platform administrator, a member of no
+  # organisation, signed in with a second factor (the kill switches of
+  # PlatformAdminService ask for a recent one).
+  - {id: 00000000-0000-7000-8000-0000000000e7, email: operator@example.test, name: Opal Operator, role: super_admin, provider: email, provider_id: fixture-operator, mfa_verified: true}
 
 organizations:
   - id: 00000000-0000-7000-8000-0000000000c1

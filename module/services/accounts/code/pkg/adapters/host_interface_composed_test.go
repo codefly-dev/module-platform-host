@@ -21,7 +21,7 @@ import (
 // rotation is filled (host_interface_production_test.go). claimedProfiles adds
 // it for a run that asks for its filled cases by name.
 func TestMain(m *testing.M) {
-	os.Exit(conformance.Main(m, claimedProfiles(conformance.Core, conformance.Installations, conformance.Access)...))
+	os.Exit(conformance.Main(m, claimedProfiles(conformance.Core, conformance.Installations, conformance.Access, conformance.Audit, conformance.Notifications)...))
 }
 
 // TestAccountsPassesTheHostInterfaceConformanceSuite boots accounts over a
