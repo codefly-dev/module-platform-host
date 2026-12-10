@@ -708,8 +708,13 @@ func runHostInterfaceFixture(t *testing.T) {
 	// refusing each one; and it has one clock, the wall's, so the expiry case
 	// waits in real time. OPEN: no InstalledRead is named, so the owner-alone
 	// leg of H11 is skipped by name and not proven here. accounts has an
-	// installed content-read class and it is not connected to the access core
-	// yet (business.Service.newAccessService).
+	// installed content-read class, minted by its own Work Context service,
+	// and the access core verifies a forwarded context through the authority
+	// core, which refuses one of that class at verification (its seal, its
+	// epochs, its hop's principal and its binding are this host's own
+	// records, not the core's): business.Service.newAccessService, and the
+	// case "an installed content-read context ... is refused by the access
+	// core" below.
 	conformance.RunAccess(t, conn, registeredDescriptors(t), conformance.AccessCase{
 		SolutionPrincipalCase: conformance.SolutionPrincipalCase{
 			Organization: fixtureOrganization, OtherOrganization: globexOrganization, Generation: 1,
@@ -1885,6 +1890,10 @@ installations:
 	// while no envelope is committed.
 	deliverModule(t, ctx, conn, signer, installedActorModule)
 	require.NoError(t, installModule(ctx, installedActorModule.alias))
+	// The reader module of the installed content-read case, for the same reason.
+	deliverModule(t, ctx, conn, signer, installedReaderModule(pageOf("Content reader")))
+	require.NoError(t, installModule(ctx, installedReader))
+	seat(installedReader, domain.UserRole, conformanceMaya)
 
 	// Among the last, because the envelope it writes becomes every module's ceiling: a
 	// real envelope write that narrows a module's binding (the write
@@ -1994,6 +2003,14 @@ installations:
 	t.Run("a role-gated module's read binding carries what the person's role holds at its target", func(t *testing.T) {
 		residue.grant = writeEnvelope
 		testReadBindingHeldToTheRole(t, residue)
+	})
+	// Why the access suite names no InstalledRead: a context of this host's
+	// installed content-read class is minted by its own Work Context service
+	// and the access core, which verifies through the authority core, refuses
+	// it before deciding.
+	t.Run("an installed content-read context of this host's own Work Context service is refused by the access core, not decided", func(t *testing.T) {
+		testInstalledContentReadIsRefusedByTheAccessCore(t, accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
+			admin: signIn("fixture-alex"), reader: signIn("fixture-maya"), readerID: conformanceMaya})
 	})
 	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
 		t.Setenv("DEV_FIXTURE_PATH", "")

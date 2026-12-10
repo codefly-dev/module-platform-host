@@ -340,16 +340,41 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   refused `FailedPrecondition`, never ignored, which is what the suite holds a
   host that does not serve them to (H21). This host does not run
   `RunAccessRevisions`.
-- **Open: installed-content reads are not decided owner-alone.** accounts has
-  an installed content-read class ([AUTHZ.md](./AUTHZ.md), "Explicit installed
-  content-read delegation"), minted by its own Work Context service. It is not
-  connected to the access core yet (`access.Config.InstalledContentRead` is
-  nil, and the harness names no `AccessCase.InstalledRead`), so the suite's
-  owner-alone leg of H11 is skipped by name and is **not proven** on this
-  host. Until it is connected, a context of that class is decided as ordinary
-  delegation, which also requires the installed module to hold the resource:
-  never wider than the class allows. This is unfinished work, not a property
-  of the host.
+- **Open: installed-content reads are refused, not decided owner-alone.**
+  accounts has an installed content-read class ([AUTHZ.md](./AUTHZ.md),
+  "Explicit installed content-read delegation"), minted by its own Work
+  Context service (`exchangeInstalledBinding`). The access core decides only
+  on a Work Context the authority core verified
+  (`authority.Service.AccessCaller`, before `access.Config.InstalledContentRead`
+  is asked), and the authority core refuses a context of that class at
+  verification, because it is sealed against this host's Work Context records
+  and not the core's. Observed on the conformance store, each of these alone
+  refuses it in the core's verifier:
+  - the authorization revision: this host seals the greater of the
+    organization's and the owner's, the core the organization's ("minted at
+    revision N+1, issuer is at N");
+  - the seal's installation revision and the owner's epoch, derived two ways
+    ("sealed to installation revision N, the issuer holds M");
+  - the hop's principal: the module's registry id here, its name in the core,
+    which holds no principal by that id;
+  - the binding: `installed-read/...` here, where the core resolves
+    `<organization>/<module>/<binding>` from its own records ("no such
+    operation binding").
+
+  The core takes no seal or revision source from its host, so the class
+  cannot be made to verify there without this host re-implementing
+  `AccessCaller` or minting the class another way; neither is done.
+  `access.Config.InstalledContentRead` therefore stays nil and the harness
+  names no `AccessCase.InstalledRead`: the suite's owner-alone leg of H11 is
+  skipped by name and is **not proven** on this host. A context of the class
+  presented to the access interface is refused with an error, never decided
+  (`testInstalledContentReadIsRefusedByTheAccessCore`, in the conformance
+  harness, mints one through the production path and holds that this host's
+  own verifier admits it and the access core refuses it). A person's own
+  session minted by this host's Work Context service at a module page was
+  refused by the core's verifier in the same diagnostic run: the core does
+  not verify what that service mints. This is unfinished work,
+  not a property of the host.
 - **Journal.** `saas.authority.access_granted`, `access_revoked` and
   `access_forgotten` are filed once the access core has committed the change.
   The access core commits in its own transaction and offers no journal in it,
@@ -573,6 +598,12 @@ holds the rules against the real core.
     at Issue, at Check and at a hop; lifting restores" (`installations`)
     ([synthetic identities and agent bounds](#synthetic-identities-and-agent-bounds)).
     293 s.
+  - Same pin, same day, after the case beyond the suite that mints an
+    installed content-read context and holds that the access core refuses it
+    ([access grants](#access-grants)): the whole package passed with the claim
+    checked (`conformance: claimed and ran [core installations access]`),
+    failed 0, and the same three subtests skipped by the suite. The
+    owner-alone leg of H11 is still **not proven** here. 281 s.
 - The core's store contract (`authority-core/go/storetest`) runs against this
   Postgres store in `pkg/infra/postgres_authority_core_test.go`.
 - The core's own decisions are unit tested in `codefly-dev/authority`.
