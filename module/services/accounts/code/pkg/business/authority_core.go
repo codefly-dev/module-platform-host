@@ -296,8 +296,9 @@ func (s *Service) newAuthorityCore(ctx context.Context, issuer, keyID string, ke
 
 // journalAuthorityAndAccess is the core's journal: this host's audit record
 // and, over a store whose authority transaction carries the access grants,
-// the forgetting of an uninstalled installation's grants in the transaction
-// that uninstalls it (access.Journal), so a reinstall, which keeps the
+// the ending of an uninstalled installation's grants in the transaction that
+// uninstalls it, recorded there through the access journal
+// (access.EndInstallationGrants), so a reinstall, which keeps the
 // installation's id and principal, revives none.
 func (s *Service) journalAuthorityAndAccess(store AuthorityCoreStore) func(context.Context, authority.Tx, domain.Event) error {
 	if _, keeps := store.AuthorityCoreWithConsent(s.moduleConsent).(access.Store); keeps {
@@ -307,7 +308,7 @@ func (s *Service) journalAuthorityAndAccess(store AuthorityCoreStore) func(conte
 				if !ok {
 					return errors.New("the authority transaction carries no access grants, so an uninstall cannot forget them")
 				}
-				if _, err := access.ForgetInstallation(journalledAccessTx{Tx: grants, s: s}, e.Organization, e.Subject); err != nil {
+				if _, err := access.EndInstallationGrants(ctx, grants, s.journalAccess, e.Organization, e.Subject, e.Actor); err != nil {
 					return err
 				}
 			}

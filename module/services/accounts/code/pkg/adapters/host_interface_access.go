@@ -11,7 +11,7 @@ package adapters
 // attested from its workload credential, as every other host interface call
 // attests a workload, and the Work Context it forwards is verified by the
 // core. Each grant made, revoked or forgotten is recorded in this host's
-// audit journal in the transaction that writes it (business.journalledAccess).
+// audit journal in the transaction that writes it (business.Service.journalAccess).
 
 import (
 	"context"

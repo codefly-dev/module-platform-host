@@ -780,8 +780,8 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
 	mutation(EventAuthorityAccessGranted, CategoryAccess, "A subject (a person, a team or an installation) was granted actions on one collection, document or exact version, or its grant was refreshed.", authorityAccessFields()...),
-	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version ended: revoked, or forgotten with the reference it was on; every share made on from it stops standing.", authorityAccessFields()...),
-	mutation(EventAuthorityAccessForgotten, CategoryAccess, "An installation was uninstalled and every access grant made to it ended, so a reinstall revives none.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version ended: revoked, recorded under the grant; or forgotten with the reference its module removed, one record under the reference naming each grant ended and whom it was made to. Every share made on from it stops standing.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessForgotten, CategoryAccess, "An installation was uninstalled and every access grant made to it ended, so a reinstall revives none; the record names each grant ended and the reference it was on.", authorityAccessFields()...),
 	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
 	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
 	mutation(EventAuthoritySyntheticIdentityConfigured, CategoryAccess, "The host's operator configured a synthetic identity, an unattended test identity with no person behind it, tied to one organization and minted only by the workloads of the modules named. It grants nothing.", authorityUnattendedFields()...),
@@ -1486,7 +1486,14 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 // revoked or forgotten (authority_core_access.go).
 func authorityAccessFields() []PayloadField {
 	return optionalFields([]PayloadField{str("organization"), str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
-		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt}})
+		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt},
+		// What the access core's journal names beside them: the module serving
+		// the kind, why grants ended with what they were on or made to,
+		// whether a forgotten reference went at every version, and each grant
+		// ended: by id, beside the reference it was on (an uninstall) or whom
+		// it was made to (a reference forgotten), or, past the core's bound on
+		// what one record names, the digest of the ids in their place.
+		str("module"), str("reason"), boolean("every_version"), strs("grant_ids"), strs("references"), strs("subjects"), str("grant_ids_sha256")})
 }
 
 // authorityUnattendedFields is what this host records of an operator's act on

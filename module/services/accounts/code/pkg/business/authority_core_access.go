@@ -7,12 +7,14 @@ package business
 // already decides with and over the same store, so a grant, the identity it
 // is decided on and the installation it may be made to are read from one
 // database. What this host adds is the record in its audit journal, written
-// in the transaction that makes each change (journalledAccess).
+// in the transaction that makes each change (journalAccess, the access core's
+// own journal hook).
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
@@ -44,8 +46,8 @@ func (s *Service) newAccessService(core *authority.Service) (*access.Service, er
 	if !ok {
 		return nil, ErrAccessUnconfigured
 	}
-	return access.New(accessAuthority{Service: core, store: records, s: s}, journalledAccess{Store: grants, s: s},
-		access.Config{Clock: core.Now, InstalledContentRead: s.installedContentRead})
+	return access.New(accessAuthority{Service: core, store: records, s: s}, grants,
+		access.Config{Clock: core.Now, InstalledContentRead: s.installedContentRead, Journal: s.journalAccess})
 }
 
 // AccessService is the access core every access call is decided by.
@@ -62,83 +64,82 @@ func (s *Service) AccessService() (*access.Service, error) {
 	return state.access, nil
 }
 
-// journalledAccess is the access store with this host's audit record written
-// in the transaction that makes each change: the access core commits a grant,
-// a revocation or a forgetting in a transaction of the store's, and offers no
-// journal of its own in it, so the record is made where the row is written.
-// A change that does not commit records nothing, and a record that cannot be
+// journalAccess is the access core's journal (access.Config.Journal): this
+// host's audit record of a grant made or refreshed, a grant revoked, and
+// grants ended because what they were on or made to is gone, written in the
+// transaction that makes the change. The core calls it last in its write
+// transaction, and the uninstall calls it through access.EndInstallationGrants
+// (journalAuthorityAndAccess), so no grant ends unrecorded on any path. A
+// change that does not commit records nothing, and a record that cannot be
 // written fails the change.
-type journalledAccess struct {
-	access.Store
-	s *Service
-}
-
-func (j journalledAccess) WriteAccess(ctx context.Context, fn func(access.Tx) error) error {
-	return j.Store.WriteAccess(ctx, func(tx access.Tx) error { return fn(journalledAccessTx{Tx: tx, s: j.s}) })
-}
-
-type journalledAccessTx struct {
-	access.Tx
-	s *Service
-}
-
-func (t journalledAccessTx) record(event EventType, resourceID, organization string, payload map[string]any) error {
-	bound, ok := t.Tx.(boundTx)
+//
+// Each record is filed under who made the change (the person who granted or
+// revoked; a module forgetting its own reference and the host uninstalling
+// are the system's) and names the module serving the kind:
+//
+//   - a grant made or refreshed, under the grant's id: the reference, the
+//     subject, the actions, when it expires and who granted it;
+//   - a grant revoked, under the grant's id: the reference, the subject, the
+//     actions it gave and who had granted it (the row is gone when the
+//     journal is told, so the record is where that is kept);
+//   - the grants on a reference its module removed, one record under the
+//     reference's id, as revocations (the procedure's declared event): the
+//     reference, whether every version went, how many grants ended, and each
+//     one's id and whom it was made to;
+//   - an uninstalled installation's grants, one record under the
+//     installation's id: how many ended, and each one's id and reference.
+//
+// The core names each grant ended up to access.JournaledGrantsLimit of them;
+// past it the record carries the count and the SHA-256 of the ids in place of
+// the ids (grant_ids_sha256), and says so by carrying no list.
+func (s *Service) journalAccess(_ context.Context, tx access.Tx, e domain.Event) error {
+	bound, ok := tx.(boundTx)
 	if !ok {
 		return errors.New("the access transaction binds no context to record its audit in")
 	}
 	// Platform-scoped, the organization named in the payload, as every other
 	// change of the core is recorded: the transaction is the control plane's.
-	payload["organization"] = organization
-	if err := t.s.emitTx(bound.Context(), "", ActorTypeSystem, event, "access_grant", resourceID, "", payload); err != nil {
-		return fmt.Errorf("record %s: %w", event, err)
+	payload := map[string]any{"organization": e.Organization}
+	for field, detail := range map[string]string{"module": "module", "resource_kind": "kind", "resource": "resource_id", "version": "version",
+		"subject_kind": "subject_kind", "subject": "subject_id", "actions": "actions", "expires_at": "expires_at", "reason": "reason",
+		"granted_by": "granted_by", "grant_ids_sha256": "grant_ids_sha256"} {
+		if value := e.Detail[detail]; value != "" {
+			payload[field] = value
+		}
 	}
-	return nil
-}
-
-// PutAccessGrant writes the grant and records it made or refreshed.
-func (t journalledAccessTx) PutAccessGrant(g domain.AccessGrant) error {
-	if err := t.Tx.PutAccessGrant(g); err != nil {
-		return err
+	// The grants a change ended, each by id beside what the core names of it.
+	for _, list := range []string{"grant_ids", "subjects", "references"} {
+		if value := e.Detail[list]; value != "" {
+			payload[list] = strings.Split(value, ",")
+		}
 	}
-	return t.record(EventAuthorityAccessGranted, g.ID, g.Organization, accessGrantPayload(g))
-}
-
-// DeleteAccessGrant removes the grant at key and records it ended: revoked,
-// or forgotten with the reference it was on.
-func (t journalledAccessTx) DeleteAccessGrant(key domain.AccessKey) (bool, error) {
-	held, err := t.AccessGrant(key)
-	if errors.Is(err, domain.ErrNotFound) {
-		return t.Tx.DeleteAccessGrant(key)
+	actorID, actorType := authorityActor(e.Actor)
+	var err error
+	switch e.Kind {
+	case domain.AccessGranted:
+		err = s.emitTx(bound.Context(), actorID, actorType, EventAuthorityAccessGranted, "access_grant", e.Subject, "", payload)
+	case domain.AccessRevoked:
+		err = s.emitTx(bound.Context(), actorID, actorType, EventAuthorityAccessRevoked, "access_grant", e.Subject, "", payload)
+	case domain.AccessForgotten:
+		ended, counted := strconv.Atoi(e.Detail["grants"])
+		if counted != nil {
+			return fmt.Errorf("record %s: the grants ended are not counted: %w", e.Kind, counted)
+		}
+		payload["forgotten"] = ended
+		if e.Detail["reason"] != string(domain.InstallationUninstalled) {
+			// The grants on a reference its serving module removed.
+			if every, err := strconv.ParseBool(e.Detail["every_version"]); err == nil {
+				payload["every_version"] = every
+			}
+			err = s.emitTx(bound.Context(), actorID, actorType, EventAuthorityAccessRevoked, "access_reference", e.Subject, "", payload)
+			break
+		}
+		err = s.emitTx(bound.Context(), actorID, actorType, EventAuthorityAccessForgotten, "installation", e.Subject, "", payload)
+	default:
+		return nil
 	}
 	if err != nil {
-		return false, err
+		return fmt.Errorf("record %s: %w", e.Kind, err)
 	}
-	existed, err := t.Tx.DeleteAccessGrant(key)
-	if err != nil || !existed {
-		return existed, err
-	}
-	return true, t.record(EventAuthorityAccessRevoked, held.ID, key.Organization, accessGrantPayload(held))
-}
-
-// DeleteAccessGrantsTo removes every grant a subject holds (an uninstalled
-// installation's) and records how many ended.
-func (t journalledAccessTx) DeleteAccessGrantsTo(organization string, subject domain.AccessSubject) (int, error) {
-	n, err := t.Tx.DeleteAccessGrantsTo(organization, subject)
-	if err != nil || n == 0 {
-		return n, err
-	}
-	return n, t.record(EventAuthorityAccessForgotten, subject.ID, organization, map[string]any{"subject_kind": string(subject.Kind), "subject": subject.ID, "forgotten": n})
-}
-
-func accessGrantPayload(g domain.AccessGrant) map[string]any {
-	payload := map[string]any{"resource_kind": g.Kind, "resource": g.ResourceID, "subject_kind": string(g.Subject.Kind), "subject": g.Subject.ID,
-		"actions": strings.Join(g.Actions, ","), "granted_by": g.GrantedBy}
-	if g.Version != "" {
-		payload["version"] = g.Version
-	}
-	if !g.ExpiresAt.IsZero() {
-		payload["expires_at"] = g.ExpiresAt.UTC().Format("2006-01-02T15:04:05Z07:00")
-	}
-	return payload
+	return nil
 }

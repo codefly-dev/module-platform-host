@@ -679,6 +679,9 @@ func runHostInterfaceFixture(t *testing.T) {
 	// same transaction, and the suite proves the next issue no longer carries
 	// what the membership gave.
 	removedFromTeam, removedFromOrganization := map[string]string{}, map[string]bool{}
+	// The suite takes one member out of a team and puts them back more than
+	// once (its membership cases): each removal is one record.
+	teamRemovals := map[string]int{}
 	// The organization leaver's session, signed in while still a member.
 	leaverSession, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "fixture-principal-org-leaver"})
 	require.NoError(t, err)
@@ -699,8 +702,17 @@ func runHostInterfaceFixture(t *testing.T) {
 		Uninstall: func(ctx context.Context, id string) error { return core.UninstallAsHost(ctx, fixtureOrganization, id) },
 		RemoveFromTeam: func(ctx context.Context, person, team string) error {
 			removedFromTeam[person] = team
+			teamRemovals[person]++
 			return svc.RemoveTeamMember(ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: team, UserId: person})
 		},
+		// Putting a member back is the same production path's other half
+		// (AddTeamMember), as the same administrator; and a membership change
+		// is held open at the harness store's seam, after its write and
+		// inside its transaction (host_interface_membership_seam_test.go).
+		AddToTeam: func(ctx context.Context, person, team string) error {
+			return svc.AddTeamMember(ctx, conformanceAlex, &gen.AddTeamMemberRequest{TeamId: team, UserId: person, Role: gen.TeamRole_TEAM_ROLE_MEMBER})
+		},
+		WidenMembershipChange: faults.widenMembershipChange,
 		RemoveFromOrganization: func(ctx context.Context, person string) error {
 			removedFromOrganization[person] = true
 			return svc.RemoveOrgMember(ctx, conformanceAlex, &gen.RemoveOrgMemberRequest{OrgId: fixtureOrganization, UserId: person})
@@ -806,7 +818,7 @@ func runHostInterfaceFixture(t *testing.T) {
 			return count
 		}
 		for person, team := range removedFromTeam {
-			require.Equal(t, 1, removals(string(business.EventTeamMemberRemoved), team, person), "team removal of %s", person)
+			require.Equal(t, teamRemovals[person], removals(string(business.EventTeamMemberRemoved), team, person), "team removals of %s", person)
 		}
 		for person := range removedFromOrganization {
 			require.Equal(t, 1, removals(string(business.EventOrgMemberRemoved), fixtureOrganization, person), "organization removal of %s", person)
@@ -2040,6 +2052,10 @@ installations:
 	installedReads.declare(true)
 	accessCase.InstalledRead = installedReads.installedRead(t)
 	conformance.RunAccess(t, conn, registeredDescriptors(t), accessCase)
+	// The access journal beyond the suite, on the suite's own solutions and
+	// store: what the audit journal holds of each change of the grants.
+	testHostAccessJournal(t, ctx, accessJournalHarness{conn: conn, svc: svc, core: core, store: store, credential: credential, signIn: signIn,
+		solution: "access-a", granted: "access-b", module: "access-store", kind: "access.document", owner: "fixture-remi", reader: "fixture-maya"})
 	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {
 		testInstalledContentReadIsDecidedOnItsOwnerAlone(t, installedReads)
 	})

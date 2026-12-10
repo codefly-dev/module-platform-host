@@ -393,10 +393,20 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   every module's ceiling, so the access suite runs among the harness's last
   cases.
 - **Journal.** `saas.authority.access_granted`, `access_revoked` and
-  `access_forgotten` are filed once the access core has committed the change.
-  The access core commits in its own transaction and offers no journal in it,
-  so, unlike every other authority change here, the record is not in the
-  transaction that makes the change.
+  `access_forgotten` are written by the access core's own journal hook
+  (`access.Config.Journal`, `business.Service.journalAccess`), in the
+  transaction that makes the change, as every other authority change here is:
+  a change that does not commit records nothing, and a record that cannot be
+  written fails the change. A grant made and a grant revoked are each one
+  record under the grant's id, filed under the person who made the change and
+  naming the serving module, the reference, the subject and the actions (who
+  granted it, on the grant's record). The grants on a reference its module
+  removed are one `access_revoked` record under the reference, saying how many
+  ended and whether every version went. An uninstall ends the installation's
+  grants through `access.EndInstallationGrants`, in the uninstall's
+  transaction: one `access_forgotten` record under the installation, naming
+  each grant ended and the reference it was on. `testHostAccessJournal` reads
+  each of the four from the audit journal.
 
 ## Teams, and teams fed by identity-provider groups
 
