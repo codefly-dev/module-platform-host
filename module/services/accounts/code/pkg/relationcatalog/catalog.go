@@ -131,6 +131,7 @@ var authorities = map[string]Authority{
 	"authority_core_agent_tools":          {Scope: ScopeGlobal},
 	"authority_core_role_grants":          {Scope: ScopeGlobal},
 	"authority_core_tombstones":           {Scope: ScopeGlobal},
+	"fixture_applications":                {Scope: ScopeGlobal},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal": {

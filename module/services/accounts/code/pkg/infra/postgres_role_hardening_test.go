@@ -90,6 +90,9 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"job_attempts":               {},
 	"job_messages":               {},
 	"job_state_transitions":      {},
+	// What a selected fixture already applied (migration 90): the host's own
+	// start reads and writes it, on the control plane.
+	"fixture_applications": {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
