@@ -26,6 +26,7 @@ teams:
   - {name: Finance, org: Acme Corp, members: [maya@acme.test]}
 
 installations:
-  # The host's own target, delivered by the harness once: its seed installs
-  # it, and the restart cases hold the host to not seeding it again.
-  - {org: Acme Corp, target: restart-desk, role: user, owner: alex@acme.test, teams: [Finance]}
+  # The host's own target, delivered by the harness once. The seed installs
+  # it, gives its user role to the finance team and grants it to Remi
+  # directly; the restart cases hold the host to making none of it again.
+  - {org: Acme Corp, target: restart-desk, role: user, owner: alex@acme.test, teams: [Finance], people: {user: [remi@acme.test]}}

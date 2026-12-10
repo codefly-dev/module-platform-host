@@ -66,6 +66,7 @@ import (
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
 	"accounts/pkg/infra"
+	"accounts/pkg/infra/storetx"
 )
 
 // restartFixtureName is the fixture the restarted host selects, in testdata.
@@ -130,7 +131,9 @@ type restartProcess struct {
 	// installations are the fixture's declared installations, as this start
 	// read them.
 	installations *fixtures.Installations
-	closers       []func()
+	// reconcile is one delivery pass of this start's reconciler.
+	reconcile func(context.Context) error
+	closers   []func()
 }
 
 func (p *restartProcess) stop() {
@@ -265,15 +268,18 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	t.Helper()
 	p, err := h.assemble(t)
 	require.NoError(t, err, "start accounts over its store")
+	t.Logf("start %d: the organisation's revision is %d once the fixture is applied", h.starts, p.organizationRevision(t, h.ctx))
 	service = p.svc
+	grpcServer, err := NewGrpServer(&Configuration{})
+	require.NoError(t, err)
 	key := ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:])
 	authorityStore, _ := p.svc.Store().(business.WorkContextAuthorityStore)
 	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
 		Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, PrivateKey: key, Authority: authorityStore, Seals: p.svc,
 	})
 	require.NoError(t, workContextSingleton.configureErr)
-	grpcServer, err := NewGrpServer(&Configuration{})
-	require.NoError(t, err)
+	require.NoError(t, h.decide(t, p), "start accounts over its store")
+	t.Logf("start %d: the organisation's revision is %d once the core has reconciled", h.starts, p.organizationRevision(t, h.ctx))
 	port, closeListener := listenConnect(t, h.ctx, grpcServer)
 	p.closers = append(p.closers, closeListener)
 	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
@@ -283,8 +289,8 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	return p
 }
 
-// assemble builds one start of accounts over the store, up to and including
-// its authority core and the first delivery pass, and opens no listener. It
+// assemble builds one start of accounts over the store, up to its authority
+// core (decide), and opens no listener. It
 // touches no package-level value, so a second one can be assembled beside the
 // start that serves.
 func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) {
@@ -372,25 +378,45 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	}
 	svc.SetCompositionReconcile(reconciler.RunOnce)
 
-	// The authority core, signing with the configured key, and its boot
-	// reconciliation.
+	p.reconcile = reconciler.RunOnce
+	return p, nil
+}
+
+// decide builds the start's authority core, signing with the configured key,
+// runs its boot reconciliation and the first delivery pass of a start, and
+// performs the fixture's declared installations after it, as the reconciler
+// does at boot. It follows the package's servers being built: building them
+// configures the core from the permissions plugin (configurePermissionServerKeys),
+// which this harness does not load.
+func (h *restartableHost) decide(t *testing.T, p *restartProcess) (err error) {
+	t.Helper()
+	ctx := h.ctx
 	key := ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:])
-	if err := svc.ConfigureAuthorityCore(ctx, h.cfg.Issuer, h.cfg.KeyID, key); err != nil {
-		return nil, fmt.Errorf("configure the authority core: %w", err)
+	if err := p.svc.ConfigureAuthorityCore(ctx, h.cfg.Issuer, h.cfg.KeyID, key); err != nil {
+		return fmt.Errorf("configure the authority core: %w", err)
 	}
-	if p.core, err = svc.AuthorityCore(); err != nil {
-		return nil, err
+	if p.core, err = p.svc.AuthorityCore(); err != nil {
+		return err
 	}
-	svc.SetAuthorityInstallStep(canonicalConformanceStep(t, ctx, svc, store))
-	// The first delivery pass of a start, and the fixture's declared
-	// installations after it, as the reconciler runs them at boot.
-	if err := reconciler.RunOnce(ctx); err != nil {
-		return nil, fmt.Errorf("the first delivery pass: %w", err)
+	p.svc.SetAuthorityInstallStep(canonicalConformanceStep(t, ctx, p.svc, p.store))
+	if err := p.reconcile(ctx); err != nil {
+		return fmt.Errorf("the first delivery pass: %w", err)
 	}
 	if err := p.installations.ConvergeAuthority(ctx); err != nil {
-		return nil, fmt.Errorf("the fixture's declared installations: %w", err)
+		return fmt.Errorf("the fixture's declared installations: %w", err)
 	}
-	return p, nil
+	return nil
+}
+
+// organizationRevision is Acme's authorization revision as the store holds
+// it, read on p's own pool.
+func (p *restartProcess) organizationRevision(t *testing.T, ctx context.Context) int64 {
+	t.Helper()
+	var revision int64
+	require.NoError(t, p.store.WithControlPlane(ctx, func(ctx context.Context) error {
+		return storetx.Tx(ctx).QueryRow(ctx, `SELECT revision FROM public.organization_authorization_revisions WHERE org_id = $1`, fixtureOrganization).Scan(&revision)
+	}))
+	return revision
 }
 
 // listenConnect serves the Connect tier of the package's servers on a
@@ -430,8 +456,8 @@ func (h *restartableHost) secondProcess(t *testing.T) error {
 	if err != nil {
 		return err
 	}
-	second.stop()
-	return nil
+	defer second.stop()
+	return h.decide(t, second)
 }
 
 // singleUse is conformance.RestartCase.SingleUse: a single-use capability

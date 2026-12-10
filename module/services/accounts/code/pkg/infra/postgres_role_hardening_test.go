@@ -85,9 +85,12 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_agent_tools":          {},
 	"authority_core_role_grants":          {},
 	"authority_core_tombstones":           {},
-	"job_attempts":                        {},
-	"job_messages":                        {},
-	"job_state_transitions":               {},
+	// What a selected fixture already applied (migration 90): the host's own
+	// start reads and writes it, on the control plane.
+	"fixture_applications":  {},
+	"job_attempts":          {},
+	"job_messages":          {},
+	"job_state_transitions": {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
