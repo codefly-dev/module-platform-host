@@ -53,6 +53,13 @@ users:
   - {id: 00000000-0000-7000-8000-0000000000f6, email: team-racer@acme.test, name: Rory Racer, role: member, provider: email, provider_id: fixture-team-racer}
   - {id: 00000000-0000-7000-8000-0000000000f7, email: team-stayer@acme.test, name: Stan Stayer, role: member, provider: email, provider_id: fixture-team-stayer}
   - {id: 00000000-0000-7000-8000-0000000000f8, email: team-caster@acme.test, name: Cass Caster, role: member, provider: email, provider_id: fixture-team-caster}
+  # The identity-provider group cases (host_interface_production_groups_test.go):
+  # two people the provider holds in the group that feeds the production
+  # profile's team, neither holding a role otherwise, and one whose answers
+  # the versioned feed is held to.
+  - {id: 00000000-0000-7000-8000-0000000000fa, email: group-member@acme.test, name: Gia Groupmember, role: member, provider: email, provider_id: fixture-group-member}
+  - {id: 00000000-0000-7000-8000-0000000000fb, email: group-other@acme.test, name: Gus Groupother, role: member, provider: email, provider_id: fixture-group-other}
+  - {id: 00000000-0000-7000-8000-0000000000fc, email: group-feed@acme.test, name: Gene Groupfeed, role: member, provider: email, provider_id: fixture-group-feed}
   # The artifact target's two members: one holds the policy kind's activate and
   # run actions through a role (consent is the action, not an administrator
   # tier), the other holds run alone and may never approve.
@@ -95,6 +102,9 @@ organizations:
       - {email: team-racer@acme.test, role: member}
       - {email: team-stayer@acme.test, role: member}
       - {email: team-caster@acme.test, role: member}
+      - {email: group-member@acme.test, role: member}
+      - {email: group-other@acme.test, role: member}
+      - {email: group-feed@acme.test, role: member}
       - {email: artifact-approver@acme.test, role: member}
       - {email: artifact-runner@acme.test, role: member}
       - {email: unattended-member@acme.test, role: member}
@@ -123,6 +133,9 @@ teams:
   - {name: Cast team, org: Acme Corp, members: [team-caster@acme.test]}
   # Fed by an identity-provider group: nobody is in it until a group says so.
   - {name: Group team, org: Acme Corp, members: []}
+  # The production profile's group-fed team, and the versioned feed's.
+  - {name: Production group team, org: Acme Corp, members: []}
+  - {name: Feed team, org: Acme Corp, members: []}
   # No member: a team created during installation, before anyone joins it,
   # is granted a role, listed and revoked.
   - {name: Principal empty team, org: Acme Corp, members: []}

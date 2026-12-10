@@ -17,7 +17,7 @@ var eventsEmittedOutsideRPC = []EventType{
 	// Teams fed by identity-provider groups (identity_provider_groups.go):
 	// mapped and applied through the business service, which no RPC serves
 	// yet.
-	EventTeamIdentityProviderGroupMapped, EventTeamIdentityProviderGroupUnmapped, EventTeamIdentityProviderGroupsApplied,
+	EventTeamIdentityProviderGroupMapped, EventTeamIdentityProviderGroupUnmapped, EventTeamIdentityProviderGroupsApplied, EventTeamIdentityProviderGroupsRebaselined,
 	// Work nobody is present for (authority_core_unattended.go): the host
 	// operator's acts on synthetic identities and agent tool declarations,
 	// through the business service, which no RPC serves.

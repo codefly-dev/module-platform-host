@@ -212,6 +212,7 @@ pkg/infra/postgres_canonical_installation_setup.go: (*PostgresStore).SolutionIns
 pkg/infra/postgres_canonical_solution_reads.go: (*PostgresStore).CanonicalSolutionSummaries: WithControlPlane
 pkg/infra/postgres_client_authorization.go: (*PostgresStore).ConsumeClientAuthorizationCode: WithControlPlane
 pkg/infra/postgres_datasource_sources.go: (*PostgresStore).GetDatasourceSourceByID: WithControlPlane
+pkg/infra/postgres_identity_provider_groups.go: (*PostgresStore).WithIdentityProviderGroupFeed: withControlPlaneTx
 pkg/infra/postgres_installation_jobs.go: (*PostgresStore).InstallationStepLeaseValid: WithControlPlane
 pkg/infra/postgres_installation_jobs.go: (*PostgresStore).WithInstallationStepAuthority: WithControlPlane
 pkg/infra/postgres_installations.go: (*PostgresStore).ResolveInstallationAuthority: WithControlPlane

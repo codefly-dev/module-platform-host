@@ -501,11 +501,14 @@ const (
 	EventTeamIdentityProviderGroupMapped   EventType = "saas.team.identity_provider_group_mapped"
 	EventTeamIdentityProviderGroupUnmapped EventType = "saas.team.identity_provider_group_unmapped"
 	EventTeamIdentityProviderGroupsApplied EventType = "saas.team.identity_provider_groups_applied"
-	EventSSOSetupStarted                   EventType = "saas.sso.setup.started"
-	EventSSODisabled                       EventType = "saas.sso.disabled"
-	EventOnboardingStepDone                EventType = "saas.onboarding.step_completed"
-	EventOnboardingStepSkip                EventType = "saas.onboarding.step_skipped"
-	EventActivationAchieved                EventType = "saas.activation.achieved"
+	// The organisation's baseline of its identity provider's group counter
+	// was moved forward: every answer applied under an earlier one is void.
+	EventTeamIdentityProviderGroupsRebaselined EventType = "saas.team.identity_provider_groups_rebaselined"
+	EventSSOSetupStarted                       EventType = "saas.sso.setup.started"
+	EventSSODisabled                           EventType = "saas.sso.disabled"
+	EventOnboardingStepDone                    EventType = "saas.onboarding.step_completed"
+	EventOnboardingStepSkip                    EventType = "saas.onboarding.step_skipped"
+	EventActivationAchieved                    EventType = "saas.activation.achieved"
 
 	EventWaitlistJoined    EventType = "saas.waitlist.joined"
 	EventWaitlistPending   EventType = "saas.waitlist.pending"
@@ -867,7 +870,8 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventTeamMemberRemoved, CategoryOrganization, "A member was removed from a team.", uid("user_id")),
 	mutation(EventTeamIdentityProviderGroupMapped, CategoryOrganization, "A team was made to follow a group of the organisation's identity provider.", str("group")),
 	mutation(EventTeamIdentityProviderGroupUnmapped, CategoryOrganization, "A team stopped following a group of the organisation's identity provider; its members stay as they were.", str("group")),
-	mutation(EventTeamIdentityProviderGroupsApplied, CategoryOrganization, "A person's verified identity-provider groups were applied to the teams they feed: the teams joined and the teams left.", uid("user_id"), str("groups"), str("added"), str("removed")),
+	mutation(EventTeamIdentityProviderGroupsApplied, CategoryOrganization, "A person's verified identity-provider groups were applied to the teams they feed: the teams joined and the teams left.", uid("user_id"), str("organization"), str("groups"), str("added"), str("removed")),
+	mutation(EventTeamIdentityProviderGroupsRebaselined, CategoryOrganization, "The baseline of an organisation's identity-provider group counter was moved forward by the host's operator: answers applied under an earlier baseline no longer order the ones that follow.", str("subject"), str("organization"), str("from"), str("to"), str("by"), str("reason")),
 	mutation(EventSSOSetupStarted, CategoryOrganization, "SSO configuration was started."),
 	mutation(EventSSODisabled, CategoryOrganization, "SSO was disabled for an organization."),
 	observation(EventOnboardingStepDone, CategoryOrganization, "An onboarding step was completed.", str("step")),

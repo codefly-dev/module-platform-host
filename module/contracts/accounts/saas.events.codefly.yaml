@@ -791,6 +791,10 @@ publishes:
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
+  - type: saas.team.identity_provider_groups_rebaselined
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
   - type: saas.team.member_added
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external

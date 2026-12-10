@@ -421,18 +421,56 @@ A team can follow a group of the organisation's identity provider
 (`identity_provider_group_teams`, migration 84;
 `pkg/business/identity_provider_groups.go`). An administrator maps a group to
 one of the organisation's own teams (the mapping references the team with its
-organisation, so it can name no other organisation's);
-`ApplyIdentityProviderGroups` then makes one person's membership of the
-group-fed teams what the groups the provider verified for them say, in one
-transaction under the lock every mutation of that membership takes, with its
-audit record (`saas.team.identity_provider_groups_applied`). Teams no group
-feeds are untouched.
+organisation, so it can name no other organisation's). One group feeds one
+team (migration 92): a group that already feeds another team is refused.
+Teams no group feeds are untouched.
 
-**Not built:** nothing calls `ApplyIdentityProviderGroups` from a sign-in or a
-provisioning feed yet. The identity provider's group claim is not read at
-login, and there is no SCIM endpoint. The mapping and its application are
-proven on the store; the wiring to a provider is the next change, and the
-shared suite's `production` profile is what will hold it.
+Every application of a person's groups goes through the authority core's
+versioned group feed (`authority.Service.ApplyVerifiedGroups`), over Postgres.
+The core refuses an answer older than the one applied to the person
+(`ErrStaleGroups`), one at the version applied that names other groups
+(`ErrConflictingGroups`) and one of another baseline than the organisation's
+(`ErrOtherBaseline`); it decides the person's teams, has this host's directory
+record them with the answer applied (`authority_core_group_answers`,
+`authority_core_group_baselines`, migration 92), moves the person's epoch and
+journals the change (`saas.team.identity_provider_groups_applied`). This host
+runs all of it in one SERIALIZABLE transaction, under the lock every mutation
+of that membership takes: the mapping read, the membership rows, the answer
+recorded, the epoch and the audit record commit together or not at all. Only
+the person whose groups changed loses what they were issued.
+
+An answer reaches the feed one of two ways:
+
+- **A sign-in.** The OAuth code sign-in (`Authenticate`) reads the groups the
+  provider's verified token asserts and applies them to the organisation the
+  sign-in resolved into, before any session is minted. The claim read is
+  configuration: `IDENTITY_GROUP_CLAIM` for the deployment's provider, the
+  `groups` key of an organisation provider's claim map, `groups` by default.
+  The claim is a JSON array of strings or one string. A token that carries it
+  empty says the person is in no group; a token without it (or with a claim
+  the provider moved out of the token, as Entra ID does past its group limit)
+  says nothing and changes nothing. If an answer cannot be applied, the
+  sign-in is refused. A token carries no counter of the provider's, so the
+  feed's version on this path is the host's own, per person and organisation:
+  the order in which the host verified the person's assertions and committed
+  them. An assertion naming the groups already applied keeps the version
+  applied; one naming other groups takes the next.
+- **A provider's own counter**
+  (`ApplyVersionedIdentityProviderGroups`): held to the feed's rules on the
+  store. Nothing delivers one in this release: there is no SCIM endpoint.
+  A provider whose counter starts again is moved to its new baseline by the
+  host's operator (`RebaselineIdentityProviderGroups`, journaled as
+  `saas.team.identity_provider_groups_rebaselined`).
+
+**What a sign-in cannot assert.** It is the provider's answer about the one
+person signing in, at that moment. A person the provider removed from a group
+keeps the team, and what they were issued through it, until their own next
+sign-in; one who never signs in again keeps the membership. Nothing lists a
+group's members, and a refresh of this host's session does not ask the
+provider again. Two sign-ins of one person verified at the same moment apply
+in the order they commit, not the order the provider issued them. The
+header-JWT sign-in and the fixture sign-in feed no team. No administrator
+interface maps a group to a team yet: the mapping is a service call.
 
 `pkg/adapters/host_interface_teams_test.go` holds these on the conformance
 harness's host: a removal on the next check and for that member alone, where

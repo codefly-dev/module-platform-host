@@ -125,6 +125,8 @@ var authorities = map[string]Authority{
 	"authority_core_replay":               {Scope: ScopeGlobal},
 	"authority_core_role_views":           {Scope: ScopeGlobal},
 	"authority_core_suspensions":          {Scope: ScopeGlobal},
+	"authority_core_group_answers":        {Scope: ScopeGlobal},
+	"authority_core_group_baselines":      {Scope: ScopeGlobal},
 	"authority_core_access_grants":        {Scope: ScopeGlobal},
 	"authority_core_access_revisions":     {Scope: ScopeGlobal},
 	"authority_core_synthetic_identities": {Scope: ScopeGlobal},
