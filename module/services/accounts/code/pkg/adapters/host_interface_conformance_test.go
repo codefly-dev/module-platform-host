@@ -2043,9 +2043,6 @@ installations:
 	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {
 		testInstalledContentReadIsDecidedOnItsOwnerAlone(t, installedReads)
 	})
-	// Enforcement beyond the suite, on this host's own store. It rebuilds the
-	// core as a restart does, so it runs after everything that holds the first.
-	testHostEnforcementAfterARestart(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex")})
 	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
 		t.Setenv("DEV_FIXTURE_PATH", "")
 		require.NoError(t, fixtures.Seed(ctx, svc, "dev-admin"))

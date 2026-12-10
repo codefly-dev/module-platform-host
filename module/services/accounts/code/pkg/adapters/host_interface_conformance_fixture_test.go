@@ -83,6 +83,9 @@ type conformanceSolution struct {
 	// governance are the scopes that govern the solution's sources, as core's
 	// signed manifest carries them ("<kind>:<action>").
 	governance []string
+	// enforcement is the enforcement profile the delivery names; empty names
+	// none.
+	enforcement string
 }
 
 // deliverSolution delivers s as the CLI does: core's manifest signed with the
@@ -102,7 +105,7 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 	sum := sha256.Sum256(raw)
 	// A solution receives owner-selected scopes, so it declares owner-aware checking.
 	document := &compositionv1.AuthorityManifestV1{Module: s.alias, Generation: s.generation, CoreManifestDigest: "sha256:" + hex.EncodeToString(sum[:]),
-		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: domain.SolutionRole}
+		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: domain.SolutionRole, Enforcement: s.enforcement}
 	for _, edge := range s.edges {
 		document.EdgeDependencies = append(document.EdgeDependencies, &compositionv1.EdgeDependencyV1{Module: edge.Module, Presence: edge.Presence})
 	}

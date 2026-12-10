@@ -113,6 +113,12 @@ type restartConfiguration struct {
 	// Coordinate and Domain are this host's delivery coordinate and the
 	// ownership domain its pinned release key (ReleaseKey) signs for.
 	Coordinate, Domain, ReleaseKey string
+	// InProcessModules is the modules this host permits the in-process
+	// enforcement profile, as an operator lists them in
+	// AUTHORITY_IN_PROCESS_MODULES; empty lists none. A start reads it as the
+	// boot reads the setting, so a test changes it between two starts as an
+	// operator changes it between two rollouts.
+	InProcessModules string
 }
 
 // restartPod is one workload the cluster runs: the token projected into it.
@@ -377,6 +383,11 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	p.svc = svc
 	svc.SetWorkContextSealStore(store)
 	svc.SetWorkContextKeyCustody(h.custody)
+	enforcement, err := business.ParseAuthorityEnforcement(h.cfg.InProcessModules, "", "")
+	if err != nil {
+		return nil, err
+	}
+	svc.SetAuthorityEnforcement(enforcement)
 	sessionStore := pgauth.NewSessionStore(store)
 	svc.SetIdentityResolver(pgauth.NewResolver(store))
 	minter := ed25519minter.New(ed25519minter.Config{Issuer: "accounts-restart", Audience: "accounts-restart"}, ed25519.NewKeyFromSeed(h.cfg.SigningSeed[:]), sessionStore)
