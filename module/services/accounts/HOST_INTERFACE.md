@@ -635,6 +635,13 @@ holds the rules against the real core.
     checked (`conformance: claimed and ran [core installations access]`),
     failed 0, and the same three subtests skipped by the suite. The
     owner-alone leg of H11 is still **not proven** here. 281 s.
+  - Same pin, same day, with migration 86 (a team membership row moves the
+    person's revision alone) and the team cases beyond the suite that hold it
+    ([teams](#teams-and-teams-fed-by-identity-provider-groups)): the whole
+    package passed with the claim checked (`conformance: claimed and ran [core
+    installations access]`): 247 cases one level under the suite test, 605
+    subtests at every depth, failed 0, and the same three subtests skipped by
+    the suite. The owner-alone leg of H11 is still **not proven** here. 302 s.
 - The core's store contract (`authority-core/go/storetest`) runs against this
   Postgres store in `pkg/infra/postgres_authority_core_test.go`.
 - The core's own decisions are unit tested in `codefly-dev/authority`.
