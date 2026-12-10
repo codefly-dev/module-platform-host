@@ -1,22 +1,38 @@
 package adapters
 
 // The production profile of the shared conformance suite
-// (conformance.RunProduction): what a host that serves real people adds. Its
-// fixture is three hooks, each driving the real thing behind the interfaces:
-// the key ring's rotation (here), a restart of the process over its store,
-// and an identity provider changing a group. Each is one part of the same
-// conformance.ProductionCase.
+// (conformance.RunProduction): what a host that serves real people adds. It
+// is claimed in TestMain and run once
+// (TestAccountsPassesTheProductionProfile, host_interface_composed_test.go), as one fixture
+// (conformance.ProductionCase) over one host: the restartable host of
+// host_interface_production_restart_test.go, the only harness of this package
+// that stops accounts and starts it again over its store. Its three parts
+// each drive the real thing behind the interfaces:
 //
-// OPEN: the profile is not claimed in TestMain until all three parts are
-// filled, because a case whose hook is missing fails by name. Until then the
-// parts that are filled run when asked for by name:
+//   - Keys: the Work Context key ring's rotation, by the steps the rotation's
+//     timer takes, on the ring in Postgres (here);
+//   - Restart: a restart of the host over its store, an operator's uninstall,
+//     a single-use capability, a second start beside the first
+//     (host_interface_production_restart_test.go);
+//   - Groups: a team fed by an identity-provider group, changed at a fake
+//     OpenID Connect provider and learned at the person's next sign-in
+//     (host_interface_production_groups_test.go).
 //
-//	ACCOUNTS_CONFORMANCE_PRODUCTION=1 go test ./pkg/adapters \
-//	  -run 'TestAccountsPassesTheHostInterfaceConformanceSuite/a_key_rotation_overlaps'
+// Every hook acts on the start that serves when it is called
+// (restartableHost.process): the rotation runs first and four cases restart
+// the host after it, so nothing here holds a service, a core or a connection
+// of an earlier start. Two things outlive a start because they are not the
+// host's: the key service that seals the ring's key versions
+// (productionKeyCustody) and the identity provider.
 //
-// which claims the profile for that run and runs RunProduction's rotation
-// case alone. A run asked for this way without -run fails on the cases whose
-// hooks are not filled, by name, as it should.
+// One case of the ten is not passed, by name: "a second process over the
+// host's durable state is refused while the first serves". Accounts is served
+// by replicas over one store, so a second start is not refused, and the hook
+// says so truthfully rather than report a refusal that did not happen; the
+// property the case is after (what one process revokes the other refuses) is
+// held by this host's own test of two starts
+// (host_interface_restart_test.go). HOST_INTERFACE.md, "Profiles claimed",
+// states the finding.
 
 import (
 	"context"
@@ -24,53 +40,30 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
-	"os"
 	"testing"
 
 	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
 
 	"accounts/pkg/business"
 	"accounts/pkg/keyservice"
 )
 
-// productionProfileAsked is whether this run claims the production profile
-// ahead of TestMain's claim.
-func productionProfileAsked() bool {
-	return os.Getenv("ACCOUNTS_CONFORMANCE_PRODUCTION") == "1"
-}
-
-// claimedProfiles is the profiles TestMain claims, and production with them
-// when this run asks for it.
-func claimedProfiles(claimed ...conformance.Profile) []conformance.Profile {
-	if productionProfileAsked() {
-		return append(claimed, conformance.Production)
-	}
-	return claimed
-}
-
-// productionHarness is what the production cases take of the conformance
-// harness: the connection to the host as it serves, the host itself, and the
-// fields of the fixture the suite delivers and signs in with.
-type productionHarness struct {
-	conn grpc.ClientConnInterface
-	svc  *business.Service
-	host conformance.Fixture
-}
-
-// productionCase is the production profile's fixture over this host.
-func productionCase(t *testing.T, h productionHarness) conformance.ProductionCase {
+// productionCase is the production profile's fixture over the restartable
+// host. Every hook reads h.process() when it is called.
+func productionCase(t *testing.T, ctx context.Context, h *restartableHost) conformance.ProductionCase {
 	t.Helper()
+	host := h.hostFixture()
+	restart := h.restartCase(host.ViewerToken)
+	restart.SeededToken, restart.SeededTarget, restart.SeededRole = restartSeededToken, restartSeededTarget, restartSeededRole
+	groups, _ := productionGroupsCase(t, ctx, func() *business.Service { return h.process().svc })
 	return conformance.ProductionCase{
-		Connect:     func(*testing.T) grpc.ClientConnInterface { return h.conn },
+		Connect:     h.connect,
 		Descriptors: registeredDescriptors(t),
-		Host:        h.host,
-		Keys:        productionKeyRotation(h.svc),
-		// OPEN: Restart (a restart of the process over its store, a second
-		// process, an operator's uninstall, a single-use capability) and
-		// Groups (a team fed by an identity-provider group) are not filled
-		// here.
+		Host:        host,
+		Keys:        productionKeyRotation(func() *business.Service { return h.process().svc }),
+		Restart:     restart,
+		Groups:      groups,
 	}
 }
 
@@ -78,23 +71,14 @@ func productionCase(t *testing.T, h productionHarness) conformance.ProductionCas
 // rotation by the host's own procedure: the three steps are the ones the
 // rotation's timer takes (business.Service.RotateWorkContextKeys runs the
 // same steps on the same ring, in the same serialized transaction of the
-// store), called one at a time, as the suite orders them.
-func productionKeyRotation(svc *business.Service) *conformance.KeyRotationCase {
+// store), called one at a time, as the suite orders them, on the service of
+// the start serving now.
+func productionKeyRotation(current func() *business.Service) *conformance.KeyRotationCase {
 	return &conformance.KeyRotationCase{
-		PublishNext: svc.PublishNextWorkContextKey,
-		Promote:     svc.PromoteWorkContextKey,
-		Withdraw:    svc.WithdrawWorkContextKey,
+		PublishNext: func(ctx context.Context) (string, error) { return current().PublishNextWorkContextKey(ctx) },
+		Promote:     func(ctx context.Context) error { return current().PromoteWorkContextKey(ctx) },
+		Withdraw:    func(ctx context.Context, keyID string) error { return current().WithdrawWorkContextKey(ctx, keyID) },
 	}
-}
-
-// runProductionProfile runs the production profile's cases when this run
-// asked for them.
-func runProductionProfile(t *testing.T, h productionHarness) {
-	t.Helper()
-	if !productionProfileAsked() {
-		return
-	}
-	conformance.RunProduction(t, productionCase(t, h))
 }
 
 // productionKeyCustody is how the harness's host keeps its ring's keys. The

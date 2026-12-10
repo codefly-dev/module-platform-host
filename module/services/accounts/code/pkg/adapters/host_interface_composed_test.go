@@ -17,11 +17,11 @@ import (
 // says so; with CONFORMANCE_REQUIRE_CLAIM=1 it fails, which is how `make
 // verify-host` and CI run this package.
 //
-// production is not claimed yet: its fixture is three parts, of which the key
-// rotation is filled (host_interface_production_test.go). claimedProfiles adds
-// it for a run that asks for its filled cases by name.
+// Every profile is claimed. The production profile's cases run on a host of
+// their own (TestAccountsPassesTheProductionProfile,
+// host_interface_production_test.go).
 func TestMain(m *testing.M) {
-	os.Exit(conformance.Main(m, claimedProfiles(conformance.Core, conformance.Installations, conformance.Access, conformance.Audit, conformance.Notifications)...))
+	os.Exit(conformance.Main(m, conformance.Core, conformance.Installations, conformance.Access, conformance.Production, conformance.Audit, conformance.Notifications))
 }
 
 // TestAccountsPassesTheHostInterfaceConformanceSuite boots accounts over a
@@ -34,4 +34,16 @@ func TestMain(m *testing.M) {
 // empty store, a person issued).
 func TestAccountsPassesTheHostInterfaceConformanceSuite(t *testing.T) {
 	runHostInterfaceFixture(t)
+}
+
+// TestAccountsPassesTheProductionProfile starts accounts over a store of its
+// own, delivers the host's own targets once, and runs the production
+// profile's cases against it. The profile shares no fixture with the suites
+// TestAccountsPassesTheHostInterfaceConformanceSuite runs, and a rotation and
+// a restart are the whole host's, so it is a host of its own.
+func TestAccountsPassesTheProductionProfile(t *testing.T) {
+	ctx := restartDependencies(t)
+	h := newRestartableHost(t, ctx)
+	h.compose(t)
+	conformance.RunProduction(t, productionCase(t, ctx, h))
 }

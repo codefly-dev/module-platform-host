@@ -1,6 +1,8 @@
 # The fixture of the host the production profile's restart cases restart
 # (host_interface_production_restart_test.go): Acme's owner and two
-# administrators, the viewer the suite grants a role to, and two members. It
+# administrators, the viewer the suite grants a role to, two members, and the
+# two people the production profile's identity provider holds in the group
+# that feeds the production group team (the fixture seats nobody on it). It
 # is applied at every start of that host, as a selected fixture is at every
 # start of accounts. It is a test fixture: no deployment selects it.
 users:
@@ -10,6 +12,8 @@ users:
   - {id: 00000000-0000-7000-8000-0000000000b1, email: maya@acme.test, name: Maya Rossi, role: member, provider: email, provider_id: fixture-maya}
   - {id: 00000000-0000-7000-8000-0000000000b2, email: remi@acme.test, name: Remi Laurent, role: member, provider: email, provider_id: fixture-remi}
   - {id: 00000000-0000-7000-8000-0000000000b3, email: alex@acme.test, name: Alex Admin, role: member, provider: email, provider_id: fixture-alex}
+  - {id: 00000000-0000-7000-8000-0000000000fa, email: group-member@acme.test, name: Gia Groupmember, role: member, provider: email, provider_id: fixture-group-member}
+  - {id: 00000000-0000-7000-8000-0000000000fb, email: group-other@acme.test, name: Gus Groupother, role: member, provider: email, provider_id: fixture-group-other}
 
 organizations:
   - id: 00000000-0000-7000-8000-0000000000c1
@@ -21,9 +25,12 @@ organizations:
       - {email: maya@acme.test, role: member}
       - {email: remi@acme.test, role: member}
       - {email: alex@acme.test, role: admin}
+      - {email: group-member@acme.test, role: member}
+      - {email: group-other@acme.test, role: member}
 
 teams:
   - {name: Finance, org: Acme Corp, members: [maya@acme.test]}
+  - {name: Production group team, org: Acme Corp, members: []}
 
 installations:
   # The host's own target, delivered by the harness once. The seed installs

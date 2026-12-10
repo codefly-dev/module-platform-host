@@ -121,6 +121,12 @@ type restartableHost struct {
 	// releaseSigner is the release key deliveries are signed with: the
 	// deliverer's, which the host pins by id and public half alone.
 	releaseSigner *solutionhost.InMemorySigner
+	// custody is how the host keeps its ring's keys: the key service that
+	// seals each key version a rotation creates. It is not the host's either,
+	// and every start is handed the same one, as every start of a deployment
+	// reaches the same key service: a version sealed by one start is opened by
+	// the next.
+	custody business.WorkContextKeyCustody
 
 	mu sync.Mutex
 	// pods is the cluster's record, which is not the host's either.
@@ -166,6 +172,7 @@ func newRestartableHost(t *testing.T, ctx context.Context) *restartableHost {
 	}}
 	h.pagePayload, h.pageSource = conformancePage(t)
 	h.releaseSigner = deliverytest.Signer(t, h.cfg.ReleaseKey)
+	h.custody = productionKeyCustody(t)
 	h.running = h.serve(t)
 	t.Cleanup(func() {
 		h.mu.Lock()
@@ -281,7 +288,7 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	key := ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:])
 	authorityStore, _ := p.svc.Store().(business.WorkContextAuthorityStore)
 	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, PrivateKey: key, Authority: authorityStore, Seals: p.svc,
+		Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, PrivateKey: key, Authority: authorityStore, Seals: p.svc, Keys: p.svc,
 	})
 	require.NoError(t, workContextSingleton.configureErr)
 	require.NoError(t, h.decide(t, p), "start accounts over its store")
@@ -327,6 +334,7 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	}
 	p.svc = svc
 	svc.SetWorkContextSealStore(store)
+	svc.SetWorkContextKeyCustody(h.custody)
 	sessionStore := pgauth.NewSessionStore(store)
 	svc.SetIdentityResolver(pgauth.NewResolver(store))
 	minter := ed25519minter.New(ed25519minter.Config{Issuer: "accounts-restart", Audience: "accounts-restart"}, ed25519.NewKeyFromSeed(h.cfg.SessionSeed[:]), sessionStore)
@@ -377,7 +385,7 @@ func (h *restartableHost) assemble(t *testing.T) (_ *restartProcess, err error) 
 	svc.SetAdmissionKeyStore(store)
 	svc.SetFrontendArtifactSource(h.pageSource)
 	reconciler, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
-		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: h.cfg.Coordinate,
+		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: h.cfg.Coordinate, Envelopes: svc,
 	})
 	if err != nil {
 		return nil, err
@@ -468,9 +476,10 @@ func (h *restartableHost) secondProcess(t *testing.T) error {
 
 // singleUse is conformance.RestartCase.SingleUse: a single-use capability
 // for the person token signs in, at audience, sealed to Acme's installation
-// of it and signed with the configured Work Context key. The interfaces issue
-// none; the core's replay store, in Postgres, is what refuses the second
-// presentation.
+// of it and signed with the key the host signs with now: the ring's current
+// key as the serving start follows it, which after a rotation is no longer
+// the configured one. The interfaces issue none; the core's replay store, in
+// Postgres, is what refuses the second presentation.
 func (h *restartableHost) singleUse(ctx context.Context, token, audience string) (string, error) {
 	p := h.process()
 	session, err := sessionv1.NewSessionServiceClient(p.conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: token})
@@ -486,7 +495,11 @@ func (h *restartableHost) singleUse(ctx context.Context, token, audience string)
 		return "", fmt.Errorf("%s is not installed active at %s", audience, fixtureOrganization)
 	}
 	installation := all[i].ID
-	minter := &workcontext.Authority{Issuer: h.cfg.Issuer, KeyID: h.cfg.KeyID, Key: ed25519.NewKeyFromSeed(h.cfg.WorkContextSeed[:]),
+	keyID, key, err := p.svc.WorkContextSigningKey()
+	if err != nil {
+		return "", err
+	}
+	minter := &workcontext.Authority{Issuer: h.cfg.Issuer, KeyID: keyID, Key: key,
 		Revisions: p.core.Revisions(), Seals: p.core.Seals(), MaxTTL: authority.DefaultMaxTTL}
 	minted, _, err := minter.Start(ctx, workcontext.StartInput{
 		TenantID: fixtureOrganization, OrganizationID: fixtureOrganization,
@@ -550,6 +563,25 @@ func (h *restartableHost) restartCase(viewerToken string) *conformance.RestartCa
 		Restart:            h.restart,
 		SingleUse: func(ctx context.Context, audience string) (string, error) {
 			return h.singleUse(ctx, viewerToken, audience)
+		},
+	}
+}
+
+// hostFixture is the conformance.Fixture fields RunProduction delivers and
+// signs in with, for this host. InstallModule acts on the start serving when
+// it is called.
+func (h *restartableHost) hostFixture() conformance.Fixture {
+	signer := h.releaseSigner
+	return conformance.Fixture{
+		Organization: fixtureOrganization, AdminToken: "dev-alice", ViewerToken: "dev-bob",
+		HostCoordinate: h.cfg.Coordinate, HostDomain: h.cfg.Domain,
+		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+		DeliveryCredential: func(module string) string { return "delivery:" + module },
+		PagePayload:        h.pagePayload,
+		InstallModule: func(ctx context.Context, module string) error {
+			p := h.process()
+			return consentModule(ctx, p.svc, p.store, fixtureOrganization, conformanceAlex, module)
 		},
 	}
 }
