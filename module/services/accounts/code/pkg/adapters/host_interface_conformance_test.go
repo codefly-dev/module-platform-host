@@ -743,6 +743,21 @@ func runHostInterfaceFixture(t *testing.T) {
 		CollectionKind: "access.collection",
 	})
 
+	// The production profile's cases, when this run asks for them
+	// (host_interface_production_test.go). After the shared suites and before
+	// this host's own cases below, which leave the composition as the suite's
+	// own delivery cannot use it (the last ones commit module envelopes no
+	// reconcile pass has derived the registry from). A rotation is the whole
+	// host's: every capability issued above was signed by a key it withdraws,
+	// and the cases below issue their own.
+	runProductionProfile(t, productionHarness{conn: conn, svc: svc, host: conformance.Fixture{
+		Organization: fixtureOrganization, AdminToken: adminToken, ViewerToken: "dev-bob",
+		HostCoordinate: "conformance-host", HostDomain: "acme",
+		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+		DeliveryCredential: deliveryCredential, PagePayload: pagePayload, InstallModule: installModule,
+	}})
+
 	// Teams beyond the suite, on this host's own store.
 	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
 
@@ -2028,17 +2043,6 @@ installations:
 			return nil
 		}))
 	})
-
-	// The production profile's cases, when this run asks for them
-	// (host_interface_production_test.go). Last: a rotation is the whole
-	// host's, and the key every capability above was signed by is withdrawn.
-	runProductionProfile(t, productionHarness{conn: conn, svc: svc, host: conformance.Fixture{
-		Organization: fixtureOrganization, AdminToken: adminToken, ViewerToken: "dev-bob",
-		HostCoordinate: "conformance-host", HostDomain: "acme",
-		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
-		SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
-		DeliveryCredential: deliveryCredential, PagePayload: pagePayload, InstallModule: installModule,
-	}})
 }
 
 // installedModule is the id of target's active installation at Acme.

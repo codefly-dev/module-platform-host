@@ -44,9 +44,10 @@ func TestEveryEnvelopedColumnOnAnOrgTableNamesItsOrgColumn(t *testing.T) {
 // is.
 func TestColumnsWithNoOrganizationAreTheOnesWeDecidedAreNot(t *testing.T) {
 	notAnOrganizations := map[string]string{
-		"mfa_devices.secret_encrypted":               "a TOTP seed belongs to a person, who may be in many organizations",
-		"webauthn_credentials.credential_encrypted":  "a WebAuthn credential belongs to a person, not an organization",
-		"webauthn_ceremonies.session_data_encrypted": "a ceremony belongs to a person mid-login",
+		"mfa_devices.secret_encrypted":                 "a TOTP seed belongs to a person, who may be in many organizations",
+		"webauthn_credentials.credential_encrypted":    "a WebAuthn credential belongs to a person, not an organization",
+		"webauthn_ceremonies.session_data_encrypted":   "a ceremony belongs to a person mid-login",
+		"work_context_signing_keys.private_key_sealed": "a Work Context signing key is the host's: it signs for every organization",
 	}
 	for _, column := range infra.EnvelopedColumns() {
 		key := column.Table + "." + column.Column

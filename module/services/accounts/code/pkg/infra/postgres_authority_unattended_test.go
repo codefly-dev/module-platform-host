@@ -4,8 +4,6 @@ package infra_test
 
 import (
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"errors"
 	"strings"
 	"testing"
@@ -113,9 +111,8 @@ func startedHost(t *testing.T, emitter business.AuditEmitter) (*business.Service
 	svc.SetAuditEmitter(emitter)
 	svc.SetModuleCapabilities(testStore, nil, nil)
 	svc.SetModuleRegistryPassTrigger(func() {})
-	_, key, err := ed25519.GenerateKey(rand.Reader)
-	require.NoError(t, err)
-	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "unattended-test", key))
+	keyID, key := hostSigningKey(t)
+	require.NoError(t, svc.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
 	return svc, core
