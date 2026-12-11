@@ -63,6 +63,7 @@ import (
 	gen "accounts/pkg/gen/saas/accounts/v1"
 	"accounts/pkg/infra"
 	"accounts/pkg/infra/storetx"
+	"accounts/pkg/permissionsplugin"
 )
 
 // fixtureOrganization is Acme Corp in the harness's fixture, globexOrganization
@@ -192,7 +193,15 @@ func runHostInterfaceFixture(t *testing.T) {
 	// declaring its own page's roles; the re-read case's (installationReread)
 	// is conformance-reread. The modules they reach (the vaults) never act.
 	deliveryWorkloads := map[string]string{}
-	for _, module := range []string{"conformance-reach", "conformance-through", "conformance-through-relay", "conformance-through-paged", "conformance-reread"} {
+	// The service-dependency case's (serviceDependencies) actors are
+	// conformance-dependency and its desk, and the target-consent case's
+	// (targetSolutionConsent) conformance-consent-caller.
+	for _, module := range []string{"conformance-reach", "conformance-through", "conformance-through-relay", "conformance-through-paged", "conformance-reread",
+		"conformance-dependency", "conformance-dependency-desk", "conformance-consent-caller"} {
+		deliveryWorkloads[module] = credential(module)
+	}
+	// The freshness cases' actors (conformanceEnforcementWorkloads).
+	for _, module := range conformanceEnforcementWorkloads {
 		deliveryWorkloads[module] = credential(module)
 	}
 	deliveryCredential := func(module string) string {
@@ -211,7 +220,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	pagePayload, pageSource := conformancePage(t)
 	svc.SetFrontendArtifactSource(pageSource)
 	reconciler, err := business.NewSolutionHostBindingReconciler(svc, business.SolutionHostBindingReconcilerConfig{
-		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host",
+		Source: business.NewDeliveredSolutionHostBindings(svc), Verifier: verifier, Coordinate: "conformance-host", Envelopes: svc,
 	})
 	require.NoError(t, err)
 	svc.SetCompositionReconcile(reconciler.RunOnce)
@@ -219,19 +228,28 @@ func runHostInterfaceFixture(t *testing.T) {
 	service = svc
 	t.Cleanup(func() { service = previous })
 
-	// The servers, as production builds them; then the Work Context key and the
-	// authority core configured against this store with a test key, as
-	// configurePermissionServerKeys does from the permissions plugin.
-	grpcServer, err := NewGrpServer(&Configuration{})
+	// What this host states of enforcement, set as its boot sets it from the
+	// federation group, before the core is built from it, and how it keeps
+	// its ring's keys.
+	svc.SetAuthorityEnforcement(conformanceEnforcement(t))
+	custodyKey := make([]byte, 32)
+	_, err = rand.Read(custodyKey)
 	require.NoError(t, err)
+	svc.SetWorkContextKeyCustody(productionKeyCustody(t, custodyKey))
+	// The servers, as production builds them: the Work Context key is handed
+	// to the permissions plugin first, as work.go hands it, and building the
+	// servers opens the key ring with it and builds the authority core
+	// against this store (configurePermissionServerKeys). Nothing here
+	// configures either a second time.
 	_, key, err := ed25519.GenerateKey(rand.Reader)
 	require.NoError(t, err)
-	authorityStore, _ := svc.Store().(business.WorkContextAuthorityStore)
-	workContextSingleton.Configure(WorkContextAuthorityConfiguration{
-		Issuer: "https://accounts.conformance.test", KeyID: "conformance-1", PrivateKey: key, Authority: authorityStore, Seals: svc,
-	})
+	plugin := permissionsplugin.Default()
+	keyed := *plugin
+	t.Cleanup(func() { *plugin = keyed })
+	plugin.WithEd25519Key(key).WithWorkContextAuthority("https://accounts.conformance.test", "conformance-1")
+	grpcServer, err := NewGrpServer(&Configuration{})
+	require.NoError(t, err)
 	require.NoError(t, workContextSingleton.configureErr)
-	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.conformance.test", "conformance-1", key))
 	core, err := svc.AuthorityCore()
 	require.NoError(t, err)
 	acknowledgeSetup := canonicalConformanceStep(t, ctx, svc, store)
@@ -394,6 +412,12 @@ func runHostInterfaceFixture(t *testing.T) {
 	// generation (the store it binds, its roles and its owned scopes), so that
 	// redelivery asks nothing new and the consent re-converges on it: a
 	// holder holds what the consent approved, never a wider delivered offer.
+	// The surface includes the solution role, which is what the installation
+	// holds for itself: the suite delivers it, and asks for each
+	// installation's own capability at the store. Consented to without it,
+	// the installation's approved reach at the store is empty, the suite's
+	// delivery offers an upgrade nobody approves, and the installation is
+	// issued nothing ("the owner holds nothing at this audience": seen).
 	const collection = "conformance.collection"
 	deliverModule(t, ctx, conn, signer, conformanceModule{alias: "conformance-store", ceilings: []*authorityv1.WorkScopeV1{wireScope(collection, "admin", "create", "read", "write")},
 		bindings: []solutionhost.AuthorityBinding{{ID: "self", Audience: "conformance-store", Operations: map[string][]string{
@@ -403,8 +427,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		note := wireScope(owned+".note", "read")
 		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: owned, generation: 1, ceilings: []*authorityv1.WorkScopeV1{note},
 			roles: map[string][]*authorityv1.WorkScopeV1{
-				"admin": {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
-				"user":  {note}},
+				domain.SolutionRole: {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
+				"admin":             {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
+				"user":              {note}},
 			owned: map[string][]*authorityv1.WorkScopeV1{"user": {wireScope(collection, "read")}},
 			bindings: []solutionhost.AuthorityBinding{{ID: "store", Audience: "conformance-store", Operations: map[string][]string{
 				"invoke": {collection + ":create", collection + ":read", collection + ":admin", collection + ":write"}}}}})
@@ -469,6 +494,18 @@ func runHostInterfaceFixture(t *testing.T) {
 		{Credential: modelCredential, Binding: "records", Audience: "records", AskKind: "example-entries", AskAction: "read"},
 	}}
 	alex := alexPerson
+	// Work nobody is present for: a synthetic identity and an agent's tool
+	// declaration, configured through this host's operator paths.
+	decisions := &decisionTap{}
+	syntheticCase, agentBoundsCase := unattendedCases(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule, tap: decisions})
+	// The two optional host interfaces: a module of the harness's own, held
+	// back from composition and installed at Acme alone, files its events and
+	// asks for its notifications (host_interface_services_fixture_test.go).
+	faults.blockComposition(hostServicesModule)
+	deliverModule(t, ctx, conn, signer, conformanceModule{alias: hostServicesModule, ceilings: []*authorityv1.WorkScopeV1{wireScope(hostServicesModule+".item", "read")}})
+	require.NoError(t, consentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, hostServicesModule))
+	hostServices := hostServicesHarness{conn: conn, svc: svc, store: store, credential: credential(hostServicesModule), other: documentsCredential}
+	auditCase, notificationCase := hostServiceCases(t, ctx, hostServices)
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
@@ -500,7 +537,17 @@ func runHostInterfaceFixture(t *testing.T) {
 			NoRoles:       []string{"documents"},
 			Kinds:         map[string]conformance.Expectation{"documents": {Kind: "example-records", Action: "read"}},
 		},
-		Audience: "records", ReadKind: "example-entries",
+		// The host's operator: the one path that suspends an organisation, which
+		// no caller of the authority interface reaches. It is the operator's
+		// own surface, PlatformAdminService, called as the fixture's operator
+		// (host_interface_operator_suspension_test.go).
+		Suspension: operatorSurface{conn: conn}.suspensionCase(),
+		Synthetic:  syntheticCase, AgentBounds: agentBoundsCase,
+		Audit: auditCase, Notifications: notificationCase,
+		// The decisions the core told this host and the ceiling its
+		// configuration states (host_interface_enforcement_fixture_test.go).
+		Enforcement: conformanceEnforcementCase(svc, decisions),
+		Audience:    "records", ReadKind: "example-entries",
 		WorkloadModule: "org-directory", WorkloadCredential: workloadCredential, Binding: "records", BindingAudience: "records", Elsewhere: "model",
 		// The installed proposals solution and its own workload. Its roles name
 		// its own kind alone, so records (Audience) is unrelated to it.
@@ -639,6 +686,9 @@ func runHostInterfaceFixture(t *testing.T) {
 	// same transaction, and the suite proves the next issue no longer carries
 	// what the membership gave.
 	removedFromTeam, removedFromOrganization := map[string]string{}, map[string]bool{}
+	// The suite takes one member out of a team and puts them back more than
+	// once (its membership cases): each removal is one record.
+	teamRemovals := map[string]int{}
 	// The organization leaver's session, signed in while still a member.
 	leaverSession, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: "fixture-principal-org-leaver"})
 	require.NoError(t, err)
@@ -659,8 +709,17 @@ func runHostInterfaceFixture(t *testing.T) {
 		Uninstall: func(ctx context.Context, id string) error { return core.UninstallAsHost(ctx, fixtureOrganization, id) },
 		RemoveFromTeam: func(ctx context.Context, person, team string) error {
 			removedFromTeam[person] = team
+			teamRemovals[person]++
 			return svc.RemoveTeamMember(ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: team, UserId: person})
 		},
+		// Putting a member back is the same production path's other half
+		// (AddTeamMember), as the same administrator; and a membership change
+		// is held open at the harness store's seam, after its write and
+		// inside its transaction (host_interface_membership_seam_test.go).
+		AddToTeam: func(ctx context.Context, person, team string) error {
+			return svc.AddTeamMember(ctx, conformanceAlex, &gen.AddTeamMemberRequest{TeamId: team, UserId: person, Role: gen.TeamRole_TEAM_ROLE_MEMBER})
+		},
+		WidenMembershipChange: faults.widenMembershipChange,
 		RemoveFromOrganization: func(ctx context.Context, person string) error {
 			removedFromOrganization[person] = true
 			return svc.RemoveOrgMember(ctx, conformanceAlex, &gen.RemoveOrgMemberRequest{OrgId: fixtureOrganization, UserId: person})
@@ -677,12 +736,72 @@ func runHostInterfaceFixture(t *testing.T) {
 		HostCoordinate:     "conformance-host", HostDomain: "acme",
 	})
 
+	// The access suite (conformance RunAccess): grants on a collection, a
+	// document or one version, decided by the shared access core over this
+	// host's Postgres. It runs on a cast and on solutions of its own (the
+	// suite delivers access-a, access-b, access-c and access-store), so the
+	// removals the solution-principal target made leave it whole. A member
+	// leaves its team and the organization through accounts' own production
+	// paths, as above. This host serves no revision minimum (its store keeps
+	// no order of every change that can alter a decision), so H21 holds it to
+	// refusing each one; and it has one clock, the wall's, so the expiry case
+	// waits in real time. It runs among the harness's last cases, with the
+	// installed content-read class named (InstalledRead, the owner-alone leg
+	// of H11): the class is an envelope's to declare, and the envelope
+	// written for it becomes every module's ceiling.
+	accessCase := conformance.AccessCase{
+		SolutionPrincipalCase: conformance.SolutionPrincipalCase{
+			Organization: fixtureOrganization, OtherOrganization: globexOrganization, Generation: 1,
+			A:     conformance.SolutionUnderTest{Solution: "access-a", Credential: credential("access-a")},
+			B:     conformance.SolutionUnderTest{Solution: "access-b", Credential: credential("access-b")},
+			C:     conformance.SolutionUnderTest{Solution: "access-c", Credential: credential("access-c")},
+			Store: "access-store", StoreCredential: credential("access-store"), Kind: "access.document",
+			Admin: "fixture-alex", UserHolder: "fixture-maya", Author: "fixture-remi", Member: "fixture-no-roles", AdminHolder: "fixture-access-admin",
+			Team: teamNamed(t, ctx, svc, fixtureOrganization, "Access team"), TeamMember: "fixture-access-team-member", TeamLeaver: "fixture-access-team-leaver",
+			OrgLeaver: "fixture-access-org-leaver", Reader: "fixture-access-reader",
+			OtherAdmin: "fixture-zoe", OtherMember: "fixture-omar",
+			Uninstall: func(ctx context.Context, id string) error { return core.UninstallAsHost(ctx, fixtureOrganization, id) },
+			RemoveFromTeam: func(ctx context.Context, person, team string) error {
+				return svc.RemoveTeamMember(ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: team, UserId: person})
+			},
+			RemoveFromOrganization: func(ctx context.Context, person string) error {
+				return svc.RemoveOrgMember(ctx, conformanceAlex, &gen.RemoveOrgMemberRequest{OrgId: fixtureOrganization, UserId: person})
+			},
+			SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
+			SignAuthority:      func(doc []byte) ([]byte, error) { return delivery.Sign(doc, signer.KeyID(), signer.Sign) },
+			DeliveryCredential: func(module string) string { return "delivery:" + module },
+			InstallModule:      installModule,
+			HostCoordinate:     "conformance-host", HostDomain: "acme",
+		},
+		CollectionKind: "access.collection",
+		// The same hook as Fixture.Enforcement.ListInProcess: the suite
+		// delivers access-b under the in-process profile and, in H25, stops
+		// this host serving it.
+		ListInProcess: conformanceListInProcess(svc),
+	}
+
+	// Teams beyond the suite, on this host's own store.
+	testHostTeams(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule, widen: faults.widenMembershipChange})
+
+	// Teams fed by identity-provider groups: the versioned feed, the sign-in's
+	// group claim against a fake provider, and this host's part of the
+	// production profile (host_interface_production_groups_test.go).
+	testHostIdentityProviderGroups(t, ctx, teamsHarness{conn: conn, svc: svc, core: core, store: store, signer: signer, credential: credential, installModule: installModule})
+
+	// Unattended work beyond the suite, on this host's own store.
+	testHostUnattended(t, ctx, unattendedHarness{conn: conn, signer: signer, svc: svc, core: core, credential: credential, installModule: installModule}, store)
+	testHostServices(t, ctx, hostServices)
+	testHostOperatorSuspension(t, ctx, conn, store)
+
 	signIn := func(token string) context.Context {
 		t.Helper()
 		sess, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: token})
 		require.NoError(t, err)
 		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+sess.GetBearer())
 	}
+	// Check answers the claims of what the core signed, on the composition
+	// the suite left: before the cases below move the module registry.
+	testHostCheckAnswersClaims(t, ctx, enforcementHarness{conn: conn, svc: svc, key: key, alex: signIn("fixture-alex"), recordsCredential: recordsCredential})
 	t.Run("artifact consent stays with its policy", func(t *testing.T) {
 		testHostArtifactPolicyIsolation(t, ctx, conn, signIn("fixture-alex"), artifactModule, credential(artifactModule))
 	})
@@ -710,7 +829,7 @@ func runHostInterfaceFixture(t *testing.T) {
 			return count
 		}
 		for person, team := range removedFromTeam {
-			require.Equal(t, 1, removals(string(business.EventTeamMemberRemoved), team, person), "team removal of %s", person)
+			require.Equal(t, teamRemovals[person], removals(string(business.EventTeamMemberRemoved), team, person), "team removals of %s", person)
 		}
 		for person := range removedFromOrganization {
 			require.Equal(t, 1, removals(string(business.EventOrgMemberRemoved), fixtureOrganization, person), "organization removal of %s", person)
@@ -1819,6 +1938,10 @@ installations:
 	// while no envelope is committed.
 	deliverModule(t, ctx, conn, signer, installedActorModule)
 	require.NoError(t, installModule(ctx, installedActorModule.alias))
+	// The reader module of the installed content-read case, for the same reason.
+	deliverModule(t, ctx, conn, signer, installedReaderModule(pageOf("Content reader")))
+	require.NoError(t, installModule(ctx, installedReader))
+	seat(installedReader, domain.UserRole, conformanceMaya)
 
 	// Among the last, because the envelope it writes becomes every module's ceiling: a
 	// real envelope write that narrows a module's binding (the write
@@ -1929,6 +2052,24 @@ installations:
 		residue.grant = writeEnvelope
 		testReadBindingHeldToTheRole(t, residue)
 	})
+	// Last of all, for the same reason: the installed content-read class is
+	// an envelope's to declare, so the access suite, which is given it, runs
+	// here, and then what the suite does not ask of the class.
+	installedReads := &accessReadHarness{ctx: ctx, conn: conn, core: core, credential: credential, grant: writeEnvelope,
+		admin: signIn("fixture-alex"), signIn: signIn, readerToken: "fixture-maya", readerID: conformanceMaya}
+	// The suite delivers its store and its solutions under the envelopes the
+	// cases above committed, which name none of them: the class's envelope
+	// is written first, so the store is in the registry it is delivered into.
+	installedReads.declare(true)
+	accessCase.InstalledRead = installedReads.installedRead(t)
+	conformance.RunAccess(t, conn, registeredDescriptors(t), accessCase)
+	// The access journal beyond the suite, on the suite's own solutions and
+	// store: what the audit journal holds of each change of the grants.
+	testHostAccessJournal(t, ctx, accessJournalHarness{conn: conn, svc: svc, core: core, store: store, credential: credential, signIn: signIn,
+		solution: "access-a", granted: "access-b", module: "access-store", kind: "access.document", owner: "fixture-remi", reader: "fixture-maya"})
+	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {
+		testInstalledContentReadIsDecidedOnItsOwnerAlone(t, installedReads)
+	})
 	t.Run("the shipped page administrator has no platform authority", func(t *testing.T) {
 		t.Setenv("DEV_FIXTURE_PATH", "")
 		require.NoError(t, fixtures.Seed(ctx, svc, "dev-admin"))
@@ -1944,7 +2085,6 @@ installations:
 			return nil
 		}))
 	})
-
 }
 
 // installedModule is the id of target's active installation at Acme.

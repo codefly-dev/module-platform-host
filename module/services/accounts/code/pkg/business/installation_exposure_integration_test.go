@@ -4,7 +4,6 @@ package business_test
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"slices"
 	"testing"
@@ -85,9 +84,8 @@ func installForExposure(t *testing.T, adminID, orgID string) (installationID, ta
 // world itself installs nothing that needs it.
 func withAuthorityCore(t *testing.T) {
 	t.Helper()
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	require.NoError(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "exposure-test", key))
+	keyID, key := hostSigningKey(t)
+	require.NoError(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key))
 	t.Cleanup(testService.UnconfigureAuthorityCoreForTest)
 }
 
@@ -293,12 +291,14 @@ func TestGrantInstallationToTeamSerializesWithUninstall(t *testing.T) {
 		w := newExposureWorld(t)
 		withAuthorityCore(t)
 		granted := make(chan error, 1)
+		var revokedRevision uint64
 		require.NoError(t, testStore.WithControlPlane(testCtx, func(ctx context.Context) error {
-			_, transitioned, err := testStore.UninstallSolution(ctx, w.org, w.installation)
+			revoked, transitioned, err := testStore.UninstallSolution(ctx, w.org, w.installation)
 			if err != nil {
 				return err
 			}
 			require.True(t, transitioned)
+			revokedRevision = revoked.Revision
 			go func() {
 				_, err := testService.GrantInstallationToTeam(testCtx, w.admin, w.org, w.installation, w.team, w.useRole)
 				granted <- err
@@ -326,6 +326,7 @@ func TestGrantInstallationToTeamSerializesWithUninstall(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, gen.InstallationStatus_INSTALLATION_STATUS_ACTIVE, reinstalled.GetStatus())
 		require.NotEqual(t, w.installation, reinstalled.GetId())
+		require.Greater(t, reinstalled.GetRevision(), revokedRevision, "a new installation of the same target advances past its revoked history")
 		require.Empty(t, entitledInstallations(t, w.org, w.inTeam))
 	})
 

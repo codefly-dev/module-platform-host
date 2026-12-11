@@ -70,6 +70,16 @@ type Claims struct {
 	// ExpiresAt is the provider token's expiry, used only for short-circuit
 	// rejection — we never forward this token downstream.
 	ExpiresAt time.Time
+
+	// Groups are the groups the provider's signed token places this identity
+	// in, read from the claim the validator is configured to read, and
+	// GroupsAsserted whether the token carried that claim at all. A token
+	// that carries the claim with no group says the person is in none; a
+	// token without the claim says nothing about their groups, and must
+	// never be read as "in none". Only a validator that verified the token's
+	// signature sets either: they feed teams (business.ApplyIdentityProviderGroups).
+	Groups         []string
+	GroupsAsserted bool
 }
 
 // Valid reports whether a set of Claims is usable for a login/signup call.

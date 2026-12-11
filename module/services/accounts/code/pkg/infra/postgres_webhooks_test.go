@@ -110,6 +110,12 @@ func runPostgresInfraTests(m *testing.M) int {
 	ctx := context.Background()
 	wool.SetGlobalLogLevel(wool.DEBUG)
 
+	fixturePrincipal, err := testdb.AskForFixturePrincipal()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "fixture principal: %v\n", err)
+		return 1
+	}
+
 	setupDone := testdb.MeasureSetup("infra-db", []string{"store"}, 90*time.Second)
 	deps, err := sdk.WithDependencies(ctx,
 		sdk.WithDebug(),
@@ -117,6 +123,7 @@ func runPostgresInfraTests(m *testing.M) int {
 		sdk.WithNamingScope("test-infra"),
 		sdk.WithTimeout(90*time.Second),
 		sdk.WithSilence("store"),
+		fixturePrincipal,
 	)
 	setupDone(err)
 	if err != nil {
@@ -124,6 +131,7 @@ func runPostgresInfraTests(m *testing.M) int {
 		return 1
 	}
 	defer func() { _ = deps.Destroy(ctx) }()
+	defer releaseSuperuserGround()
 
 	if _, err := codefly.Init(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "codefly.Init: %v\n", err)

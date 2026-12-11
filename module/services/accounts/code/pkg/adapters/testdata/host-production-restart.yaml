@@ -1,0 +1,42 @@
+# The fixture of the host the production profile's restart cases restart
+# (host_interface_production_restart_test.go): Acme's owner and two
+# administrators, the viewer the suite grants a role to, two members, and the
+# two people the production profile's identity provider holds in the group
+# that feeds the production group team (the fixture seats nobody on it). It
+# is applied at every start of that host, as a selected fixture is at every
+# start of accounts. It is a test fixture: no deployment selects it.
+users:
+  - {id: 00000000-0000-7000-8000-0000000000a1, email: admin@acme.com, name: Sarah Chen, role: super_admin, provider: email, provider_id: dev-admin}
+  - {id: 00000000-0000-7000-8000-0000000000a2, email: alice@acme.com, name: Alice Johnson, role: admin, provider: email, provider_id: dev-alice}
+  - {id: 00000000-0000-7000-8000-0000000000a3, email: bob@acme.com, name: Bob Williams, role: member, provider: email, provider_id: dev-bob}
+  - {id: 00000000-0000-7000-8000-0000000000b1, email: maya@acme.test, name: Maya Rossi, role: member, provider: email, provider_id: fixture-maya}
+  - {id: 00000000-0000-7000-8000-0000000000b2, email: remi@acme.test, name: Remi Laurent, role: member, provider: email, provider_id: fixture-remi}
+  - {id: 00000000-0000-7000-8000-0000000000b3, email: alex@acme.test, name: Alex Admin, role: member, provider: email, provider_id: fixture-alex}
+  - {id: 00000000-0000-7000-8000-0000000000fa, email: group-member@acme.test, name: Gia Groupmember, role: member, provider: email, provider_id: fixture-group-member}
+  - {id: 00000000-0000-7000-8000-0000000000fb, email: group-other@acme.test, name: Gus Groupother, role: member, provider: email, provider_id: fixture-group-other}
+
+organizations:
+  - id: 00000000-0000-7000-8000-0000000000c1
+    name: Acme Corp
+    owner: admin@acme.com
+    members:
+      - {email: alice@acme.com, role: admin}
+      - {email: bob@acme.com, role: member}
+      - {email: maya@acme.test, role: member}
+      - {email: remi@acme.test, role: member}
+      - {email: alex@acme.test, role: admin}
+      - {email: group-member@acme.test, role: member}
+      - {email: group-other@acme.test, role: member}
+
+teams:
+  - {name: Finance, org: Acme Corp, members: [maya@acme.test]}
+  - {name: Production group team, org: Acme Corp, members: []}
+
+installations:
+  # The host's own target, delivered by the harness once. The seed installs
+  # it, gives its user role to the finance team and grants it to Remi
+  # directly; the restart cases hold the host to making none of it again.
+  - {org: Acme Corp, target: restart-desk, role: user, owner: alex@acme.test, teams: [Finance], people: {user: [remi@acme.test]}}
+  # A second target of the host's own, which its operator uninstalls: no
+  # later start installs it again.
+  - {org: Acme Corp, target: restart-shelf, role: user, owner: alex@acme.test, teams: [Finance]}

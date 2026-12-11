@@ -14,6 +14,18 @@ import (
 // nothing can reach.
 var eventsEmittedOutsideRPC = []EventType{
 	EventActivationAchieved,
+	// Teams fed by identity-provider groups (identity_provider_groups.go):
+	// mapped and applied through the business service, which no RPC serves
+	// yet.
+	EventTeamIdentityProviderGroupMapped, EventTeamIdentityProviderGroupUnmapped, EventTeamIdentityProviderGroupsApplied, EventTeamIdentityProviderGroupsRebaselined,
+	// Work nobody is present for (authority_core_unattended.go): the host
+	// operator's acts on synthetic identities and agent tool declarations,
+	// through the business service, which no RPC serves.
+	EventAuthoritySyntheticIdentityConfigured, EventAuthoritySyntheticIdentityRemoved,
+	EventAuthorityAgentToolsDeclared, EventAuthorityAgentToolsWithdrawn,
+	// An uninstall forgets the installation's access grants in the core's
+	// own transaction (journalAuthorityAndAccess): no method's own event.
+	EventAuthorityAccessForgotten,
 	// A refusal of the authority core, written by its decision hook
 	// (recordAuthorityDecision) on whichever question the core refused: an
 	// Issue, a Check or a ListResources of the host interface. It is no

@@ -1,16 +1,22 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "host/artifact/v1/artifact.proto",
-    "description": "The artifact interface: a person's consent to an exact authored artifact a\nmodule runs (an agent's configuration, an intent version), for one\ninstallation, under one policy. A policy is a resource kind: approving\nrequires its `activate` action at the module, running requires its `run`.\nConsent is given in person and read back at every run; it is never a\ncredential to execute or read anything.",
+    "title": "host/authority/v1/work_context.proto",
+    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. Work Context envelope versions share the claims layout and bind the algorithm\nto the signed typ; V1 claims and signatures retain their exact meaning.",
     "version": "version not set"
   },
   "tags": [
     {
+      "name": "AuthorityService"
+    },
+    {
+      "name": "AccessService"
+    },
+    {
       "name": "ArtifactService"
     },
     {
-      "name": "AuthorityService"
+      "name": "AuditService"
     },
     {
       "name": "CompositionService"
@@ -25,6 +31,9 @@
       "name": "OfferService"
     },
     {
+      "name": "NotificationService"
+    },
+    {
       "name": "SessionService"
     },
     {
@@ -35,9 +44,6 @@
     },
     {
       "name": "ApprovalReviewService"
-    },
-    {
-      "name": "AuditService"
     },
     {
       "name": "AuthService"
@@ -89,9 +95,6 @@
     },
     {
       "name": "ModuleCapabilitiesService"
-    },
-    {
-      "name": "NotificationService"
     },
     {
       "name": "OnboardingService"
@@ -1175,7 +1178,7 @@
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/v1CheckResponse"
+              "$ref": "#/definitions/hostAuthorityV1CheckResponse"
             }
           },
           "default": {
@@ -1192,7 +1195,7 @@
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/v1CheckRequest"
+              "$ref": "#/definitions/hostAuthorityV1CheckRequest"
             }
           }
         ],
@@ -5359,6 +5362,85 @@
         ]
       }
     },
+    "/v1/session/fixture-teams/{teamId}/members": {
+      "post": {
+        "summary": "AddFixtureTeamMember puts a person in a team, on a host run on its\nfixture: what a scenario does to a fixture's directory, where a product\ncalls the host's own team administration. The caller's bearer is the\nsession of a person who administers the organisation they are signed\ninto, and that organisation is the one changed: the team is a team of it\nand the person a person of it, or the call is not found. From the next\ndecision the person holds what the team is granted. Adding a member\ntwice changes nothing. A cast, a role view and the callers OpenRoleView\nrefuses are refused here, and so is a person who does not administer the\norganisation. A host that was not started on a fixture in a local run\nanswers a failed precondition, as ListFixturePeople does; a host that\nsigns real people in does not serve it.",
+        "operationId": "SessionService_AddFixtureTeamMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AddFixtureTeamMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "teamId",
+            "description": "The team, of the organisation the caller is signed into.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionServiceAddFixtureTeamMemberBody"
+            }
+          }
+        ],
+        "tags": [
+          "SessionService"
+        ]
+      }
+    },
+    "/v1/session/fixture-teams/{teamId}/members/{personId}": {
+      "delete": {
+        "summary": "RemoveFixtureTeamMember takes a person out of a team, on a host run on\nits fixture, under AddFixtureTeamMember's rules for who may call and what\nis named. From the next decision the person holds nothing through the\nteam: every Work Context issued to them through a role granted to it is\nrefused when it is checked, a session cast onto it for them is issued\nnothing more, and what they hold otherwise is issued again, freshly.\nRemoving a person who is no member changes nothing.",
+        "operationId": "SessionService_RemoveFixtureTeamMember",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveFixtureTeamMemberResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/googleRpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "teamId",
+            "description": "The team, of the organisation the caller is signed into.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "personId",
+            "description": "The person, of the same organisation.",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "SessionService"
+        ]
+      }
+    },
     "/v1/session:end": {
       "post": {
         "summary": "End ends the session the caller's bearer belongs to, and with it every\nsession opened from it: its role views and casts, and theirs. From then on\neach of those bearers is unauthenticated wherever a session is read:\nCurrent, a person's Issue, and every call here. It is a sign-out, and the\nway back from a cast: a browser edge ends the cast it leaves, and the\nsession the cast was opened from is untouched. Ending is never undone, and\na bearer that names no open session is unauthenticated, as it is anywhere.\nA Work Context issued to the session before it ended lapses on its own\nexpiry. The callers OpenRoleView refuses are refused here.",
@@ -7069,6 +7151,16 @@
         }
       }
     },
+    "SessionServiceAddFixtureTeamMemberBody": {
+      "type": "object",
+      "properties": {
+        "personId": {
+          "type": "string",
+          "description": "The person, of the same organisation."
+        }
+      },
+      "description": "AddFixtureTeamMemberRequest names the team and the person to put in it."
+    },
     "SourceOperationEffect": {
       "type": "string",
       "enum": [
@@ -7175,6 +7267,60 @@
         }
       }
     },
+    "hostAuthorityV1CheckRequest": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "The capability presented."
+        },
+        "audience": {
+          "type": "string",
+          "description": "The audience the caller is; a capability addressed elsewhere is refused."
+        },
+        "method": {
+          "type": "string",
+          "description": "The method the capability is presented to: \"/package.Service/Method\" for a\ngRPC call, \"\u003cVERB\u003e \u003cpath\u003e\" for an HTTP request (GET /v1/model/profiles),\nmatched against the routes the module declares. When set, the check also\napplies what the audience module's delivery declares for that method, and\nrefuses by name a call that does not hold it, a method that declares\nnothing, and a method the module does not serve.\nTwo exact methods are reserved for installation setup instead of delivered\nmethod policy: \"POST /_codefly/installations\" and\n\"/host.installation.v1.InstallableService/Install\". They accept only the\nsetup-only credential for the exact current consented pending installation;\nordinary capabilities are refused, even if delivered policy permits them.\nThe receiver supplies its actual method and its own delivered audience,\nnever values selected by the request body. The verified organization and\ninstallation seal must match the setup body and carriers before callback\nexecution or a cached acknowledgement. Setup admits no ordinary data work."
+        },
+        "advisory": {
+          "type": "boolean",
+          "description": "Advisory asks for the policy decision without its refusal: the capability\nis still verified and refused when it is not sound, but what the method\ndeclares is only reported, in CheckResponse.refusal, and the verified\ncapability is answered. A hop in a composition that runs permissive\n(hop/ENFORCEMENT=warn) asks this way and logs the refusal it did not make.\nHosts may refuse advisory outside local development runs.\nAt either reserved setup method, advisory does not relax setup credential\nauthentication or its pending-attempt checks: a refusal is always an error."
+        }
+      },
+      "description": "CheckRequest presents a capability for verification."
+    },
+    "hostAuthorityV1CheckResponse": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/definitions/v1WorkContextV1",
+          "description": "The verified capability: the claims of the token the request presented,\nunchanged. A host answers the context it verified, field for field, and\nnever one it rebuilt: an enforcer (the hop, a module's in-process check)\ncompares this context with the presented token's and refuses, as no\nanswer at all, a reply that differs in any field."
+        },
+        "authorizationRevision": {
+          "type": "string",
+          "format": "uint64",
+          "description": "The owner's authorization revision as of this check."
+        },
+        "refusal": {
+          "type": "string",
+          "description": "Refusal is what the method's policy would have refused, verbatim, when the\ncheck was advisory and the policy did not hold; empty when it held."
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "True when the capability descends from a synthetic identity's mint\n(IssueRequest.synthetic): the owner is an unattended test identity, no\nperson. This is how a callee learns it. The capability itself does not\nsay so in a claim a callee should read: it is person-shaped, a hop's own\nsession_id is fresh, and the mark the authority reads sits on the root\nonly. A module that must tell synthetic work from a person's reads this\nanswer and nothing else."
+        },
+        "freshnessSeconds": {
+          "type": "integer",
+          "format": "int64",
+          "description": "How long the enforcer that asked (the hop, or the module's in-process\ncheck) may reuse this admitted answer for the same token, audience and\nmethod before it must ask again: the freshness the method's delivery\ndeclares (MethodPolicyV1.freshness_seconds), or less when the host\nchooses to be asked sooner: a host holds it to its own ceiling and to\nwhat an administrator approved. Zero, the default, and always zero when\nno method was named, the check was advisory, or the capability is not\nidempotent (a single-use capability is never reused): ask on every call. The reuse\nnever outlives the capability's expiry, and a refusal is never reused.\nWhile the authority cannot be reached an enforcer serves a call only on\nan answer still inside this bound; otherwise it refuses."
+        },
+        "decisionId": {
+          "type": "string",
+          "description": "The id the host gave the decision it recorded for this check, when it\nnames its decisions. An enforcer that later serves a call on this answer\ninside freshness_seconds reports that call against this id, so the\nhost's record of a reused call names the check that admitted it. Empty:\nthe host names none."
+        }
+      },
+      "description": "CheckResponse is the verified capability."
+    },
     "protobufAny": {
       "type": "object",
       "properties": {
@@ -7270,6 +7416,45 @@
         }
       },
       "description": "Installation is one solution's bound identity in an org. Server-assigned ids;\nthe browser cannot attest to tenancy, the agent principal, or the scope node."
+    },
+    "saasAccountsV1Notification": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "actionUrl": {
+          "type": "string",
+          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken."
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hasAction": {
+          "type": "boolean",
+          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself."
+        }
+      }
     },
     "v1APIKey": {
       "type": "object",
@@ -7418,6 +7603,10 @@
           "type": "string"
         }
       }
+    },
+    "v1AddFixtureTeamMemberResponse": {
+      "type": "object",
+      "description": "AddFixtureTeamMemberResponse says the person is a member of the team."
     },
     "v1AggregateAuditLogResponse": {
       "type": "object",
@@ -8224,47 +8413,6 @@
         }
       },
       "description": "CatalogueWithdrawing is approval withdrawn and retirement not yet complete,\nacknowledged separately from retirement itself. The value cases are the\ndeployment contract's withdrawal and revocation records; until they exist\neach field holds only its gap."
-    },
-    "v1CheckRequest": {
-      "type": "object",
-      "properties": {
-        "token": {
-          "type": "string",
-          "description": "The capability presented."
-        },
-        "audience": {
-          "type": "string",
-          "description": "The audience the caller is; a capability addressed elsewhere is refused."
-        },
-        "method": {
-          "type": "string",
-          "description": "The method the capability is presented to: \"/package.Service/Method\" for a\ngRPC call, \"\u003cVERB\u003e \u003cpath\u003e\" for an HTTP request (GET /v1/model/profiles),\nmatched against the routes the module declares. When set, the check also\napplies what the audience module's delivery declares for that method, and\nrefuses by name a call that does not hold it, a method that declares\nnothing, and a method the module does not serve.\nTwo exact methods are reserved for installation setup instead of delivered\nmethod policy: \"POST /_codefly/installations\" and\n\"/host.installation.v1.InstallableService/Install\". They accept only the\nsetup-only credential for the exact current consented pending installation;\nordinary capabilities are refused, even if delivered policy permits them.\nThe receiver supplies its actual method and its own delivered audience,\nnever values selected by the request body. The verified organization and\ninstallation seal must match the setup body and carriers before callback\nexecution or a cached acknowledgement. Setup admits no ordinary data work."
-        },
-        "advisory": {
-          "type": "boolean",
-          "description": "Advisory asks for the policy decision without its refusal: the capability\nis still verified and refused when it is not sound, but what the method\ndeclares is only reported, in CheckResponse.refusal, and the verified\ncapability is answered. A hop in a composition that runs permissive\n(hop/ENFORCEMENT=warn) asks this way and logs the refusal it did not make.\nHosts may refuse advisory outside local development runs.\nAt either reserved setup method, advisory does not relax setup credential\nauthentication or its pending-attempt checks: a refusal is always an error."
-        }
-      },
-      "description": "CheckRequest presents a capability for verification."
-    },
-    "v1CheckResponse": {
-      "type": "object",
-      "properties": {
-        "context": {
-          "$ref": "#/definitions/v1WorkContextV1",
-          "description": "The verified capability."
-        },
-        "authorizationRevision": {
-          "type": "string",
-          "format": "uint64",
-          "description": "The owner's authorization revision as of this check."
-        },
-        "refusal": {
-          "type": "string",
-          "description": "Refusal is what the method's policy would have refused, verbatim, when the\ncheck was advisory and the policy did not hold; empty when it held."
-        }
-      },
-      "description": "CheckResponse is the verified capability."
     },
     "v1ClientAuthorizationRequest": {
       "type": "object",
@@ -9593,9 +9741,16 @@
         "installationId": {
           "type": "string",
           "description": "The installation id."
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The cap source: the tools this capability is for, by the names the host\nholds their declarations under. An agent's capability is capped by what\nits tools declare: where the host holds a tool declaration for the\nagent, the capability holds no kind or action that none of the tools\nnamed here declares at the audience, and a scope asked beyond them is\nrefused. Empty names every tool the agent declares, so it is still\ncapped: naming tools only narrows. A tool the agent does not declare is\nrefused by name, and so is any tool named for an agent whose host holds\nno declaration.\n\nThe names bind this capability and no other. They are not carried in\nit, so a hop made on it (parent_token) and every Check are capped by the\nunion of ALL the agent's tools at their audience, not by the tools named\nhere: a hop to another audience may hold what any of the agent's tools\ndeclares there. The union is read again at every Check, Issue from a\nparent, AttachResource and AuthorizeTransfer, so a capability issued\nbefore the declaration narrowed is refused on each. A host in the local\nprofile may observe instead of enforce while it rolls the declarations\nout; no other host may."
         }
       },
-      "description": "InstallationRef names an installation acting for itself."
+      "description": "InstallationRef names an installation acting for itself: an agent."
     },
     "v1InstallationStatus": {
       "type": "string",
@@ -9810,6 +9965,10 @@
           "$ref": "#/definitions/v1DelegationRef",
           "description": "A delegation a person granted the module acting (actor): the capability\nis owned by that person and carries the delegation on the module's hop.\nNo live capability is presented: the authority re-checks the delegation\nand what its grantor holds now, so a revoked delegation or a lost role\nstops the next issue, and renewing is issuing again."
         },
+        "synthetic": {
+          "$ref": "#/definitions/v1SyntheticIdentityRef",
+          "description": "A synthetic identity: an unattended test identity with no person\nbehind it, for a smoke test or an evaluation run. actor must\nauthenticate a workload the host allowlisted to mint for it. The\ncapability is owned by the identity and holds what the roles granted\nto it on the audience's installation hold, as a person's would."
+        },
         "audience": {
           "type": "string",
           "description": "The module principal that may consume the capability."
@@ -9837,7 +9996,7 @@
         },
         "actor": {
           "$ref": "#/definitions/v1WorkloadCredential",
-          "description": "The acting workload credential; required with parent_token, delegation,\nand installation. For installation it must name the installed solution."
+          "description": "The acting workload credential; required with parent_token, delegation,\ninstallation and synthetic. For installation it must name the installed\nsolution; for synthetic, a workload allowlisted to mint the identity."
         },
         "operation": {
           "type": "string",
@@ -9865,6 +10024,10 @@
         "context": {
           "$ref": "#/definitions/v1WorkContextV1",
           "description": "The decoded capability, for the holder to read its own claims."
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "True when the capability descends from a synthetic identity's mint: the\nmint itself and every hop made on it. See CheckResponse.synthetic."
         }
       },
       "description": "IssueResponse carries the signed capability and its decoded form."
@@ -10482,7 +10645,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$ref": "#/definitions/v1Notification"
+            "$ref": "#/definitions/saasAccountsV1Notification"
           }
         },
         "nextPageToken": {
@@ -10880,45 +11043,6 @@
       },
       "description": "ModuleEnvelope is one revision of the module envelope: the authority ceiling a\nplatform super_admin writes, which every module principal on this host is\nderived inside. Revisions are append-only; the current ceiling is the\nhighest."
     },
-    "v1Notification": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        },
-        "orgId": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "body": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string"
-        },
-        "actionUrl": {
-          "type": "string",
-          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken."
-        },
-        "readAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "hasAction": {
-          "type": "boolean",
-          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself."
-        }
-      }
-    },
     "v1OAuthCodeAuthentication": {
       "type": "object",
       "properties": {
@@ -10980,7 +11104,7 @@
         },
         "via": {
           "type": "string",
-          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations)."
+          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations); \"dependency\": module is called\nby declarer, acting for itself on the holder's chain, through one service\ndependency declarer declares (declarer, method, binding). Each declared\ndependency is a row of its own, with exactly the scopes it consumes:\napproving the offer approves each row as shown, and no other."
         },
         "scopes": {
           "type": "array",
@@ -11000,6 +11124,18 @@
             "type": "string"
           },
           "description": "The operations of module those scopes are admitted to, by its declared\nmethod policies; one per operation, whatever face serves it."
+        },
+        "declarer": {
+          "type": "string",
+          "description": "With via \"dependency\": the module that declares the dependency, the last\nbefore module on path. Empty on every other row."
+        },
+        "method": {
+          "type": "string",
+          "description": "With via \"dependency\": the method of declarer whose serving consumes\nscopes at module. A holder causes the row only through a call admitted\nto this method."
+        },
+        "binding": {
+          "type": "string",
+          "description": "With via \"dependency\": declarer's binding, addressed to module, the\ndependency goes through."
         }
       },
       "description": "OfferReach is one module a role reaches, one way. Issuance, for a holder\nor for the installation's agent, never carries past it; it is an upper\nbound (resources and owners are checked at each call)."
@@ -11974,6 +12110,10 @@
           "$ref": "#/definitions/v1UserIdentity"
         }
       }
+    },
+    "v1RemoveFixtureTeamMemberResponse": {
+      "type": "object",
+      "description": "RemoveFixtureTeamMemberResponse says the person is no member of the team."
     },
     "v1RenewWorkContextRequest": {
       "type": "object",
@@ -12992,6 +13132,16 @@
         }
       }
     },
+    "v1SyntheticIdentityRef": {
+      "type": "object",
+      "properties": {
+        "identityId": {
+          "type": "string",
+          "description": "The identity, as the host configured it."
+        }
+      },
+      "description": "SyntheticIdentityRef names a synthetic identity the host configured. It is\nnever a member: it is tied to one organization (an organization_id naming\nanother is refused), only its allowlisted workloads mint for it, and it\nsigns in nowhere, so no session carries it. Its id opens with \"synthetic:\",\na namespace no person's, session's or delegation's id is admitted in, so\nnothing is ever minted for a real member and no person can later take an\nid that was a synthetic identity. Every decision the host records for it\nis marked synthetic, and Issue and Check answer `synthetic` for the mint\nand for every hop made on it; a callee reads that answer, not a claim."
+    },
     "v1Team": {
       "type": "object",
       "properties": {
@@ -13756,11 +13906,11 @@
       "properties": {
         "typ": {
           "type": "string",
-          "description": "typ is fixed to \"codefly.work-context/v1\"."
+          "description": "typ is the signature envelope version. The claims fields are shared."
         },
         "algorithm": {
           "type": "string",
-          "description": "algorithm is fixed to \"Ed25519\"."
+          "description": "algorithm names the signature suite bound to typ and the trusted verification key."
         },
         "keyId": {
           "type": "string",

@@ -202,6 +202,61 @@ func (CatalogueObservedVerdict) EnumDescriptor() ([]byte, []int) {
 	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{2}
 }
 
+type AuthoritySuspensionSubjectKind int32
+
+const (
+	AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED  AuthoritySuspensionSubjectKind = 0
+	AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_PERSON       AuthoritySuspensionSubjectKind = 1
+	AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_ORGANIZATION AuthoritySuspensionSubjectKind = 2
+	AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_AGENT        AuthoritySuspensionSubjectKind = 3
+	AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_INSTALLATION AuthoritySuspensionSubjectKind = 4
+)
+
+// Enum value maps for AuthoritySuspensionSubjectKind.
+var (
+	AuthoritySuspensionSubjectKind_name = map[int32]string{
+		0: "AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED",
+		1: "AUTHORITY_SUSPENSION_SUBJECT_KIND_PERSON",
+		2: "AUTHORITY_SUSPENSION_SUBJECT_KIND_ORGANIZATION",
+		3: "AUTHORITY_SUSPENSION_SUBJECT_KIND_AGENT",
+		4: "AUTHORITY_SUSPENSION_SUBJECT_KIND_INSTALLATION",
+	}
+	AuthoritySuspensionSubjectKind_value = map[string]int32{
+		"AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED":  0,
+		"AUTHORITY_SUSPENSION_SUBJECT_KIND_PERSON":       1,
+		"AUTHORITY_SUSPENSION_SUBJECT_KIND_ORGANIZATION": 2,
+		"AUTHORITY_SUSPENSION_SUBJECT_KIND_AGENT":        3,
+		"AUTHORITY_SUSPENSION_SUBJECT_KIND_INSTALLATION": 4,
+	}
+)
+
+func (x AuthoritySuspensionSubjectKind) Enum() *AuthoritySuspensionSubjectKind {
+	p := new(AuthoritySuspensionSubjectKind)
+	*p = x
+	return p
+}
+
+func (x AuthoritySuspensionSubjectKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AuthoritySuspensionSubjectKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_saas_accounts_v1_platform_admin_proto_enumTypes[3].Descriptor()
+}
+
+func (AuthoritySuspensionSubjectKind) Type() protoreflect.EnumType {
+	return &file_saas_accounts_v1_platform_admin_proto_enumTypes[3]
+}
+
+func (x AuthoritySuspensionSubjectKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AuthoritySuspensionSubjectKind.Descriptor instead.
+func (AuthoritySuspensionSubjectKind) EnumDescriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{3}
+}
+
 type SearchUsersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -3574,6 +3629,406 @@ func (x *PutModuleEnvelopeResponse) GetEnvelope() *ModuleEnvelope {
 	return nil
 }
 
+// AuthoritySuspensionSubject names what a suspension stops.
+type AuthoritySuspensionSubject struct {
+	state protoimpl.MessageState         `protogen:"open.v1"`
+	Kind  AuthoritySuspensionSubjectKind `protobuf:"varint,1,opt,name=kind,proto3,enum=saas.accounts.v1.AuthoritySuspensionSubjectKind" json:"kind,omitempty"`
+	// A person's id, an organisation's id, an agent's name (the composed module
+	// or solution it is) or an installation's id.
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// Where the suspension holds. Empty holds a person or an agent in every
+	// organisation, which only the operator may do; an organisation's own is
+	// itself, and an installation's is the one it belongs to.
+	OrganizationId string `protobuf:"bytes,3,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	// Narrows an agent to one release (the generation it was delivered at);
+	// zero is every release.
+	Generation    uint64 `protobuf:"varint,4,opt,name=generation,proto3" json:"generation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthoritySuspensionSubject) Reset() {
+	*x = AuthoritySuspensionSubject{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthoritySuspensionSubject) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthoritySuspensionSubject) ProtoMessage() {}
+
+func (x *AuthoritySuspensionSubject) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthoritySuspensionSubject.ProtoReflect.Descriptor instead.
+func (*AuthoritySuspensionSubject) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *AuthoritySuspensionSubject) GetKind() AuthoritySuspensionSubjectKind {
+	if x != nil {
+		return x.Kind
+	}
+	return AuthoritySuspensionSubjectKind_AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED
+}
+
+func (x *AuthoritySuspensionSubject) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AuthoritySuspensionSubject) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *AuthoritySuspensionSubject) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
+	}
+	return 0
+}
+
+type SuspendAuthoritySubjectRequest struct {
+	state   protoimpl.MessageState      `protogen:"open.v1"`
+	Subject *AuthoritySuspensionSubject `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	// Why, for the journal and for those who may list the suspension; never
+	// told to the refused caller.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SuspendAuthoritySubjectRequest) Reset() {
+	*x = SuspendAuthoritySubjectRequest{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuspendAuthoritySubjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuspendAuthoritySubjectRequest) ProtoMessage() {}
+
+func (x *SuspendAuthoritySubjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuspendAuthoritySubjectRequest.ProtoReflect.Descriptor instead.
+func (*SuspendAuthoritySubjectRequest) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *SuspendAuthoritySubjectRequest) GetSubject() *AuthoritySuspensionSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
+func (x *SuspendAuthoritySubjectRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type ResumeAuthoritySubjectRequest struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Subject       *AuthoritySuspensionSubject `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	Reason        string                      `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResumeAuthoritySubjectRequest) Reset() {
+	*x = ResumeAuthoritySubjectRequest{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResumeAuthoritySubjectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResumeAuthoritySubjectRequest) ProtoMessage() {}
+
+func (x *ResumeAuthoritySubjectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResumeAuthoritySubjectRequest.ProtoReflect.Descriptor instead.
+func (*ResumeAuthoritySubjectRequest) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *ResumeAuthoritySubjectRequest) GetSubject() *AuthoritySuspensionSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
+func (x *ResumeAuthoritySubjectRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// AuthoritySuspension is one use of a kill switch and, once lifted, its history.
+type AuthoritySuspension struct {
+	state        protoimpl.MessageState      `protogen:"open.v1"`
+	SuspensionId string                      `protobuf:"bytes,1,opt,name=suspension_id,json=suspensionId,proto3" json:"suspension_id,omitempty"`
+	Subject      *AuthoritySuspensionSubject `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	Reason       string                      `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The administrator's person id, or the operator's when suspended_by_host.
+	SuspendedBy     string                 `protobuf:"bytes,4,opt,name=suspended_by,json=suspendedBy,proto3" json:"suspended_by,omitempty"`
+	SuspendedByHost bool                   `protobuf:"varint,5,opt,name=suspended_by_host,json=suspendedByHost,proto3" json:"suspended_by_host,omitempty"`
+	SuspendedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=suspended_at,json=suspendedAt,proto3" json:"suspended_at,omitempty"`
+	// Whether it still stands; the fields below are set once it is lifted.
+	Standing      bool                   `protobuf:"varint,7,opt,name=standing,proto3" json:"standing,omitempty"`
+	ResumedBy     string                 `protobuf:"bytes,8,opt,name=resumed_by,json=resumedBy,proto3" json:"resumed_by,omitempty"`
+	ResumedByHost bool                   `protobuf:"varint,9,opt,name=resumed_by_host,json=resumedByHost,proto3" json:"resumed_by_host,omitempty"`
+	ResumedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=resumed_at,json=resumedAt,proto3" json:"resumed_at,omitempty"`
+	ResumeReason  string                 `protobuf:"bytes,11,opt,name=resume_reason,json=resumeReason,proto3" json:"resume_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthoritySuspension) Reset() {
+	*x = AuthoritySuspension{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthoritySuspension) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthoritySuspension) ProtoMessage() {}
+
+func (x *AuthoritySuspension) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthoritySuspension.ProtoReflect.Descriptor instead.
+func (*AuthoritySuspension) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *AuthoritySuspension) GetSuspensionId() string {
+	if x != nil {
+		return x.SuspensionId
+	}
+	return ""
+}
+
+func (x *AuthoritySuspension) GetSubject() *AuthoritySuspensionSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
+func (x *AuthoritySuspension) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *AuthoritySuspension) GetSuspendedBy() string {
+	if x != nil {
+		return x.SuspendedBy
+	}
+	return ""
+}
+
+func (x *AuthoritySuspension) GetSuspendedByHost() bool {
+	if x != nil {
+		return x.SuspendedByHost
+	}
+	return false
+}
+
+func (x *AuthoritySuspension) GetSuspendedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SuspendedAt
+	}
+	return nil
+}
+
+func (x *AuthoritySuspension) GetStanding() bool {
+	if x != nil {
+		return x.Standing
+	}
+	return false
+}
+
+func (x *AuthoritySuspension) GetResumedBy() string {
+	if x != nil {
+		return x.ResumedBy
+	}
+	return ""
+}
+
+func (x *AuthoritySuspension) GetResumedByHost() bool {
+	if x != nil {
+		return x.ResumedByHost
+	}
+	return false
+}
+
+func (x *AuthoritySuspension) GetResumedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ResumedAt
+	}
+	return nil
+}
+
+func (x *AuthoritySuspension) GetResumeReason() string {
+	if x != nil {
+		return x.ResumeReason
+	}
+	return ""
+}
+
+type ListAuthoritySuspensionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One organisation's history, with what holds in every organisation; empty
+	// lists every suspension this host keeps.
+	OrganizationId string `protobuf:"bytes,1,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListAuthoritySuspensionsRequest) Reset() {
+	*x = ListAuthoritySuspensionsRequest{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuthoritySuspensionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuthoritySuspensionsRequest) ProtoMessage() {}
+
+func (x *ListAuthoritySuspensionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuthoritySuspensionsRequest.ProtoReflect.Descriptor instead.
+func (*ListAuthoritySuspensionsRequest) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *ListAuthoritySuspensionsRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+type ListAuthoritySuspensionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Standing and lifted, in the order they were placed.
+	Suspensions   []*AuthoritySuspension `protobuf:"bytes,1,rep,name=suspensions,proto3" json:"suspensions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAuthoritySuspensionsResponse) Reset() {
+	*x = ListAuthoritySuspensionsResponse{}
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAuthoritySuspensionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAuthoritySuspensionsResponse) ProtoMessage() {}
+
+func (x *ListAuthoritySuspensionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_platform_admin_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAuthoritySuspensionsResponse.ProtoReflect.Descriptor instead.
+func (*ListAuthoritySuspensionsResponse) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_platform_admin_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *ListAuthoritySuspensionsResponse) GetSuspensions() []*AuthoritySuspension {
+	if x != nil {
+		return x.Suspensions
+	}
+	return nil
+}
+
 var File_saas_accounts_v1_platform_admin_proto protoreflect.FileDescriptor
 
 const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
@@ -3809,7 +4264,42 @@ const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
 	"\x11expected_revision\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x10expectedRevision\x12'\n" +
 	"\bdocument\x18\x02 \x01(\tB\v\xbaH\br\x06\x10\x01(\x80\x80@R\bdocument\"Y\n" +
 	"\x19PutModuleEnvelopeResponse\x12<\n" +
-	"\benvelope\x18\x01 \x01(\v2 .saas.accounts.v1.ModuleEnvelopeR\benvelope*~\n" +
+	"\benvelope\x18\x01 \x01(\v2 .saas.accounts.v1.ModuleEnvelopeR\benvelope\"\xdc\x01\n" +
+	"\x1aAuthoritySuspensionSubject\x12P\n" +
+	"\x04kind\x18\x01 \x01(\x0e20.saas.accounts.v1.AuthoritySuspensionSubjectKindB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04kind\x12\x1a\n" +
+	"\x02id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x04R\x02id\x120\n" +
+	"\x0forganization_id\x18\x03 \x01(\tB\a\xbaH\x04r\x02\x18@R\x0eorganizationId\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x04 \x01(\x04R\n" +
+	"generation\"\x94\x01\n" +
+	"\x1eSuspendAuthoritySubjectRequest\x12N\n" +
+	"\asubject\x18\x01 \x01(\v2,.saas.accounts.v1.AuthoritySuspensionSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\x12\"\n" +
+	"\x06reason\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\bR\x06reason\"\x91\x01\n" +
+	"\x1dResumeAuthoritySubjectRequest\x12N\n" +
+	"\asubject\x18\x01 \x01(\v2,.saas.accounts.v1.AuthoritySuspensionSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\x12 \n" +
+	"\x06reason\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x06reason\"\xeb\x03\n" +
+	"\x13AuthoritySuspension\x12#\n" +
+	"\rsuspension_id\x18\x01 \x01(\tR\fsuspensionId\x12F\n" +
+	"\asubject\x18\x02 \x01(\v2,.saas.accounts.v1.AuthoritySuspensionSubjectR\asubject\x12\x16\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\x12!\n" +
+	"\fsuspended_by\x18\x04 \x01(\tR\vsuspendedBy\x12*\n" +
+	"\x11suspended_by_host\x18\x05 \x01(\bR\x0fsuspendedByHost\x12=\n" +
+	"\fsuspended_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vsuspendedAt\x12\x1a\n" +
+	"\bstanding\x18\a \x01(\bR\bstanding\x12\x1d\n" +
+	"\n" +
+	"resumed_by\x18\b \x01(\tR\tresumedBy\x12&\n" +
+	"\x0fresumed_by_host\x18\t \x01(\bR\rresumedByHost\x129\n" +
+	"\n" +
+	"resumed_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tresumedAt\x12#\n" +
+	"\rresume_reason\x18\v \x01(\tR\fresumeReason\"S\n" +
+	"\x1fListAuthoritySuspensionsRequest\x120\n" +
+	"\x0forganization_id\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x18@R\x0eorganizationId\"k\n" +
+	" ListAuthoritySuspensionsResponse\x12G\n" +
+	"\vsuspensions\x18\x01 \x03(\v2%.saas.accounts.v1.AuthoritySuspensionR\vsuspensions*~\n" +
 	"\x12CatalogueEntryKind\x12$\n" +
 	" CATALOGUE_ENTRY_KIND_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bCATALOGUE_ENTRY_KIND_MODULE\x10\x01\x12!\n" +
@@ -3823,7 +4313,13 @@ const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
 	"&CATALOGUE_OBSERVED_VERDICT_UNSPECIFIED\x10\x00\x121\n" +
 	"-CATALOGUE_OBSERVED_VERDICT_RUNNING_AUTHORIZED\x10\x01\x12.\n" +
 	"*CATALOGUE_OBSERVED_VERDICT_RUNNING_DIFFERS\x10\x02\x123\n" +
-	"/CATALOGUE_OBSERVED_VERDICT_RUNNING_UNAUTHORIZED\x10\x032\xa5 \n" +
+	"/CATALOGUE_OBSERVED_VERDICT_RUNNING_UNAUTHORIZED\x10\x03*\x96\x02\n" +
+	"\x1eAuthoritySuspensionSubjectKind\x121\n" +
+	"-AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED\x10\x00\x12,\n" +
+	"(AUTHORITY_SUSPENSION_SUBJECT_KIND_PERSON\x10\x01\x122\n" +
+	".AUTHORITY_SUSPENSION_SUBJECT_KIND_ORGANIZATION\x10\x02\x12+\n" +
+	"'AUTHORITY_SUSPENSION_SUBJECT_KIND_AGENT\x10\x03\x122\n" +
+	".AUTHORITY_SUSPENSION_SUBJECT_KIND_INSTALLATION\x10\x042\xa7$\n" +
 	"\x14PlatformAdminService\x12\x8e\x01\n" +
 	"\vSearchUsers\x12$.saas.accounts.v1.SearchUsersRequest\x1a%.saas.accounts.v1.SearchUsersResponse\"2\xc2\xf3\x18\x14\b\x02\x10\x010\x01:\x02\x10\x01@\x01H\x05P\x03X\x03`\x03\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/platform/users\x12\xab\x01\n" +
 	"\vSuspendUser\x12$.saas.accounts.v1.SuspendUserRequest\x1a\x16.google.protobuf.Empty\"^\xc2\xf3\x18+\b\x02\x10\x010\x01:\x17\n" +
@@ -3858,7 +4354,12 @@ const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
 	"\x15ListPlatformCatalogue\x12..saas.accounts.v1.ListPlatformCatalogueRequest\x1a/.saas.accounts.v1.ListPlatformCatalogueResponse\"6\xc2\xf3\x18\x14\b\x02\x10\x010\x01:\x02\x10\x01@\x01H\x05P\x03X\x03`\x05\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/platform/catalogue\x12\xc0\x01\n" +
 	"\x11GetModuleEnvelope\x12*.saas.accounts.v1.GetModuleEnvelopeRequest\x1a+.saas.accounts.v1.GetModuleEnvelopeResponse\"R\xc2\xf3\x18*\b\x02\x10\x01\"\x14module_envelope:read0\x01:\x02\x10\x01@\x01H\x05P\x03X\x03`\x05\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/platform/module-envelope\x12\xed\x01\n" +
 	"\x11PutModuleEnvelope\x12*.saas.accounts.v1.PutModuleEnvelopeRequest\x1a+.saas.accounts.v1.PutModuleEnvelopeResponse\"\x7f\xc2\xf3\x18T\b\x02\x10\x01\"\x15module_envelope:write0\x03:)\n" +
-	"%saas.platform.module_envelope_written\x10\x02@\x01H\x05P\x03X\x03`\x05x\x02\x82\xd3\xe4\x93\x02!:\x01*\x1a\x1c/v1/platform/module-envelopeB\xba\x01\n" +
+	"%saas.platform.module_envelope_written\x10\x02@\x01H\x05P\x03X\x03`\x05x\x02\x82\xd3\xe4\x93\x02!:\x01*\x1a\x1c/v1/platform/module-envelope\x12\xb0\x01\n" +
+	"\x17SuspendAuthoritySubject\x120.saas.accounts.v1.SuspendAuthoritySubjectRequest\x1a%.saas.accounts.v1.AuthoritySuspension\"<\xc2\xf3\x188\b\x02\x10\x010\x03:$\n" +
+	" saas.authority.suspension_placed\x10\x02@\x01H\x05P\x03X\x03`\x05x\x02\x12\xae\x01\n" +
+	"\x16ResumeAuthoritySubject\x12/.saas.accounts.v1.ResumeAuthoritySubjectRequest\x1a%.saas.accounts.v1.AuthoritySuspension\"<\xc2\xf3\x188\b\x02\x10\x010\x03:$\n" +
+	" saas.authority.suspension_lifted\x10\x02@\x01H\x05P\x03X\x03`\x05x\x02\x12\x9b\x01\n" +
+	"\x18ListAuthoritySuspensions\x121.saas.accounts.v1.ListAuthoritySuspensionsRequest\x1a2.saas.accounts.v1.ListAuthoritySuspensionsResponse\"\x18\xc2\xf3\x18\x14\b\x02\x10\x010\x01:\x02\x10\x01@\x01H\x05P\x03X\x03`\x05B\xba\x01\n" +
 	"\x14com.saas.accounts.v1B\x12PlatformAdminProtoP\x01Z,accounts/pkg/gen/saas/accounts/v1;accountsv1\xa2\x02\x03SAX\xaa\x02\x10Saas.Accounts.V1\xca\x02\x10Saas\\Accounts\\V1\xe2\x02\x1cSaas\\Accounts\\V1\\GPBMetadata\xea\x02\x12Saas::Accounts::V1b\x06proto3"
 
 var (
@@ -3873,191 +4374,211 @@ func file_saas_accounts_v1_platform_admin_proto_rawDescGZIP() []byte {
 	return file_saas_accounts_v1_platform_admin_proto_rawDescData
 }
 
-var file_saas_accounts_v1_platform_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_saas_accounts_v1_platform_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
+var file_saas_accounts_v1_platform_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_saas_accounts_v1_platform_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
 var file_saas_accounts_v1_platform_admin_proto_goTypes = []any{
 	(CatalogueEntryKind)(0),                    // 0: saas.accounts.v1.CatalogueEntryKind
 	(CatalogueGapReason)(0),                    // 1: saas.accounts.v1.CatalogueGapReason
 	(CatalogueObservedVerdict)(0),              // 2: saas.accounts.v1.CatalogueObservedVerdict
-	(*SearchUsersRequest)(nil),                 // 3: saas.accounts.v1.SearchUsersRequest
-	(*SearchUsersResponse)(nil),                // 4: saas.accounts.v1.SearchUsersResponse
-	(*ListAllOrganizationsRequest)(nil),        // 5: saas.accounts.v1.ListAllOrganizationsRequest
-	(*PlatformOrganization)(nil),               // 6: saas.accounts.v1.PlatformOrganization
-	(*ListAllOrganizationsResponse)(nil),       // 7: saas.accounts.v1.ListAllOrganizationsResponse
-	(*GetOrganizationRosterRequest)(nil),       // 8: saas.accounts.v1.GetOrganizationRosterRequest
-	(*GetOrganizationRosterResponse)(nil),      // 9: saas.accounts.v1.GetOrganizationRosterResponse
-	(*SuspendUserRequest)(nil),                 // 10: saas.accounts.v1.SuspendUserRequest
-	(*UnsuspendUserRequest)(nil),               // 11: saas.accounts.v1.UnsuspendUserRequest
-	(*ImpersonateUserRequest)(nil),             // 12: saas.accounts.v1.ImpersonateUserRequest
-	(*ImpersonateUserResponse)(nil),            // 13: saas.accounts.v1.ImpersonateUserResponse
-	(*StopImpersonationRequest)(nil),           // 14: saas.accounts.v1.StopImpersonationRequest
-	(*StopImpersonationResponse)(nil),          // 15: saas.accounts.v1.StopImpersonationResponse
-	(*ListActiveSessionsRequest)(nil),          // 16: saas.accounts.v1.ListActiveSessionsRequest
-	(*SessionInfo)(nil),                        // 17: saas.accounts.v1.SessionInfo
-	(*ListActiveSessionsResponse)(nil),         // 18: saas.accounts.v1.ListActiveSessionsResponse
-	(*RevokeSessionRequest)(nil),               // 19: saas.accounts.v1.RevokeSessionRequest
-	(*GetOrgEntitlementsRequest)(nil),          // 20: saas.accounts.v1.GetOrgEntitlementsRequest
-	(*GetOrgEntitlementsResponse)(nil),         // 21: saas.accounts.v1.GetOrgEntitlementsResponse
-	(*EntitlementInfo)(nil),                    // 22: saas.accounts.v1.EntitlementInfo
-	(*OverrideEntitlementRequest)(nil),         // 23: saas.accounts.v1.OverrideEntitlementRequest
-	(*OverrideEntitlementResponse)(nil),        // 24: saas.accounts.v1.OverrideEntitlementResponse
-	(*GrantPlatformRoleRequest)(nil),           // 25: saas.accounts.v1.GrantPlatformRoleRequest
-	(*RevokePlatformRoleRequest)(nil),          // 26: saas.accounts.v1.RevokePlatformRoleRequest
-	(*ListPlatformAdminsRequest)(nil),          // 27: saas.accounts.v1.ListPlatformAdminsRequest
-	(*PlatformAdminEntry)(nil),                 // 28: saas.accounts.v1.PlatformAdminEntry
-	(*ListPlatformAdminsResponse)(nil),         // 29: saas.accounts.v1.ListPlatformAdminsResponse
-	(*CatalogueGap)(nil),                       // 30: saas.accounts.v1.CatalogueGap
-	(*CatalogueRelease)(nil),                   // 31: saas.accounts.v1.CatalogueRelease
-	(*CatalogueDesired)(nil),                   // 32: saas.accounts.v1.CatalogueDesired
-	(*CatalogueAuthorization)(nil),             // 33: saas.accounts.v1.CatalogueAuthorization
-	(*CatalogueNotAuthorized)(nil),             // 34: saas.accounts.v1.CatalogueNotAuthorized
-	(*CatalogueAuthorized)(nil),                // 35: saas.accounts.v1.CatalogueAuthorized
-	(*CatalogueApplied)(nil),                   // 36: saas.accounts.v1.CatalogueApplied
-	(*CatalogueObservedExecution)(nil),         // 37: saas.accounts.v1.CatalogueObservedExecution
-	(*CatalogueObserved)(nil),                  // 38: saas.accounts.v1.CatalogueObserved
-	(*CatalogueWithdrawing)(nil),               // 39: saas.accounts.v1.CatalogueWithdrawing
-	(*CatalogueRetired)(nil),                   // 40: saas.accounts.v1.CatalogueRetired
-	(*CatalogueInstallation)(nil),              // 41: saas.accounts.v1.CatalogueInstallation
-	(*CatalogueEntry)(nil),                     // 42: saas.accounts.v1.CatalogueEntry
-	(*ListPlatformCatalogueRequest)(nil),       // 43: saas.accounts.v1.ListPlatformCatalogueRequest
-	(*ListPlatformCatalogueResponse)(nil),      // 44: saas.accounts.v1.ListPlatformCatalogueResponse
-	(*ModuleEnvelope)(nil),                     // 45: saas.accounts.v1.ModuleEnvelope
-	(*GetModuleEnvelopeRequest)(nil),           // 46: saas.accounts.v1.GetModuleEnvelopeRequest
-	(*GetModuleEnvelopeResponse)(nil),          // 47: saas.accounts.v1.GetModuleEnvelopeResponse
-	(*ModuleAuthorityRequest)(nil),             // 48: saas.accounts.v1.ModuleAuthorityRequest
-	(*PutModuleEnvelopeRequest)(nil),           // 49: saas.accounts.v1.PutModuleEnvelopeRequest
-	(*PutModuleEnvelopeResponse)(nil),          // 50: saas.accounts.v1.PutModuleEnvelopeResponse
-	nil,                                        // 51: saas.accounts.v1.SessionInfo.DeviceInfoEntry
-	nil,                                        // 52: saas.accounts.v1.CatalogueObservedExecution.ContainerImageDigestsEntry
-	nil,                                        // 53: saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
-	(*User)(nil),                               // 54: saas.accounts.v1.User
-	(*Organization)(nil),                       // 55: saas.accounts.v1.Organization
-	(*OrgMembership)(nil),                      // 56: saas.accounts.v1.OrgMembership
-	(*timestamppb.Timestamp)(nil),              // 57: google.protobuf.Timestamp
-	(*Installation)(nil),                       // 58: saas.accounts.v1.Installation
-	(*CollectionReadGrant)(nil),                // 59: saas.accounts.v1.CollectionReadGrant
-	(*SolutionRegistration)(nil),               // 60: saas.accounts.v1.SolutionRegistration
-	(*v1.GetJobOperationsRequest)(nil),         // 61: saas.jobs.v1.GetJobOperationsRequest
-	(*v1.ListJobsRequest)(nil),                 // 62: saas.jobs.v1.ListJobsRequest
-	(*v1.GetJobRequest)(nil),                   // 63: saas.jobs.v1.GetJobRequest
-	(*v1.ReplayJobRequest)(nil),                // 64: saas.jobs.v1.ReplayJobRequest
-	(*v11.GetEventOperationsRequest)(nil),      // 65: saas.events.v1.GetEventOperationsRequest
-	(*v11.ListEventSubscriptionsRequest)(nil),  // 66: saas.events.v1.ListEventSubscriptionsRequest
-	(*emptypb.Empty)(nil),                      // 67: google.protobuf.Empty
-	(*v1.GetJobOperationsResponse)(nil),        // 68: saas.jobs.v1.GetJobOperationsResponse
-	(*v1.ListJobsResponse)(nil),                // 69: saas.jobs.v1.ListJobsResponse
-	(*v1.GetJobResponse)(nil),                  // 70: saas.jobs.v1.GetJobResponse
-	(*v1.ReplayJobResponse)(nil),               // 71: saas.jobs.v1.ReplayJobResponse
-	(*v11.GetEventOperationsResponse)(nil),     // 72: saas.events.v1.GetEventOperationsResponse
-	(*v11.ListEventSubscriptionsResponse)(nil), // 73: saas.events.v1.ListEventSubscriptionsResponse
+	(AuthoritySuspensionSubjectKind)(0),        // 3: saas.accounts.v1.AuthoritySuspensionSubjectKind
+	(*SearchUsersRequest)(nil),                 // 4: saas.accounts.v1.SearchUsersRequest
+	(*SearchUsersResponse)(nil),                // 5: saas.accounts.v1.SearchUsersResponse
+	(*ListAllOrganizationsRequest)(nil),        // 6: saas.accounts.v1.ListAllOrganizationsRequest
+	(*PlatformOrganization)(nil),               // 7: saas.accounts.v1.PlatformOrganization
+	(*ListAllOrganizationsResponse)(nil),       // 8: saas.accounts.v1.ListAllOrganizationsResponse
+	(*GetOrganizationRosterRequest)(nil),       // 9: saas.accounts.v1.GetOrganizationRosterRequest
+	(*GetOrganizationRosterResponse)(nil),      // 10: saas.accounts.v1.GetOrganizationRosterResponse
+	(*SuspendUserRequest)(nil),                 // 11: saas.accounts.v1.SuspendUserRequest
+	(*UnsuspendUserRequest)(nil),               // 12: saas.accounts.v1.UnsuspendUserRequest
+	(*ImpersonateUserRequest)(nil),             // 13: saas.accounts.v1.ImpersonateUserRequest
+	(*ImpersonateUserResponse)(nil),            // 14: saas.accounts.v1.ImpersonateUserResponse
+	(*StopImpersonationRequest)(nil),           // 15: saas.accounts.v1.StopImpersonationRequest
+	(*StopImpersonationResponse)(nil),          // 16: saas.accounts.v1.StopImpersonationResponse
+	(*ListActiveSessionsRequest)(nil),          // 17: saas.accounts.v1.ListActiveSessionsRequest
+	(*SessionInfo)(nil),                        // 18: saas.accounts.v1.SessionInfo
+	(*ListActiveSessionsResponse)(nil),         // 19: saas.accounts.v1.ListActiveSessionsResponse
+	(*RevokeSessionRequest)(nil),               // 20: saas.accounts.v1.RevokeSessionRequest
+	(*GetOrgEntitlementsRequest)(nil),          // 21: saas.accounts.v1.GetOrgEntitlementsRequest
+	(*GetOrgEntitlementsResponse)(nil),         // 22: saas.accounts.v1.GetOrgEntitlementsResponse
+	(*EntitlementInfo)(nil),                    // 23: saas.accounts.v1.EntitlementInfo
+	(*OverrideEntitlementRequest)(nil),         // 24: saas.accounts.v1.OverrideEntitlementRequest
+	(*OverrideEntitlementResponse)(nil),        // 25: saas.accounts.v1.OverrideEntitlementResponse
+	(*GrantPlatformRoleRequest)(nil),           // 26: saas.accounts.v1.GrantPlatformRoleRequest
+	(*RevokePlatformRoleRequest)(nil),          // 27: saas.accounts.v1.RevokePlatformRoleRequest
+	(*ListPlatformAdminsRequest)(nil),          // 28: saas.accounts.v1.ListPlatformAdminsRequest
+	(*PlatformAdminEntry)(nil),                 // 29: saas.accounts.v1.PlatformAdminEntry
+	(*ListPlatformAdminsResponse)(nil),         // 30: saas.accounts.v1.ListPlatformAdminsResponse
+	(*CatalogueGap)(nil),                       // 31: saas.accounts.v1.CatalogueGap
+	(*CatalogueRelease)(nil),                   // 32: saas.accounts.v1.CatalogueRelease
+	(*CatalogueDesired)(nil),                   // 33: saas.accounts.v1.CatalogueDesired
+	(*CatalogueAuthorization)(nil),             // 34: saas.accounts.v1.CatalogueAuthorization
+	(*CatalogueNotAuthorized)(nil),             // 35: saas.accounts.v1.CatalogueNotAuthorized
+	(*CatalogueAuthorized)(nil),                // 36: saas.accounts.v1.CatalogueAuthorized
+	(*CatalogueApplied)(nil),                   // 37: saas.accounts.v1.CatalogueApplied
+	(*CatalogueObservedExecution)(nil),         // 38: saas.accounts.v1.CatalogueObservedExecution
+	(*CatalogueObserved)(nil),                  // 39: saas.accounts.v1.CatalogueObserved
+	(*CatalogueWithdrawing)(nil),               // 40: saas.accounts.v1.CatalogueWithdrawing
+	(*CatalogueRetired)(nil),                   // 41: saas.accounts.v1.CatalogueRetired
+	(*CatalogueInstallation)(nil),              // 42: saas.accounts.v1.CatalogueInstallation
+	(*CatalogueEntry)(nil),                     // 43: saas.accounts.v1.CatalogueEntry
+	(*ListPlatformCatalogueRequest)(nil),       // 44: saas.accounts.v1.ListPlatformCatalogueRequest
+	(*ListPlatformCatalogueResponse)(nil),      // 45: saas.accounts.v1.ListPlatformCatalogueResponse
+	(*ModuleEnvelope)(nil),                     // 46: saas.accounts.v1.ModuleEnvelope
+	(*GetModuleEnvelopeRequest)(nil),           // 47: saas.accounts.v1.GetModuleEnvelopeRequest
+	(*GetModuleEnvelopeResponse)(nil),          // 48: saas.accounts.v1.GetModuleEnvelopeResponse
+	(*ModuleAuthorityRequest)(nil),             // 49: saas.accounts.v1.ModuleAuthorityRequest
+	(*PutModuleEnvelopeRequest)(nil),           // 50: saas.accounts.v1.PutModuleEnvelopeRequest
+	(*PutModuleEnvelopeResponse)(nil),          // 51: saas.accounts.v1.PutModuleEnvelopeResponse
+	(*AuthoritySuspensionSubject)(nil),         // 52: saas.accounts.v1.AuthoritySuspensionSubject
+	(*SuspendAuthoritySubjectRequest)(nil),     // 53: saas.accounts.v1.SuspendAuthoritySubjectRequest
+	(*ResumeAuthoritySubjectRequest)(nil),      // 54: saas.accounts.v1.ResumeAuthoritySubjectRequest
+	(*AuthoritySuspension)(nil),                // 55: saas.accounts.v1.AuthoritySuspension
+	(*ListAuthoritySuspensionsRequest)(nil),    // 56: saas.accounts.v1.ListAuthoritySuspensionsRequest
+	(*ListAuthoritySuspensionsResponse)(nil),   // 57: saas.accounts.v1.ListAuthoritySuspensionsResponse
+	nil,                                        // 58: saas.accounts.v1.SessionInfo.DeviceInfoEntry
+	nil,                                        // 59: saas.accounts.v1.CatalogueObservedExecution.ContainerImageDigestsEntry
+	nil,                                        // 60: saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
+	(*User)(nil),                               // 61: saas.accounts.v1.User
+	(*Organization)(nil),                       // 62: saas.accounts.v1.Organization
+	(*OrgMembership)(nil),                      // 63: saas.accounts.v1.OrgMembership
+	(*timestamppb.Timestamp)(nil),              // 64: google.protobuf.Timestamp
+	(*Installation)(nil),                       // 65: saas.accounts.v1.Installation
+	(*CollectionReadGrant)(nil),                // 66: saas.accounts.v1.CollectionReadGrant
+	(*SolutionRegistration)(nil),               // 67: saas.accounts.v1.SolutionRegistration
+	(*v1.GetJobOperationsRequest)(nil),         // 68: saas.jobs.v1.GetJobOperationsRequest
+	(*v1.ListJobsRequest)(nil),                 // 69: saas.jobs.v1.ListJobsRequest
+	(*v1.GetJobRequest)(nil),                   // 70: saas.jobs.v1.GetJobRequest
+	(*v1.ReplayJobRequest)(nil),                // 71: saas.jobs.v1.ReplayJobRequest
+	(*v11.GetEventOperationsRequest)(nil),      // 72: saas.events.v1.GetEventOperationsRequest
+	(*v11.ListEventSubscriptionsRequest)(nil),  // 73: saas.events.v1.ListEventSubscriptionsRequest
+	(*emptypb.Empty)(nil),                      // 74: google.protobuf.Empty
+	(*v1.GetJobOperationsResponse)(nil),        // 75: saas.jobs.v1.GetJobOperationsResponse
+	(*v1.ListJobsResponse)(nil),                // 76: saas.jobs.v1.ListJobsResponse
+	(*v1.GetJobResponse)(nil),                  // 77: saas.jobs.v1.GetJobResponse
+	(*v1.ReplayJobResponse)(nil),               // 78: saas.jobs.v1.ReplayJobResponse
+	(*v11.GetEventOperationsResponse)(nil),     // 79: saas.events.v1.GetEventOperationsResponse
+	(*v11.ListEventSubscriptionsResponse)(nil), // 80: saas.events.v1.ListEventSubscriptionsResponse
 }
 var file_saas_accounts_v1_platform_admin_proto_depIdxs = []int32{
-	54, // 0: saas.accounts.v1.SearchUsersResponse.users:type_name -> saas.accounts.v1.User
-	55, // 1: saas.accounts.v1.PlatformOrganization.organization:type_name -> saas.accounts.v1.Organization
-	6,  // 2: saas.accounts.v1.ListAllOrganizationsResponse.organizations:type_name -> saas.accounts.v1.PlatformOrganization
-	56, // 3: saas.accounts.v1.GetOrganizationRosterResponse.members:type_name -> saas.accounts.v1.OrgMembership
-	51, // 4: saas.accounts.v1.SessionInfo.device_info:type_name -> saas.accounts.v1.SessionInfo.DeviceInfoEntry
-	57, // 5: saas.accounts.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
-	57, // 6: saas.accounts.v1.SessionInfo.last_active_at:type_name -> google.protobuf.Timestamp
-	57, // 7: saas.accounts.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
-	57, // 8: saas.accounts.v1.SessionInfo.idle_expires_at:type_name -> google.protobuf.Timestamp
-	17, // 9: saas.accounts.v1.ListActiveSessionsResponse.sessions:type_name -> saas.accounts.v1.SessionInfo
-	22, // 10: saas.accounts.v1.GetOrgEntitlementsResponse.entitlements:type_name -> saas.accounts.v1.EntitlementInfo
-	57, // 11: saas.accounts.v1.PlatformAdminEntry.granted_at:type_name -> google.protobuf.Timestamp
-	28, // 12: saas.accounts.v1.ListPlatformAdminsResponse.admins:type_name -> saas.accounts.v1.PlatformAdminEntry
+	61, // 0: saas.accounts.v1.SearchUsersResponse.users:type_name -> saas.accounts.v1.User
+	62, // 1: saas.accounts.v1.PlatformOrganization.organization:type_name -> saas.accounts.v1.Organization
+	7,  // 2: saas.accounts.v1.ListAllOrganizationsResponse.organizations:type_name -> saas.accounts.v1.PlatformOrganization
+	63, // 3: saas.accounts.v1.GetOrganizationRosterResponse.members:type_name -> saas.accounts.v1.OrgMembership
+	58, // 4: saas.accounts.v1.SessionInfo.device_info:type_name -> saas.accounts.v1.SessionInfo.DeviceInfoEntry
+	64, // 5: saas.accounts.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	64, // 6: saas.accounts.v1.SessionInfo.last_active_at:type_name -> google.protobuf.Timestamp
+	64, // 7: saas.accounts.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	64, // 8: saas.accounts.v1.SessionInfo.idle_expires_at:type_name -> google.protobuf.Timestamp
+	18, // 9: saas.accounts.v1.ListActiveSessionsResponse.sessions:type_name -> saas.accounts.v1.SessionInfo
+	23, // 10: saas.accounts.v1.GetOrgEntitlementsResponse.entitlements:type_name -> saas.accounts.v1.EntitlementInfo
+	64, // 11: saas.accounts.v1.PlatformAdminEntry.granted_at:type_name -> google.protobuf.Timestamp
+	29, // 12: saas.accounts.v1.ListPlatformAdminsResponse.admins:type_name -> saas.accounts.v1.PlatformAdminEntry
 	1,  // 13: saas.accounts.v1.CatalogueGap.reason:type_name -> saas.accounts.v1.CatalogueGapReason
-	30, // 14: saas.accounts.v1.CatalogueDesired.declared_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
-	31, // 15: saas.accounts.v1.CatalogueDesired.declared_release:type_name -> saas.accounts.v1.CatalogueRelease
-	30, // 16: saas.accounts.v1.CatalogueDesired.declared_release_gap:type_name -> saas.accounts.v1.CatalogueGap
-	33, // 17: saas.accounts.v1.CatalogueAuthorized.authorization:type_name -> saas.accounts.v1.CatalogueAuthorization
-	34, // 18: saas.accounts.v1.CatalogueAuthorized.not_authorized:type_name -> saas.accounts.v1.CatalogueNotAuthorized
-	30, // 19: saas.accounts.v1.CatalogueAuthorized.authorization_gap:type_name -> saas.accounts.v1.CatalogueGap
-	30, // 20: saas.accounts.v1.CatalogueApplied.applied_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
-	52, // 21: saas.accounts.v1.CatalogueObservedExecution.container_image_digests:type_name -> saas.accounts.v1.CatalogueObservedExecution.ContainerImageDigestsEntry
-	30, // 22: saas.accounts.v1.CatalogueObserved.observed_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
-	57, // 23: saas.accounts.v1.CatalogueObserved.observed_at:type_name -> google.protobuf.Timestamp
-	30, // 24: saas.accounts.v1.CatalogueObserved.observation_freshness_gap:type_name -> saas.accounts.v1.CatalogueGap
-	37, // 25: saas.accounts.v1.CatalogueObserved.observed_execution:type_name -> saas.accounts.v1.CatalogueObservedExecution
-	30, // 26: saas.accounts.v1.CatalogueObserved.observed_execution_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 14: saas.accounts.v1.CatalogueDesired.declared_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
+	32, // 15: saas.accounts.v1.CatalogueDesired.declared_release:type_name -> saas.accounts.v1.CatalogueRelease
+	31, // 16: saas.accounts.v1.CatalogueDesired.declared_release_gap:type_name -> saas.accounts.v1.CatalogueGap
+	34, // 17: saas.accounts.v1.CatalogueAuthorized.authorization:type_name -> saas.accounts.v1.CatalogueAuthorization
+	35, // 18: saas.accounts.v1.CatalogueAuthorized.not_authorized:type_name -> saas.accounts.v1.CatalogueNotAuthorized
+	31, // 19: saas.accounts.v1.CatalogueAuthorized.authorization_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 20: saas.accounts.v1.CatalogueApplied.applied_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
+	59, // 21: saas.accounts.v1.CatalogueObservedExecution.container_image_digests:type_name -> saas.accounts.v1.CatalogueObservedExecution.ContainerImageDigestsEntry
+	31, // 22: saas.accounts.v1.CatalogueObserved.observed_revision_gap:type_name -> saas.accounts.v1.CatalogueGap
+	64, // 23: saas.accounts.v1.CatalogueObserved.observed_at:type_name -> google.protobuf.Timestamp
+	31, // 24: saas.accounts.v1.CatalogueObserved.observation_freshness_gap:type_name -> saas.accounts.v1.CatalogueGap
+	38, // 25: saas.accounts.v1.CatalogueObserved.observed_execution:type_name -> saas.accounts.v1.CatalogueObservedExecution
+	31, // 26: saas.accounts.v1.CatalogueObserved.observed_execution_gap:type_name -> saas.accounts.v1.CatalogueGap
 	2,  // 27: saas.accounts.v1.CatalogueObserved.verdict:type_name -> saas.accounts.v1.CatalogueObservedVerdict
-	30, // 28: saas.accounts.v1.CatalogueObserved.verdict_gap:type_name -> saas.accounts.v1.CatalogueGap
-	30, // 29: saas.accounts.v1.CatalogueWithdrawing.withdrawal_state_gap:type_name -> saas.accounts.v1.CatalogueGap
-	30, // 30: saas.accounts.v1.CatalogueWithdrawing.credential_revocation_state_gap:type_name -> saas.accounts.v1.CatalogueGap
-	30, // 31: saas.accounts.v1.CatalogueRetired.retirement_state_gap:type_name -> saas.accounts.v1.CatalogueGap
-	58, // 32: saas.accounts.v1.CatalogueInstallation.installation:type_name -> saas.accounts.v1.Installation
-	31, // 33: saas.accounts.v1.CatalogueInstallation.agent_release:type_name -> saas.accounts.v1.CatalogueRelease
-	30, // 34: saas.accounts.v1.CatalogueInstallation.agent_release_gap:type_name -> saas.accounts.v1.CatalogueGap
-	30, // 35: saas.accounts.v1.CatalogueInstallation.revision_gap:type_name -> saas.accounts.v1.CatalogueGap
-	59, // 36: saas.accounts.v1.CatalogueInstallation.granted_teams:type_name -> saas.accounts.v1.CollectionReadGrant
-	59, // 37: saas.accounts.v1.CatalogueInstallation.inherited_teams:type_name -> saas.accounts.v1.CollectionReadGrant
+	31, // 28: saas.accounts.v1.CatalogueObserved.verdict_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 29: saas.accounts.v1.CatalogueWithdrawing.withdrawal_state_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 30: saas.accounts.v1.CatalogueWithdrawing.credential_revocation_state_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 31: saas.accounts.v1.CatalogueRetired.retirement_state_gap:type_name -> saas.accounts.v1.CatalogueGap
+	65, // 32: saas.accounts.v1.CatalogueInstallation.installation:type_name -> saas.accounts.v1.Installation
+	32, // 33: saas.accounts.v1.CatalogueInstallation.agent_release:type_name -> saas.accounts.v1.CatalogueRelease
+	31, // 34: saas.accounts.v1.CatalogueInstallation.agent_release_gap:type_name -> saas.accounts.v1.CatalogueGap
+	31, // 35: saas.accounts.v1.CatalogueInstallation.revision_gap:type_name -> saas.accounts.v1.CatalogueGap
+	66, // 36: saas.accounts.v1.CatalogueInstallation.granted_teams:type_name -> saas.accounts.v1.CollectionReadGrant
+	66, // 37: saas.accounts.v1.CatalogueInstallation.inherited_teams:type_name -> saas.accounts.v1.CollectionReadGrant
 	0,  // 38: saas.accounts.v1.CatalogueEntry.kind:type_name -> saas.accounts.v1.CatalogueEntryKind
-	30, // 39: saas.accounts.v1.CatalogueEntry.publisher_gap:type_name -> saas.accounts.v1.CatalogueGap
-	32, // 40: saas.accounts.v1.CatalogueEntry.desired:type_name -> saas.accounts.v1.CatalogueDesired
-	35, // 41: saas.accounts.v1.CatalogueEntry.authorized:type_name -> saas.accounts.v1.CatalogueAuthorized
-	36, // 42: saas.accounts.v1.CatalogueEntry.applied:type_name -> saas.accounts.v1.CatalogueApplied
-	38, // 43: saas.accounts.v1.CatalogueEntry.observed:type_name -> saas.accounts.v1.CatalogueObserved
-	39, // 44: saas.accounts.v1.CatalogueEntry.withdrawing:type_name -> saas.accounts.v1.CatalogueWithdrawing
-	40, // 45: saas.accounts.v1.CatalogueEntry.retired:type_name -> saas.accounts.v1.CatalogueRetired
-	30, // 46: saas.accounts.v1.CatalogueEntry.build_size_gap:type_name -> saas.accounts.v1.CatalogueGap
-	60, // 47: saas.accounts.v1.CatalogueEntry.registration:type_name -> saas.accounts.v1.SolutionRegistration
-	41, // 48: saas.accounts.v1.CatalogueEntry.installations:type_name -> saas.accounts.v1.CatalogueInstallation
-	42, // 49: saas.accounts.v1.ListPlatformCatalogueResponse.entries:type_name -> saas.accounts.v1.CatalogueEntry
-	53, // 50: saas.accounts.v1.ListPlatformCatalogueResponse.approved_inventories:type_name -> saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
-	57, // 51: saas.accounts.v1.ModuleEnvelope.written_at:type_name -> google.protobuf.Timestamp
-	45, // 52: saas.accounts.v1.GetModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
-	48, // 53: saas.accounts.v1.GetModuleEnvelopeResponse.requested:type_name -> saas.accounts.v1.ModuleAuthorityRequest
-	45, // 54: saas.accounts.v1.PutModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
-	3,  // 55: saas.accounts.v1.PlatformAdminService.SearchUsers:input_type -> saas.accounts.v1.SearchUsersRequest
-	10, // 56: saas.accounts.v1.PlatformAdminService.SuspendUser:input_type -> saas.accounts.v1.SuspendUserRequest
-	11, // 57: saas.accounts.v1.PlatformAdminService.UnsuspendUser:input_type -> saas.accounts.v1.UnsuspendUserRequest
-	12, // 58: saas.accounts.v1.PlatformAdminService.ImpersonateUser:input_type -> saas.accounts.v1.ImpersonateUserRequest
-	14, // 59: saas.accounts.v1.PlatformAdminService.StopImpersonation:input_type -> saas.accounts.v1.StopImpersonationRequest
-	16, // 60: saas.accounts.v1.PlatformAdminService.ListActiveSessions:input_type -> saas.accounts.v1.ListActiveSessionsRequest
-	19, // 61: saas.accounts.v1.PlatformAdminService.RevokeSession:input_type -> saas.accounts.v1.RevokeSessionRequest
-	20, // 62: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:input_type -> saas.accounts.v1.GetOrgEntitlementsRequest
-	23, // 63: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:input_type -> saas.accounts.v1.OverrideEntitlementRequest
-	25, // 64: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:input_type -> saas.accounts.v1.GrantPlatformRoleRequest
-	26, // 65: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:input_type -> saas.accounts.v1.RevokePlatformRoleRequest
-	27, // 66: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:input_type -> saas.accounts.v1.ListPlatformAdminsRequest
-	5,  // 67: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:input_type -> saas.accounts.v1.ListAllOrganizationsRequest
-	8,  // 68: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:input_type -> saas.accounts.v1.GetOrganizationRosterRequest
-	61, // 69: saas.accounts.v1.PlatformAdminService.GetJobOperations:input_type -> saas.jobs.v1.GetJobOperationsRequest
-	62, // 70: saas.accounts.v1.PlatformAdminService.ListJobs:input_type -> saas.jobs.v1.ListJobsRequest
-	63, // 71: saas.accounts.v1.PlatformAdminService.GetJob:input_type -> saas.jobs.v1.GetJobRequest
-	64, // 72: saas.accounts.v1.PlatformAdminService.ReplayJob:input_type -> saas.jobs.v1.ReplayJobRequest
-	65, // 73: saas.accounts.v1.PlatformAdminService.GetEventOperations:input_type -> saas.events.v1.GetEventOperationsRequest
-	66, // 74: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:input_type -> saas.events.v1.ListEventSubscriptionsRequest
-	43, // 75: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:input_type -> saas.accounts.v1.ListPlatformCatalogueRequest
-	46, // 76: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:input_type -> saas.accounts.v1.GetModuleEnvelopeRequest
-	49, // 77: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:input_type -> saas.accounts.v1.PutModuleEnvelopeRequest
-	4,  // 78: saas.accounts.v1.PlatformAdminService.SearchUsers:output_type -> saas.accounts.v1.SearchUsersResponse
-	67, // 79: saas.accounts.v1.PlatformAdminService.SuspendUser:output_type -> google.protobuf.Empty
-	67, // 80: saas.accounts.v1.PlatformAdminService.UnsuspendUser:output_type -> google.protobuf.Empty
-	13, // 81: saas.accounts.v1.PlatformAdminService.ImpersonateUser:output_type -> saas.accounts.v1.ImpersonateUserResponse
-	15, // 82: saas.accounts.v1.PlatformAdminService.StopImpersonation:output_type -> saas.accounts.v1.StopImpersonationResponse
-	18, // 83: saas.accounts.v1.PlatformAdminService.ListActiveSessions:output_type -> saas.accounts.v1.ListActiveSessionsResponse
-	67, // 84: saas.accounts.v1.PlatformAdminService.RevokeSession:output_type -> google.protobuf.Empty
-	21, // 85: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:output_type -> saas.accounts.v1.GetOrgEntitlementsResponse
-	24, // 86: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:output_type -> saas.accounts.v1.OverrideEntitlementResponse
-	67, // 87: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:output_type -> google.protobuf.Empty
-	67, // 88: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:output_type -> google.protobuf.Empty
-	29, // 89: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:output_type -> saas.accounts.v1.ListPlatformAdminsResponse
-	7,  // 90: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:output_type -> saas.accounts.v1.ListAllOrganizationsResponse
-	9,  // 91: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:output_type -> saas.accounts.v1.GetOrganizationRosterResponse
-	68, // 92: saas.accounts.v1.PlatformAdminService.GetJobOperations:output_type -> saas.jobs.v1.GetJobOperationsResponse
-	69, // 93: saas.accounts.v1.PlatformAdminService.ListJobs:output_type -> saas.jobs.v1.ListJobsResponse
-	70, // 94: saas.accounts.v1.PlatformAdminService.GetJob:output_type -> saas.jobs.v1.GetJobResponse
-	71, // 95: saas.accounts.v1.PlatformAdminService.ReplayJob:output_type -> saas.jobs.v1.ReplayJobResponse
-	72, // 96: saas.accounts.v1.PlatformAdminService.GetEventOperations:output_type -> saas.events.v1.GetEventOperationsResponse
-	73, // 97: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:output_type -> saas.events.v1.ListEventSubscriptionsResponse
-	44, // 98: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:output_type -> saas.accounts.v1.ListPlatformCatalogueResponse
-	47, // 99: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:output_type -> saas.accounts.v1.GetModuleEnvelopeResponse
-	50, // 100: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:output_type -> saas.accounts.v1.PutModuleEnvelopeResponse
-	78, // [78:101] is the sub-list for method output_type
-	55, // [55:78] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	31, // 39: saas.accounts.v1.CatalogueEntry.publisher_gap:type_name -> saas.accounts.v1.CatalogueGap
+	33, // 40: saas.accounts.v1.CatalogueEntry.desired:type_name -> saas.accounts.v1.CatalogueDesired
+	36, // 41: saas.accounts.v1.CatalogueEntry.authorized:type_name -> saas.accounts.v1.CatalogueAuthorized
+	37, // 42: saas.accounts.v1.CatalogueEntry.applied:type_name -> saas.accounts.v1.CatalogueApplied
+	39, // 43: saas.accounts.v1.CatalogueEntry.observed:type_name -> saas.accounts.v1.CatalogueObserved
+	40, // 44: saas.accounts.v1.CatalogueEntry.withdrawing:type_name -> saas.accounts.v1.CatalogueWithdrawing
+	41, // 45: saas.accounts.v1.CatalogueEntry.retired:type_name -> saas.accounts.v1.CatalogueRetired
+	31, // 46: saas.accounts.v1.CatalogueEntry.build_size_gap:type_name -> saas.accounts.v1.CatalogueGap
+	67, // 47: saas.accounts.v1.CatalogueEntry.registration:type_name -> saas.accounts.v1.SolutionRegistration
+	42, // 48: saas.accounts.v1.CatalogueEntry.installations:type_name -> saas.accounts.v1.CatalogueInstallation
+	43, // 49: saas.accounts.v1.ListPlatformCatalogueResponse.entries:type_name -> saas.accounts.v1.CatalogueEntry
+	60, // 50: saas.accounts.v1.ListPlatformCatalogueResponse.approved_inventories:type_name -> saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
+	64, // 51: saas.accounts.v1.ModuleEnvelope.written_at:type_name -> google.protobuf.Timestamp
+	46, // 52: saas.accounts.v1.GetModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
+	49, // 53: saas.accounts.v1.GetModuleEnvelopeResponse.requested:type_name -> saas.accounts.v1.ModuleAuthorityRequest
+	46, // 54: saas.accounts.v1.PutModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
+	3,  // 55: saas.accounts.v1.AuthoritySuspensionSubject.kind:type_name -> saas.accounts.v1.AuthoritySuspensionSubjectKind
+	52, // 56: saas.accounts.v1.SuspendAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	52, // 57: saas.accounts.v1.ResumeAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	52, // 58: saas.accounts.v1.AuthoritySuspension.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	64, // 59: saas.accounts.v1.AuthoritySuspension.suspended_at:type_name -> google.protobuf.Timestamp
+	64, // 60: saas.accounts.v1.AuthoritySuspension.resumed_at:type_name -> google.protobuf.Timestamp
+	55, // 61: saas.accounts.v1.ListAuthoritySuspensionsResponse.suspensions:type_name -> saas.accounts.v1.AuthoritySuspension
+	4,  // 62: saas.accounts.v1.PlatformAdminService.SearchUsers:input_type -> saas.accounts.v1.SearchUsersRequest
+	11, // 63: saas.accounts.v1.PlatformAdminService.SuspendUser:input_type -> saas.accounts.v1.SuspendUserRequest
+	12, // 64: saas.accounts.v1.PlatformAdminService.UnsuspendUser:input_type -> saas.accounts.v1.UnsuspendUserRequest
+	13, // 65: saas.accounts.v1.PlatformAdminService.ImpersonateUser:input_type -> saas.accounts.v1.ImpersonateUserRequest
+	15, // 66: saas.accounts.v1.PlatformAdminService.StopImpersonation:input_type -> saas.accounts.v1.StopImpersonationRequest
+	17, // 67: saas.accounts.v1.PlatformAdminService.ListActiveSessions:input_type -> saas.accounts.v1.ListActiveSessionsRequest
+	20, // 68: saas.accounts.v1.PlatformAdminService.RevokeSession:input_type -> saas.accounts.v1.RevokeSessionRequest
+	21, // 69: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:input_type -> saas.accounts.v1.GetOrgEntitlementsRequest
+	24, // 70: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:input_type -> saas.accounts.v1.OverrideEntitlementRequest
+	26, // 71: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:input_type -> saas.accounts.v1.GrantPlatformRoleRequest
+	27, // 72: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:input_type -> saas.accounts.v1.RevokePlatformRoleRequest
+	28, // 73: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:input_type -> saas.accounts.v1.ListPlatformAdminsRequest
+	6,  // 74: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:input_type -> saas.accounts.v1.ListAllOrganizationsRequest
+	9,  // 75: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:input_type -> saas.accounts.v1.GetOrganizationRosterRequest
+	68, // 76: saas.accounts.v1.PlatformAdminService.GetJobOperations:input_type -> saas.jobs.v1.GetJobOperationsRequest
+	69, // 77: saas.accounts.v1.PlatformAdminService.ListJobs:input_type -> saas.jobs.v1.ListJobsRequest
+	70, // 78: saas.accounts.v1.PlatformAdminService.GetJob:input_type -> saas.jobs.v1.GetJobRequest
+	71, // 79: saas.accounts.v1.PlatformAdminService.ReplayJob:input_type -> saas.jobs.v1.ReplayJobRequest
+	72, // 80: saas.accounts.v1.PlatformAdminService.GetEventOperations:input_type -> saas.events.v1.GetEventOperationsRequest
+	73, // 81: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:input_type -> saas.events.v1.ListEventSubscriptionsRequest
+	44, // 82: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:input_type -> saas.accounts.v1.ListPlatformCatalogueRequest
+	47, // 83: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:input_type -> saas.accounts.v1.GetModuleEnvelopeRequest
+	50, // 84: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:input_type -> saas.accounts.v1.PutModuleEnvelopeRequest
+	53, // 85: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:input_type -> saas.accounts.v1.SuspendAuthoritySubjectRequest
+	54, // 86: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:input_type -> saas.accounts.v1.ResumeAuthoritySubjectRequest
+	56, // 87: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:input_type -> saas.accounts.v1.ListAuthoritySuspensionsRequest
+	5,  // 88: saas.accounts.v1.PlatformAdminService.SearchUsers:output_type -> saas.accounts.v1.SearchUsersResponse
+	74, // 89: saas.accounts.v1.PlatformAdminService.SuspendUser:output_type -> google.protobuf.Empty
+	74, // 90: saas.accounts.v1.PlatformAdminService.UnsuspendUser:output_type -> google.protobuf.Empty
+	14, // 91: saas.accounts.v1.PlatformAdminService.ImpersonateUser:output_type -> saas.accounts.v1.ImpersonateUserResponse
+	16, // 92: saas.accounts.v1.PlatformAdminService.StopImpersonation:output_type -> saas.accounts.v1.StopImpersonationResponse
+	19, // 93: saas.accounts.v1.PlatformAdminService.ListActiveSessions:output_type -> saas.accounts.v1.ListActiveSessionsResponse
+	74, // 94: saas.accounts.v1.PlatformAdminService.RevokeSession:output_type -> google.protobuf.Empty
+	22, // 95: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:output_type -> saas.accounts.v1.GetOrgEntitlementsResponse
+	25, // 96: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:output_type -> saas.accounts.v1.OverrideEntitlementResponse
+	74, // 97: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:output_type -> google.protobuf.Empty
+	74, // 98: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:output_type -> google.protobuf.Empty
+	30, // 99: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:output_type -> saas.accounts.v1.ListPlatformAdminsResponse
+	8,  // 100: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:output_type -> saas.accounts.v1.ListAllOrganizationsResponse
+	10, // 101: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:output_type -> saas.accounts.v1.GetOrganizationRosterResponse
+	75, // 102: saas.accounts.v1.PlatformAdminService.GetJobOperations:output_type -> saas.jobs.v1.GetJobOperationsResponse
+	76, // 103: saas.accounts.v1.PlatformAdminService.ListJobs:output_type -> saas.jobs.v1.ListJobsResponse
+	77, // 104: saas.accounts.v1.PlatformAdminService.GetJob:output_type -> saas.jobs.v1.GetJobResponse
+	78, // 105: saas.accounts.v1.PlatformAdminService.ReplayJob:output_type -> saas.jobs.v1.ReplayJobResponse
+	79, // 106: saas.accounts.v1.PlatformAdminService.GetEventOperations:output_type -> saas.events.v1.GetEventOperationsResponse
+	80, // 107: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:output_type -> saas.events.v1.ListEventSubscriptionsResponse
+	45, // 108: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:output_type -> saas.accounts.v1.ListPlatformCatalogueResponse
+	48, // 109: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:output_type -> saas.accounts.v1.GetModuleEnvelopeResponse
+	51, // 110: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:output_type -> saas.accounts.v1.PutModuleEnvelopeResponse
+	55, // 111: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
+	55, // 112: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
+	57, // 113: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:output_type -> saas.accounts.v1.ListAuthoritySuspensionsResponse
+	88, // [88:114] is the sub-list for method output_type
+	62, // [62:88] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_saas_accounts_v1_platform_admin_proto_init() }
@@ -4117,8 +4638,8 @@ func file_saas_accounts_v1_platform_admin_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_saas_accounts_v1_platform_admin_proto_rawDesc), len(file_saas_accounts_v1_platform_admin_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   51,
+			NumEnums:      4,
+			NumMessages:   57,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

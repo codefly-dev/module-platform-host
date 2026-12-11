@@ -1,0 +1,87 @@
+syntax = "proto3";
+// The audit interface: where a module files its own audit events in the
+// host's journal (a document was exported, a source was connected). It is
+// optional: a host claims it or does not, and a module that finds it absent
+// keeps its events itself.
+//
+// It is not authority. Nothing here issues, checks or widens a capability,
+// and no decision of the authority reads what was emitted. The authority's
+// own record, each change and each decision, reaches the same journal
+// through the host, never through this interface, and no module can write
+// one of those rows: a module's events are filed under its own name.
+package host.audit.v1;
+
+option go_package = "gateway/pkg/gen/host/audit/v1;auditv1";
+
+// AuditService is implemented by a host that keeps modules' audit events.
+service AuditService {
+  // DeclareEventTypes states the event types the calling module emits: its
+  // whole set, replacing what it declared before, so a type left out is no
+  // longer emitted. The caller is a composed module, proving it with its
+  // workload credential. Declaring is idempotent.
+  rpc DeclareEventTypes(DeclareEventTypesRequest) returns (DeclareEventTypesResponse);
+  // Emit files one event of a declared type in the journal of one
+  // organization where the calling module is installed. An undeclared type
+  // is refused NOT_FOUND, an organization where the module holds no active
+  // installation PERMISSION_DENIED, a malformed event INVALID_ARGUMENT. The
+  // host records who emitted it (the module, from its credential) and when;
+  // everything else is what the module says, and is recorded as that.
+  rpc Emit(EmitRequest) returns (EmitResponse);
+}
+
+// EventType is one kind of event a module emits.
+message EventType {
+  // The type's name within the module: lower-case letters, digits, '.', '_'
+  // and '-', at most 128 bytes ("document.exported"). The host files it
+  // under the module, so two modules never share a type.
+  string name = 1;
+  // What the event means, for whoever reads the journal; at most 512 bytes.
+  string description = 2;
+}
+
+// DeclareEventTypesRequest is a module's whole set of event types.
+message DeclareEventTypesRequest {
+  // The module's workload credential.
+  string actor_credential = 1;
+  // The types it emits; at most 64, each name once.
+  repeated EventType types = 2;
+}
+
+// DeclareEventTypesResponse is the set as the host now holds it.
+message DeclareEventTypesResponse {
+  repeated EventType types = 1;
+}
+
+// EmitRequest is one event.
+message EmitRequest {
+  // The module's workload credential.
+  string actor_credential = 1;
+  // The organization whose journal the event is filed in.
+  string organization_id = 2;
+  // A type the module declared.
+  string type = 3;
+  // What the event is about, as the module names it (a document id); opaque
+  // to the host, at most 512 bytes.
+  string subject = 4;
+  // Who did it, as the module knows them (a person or principal id); the
+  // host attests nothing about it and records it as the module's claim. At
+  // most 512 bytes.
+  string actor_id = 5;
+  // Further detail: at most 16 entries, each key at most 64 bytes and each
+  // value at most 1024.
+  map<string, string> detail = 6;
+  // When it happened, in Unix seconds; 0 means now.
+  int64 occurred_at_unix = 7;
+  // Names this event for the module at this organization: emitting the same
+  // key again answers the event first recorded and records nothing. Empty
+  // records every call. At most 128 bytes.
+  string idempotency_key = 8;
+}
+
+// EmitResponse names the recorded event.
+message EmitResponse {
+  // The event's id in the host's journal.
+  string event_id = 1;
+  // When the host recorded it, in Unix seconds.
+  int64 recorded_at_unix = 2;
+}

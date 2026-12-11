@@ -589,14 +589,24 @@ that ACTS on a capability or derives from it (an exchange, a renewal, a child)
 verifies and consumes with `verifyIssued`; do not move one onto `readBack`, and
 do not answer a question through `verifyIssued`.
 
-**A read-back trusts only the current signing key.** `Authority.ReadBack` checks
-the signature under the authority's own key id and nothing else, where a
-verifier holds a key map that can also carry a previous key. So during a key
-rotation, a capability signed under the PREVIOUS key is refused by every
-read-back — fail closed, as an invalid capability — while a consumer whose JWKS
-still lists that key accepts it. The capability's lifetime bounds the window:
-its holder mints a new one under the current key. Rotating the Work Context key
-therefore briefly refuses questions about capabilities already in flight.
+**A read-back is verified by the published key the capability names.**
+`Authority.ReadBack` checks the signature under the authority's own key id and
+nothing else, where a verifier holds a key map. So a read-back builds its
+authority over the key the capability was signed by, when the host's Work
+Context key ring publishes it (`readBackAuthority`): the current key, or a
+previous one through a rotation's overlap. A capability signed by a key the
+ring no longer publishes is refused, as it is by `verifyIssued`. Do not go
+back to `coreAuthority(...).ReadBack`: it trusts the current key alone, and
+every rotation would then refuse questions about capabilities in flight.
+
+**Every Work Context key comes from the ring.** This service and the authority
+core sign with the ring's current key and verify with the keys it publishes,
+read at each call (`signingKey`, `verificationKeys`; `business.Service` is the
+ring, `pkg/business/work_context_keyring.go`). The `KeyID` and `PrivateKey` of
+`WorkContextAuthorityConfiguration` are what a server configured apart from a
+host uses, in tests; a new mint or verify path that reads `s.key`, `s.keyID`
+or `s.publicKey` directly issues or admits by a key `Keys` may not publish.
+The rotation itself is `module/KEY_ROTATION.md`, "The Work Context key ring".
 
 ## A person's capability is sealed to its audience's installation
 
@@ -985,8 +995,9 @@ that authority (`pkg/business/source_delegation.go`):
   the source, the person's role or their revision moves. That revision is the
   person's ordinary one — the higher of the organization's and the person's own —
   so revocation is coarser than the delegation alone: ANY organization-wide
-  revision bump (a role or membership change anywhere in the organization)
-  revokes every delegated capability in flight. A verifier answers it as stale
+  revision bump (a role or organization-membership change anywhere in the
+  organization; a team membership row moves only the revision of the person
+  it names, migration 86) revokes every delegated capability in flight. A verifier answers it as stale
   (`FAILED_PRECONDITION`), and the consumer mints again; a delegation that has
   itself ended then answers `PERMISSION_DENIED` (`DELEGATION_REVOKED`). The
   lifetime is 60 seconds, so the cost is one extra round trip, not a stall — but
@@ -1505,6 +1516,61 @@ keeps what is per-source state:
   nothing on it to say why (`parkDatasourceSource`, the park the GitHub
   unreadable-public-repository path goes through as well); an incomplete, too-long or too-large
   listing is the terminal incomplete-listing disposition.
+
+## Enforcement profiles and declared freshness
+
+A delivery's authority document names what stands between a caller and its
+module's handlers (`enforcement`: `hop`, `in-process`, or none) and, per
+method, how long an enforcer may reuse an admitted `Check` answer
+(`freshness_seconds`). The authority core decides both; this host's part is
+four things.
+
+- **It hands the core what was delivered and keeps it.** `documentOf`
+  (`business/authority_core_delivery.go`) reads both fields, and the stored
+  module document keeps them (`infra/postgres_authority_core.go`,
+  `moduleDocument.Enforcement`, `storedMethod.FreshnessSeconds`), on the
+  delivered declaration and on the approved one. A redelivery lengthening a
+  freshness is therefore an upgrade like any other widening, answered at the
+  approved value until an administrator approves it.
+- **It states three things of its own**, from the `federation` group
+  (`AUTHORITY_IN_PROCESS_MODULES`, `AUTHORITY_MAX_FRESHNESS`,
+  `AUTHORITY_REQUIRE_ENFORCEMENT`; `business.ParseAuthorityEnforcement`,
+  `business/authority_core_enforcement.go`), read at boot before the core is
+  built. The ceiling is the host's alone: no delivery raises it.
+- **`Check` answers what the core says** (`HostAuthorityServer.Check`): the
+  freshness `authority.Service.ReusableFor` computes for an admitted check,
+  read in the transaction that decided, zero for advice reporting a refusal;
+  and the id of the decision it recorded. The context it answers is the
+  verified capability carried over the wire into this host's binding
+  (`workContextToWire`), never rebuilt field by field: both shipped enforcers
+  compare it to the claims they authenticated and refuse a call on any
+  difference (`host_interface_check_claims_test.go`).
+- **A module the store holds in-process that the configuration no longer
+  lists is served nothing, and what it obtained is admitted nowhere.** The
+  rule is the authority core's (its `unserved.go`), applied from the one
+  thing this host states, the list (`authority.Config.PermitsInProcess`,
+  `business.Service.permitsInProcess`, read as the list stands when the core
+  asks): no check, advisory check or resource listing at it, nothing issued
+  at it or to it, and every capability that came through it (its own, its
+  installation's, a hop it made, one issued on a delegation to it, a
+  synthetic identity it minted) refused at every audience and as a parent,
+  each `PermissionDenied` by name, until it is listed again or delivered
+  behind the hop. The rest of the host goes on serving. This host applies no
+  rule of its own: do not add one beside the core's. `RefusedModules` names
+  the modules for an operator, as read when the core is built and after every
+  delivery pass; it decides nothing. **On its credential alone** the module's
+  workload is answered nothing either. Reading a delegation made to it and
+  `DetachResource` are the core's entry points, refused there. `host.audit.v1`
+  and `host.notification.v1` are this host's own services, which admit a
+  module with no capability for the core to verify: once the credential is
+  attested, `callingModule` asks the core its one question
+  (`authority.Service.ServedModule`) and answers the refusal as it stands. A
+  new service of this host that admits a module on its workload credential
+  alone asks the same question; none keeps a list of its own
+  (`TestAModuleThisHostNoLongerServesIsAnsweredNothingOnItsCredentialAlone`).
+  The list is read whenever the core asks, so restating it
+  (`SetAuthorityEnforcement`) decides the next call with no restart: that is
+  the conformance fixture's `ListInProcess`.
 
 ## Canonical solution installation
 

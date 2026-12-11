@@ -2500,6 +2500,22 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/customers.PlatformAdminService/ListAuthoritySuspensions",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_COMPATIBILITY_ALIAS",
+      "rewrite_path": "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
+      "remove_after": "2026-10-11"
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/customers.PlatformAdminService/ListEventSubscriptions",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
@@ -2612,6 +2628,22 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/customers.PlatformAdminService/ResumeAuthoritySubject",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_COMPATIBILITY_ALIAS",
+      "rewrite_path": "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
+      "remove_after": "2026-10-11"
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/customers.PlatformAdminService/RevokePlatformRole",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
@@ -2671,6 +2703,22 @@
       "exposure": "EXPOSURE_AUTHENTICATED",
       "source": "GATEWAY_ROUTE_SOURCE_COMPATIBILITY_ALIAS",
       "rewrite_path": "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+      "remove_after": "2026-10-11"
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/customers.PlatformAdminService/SuspendAuthoritySubject",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_COMPATIBILITY_ALIAS",
+      "rewrite_path": "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
       "remove_after": "2026-10-11"
     },
     {
@@ -3492,6 +3540,118 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.access.v1.AccessService/Check",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Check",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/CheckBatch",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/CheckBatch",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Forget",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Forget",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Grant",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Grant",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/ListGrants",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/ListGrants",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/ListViewerGrants",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/ListViewerGrants",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.access.v1.AccessService/Revoke",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.access.v1.AccessService/Revoke",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.artifact.v1.ArtifactService/Approve",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.artifact.v1.ArtifactService/Approve",
@@ -3527,6 +3687,38 @@
       "path": "/host.artifact.v1.ArtifactService/Revoke",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.artifact.v1.ArtifactService/Revoke",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.audit.v1.AuditService/DeclareEventTypes",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.audit.v1.AuditService/DeclareEventTypes",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.audit.v1.AuditService/Emit",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.audit.v1.AuditService/Emit",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -3636,9 +3828,57 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/Resume",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/Resume",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.authority.v1.AuthorityService/RevokeDelegation",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.authority.v1.AuthorityService/RevokeDelegation",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.authority.v1.AuthorityService/Suspend",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.authority.v1.AuthorityService/Suspend",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -3812,6 +4052,54 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.notification.v1.NotificationService/NotifyUser",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.notification.v1.NotificationService/NotifyUser",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_PUBLIC",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.session.v1.SessionService/AddFixtureTeamMember",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.session.v1.SessionService/AddFixtureTeamMember",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/host.session.v1.SessionService/Current",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.session.v1.SessionService/Current",
@@ -3895,6 +4183,22 @@
       "path": "/host.session.v1.SessionService/OpenTeamCast",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/host.session.v1.SessionService/OpenTeamCast",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/host.session.v1.SessionService/RemoveFixtureTeamMember",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/host.session.v1.SessionService/RemoveFixtureTeamMember",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -6420,6 +6724,22 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
@@ -6532,6 +6852,22 @@
     {
       "protocol": "GATEWAY_PROTOCOL_CONNECT",
       "method": "POST",
+      "path": "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
       "path": "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
@@ -6583,6 +6919,22 @@
       "path": "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
       "match": "GATEWAY_MATCH_EXACT",
       "procedure": "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      },
+      "upstream_endpoint": "connect",
+      "exposure": "EXPOSURE_AUTHENTICATED",
+      "source": "GATEWAY_ROUTE_SOURCE_DESCRIPTOR",
+      "rewrite_path": "",
+      "remove_after": ""
+    },
+    {
+      "protocol": "GATEWAY_PROTOCOL_CONNECT",
+      "method": "POST",
+      "path": "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
+      "match": "GATEWAY_MATCH_EXACT",
+      "procedure": "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
       "owner": {
         "module": "host",
         "service": "accounts"

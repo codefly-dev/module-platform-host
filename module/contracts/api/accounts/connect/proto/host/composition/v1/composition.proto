@@ -77,6 +77,15 @@ message AuthorityManifestV1 {
   // unselected, even through a solution's binding; every other kind keeps its
   // owner selector. Each is one of scope_ceilings' kinds.
   repeated string shared_kinds = 10;
+  // The enforcement profile the module is protected by: what stands between a
+  // caller and its handlers and asks Check for every call. "hop": the hop in
+  // front of the module, whose signed admission the module verifies.
+  // "in-process": the check in the module's own SDK, which calls Check itself.
+  // Both ask the same Check, so the authority writes the same decision record
+  // and the caller reads the same refusal, by code and reason. Empty: the
+  // delivery declares none (every delivery before this field), which a
+  // composition gate refuses; any other value is refused at delivery.
+  string enforcement = 11;
 }
 
 // EdgeDependencyV1 names the exact signed module principal. The host resolves
@@ -103,6 +112,10 @@ message MethodPolicyV1 {
   // on some calls alone. Nothing requires it; a binding whose ceiling is
   // derived from the calls it names includes it.
   repeated host.authority.v1.WorkScopeV1 carries = 4;
+  // The method's declared freshness (authority.hop.v1.Policy.freshness_seconds):
+  // how long an enforcer may reuse an admitted Check answer for this method.
+  // Zero, the default, is a live Check on every call.
+  uint32 freshness_seconds = 5;
 }
 
 // SignedManifestV1 is core's signed carrier: the manifest document (JSON) and

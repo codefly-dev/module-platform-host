@@ -48,12 +48,33 @@
   ],
   "connect": [
     {
+      "name": "AccessService",
+      "fullName": "host.access.v1.AccessService",
+      "procedures": [
+        "/host.access.v1.AccessService/Check",
+        "/host.access.v1.AccessService/CheckBatch",
+        "/host.access.v1.AccessService/Forget",
+        "/host.access.v1.AccessService/Grant",
+        "/host.access.v1.AccessService/ListGrants",
+        "/host.access.v1.AccessService/ListViewerGrants",
+        "/host.access.v1.AccessService/Revoke"
+      ]
+    },
+    {
       "name": "ArtifactService",
       "fullName": "host.artifact.v1.ArtifactService",
       "procedures": [
         "/host.artifact.v1.ArtifactService/Approve",
         "/host.artifact.v1.ArtifactService/Authorize",
         "/host.artifact.v1.ArtifactService/Revoke"
+      ]
+    },
+    {
+      "name": "AuditService",
+      "fullName": "host.audit.v1.AuditService",
+      "procedures": [
+        "/host.audit.v1.AuditService/DeclareEventTypes",
+        "/host.audit.v1.AuditService/Emit"
       ]
     },
     {
@@ -69,8 +90,11 @@
         "/host.authority.v1.AuthorityService/Issue",
         "/host.authority.v1.AuthorityService/Keys",
         "/host.authority.v1.AuthorityService/ListResources",
+        "/host.authority.v1.AuthorityService/ListSuspensions",
         "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
-        "/host.authority.v1.AuthorityService/RevokeDelegation"
+        "/host.authority.v1.AuthorityService/Resume",
+        "/host.authority.v1.AuthorityService/RevokeDelegation",
+        "/host.authority.v1.AuthorityService/Suspend"
       ]
     },
     {
@@ -103,15 +127,25 @@
       ]
     },
     {
+      "name": "NotificationService",
+      "fullName": "host.notification.v1.NotificationService",
+      "procedures": [
+        "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+        "/host.notification.v1.NotificationService/NotifyUser"
+      ]
+    },
+    {
       "name": "SessionService",
       "fullName": "host.session.v1.SessionService",
       "procedures": [
+        "/host.session.v1.SessionService/AddFixtureTeamMember",
         "/host.session.v1.SessionService/Current",
         "/host.session.v1.SessionService/End",
         "/host.session.v1.SessionService/ListCastableTeams",
         "/host.session.v1.SessionService/ListFixturePeople",
         "/host.session.v1.SessionService/OpenRoleView",
         "/host.session.v1.SessionService/OpenTeamCast",
+        "/host.session.v1.SessionService/RemoveFixtureTeamMember",
         "/host.session.v1.SessionService/SignIn"
       ]
     },
@@ -454,6 +488,7 @@
         "/saas.accounts.v1.PlatformAdminService/ImpersonateUser",
         "/saas.accounts.v1.PlatformAdminService/ListActiveSessions",
         "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations",
+        "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
         "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
         "/saas.accounts.v1.PlatformAdminService/ListJobs",
         "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins",
@@ -461,10 +496,12 @@
         "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement",
         "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope",
         "/saas.accounts.v1.PlatformAdminService/ReplayJob",
+        "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
         "/saas.accounts.v1.PlatformAdminService/RevokeSession",
         "/saas.accounts.v1.PlatformAdminService/SearchUsers",
         "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+        "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/SuspendUser",
         "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
       ]

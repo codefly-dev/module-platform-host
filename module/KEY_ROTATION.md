@@ -1,12 +1,17 @@
 # Key rotation
 
-accounts holds exactly two keys, and they rotate differently enough that
-conflating them is how a rotation takes authentication down:
+accounts holds exactly two keys of its key service's, and a ring of keys of its
+own, and they rotate differently enough that conflating them is how a rotation
+takes authentication down:
 
-- the **Ed25519 signing key**, the trust anchor for every credential the edge
-  verifies locally — access tokens, Work Context capabilities, and
-  composed-module registration tokens. Replacing it is a staged overlap, because
-  credentials signed by the outgoing key must keep verifying until they expire.
+- the **Ed25519 signing key**, the trust anchor for the credentials the edge
+  verifies locally — access tokens and composed-module registration tokens —
+  and the first key of the Work Context ring below. Replacing it is a staged
+  overlap, because credentials signed by the outgoing key must keep verifying
+  until they expire.
+- the **Work Context key ring**, which signs every Work Context capability and
+  is what `Keys` publishes. It rotates by itself, on a timer, with no restart
+  and no operator step: see "The Work Context key ring".
 - the **envelope key**, which seals every stored credential (source tokens, MFA
   seeds, WebAuthn credentials, webhook secrets) and computes the keyed hash
   behind every API key. Rotating it is invisible to users, because each
@@ -286,6 +291,137 @@ Rotating the gateway and accounts in either order is safe at every step, because
 the gateway never pins a key at boot: a gateway started mid-overlap loads the
 whole published set and accepts both keys regardless of the order the document
 lists them in.
+
+## The Work Context key ring
+
+Work Context capabilities are signed by a **ring** of keys, not by one: the
+production profile of the authority contract (`docs/production-profile.md` in
+the authority repository) requires a signing key that rotates with an overlap,
+and the rule is the authority core's own (`authority.Keyring`). At any moment
+the ring holds:
+
+| State | How many | Signs | Published by `Keys` |
+| --- | --- | --- | --- |
+| `next` | at most one | nothing yet | yes, so every verifier reads it before anything carries it |
+| `current` | exactly one | every Work Context issued now | yes |
+| `previous` | any | nothing more | yes, while what it signed may still live |
+| `retired` | any | nothing | **no**, and its id is never published again |
+
+**Where the ring lives.** In the store, one row per key
+(`work_context_signing_keys`, migration 87), because accounts runs several
+replicas behind one `Keys` read and a rotation taken through one of them has to
+be every replica's. Each replica reads the published keys from the store at
+every verification, so a key that stops being published verifies nothing at any
+of them from its next check; and each follows the store for the key it signs
+with, every five seconds. A replica that has not followed a promotion yet signs
+with the key it followed last, which the ring still publishes as previous, so
+what it signs is admitted. A restarted replica reads the same rows.
+
+**Where the keys are.** The ring's first key is the signing key above, as the
+key service delivers it at start; it is never copied to the store. Every later
+version is **created by accounts**, and its private half is kept in the ring's
+row sealed by the key service selected in `KEY_SERVICE_BACKEND` — the same
+envelope every stored credential is sealed in, bound to the key's id, and swept
+by the same re-seal when the envelope key moves to another key service. A
+retired key's sealed half is destroyed with its retirement. A version's id is
+derived from its public key, as the signing key's is.
+
+This is the one place accounts mints a key outside the local environment, and
+it does not contradict "Custody of the signing key" below: that rule exists
+because a self-minted *identity* key differs per replica and from the cell's
+durable seed. A ring version is one row every replica reads, sealed by the
+cell's key service, and no seed is expected to reproduce it. What the choice
+costs is stated under "What this does not give you".
+
+**What an operator does.** Nothing, per rotation. The rotation is the core's
+procedure (`authority.Keyring.Rotate`), run by every replica on a one-minute
+timer; the store serializes the steps, so the replicas take one between them.
+It is stated in the `key-service` group
+(`module/configurations/local/key-service.env`):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `WORK_CONTEXT_KEY_ROTATION` | `never` | How long a key signs before the next version is published: a duration, or `never`. |
+| `WORK_CONTEXT_KEY_PREPUBLICATION` | `15m` | How long a version is published before it signs. At least the longest interval at which any verifier refreshes `Keys`. |
+| `WORK_CONTEXT_KEY_RETENTION` | `20m` | How long a replaced key stays published. At least the longest Work Context lifetime (15 min) plus clock allowance. |
+| `WORK_CONTEXT_KEYS_WITHDRAWN` | empty | Ids of keys that must no longer be believed. |
+
+With a period set, one rotation is three steps, each taken by the timer when it
+is due and each logged by name (`Work Context key ring step`, with `step` and
+`key`):
+
+1. **Publish.** The current key has signed for the period: a version is created,
+   sealed, and published as next. It signs nothing.
+2. **Promote.** It has been published for the prepublication: it signs, and the
+   key it replaces is published as previous.
+3. **Retire.** The replaced key has been previous for the retention: it is
+   published no more, its private half is destroyed, and anything it signed has
+   expired.
+
+A timer that is late takes one step, never two: a version is never created and
+promoted together. accounts refuses to start on a retention shorter than the
+longest Work Context lifetime, and on a period no longer than the prepublication
+and the retention together.
+
+**To start rotating**, set `WORK_CONTEXT_KEY_ROTATION` to a period (`720h`, say)
+and restart accounts. **To rotate once now**, without a schedule, name the key
+that signs in `WORK_CONTEXT_KEYS_WITHDRAWN` (next section): that is a rotation
+whose last step withdraws instead of retiring.
+
+### A key that must no longer be believed
+
+List its id in `WORK_CONTEXT_KEYS_WITHDRAWN` and restart accounts. `Keys`
+answers every published id (`GET` the authority interface's `Keys`, or read
+`key_id` and `state` in `work_context_signing_keys`).
+
+- A **previous** key named there is withdrawn at the first timer tick, whatever
+  the retention says: it is published no more and every capability it signed is
+  refused by accounts from its next check.
+- The **current** key named there cannot be withdrawn while it signs. accounts
+  rotates away from it at once — a version is published at the first tick,
+  promoted once the prepublication has passed — and withdraws it at the tick
+  that finds it previous.
+- A **next** key named there is dropped before it ever signs.
+- An id the ring does not publish is ignored, so the list can stay in place.
+
+A verifier that holds the key set does not hear of a withdrawal at once: it goes
+on admitting what the key signed until it reads `Keys` again (the hop every
+five minutes, fifteen when it cannot reach accounts), and never past the
+capability's own expiry (fifteen minutes). A key that has to stop sooner than
+that is stopped by what every check reads: suspend what it was issued for.
+
+### The signing key and the ring
+
+While the ring's current key is still the key service's own (no rotation has
+happened), the two are one key, and "Rotating the signing key" below moves both:
+a start that is delivered a signing key the ring never published makes it the
+ring's current key and keeps the one it replaced published as previous, so the
+Work Contexts it signed verify through the cutover without
+`JWT_PREVIOUS_PUBLIC_KEYS` being involved. A replica still running on the
+replaced key cannot sign Work Contexts with the new one and says so in its log
+(`this process does not hold the Work Context key that signs`) until it is
+restarted, which the runbook's restart does.
+
+Once a rotation has moved the ring to a version of its own, the signing key is
+no longer a Work Context key: replacing it changes nothing for Work Contexts,
+and rotating the ring changes nothing for access tokens.
+
+### What this does not give you
+
+- **The ring's versions are non-exportable at rest, not in use.** A version's
+  private half is opened into process memory to sign, as the `vault` and
+  `kms-wrapped` signing key is. Signing through the key service
+  (`authority.SigningKey` over a sign call) is the `kms` home's work, not done.
+- **The envelope key is now in the path of Work Context signing.** A replica
+  that cannot open the current version (the envelope key's version destroyed,
+  the key service unreachable at the moment it follows a promotion) signs no
+  Work Context until it can; one that opened it before keeps signing. Do not
+  destroy an envelope-key version while `work_context_signing_keys` holds a row
+  it sealed — the re-seal report names the table.
+- **No step is in the audit journal.** The journal is per organization and the
+  ring is the host's; each step is a log line.
+- **Rolling back below migration 87** returns the host to the key service's one
+  key: every Work Context a ring version signed stops verifying at once.
 
 ## One key per purpose, delivered
 

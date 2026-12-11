@@ -14,9 +14,12 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
+	"github.com/codefly-dev/core/wool"
 	"github.com/codefly-dev/core/workcontext"
 
 	"accounts/pkg/permissioncatalog"
@@ -44,6 +47,9 @@ type authorityCoreState struct {
 	mu   sync.RWMutex
 	core *authority.Service
 	err  error
+	// access is the access core over core and its store, nil when the store
+	// keeps no access grants (AccessService).
+	access *access.Service
 	// bootPending: the core is built and its boot reconciliation waits for
 	// the reconcile pass that derives the module registry it reads
 	// (completeAuthorityCoreBoot).
@@ -51,6 +57,25 @@ type authorityCoreState struct {
 	// step overrides the host's durable setup adapter for explicit test/host
 	// integration. An absent override uses canonicalInstallationStep.
 	step authority.InstallStep
+	// observer is told each decision the core tells this host, before the
+	// journal (SetAuthorityDecisionObserver); nil tells nobody.
+	observer atomic.Pointer[func(authority.Decision)]
+	// enforcement is what this host states of enforcement profiles and
+	// declared freshness (SetAuthorityEnforcement), read when the core is
+	// built.
+	enforcement AuthorityEnforcement
+	// unpermitted names the modules held in-process that this host does not
+	// list, as last read (noteUnpermittedInProcess): the core refuses them.
+	unpermitted []string
+	// installedReads verifies a context of the installed content-read class
+	// for the access core (SetInstalledContentReadVerifier); nil, the
+	// authority core is asked, which refuses one.
+	installedReads atomic.Pointer[InstalledContentReadVerifier]
+	// keys is this process's view of the Work Context key ring, nil until a
+	// start opened it (OpenWorkContextKeyring); keyCustody is how the host
+	// keeps the ring's keys (SetWorkContextKeyCustody).
+	keys       *workContextKeyring
+	keyCustody WorkContextKeyCustody
 }
 
 func (s *Service) authorityCoreState() *authorityCoreState {
@@ -60,13 +85,12 @@ func (s *Service) authorityCoreState() *authorityCoreState {
 	return s.authorityCore
 }
 
-type staticKeys map[string]ed25519.PublicKey
-
-func (k staticKeys) PublicKeys(context.Context) (map[string]ed25519.PublicKey, error) { return k, nil }
-
 // ConfigureAuthorityCore builds the core over this host's store, signing as
-// issuer with key under keyID: the Work Context key, so every verifier pinning
-// Keys verifies what the core issues. A module is installed at an organization
+// issuer with the Work Context key ring's current key, so every verifier
+// pinning Keys verifies what the core issues. key, under keyID, is the key the
+// key service delivered at this start: the ring is opened with it
+// (OpenWorkContextKeyring), and it signs unless a rotation has moved the ring
+// to a later version. A module is installed at an organization
 // only by accounts' own consent (an administrator's install, within the module
 // envelope): the core installs none itself and reads accounts' records live
 // (HostInstallsModules), so an uninstall or a narrowed ceiling ends it there at
@@ -87,12 +111,29 @@ func (k staticKeys) PublicKeys(context.Context) (map[string]ed25519.PublicKey, e
 // host.
 func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID string, key ed25519.PrivateKey) error {
 	state := s.authorityCoreState()
-	core, err := s.newAuthorityCore(issuer, keyID, key)
+	core, err := s.newAuthorityCore(ctx, issuer, keyID, key)
+	var grants *access.Service
+	if err == nil {
+		// A store that keeps no access grants serves no access interface;
+		// the authority core is built all the same.
+		if grants, err = s.newAccessService(core); errors.Is(err, ErrAccessUnconfigured) {
+			grants, err = nil, nil
+		}
+	}
 	waits := err == nil && s.registryPassTrigger != nil
 	state.mu.Lock()
-	state.core, state.err, state.bootPending = core, err, waits
+	state.core, state.err, state.bootPending, state.access = core, err, waits, grants
 	state.mu.Unlock()
 	if err != nil {
+		return err
+	}
+	// A module the store holds in-process that this host no longer lists is
+	// refused by the core from its first call, and named here.
+	if err := s.noteUnpermittedInProcess(ctx, core); err != nil {
+		wool.Get(ctx).In("ConfigureAuthorityCore").Error("the modules held in-process that this host does not list could not be read, so none is named until a delivery pass reads them; the core refuses them all the same", wool.ErrField(err))
+	}
+	// A promotion another process took while the core was being built.
+	if err := s.FollowWorkContextKeyring(ctx); err != nil {
 		return err
 	}
 	// A delivery that arrived before the core was built is pending on it
@@ -182,6 +223,11 @@ func (s *Service) KeepAuthorityCoreCurrent(ctx context.Context) error {
 			failures = append(failures, fmt.Errorf("authority core: hold the composed module pages at their reach: %w", err))
 		}
 	}
+	if core, err := s.AuthorityCore(); err == nil {
+		if err := s.noteUnpermittedInProcess(ctx, core); err != nil {
+			failures = append(failures, err)
+		}
+	}
 	return errors.Join(failures...)
 }
 
@@ -194,7 +240,7 @@ func (s *Service) KeepAuthorityCoreCurrent(ctx context.Context) error {
 // difference; a task that outlives it asks again.
 const WorkContextMaxTTL = authority.DefaultMaxTTL
 
-func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey) (*authority.Service, error) {
+func (s *Service) newAuthorityCore(ctx context.Context, issuer, keyID string, key ed25519.PrivateKey) (*authority.Service, error) {
 	store, ok := s.store.(AuthorityCoreStore)
 	if !ok {
 		return nil, fmt.Errorf("%w: the store keeps no authority core records", ErrAuthorityCoreUnconfigured)
@@ -202,14 +248,80 @@ func (s *Service) newAuthorityCore(issuer, keyID string, key ed25519.PrivateKey)
 	if strings.TrimSpace(issuer) == "" || strings.TrimSpace(keyID) == "" || len(key) != ed25519.PrivateKeySize {
 		return nil, fmt.Errorf("%w: an issuer, a key id and an Ed25519 signing key are required", ErrAuthorityCoreUnconfigured)
 	}
-	public, _ := key.Public().(ed25519.PublicKey)
-	return authority.New(store.AuthorityCoreWithConsent(s.moduleConsent), authority.Config{
-		Issuer: issuer, KeyID: keyID, Signer: key, Keys: staticKeys{keyID: public},
-		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthority,
-		Decisions:           s.recordAuthorityDecision,
+	// The ring: the core signs with its current key and verifies with the
+	// keys it publishes, read live at every verification.
+	// A start that opened it already, with this key, keeps that ring.
+	ring := s.workContextKeyring()
+	if ring == nil || ring.delivered.id != keyID || !ring.delivered.key.Equal(key) {
+		if err := s.OpenWorkContextKeyring(ctx, keyID, key); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrAuthorityCoreUnconfigured, err)
+		}
+		ring = s.workContextKeyring()
+	}
+	signing := ring.signing.Load()
+	ring.coreSigns.Store(&signing.id)
+	coreStore := store.AuthorityCoreWithConsent(s.moduleConsent)
+	enforcement := s.AuthorityEnforcement()
+	cfg := authority.Config{
+		Issuer: issuer, KeyID: signing.id, Signer: signing.key, VerificationKeys: ring,
+		Replay: store.AuthorityCoreReplay(), MaxTTL: WorkContextMaxTTL, Journal: s.journalAuthorityAndAccess(store),
+		Decisions:           s.tellAuthorityDecision,
 		CheckSession:        s.CheckCapabilitySession,
 		HostInstallsModules: true,
-	})
+		// The kill switches are served: the store keeps suspensions in the
+		// core's own transaction (migration 82) and journalAuthority records
+		// each one placed or lifted in it.
+		Suspensions: true,
+		// A deployed host, never the local profile: agent bounds are enforced,
+		// and the core refuses to observe them instead (ObserveAgentBounds).
+		LocalProfile: false,
+		// What this host states of enforcement (SetAuthorityEnforcement):
+		// the modules it permits the in-process profile, its ceiling on a
+		// declared freshness, and whether a delivery must name a profile.
+		// The list is also the one thing this host states of which composed
+		// modules it serves: the core refuses a module held under the
+		// profile that the list no longer names, and everything it obtained,
+		// at every entry point (the core's unserved-module rule). This host
+		// has no other reason not to serve a module, so it states none
+		// (authority.Config.Unserved) and applies no rule of its own.
+		PermitsInProcess:   s.permitsInProcess,
+		MaxFreshness:       enforcement.MaxFreshness,
+		RequireEnforcement: enforcement.RequireProfile,
+	}
+	// Work nobody is present for: the synthetic identities this host's
+	// operator configured and what each agent's tools declare, read live from
+	// the store the core decides over (migration 85). A store that keeps
+	// neither configures none: every synthetic issue is refused and no agent
+	// is bounded by its tools.
+	if records, keeps := coreStore.(UnattendedStore); keeps {
+		source := unattendedSource{store: records}
+		cfg.SyntheticIdentities, cfg.AgentTools = source, source
+	}
+	return authority.New(coreStore, cfg)
+}
+
+// journalAuthorityAndAccess is the core's journal: this host's audit record
+// and, over a store whose authority transaction carries the access grants,
+// the ending of an uninstalled installation's grants in the transaction that
+// uninstalls it, recorded there through the access journal
+// (access.EndInstallationGrants), so a reinstall, which keeps the
+// installation's id and principal, revives none.
+func (s *Service) journalAuthorityAndAccess(store AuthorityCoreStore) func(context.Context, authority.Tx, domain.Event) error {
+	if _, keeps := store.AuthorityCoreWithConsent(s.moduleConsent).(access.Store); keeps {
+		return func(ctx context.Context, tx authority.Tx, e domain.Event) error {
+			if e.Kind == domain.InstallationUninstalled {
+				grants, ok := tx.(access.Tx)
+				if !ok {
+					return errors.New("the authority transaction carries no access grants, so an uninstall cannot forget them")
+				}
+				if _, err := access.EndInstallationGrants(ctx, grants, s.journalAccess, e.Organization, e.Subject, e.Actor); err != nil {
+					return err
+				}
+			}
+			return s.journalAuthority(ctx, tx, e)
+		}
+	}
+	return s.journalAuthority
 }
 
 // AuthoritySnapshotStore answers every authority-core read of one question

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -49,7 +50,7 @@ func TestAccountsDeclaresHostInterfacesItPinsOneSuiteFor(t *testing.T) {
 	if authority == nil {
 		t.Fatalf("accounts declares no codefly.dev/authority interface; declared %+v", declared)
 	}
-	pin, err := ReadAuthorityPin(filepath.Join(moduleRoot, "services", "accounts", "code", "go.mod"), ResolveTagOrigin)
+	pin, err := ReadAuthorityPin(filepath.Join(moduleRoot, "services", "accounts", "code", "go.mod"), ResolveTagOrigin, SameModuleContent)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +83,10 @@ func TestReadAuthorityPinRequiresOneRevision(t *testing.T) {
 	cases := map[string]struct {
 		goMod   string
 		resolve ResolveTag
+		same    SameContent
 		want    string // substring of the error, or "" for success
+		// unchanged, on success, is the libraries accepted at an earlier commit.
+		unchanged []string
 	}{
 		"one revision": {goMod: `module accounts
 
@@ -141,6 +145,51 @@ require (
 	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.0
 )
 `, resolve: tagAt("6870db87da8b1234567890abcdef1234567890ab"), want: "two revisions, 6870db87da8b (authority-client) and dea37afac9ad (authority-core, conformance)"},
+		// One release of authority tags a library only when it changed: the
+		// client's tag sits on an earlier commit, and is what the suite's
+		// commit carries.
+		"a tag cut from an earlier commit, the library unchanged since": {goMod: `module accounts
+
+require (
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.0
+)
+`, resolve: tagAt("6870db87da8b1234567890abcdef1234567890ab"),
+			same: func(_, library, version, revision string) (bool, error) {
+				return library == AuthorityLibraryPrefix+"authority-client/go" && version == "v0.2.0" && revision == "dea37afac9ad", nil
+			},
+			unchanged: []string{AuthorityLibraryPrefix + "authority-client/go"}},
+		"a tag cut from an earlier commit, the library changed since": {goMod: `module accounts
+
+require (
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.0
+)
+`, resolve: tagAt("6870db87da8b1234567890abcdef1234567890ab"),
+			same: func(string, string, string, string) (bool, error) { return false, nil },
+			want: "authority-client/go at v0.2.0 is not what the suite's revision dea37afac9ad carries"},
+		// The suite's commit is the release: a core pinned apart from it is
+		// compared with what the suite's commit carries, never the reverse.
+		"the core at another commit than the suite, changed between them": {goMod: `module accounts
+
+require (
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261026111022-6870db87da8b
+)
+`, same: func(_, library, _, revision string) (bool, error) {
+			return library != AuthorityLibraryPrefix+"authority-core/go" || revision != "6870db87da8b", nil
+		}, want: "authority-core/go at v0.0.0-20261030222015-dea37afac9ad is not what the suite's revision 6870db87da8b carries"},
+		"a library that cannot be compared": {goMod: `module accounts
+
+require (
+	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261030222015-dea37afac9ad
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.2.0
+)
+`, resolve: tagAt("6870db87da8b1234567890abcdef1234567890ab"),
+			same: func(string, string, string, string) (bool, error) { return false, errors.New("no network") },
+			want: "cannot be compared with what the suite's revision dea37afac9ad carries: no network"},
 		"a tag that does not resolve": {goMod: `module accounts
 
 require (
@@ -158,12 +207,12 @@ require github.com/codefly-dev/authority/libraries/authority-core/go v0.0.0-2026
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "go.mod")
 			writeFile(t, path, tc.goMod)
-			pin, err := ReadAuthorityPin(path, tc.resolve)
+			pin, err := ReadAuthorityPin(path, tc.resolve, tc.same)
 			if tc.want == "" {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if pin.Revision != "dea37afac9ad" || len(pin.Libraries) != 3 {
+				if pin.Revision != "dea37afac9ad" || len(pin.Libraries) != 3 || !slices.Equal(pin.Unchanged, tc.unchanged) {
 					t.Fatalf("pin %+v", pin)
 				}
 				return

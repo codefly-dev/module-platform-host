@@ -80,4 +80,8 @@ if [ "$status" = "ahead" ] || [ "$status" = "identical" ]; then
 else
   echo "::notice::authority main does not contain the pinned revision ${pinned_commit:0:12}; the suite runs at the pin"
 fi
-go test -count=1 -timeout 30m -run '^TestAccountsPassesTheHostInterfaceConformanceSuite$' ./pkg/adapters
+# The whole package, never narrowed with -run: the binary declares the
+# profiles this host claims (conformance.Main in its TestMain), and only a run
+# of every test can be held to that claim. CONFORMANCE_REQUIRE_CLAIM makes a
+# run that did not check it a failure, so this job cannot pass on less.
+CONFORMANCE_REQUIRE_CLAIM=1 go test -count=1 -timeout 30m ./pkg/adapters

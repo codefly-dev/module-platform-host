@@ -123,13 +123,15 @@ scenarios:
 # accounts as a host of the authority interface, on the real store: the shared
 # host-interface conformance suite at the authority revision go.mod pins, with
 # the cases beyond it (accounts' own Work Context mints held to what the
-# shared core would issue), and the store contract the authority core's store
-# meets over accounts' Postgres. Both are excluded by `-tags pure`, so `unit`
+# shared core would issue, and teams on this store), and the store contracts
+# the authority core's store meets over accounts' Postgres. The adapters
+# package runs whole, never narrowed with -run: its TestMain declares the
+# profiles this host claims, and CONFORMANCE_REQUIRE_CLAIM fails a run that
+# could not be held to them. Both are excluded by `-tags pure`, so `unit`
 # never starts them. Each test starts its own PostgreSQL through Codefly and
 # removes it; the suite has measured five to nineteen minutes here and is held to
 # its own ceiling (conformanceCeiling). Needs Docker and a codefly on PATH.
 verify-host:
-	cd $(ACCOUNTS) && $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/adapters \
-	  -run '^TestAccountsPassesTheHostInterfaceConformanceSuite$$'
+	cd $(ACCOUNTS) && CONFORMANCE_REQUIRE_CLAIM=1 $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/adapters
 	cd $(ACCOUNTS) && $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/infra \
-	  -run '^TestTheAuthorityCoreStoreMeetsTheStoreContract$$'
+	  -run '^TestTheAuthorityCoreStore(MeetsTheStoreContract|KeepsSuspensions|KeepsAccessGrants)$$'

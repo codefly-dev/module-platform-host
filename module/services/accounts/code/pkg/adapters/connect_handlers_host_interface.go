@@ -5,15 +5,18 @@ package adapters
 // from connect_bindings.yaml.
 
 import (
+	accessv1 "accounts/pkg/gen/host/access/v1"
 	artifactv1 "accounts/pkg/gen/host/artifact/v1"
 	"context"
 
 	"connectrpc.com/connect"
 
 	"accounts/pkg/business"
+	auditv1 "accounts/pkg/gen/host/audit/v1"
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
 	compositionv1 "accounts/pkg/gen/host/composition/v1"
 	installationv1 "accounts/pkg/gen/host/installation/v1"
+	notificationv1 "accounts/pkg/gen/host/notification/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
 )
 
@@ -58,6 +61,15 @@ func (h *hostAuthorityConnectHandler) DetachResource(ctx context.Context, req *c
 }
 func (h *hostAuthorityConnectHandler) AuthorizeTransfer(ctx context.Context, req *connect.Request[authorityv1.AuthorizeTransferRequest]) (*connect.Response[authorityv1.AuthorizeTransferResponse], error) {
 	return unary(ctx, req, h.inner.AuthorizeTransfer)
+}
+func (h *hostAuthorityConnectHandler) Suspend(ctx context.Context, req *connect.Request[authorityv1.SuspendRequest]) (*connect.Response[authorityv1.SuspendResponse], error) {
+	return unary(ctx, req, h.inner.Suspend)
+}
+func (h *hostAuthorityConnectHandler) Resume(ctx context.Context, req *connect.Request[authorityv1.ResumeRequest]) (*connect.Response[authorityv1.ResumeResponse], error) {
+	return unary(ctx, req, h.inner.Resume)
+}
+func (h *hostAuthorityConnectHandler) ListSuspensions(ctx context.Context, req *connect.Request[authorityv1.ListSuspensionsRequest]) (*connect.Response[authorityv1.ListSuspensionsResponse], error) {
+	return unary(ctx, req, h.inner.ListSuspensions)
 }
 func (h *hostAuthorityConnectHandler) Keys(ctx context.Context, req *connect.Request[authorityv1.KeysRequest]) (*connect.Response[authorityv1.KeysResponse], error) {
 	return unary(ctx, req, h.inner.Keys)
@@ -132,6 +144,12 @@ func (h *hostSessionConnectHandler) ListCastableTeams(ctx context.Context, req *
 func (h *hostSessionConnectHandler) ListFixturePeople(ctx context.Context, req *connect.Request[sessionv1.ListFixturePeopleRequest]) (*connect.Response[sessionv1.ListFixturePeopleResponse], error) {
 	return unary(ctx, req, NewHostSessionServer(h.svc).ListFixturePeople)
 }
+func (h *hostSessionConnectHandler) AddFixtureTeamMember(ctx context.Context, req *connect.Request[sessionv1.AddFixtureTeamMemberRequest]) (*connect.Response[sessionv1.AddFixtureTeamMemberResponse], error) {
+	return unary(ctx, req, NewHostSessionServer(h.svc).AddFixtureTeamMember)
+}
+func (h *hostSessionConnectHandler) RemoveFixtureTeamMember(ctx context.Context, req *connect.Request[sessionv1.RemoveFixtureTeamMemberRequest]) (*connect.Response[sessionv1.RemoveFixtureTeamMemberResponse], error) {
+	return unary(ctx, req, NewHostSessionServer(h.svc).RemoveFixtureTeamMember)
+}
 
 type hostArtifactConnectHandler struct{ svc *business.Service }
 
@@ -144,4 +162,51 @@ func (h *hostArtifactConnectHandler) Authorize(ctx context.Context, req *connect
 }
 func (h *hostArtifactConnectHandler) Revoke(ctx context.Context, req *connect.Request[artifactv1.RevokeRequest]) (*connect.Response[artifactv1.Approval], error) {
 	return unary(ctx, req, h.server().Revoke)
+}
+
+type hostAccessConnectHandler struct{ svc *business.Service }
+
+func (h *hostAccessConnectHandler) server() *HostAccessServer { return &HostAccessServer{} }
+func (h *hostAccessConnectHandler) Grant(ctx context.Context, req *connect.Request[accessv1.GrantRequest]) (*connect.Response[accessv1.GrantResponse], error) {
+	return unary(ctx, req, h.server().Grant)
+}
+func (h *hostAccessConnectHandler) Revoke(ctx context.Context, req *connect.Request[accessv1.RevokeRequest]) (*connect.Response[accessv1.RevokeResponse], error) {
+	return unary(ctx, req, h.server().Revoke)
+}
+func (h *hostAccessConnectHandler) ListGrants(ctx context.Context, req *connect.Request[accessv1.ListGrantsRequest]) (*connect.Response[accessv1.ListGrantsResponse], error) {
+	return unary(ctx, req, h.server().ListGrants)
+}
+func (h *hostAccessConnectHandler) Forget(ctx context.Context, req *connect.Request[accessv1.ForgetRequest]) (*connect.Response[accessv1.ForgetResponse], error) {
+	return unary(ctx, req, h.server().Forget)
+}
+func (h *hostAccessConnectHandler) Check(ctx context.Context, req *connect.Request[accessv1.CheckRequest]) (*connect.Response[accessv1.CheckResponse], error) {
+	return unary(ctx, req, h.server().Check)
+}
+func (h *hostAccessConnectHandler) CheckBatch(ctx context.Context, req *connect.Request[accessv1.CheckBatchRequest]) (*connect.Response[accessv1.CheckBatchResponse], error) {
+	return unary(ctx, req, h.server().CheckBatch)
+}
+func (h *hostAccessConnectHandler) ListViewerGrants(ctx context.Context, req *connect.Request[accessv1.ListViewerGrantsRequest]) (*connect.Response[accessv1.ListViewerGrantsResponse], error) {
+	return unary(ctx, req, h.server().ListViewerGrants)
+}
+
+type hostAuditConnectHandler struct{ svc *business.Service }
+
+func (h *hostAuditConnectHandler) server() *HostAuditServer { return &HostAuditServer{} }
+func (h *hostAuditConnectHandler) DeclareEventTypes(ctx context.Context, req *connect.Request[auditv1.DeclareEventTypesRequest]) (*connect.Response[auditv1.DeclareEventTypesResponse], error) {
+	return unary(ctx, req, h.server().DeclareEventTypes)
+}
+func (h *hostAuditConnectHandler) Emit(ctx context.Context, req *connect.Request[auditv1.EmitRequest]) (*connect.Response[auditv1.EmitResponse], error) {
+	return unary(ctx, req, h.server().Emit)
+}
+
+type hostNotificationConnectHandler struct{ svc *business.Service }
+
+func (h *hostNotificationConnectHandler) server() *HostNotificationServer {
+	return &HostNotificationServer{}
+}
+func (h *hostNotificationConnectHandler) NotifyUser(ctx context.Context, req *connect.Request[notificationv1.NotifyUserRequest]) (*connect.Response[notificationv1.NotifyResponse], error) {
+	return unary(ctx, req, h.server().NotifyUser)
+}
+func (h *hostNotificationConnectHandler) NotifyOrgAdmins(ctx context.Context, req *connect.Request[notificationv1.NotifyOrgAdminsRequest]) (*connect.Response[notificationv1.NotifyResponse], error) {
+	return unary(ctx, req, h.server().NotifyOrgAdmins)
 }

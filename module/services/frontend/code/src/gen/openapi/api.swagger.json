@@ -458,6 +458,45 @@
       },
       "type": "object"
     },
+    "saasAccountsV1Notification": {
+      "properties": {
+        "actionUrl": {
+          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken.",
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "hasAction": {
+          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself.",
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "orgId": {
+          "type": "string"
+        },
+        "readAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1APIKey": {
       "properties": {
         "createdAt": {
@@ -3390,7 +3429,7 @@
         },
         "notifications": {
           "items": {
-            "$ref": "#/definitions/v1Notification",
+            "$ref": "#/definitions/saasAccountsV1Notification",
             "type": "object"
           },
           "type": "array"
@@ -3788,45 +3827,6 @@
       },
       "type": "object"
     },
-    "v1Notification": {
-      "properties": {
-        "actionUrl": {
-          "description": "No longer populated. The stored destination is a cache of a past grant, so\nit is never broadcast with the list; ResolveNotificationAction re-authorizes\nand returns it when the link is actually followed. Retained rather than\nremoved so the field number stays burned and the wire shape is unbroken.",
-          "type": "string"
-        },
-        "body": {
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "hasAction": {
-          "description": "Whether this item has a destination at all — enough to render it as\nactionable without handing out the destination itself.",
-          "type": "boolean"
-        },
-        "id": {
-          "type": "string"
-        },
-        "orgId": {
-          "type": "string"
-        },
-        "readAt": {
-          "format": "date-time",
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "type": {
-          "type": "string"
-        },
-        "userId": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
     "v1OAuthCodeAuthentication": {
       "properties": {
         "code": {
@@ -3876,8 +3876,20 @@
     "v1OfferReach": {
       "description": "OfferReach is one module a role reaches, one way. Issuance, for a holder\nor for the installation's agent, never carries past it; it is an upper\nbound (resources and owners are checked at each call).",
       "properties": {
+        "binding": {
+          "description": "With via \"dependency\": declarer's binding, addressed to module, the\ndependency goes through.",
+          "type": "string"
+        },
         "confinement": {
           "description": "On the target: \"installation\" (the installation's own data) or\n\"attached\" (what is attached to it); empty otherwise.",
+          "type": "string"
+        },
+        "declarer": {
+          "description": "With via \"dependency\": the module that declares the dependency, the last\nbefore module on path. Empty on every other row.",
+          "type": "string"
+        },
+        "method": {
+          "description": "With via \"dependency\": the method of declarer whose serving consumes\nscopes at module. A holder causes the row only through a call admitted\nto this method.",
           "type": "string"
         },
         "module": {
@@ -3906,7 +3918,7 @@
           "type": "array"
         },
         "via": {
-          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations).",
+          "description": "\"role\": the role's own scopes on the target; \"binding\": the target, then\neach module on the path, acting for the holder; \"person\": an edge the\ntarget's page calls on the holder's own session, where the holder's own\ngrants decide (no scopes, no operations); \"dependency\": module is called\nby declarer, acting for itself on the holder's chain, through one service\ndependency declarer declares (declarer, method, binding). Each declared\ndependency is a row of its own, with exactly the scopes it consumes:\napproving the offer approves each row as shown, and no other.",
           "type": "string"
         }
       },
@@ -6467,8 +6479,8 @@
     }
   },
   "info": {
-    "description": "The artifact interface: a person's consent to an exact authored artifact a\nmodule runs (an agent's configuration, an intent version), for one\ninstallation, under one policy. A policy is a resource kind: approving\nrequires its `activate` action at the module, running requires its `run`.\nConsent is given in person and read back at every run; it is never a\ncredential to execute or read anything.",
-    "title": "host/artifact/v1/artifact.proto",
+    "description": "Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.\nEvery message, field name and field number is unchanged, so the deterministic\nbytes a verifier reads are identical; only the package and the Go import path\ndiffer. The conformance fixtures prove it. Work Context envelope versions share the claims layout and bind the algorithm\nto the signed typ; V1 claims and signatures retain their exact meaning.",
+    "title": "host/authority/v1/work_context.proto",
     "version": "version not set"
   },
   "paths": {
@@ -12872,10 +12884,16 @@
   "swagger": "2.0",
   "tags": [
     {
+      "name": "AuthorityService"
+    },
+    {
+      "name": "AccessService"
+    },
+    {
       "name": "ArtifactService"
     },
     {
-      "name": "AuthorityService"
+      "name": "AuditService"
     },
     {
       "name": "CompositionService"
@@ -12890,6 +12908,9 @@
       "name": "OfferService"
     },
     {
+      "name": "NotificationService"
+    },
+    {
       "name": "SessionService"
     },
     {
@@ -12900,9 +12921,6 @@
     },
     {
       "name": "ApprovalReviewService"
-    },
-    {
-      "name": "AuditService"
     },
     {
       "name": "AuthService"
@@ -12954,9 +12972,6 @@
     },
     {
       "name": "ModuleCapabilitiesService"
-    },
-    {
-      "name": "NotificationService"
     },
     {
       "name": "OnboardingService"

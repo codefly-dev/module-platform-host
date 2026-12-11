@@ -152,7 +152,23 @@ func TestCrossTenantPathsUseADistinctLogin(t *testing.T) {
 // grant changes, so a concurrent reconcile cannot collide with them.
 func asStoreOwner(t *testing.T, statements ...string) {
 	t.Helper()
-	conn, err := pgx.Connect(testCtx, storeSecret(t, "owner-connection"))
+	asStorePrincipal(t, storeSecret(t, "owner-connection"), statements...)
+}
+
+// asFixturePrincipal runs statements as the store's fixture principal
+// (testdb.AskForFixturePrincipal): the arrangements the owner cannot make where
+// it is not a superuser, and should not be able to. It holds BYPASSRLS, so it
+// may hand it to a login the owner created.
+func asFixturePrincipal(t *testing.T, statements ...string) {
+	t.Helper()
+	connection, err := testdb.FixtureConnection(testCtx)
+	require.NoError(t, err)
+	asStorePrincipal(t, connection, statements...)
+}
+
+func asStorePrincipal(t *testing.T, connection string, statements ...string) {
+	t.Helper()
+	conn, err := pgx.Connect(testCtx, connection)
 	require.NoError(t, err)
 	defer conn.Close(context.Background()) //nolint:errcheck // closing a test fixture connection
 	tx, err := conn.Begin(testCtx)
@@ -177,28 +193,6 @@ func openWithRequestLogin(t *testing.T, request string) (*infra.PostgresStore, e
 		t.Cleanup(store.Close)
 	}
 	return store, err
-}
-
-// requireSuperuserStoreOwner skips a case whose arrangement only a superuser can
-// make: handing out BYPASSRLS, or a privilege on the system catalog or on a
-// parameter. The store's owner is a superuser where the store runs in its own
-// container. On a server it shares, as in a deployed cell, it is an ordinary
-// role that may create roles, and PostgreSQL refuses it the statement. The
-// refusal under test is the service's, so it is proven where the arrangement
-// can be made and skipped by name elsewhere, never passed without running.
-func requireSuperuserStoreOwner(t *testing.T, arrangement string) {
-	t.Helper()
-	conn, err := pgx.Connect(testCtx, storeSecret(t, "owner-connection"))
-	require.NoError(t, err)
-	defer conn.Close(context.Background()) //nolint:errcheck // closing a test fixture connection
-	var owner string
-	var superuser bool
-	require.NoError(t, conn.QueryRow(testCtx, `
-		SELECT role.rolname::text, role.rolsuper
-		FROM pg_catalog.pg_roles role WHERE role.rolname = current_user`).Scan(&owner, &superuser))
-	if !superuser {
-		t.Skipf("the store owner %q is not a superuser, so it cannot %s; this case runs where the store's owner is one", owner, arrangement)
-	}
 }
 
 // A privilege granted to the request login itself, rather than to app_tenant,
@@ -298,14 +292,16 @@ func TestStartupRefusesARequestLoginHoldingItsOwnPrivileges(t *testing.T) {
 // has selected. So does a parameter privilege: SET on session_replication_role
 // switches off every trigger, and ALTER SYSTEM on archive_command runs a server
 // command. Startup refuses a request login holding one. Only a superuser can
-// grant on the catalog or on a parameter, so each case runs where the store's
-// owner connection is one and checks that its grant took before relying on it.
+// grant on the catalog or on a parameter, so each case is arranged by one
+// (superuserGround), on a login the service then opens as its request
+// capability, and checks that its grant took before relying on it.
 func TestStartupRefusesARequestLoginHoldingACatalogGrant(t *testing.T) {
 	const login = "accounts_test_catalog_request"
-	request, err := testdb.CreateLogin(testCtx, login, "app_tenant")
+	ground := theSuperuserGround(t)
+	request, err := ground.createLogin(login, "app_tenant")
 	require.NoError(t, err)
-	_, err = openWithRequestLogin(t, request)
-	require.NoError(t, err, "the login is tenant-bound before any grant, catalog included")
+	open := func() error { return ground.open(ground.reader, request, ground.controlPlane) }
+	require.NoError(t, open(), "the login is tenant-bound before any grant, catalog included")
 
 	for name, tc := range map[string]struct {
 		grant, revoke, holds, want string
@@ -340,14 +336,15 @@ func TestStartupRefusesARequestLoginHoldingACatalogGrant(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			requireSuperuserStoreOwner(t, "grant on the system catalog or on a parameter")
-			asStoreOwner(t, tc.grant)
-			t.Cleanup(func() { asStoreOwner(t, tc.revoke) })
-			var holds bool
-			require.NoError(t, testPool.QueryRow(testCtx, tc.holds, login).Scan(&holds))
-			require.True(t, holds, "the grant did not take; granting on the catalog needs a superuser owner connection")
+			require.False(t, ground.holds(t, tc.holds, login), "the login holds the privilege before it is granted, so a refusal would prove nothing")
+			ground.asSuperuser(t, tc.grant)
+			t.Cleanup(func() {
+				ground.asSuperuser(t, tc.revoke)
+				require.NoError(t, open(), "the login is tenant-bound again once the grant is revoked")
+			})
+			require.True(t, ground.holds(t, tc.holds, login), "the grant did not take")
 
-			_, err := openWithRequestLogin(t, request)
+			err := open()
 			require.ErrorContains(t, err, "reaches beyond app_tenant")
 			require.ErrorContains(t, err, tc.want)
 		})

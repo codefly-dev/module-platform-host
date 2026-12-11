@@ -151,7 +151,16 @@ type AuthorityManifestV1 struct {
 	// model's profiles) no owner holds a resource of. A scope of one is issued
 	// unselected, even through a solution's binding; every other kind keeps its
 	// owner selector. Each is one of scope_ceilings' kinds.
-	SharedKinds   []string `protobuf:"bytes,10,rep,name=shared_kinds,json=sharedKinds,proto3" json:"shared_kinds,omitempty"`
+	SharedKinds []string `protobuf:"bytes,10,rep,name=shared_kinds,json=sharedKinds,proto3" json:"shared_kinds,omitempty"`
+	// The enforcement profile the module is protected by: what stands between a
+	// caller and its handlers and asks Check for every call. "hop": the hop in
+	// front of the module, whose signed admission the module verifies.
+	// "in-process": the check in the module's own SDK, which calls Check itself.
+	// Both ask the same Check, so the authority writes the same decision record
+	// and the caller reads the same refusal, by code and reason. Empty: the
+	// delivery declares none (every delivery before this field), which a
+	// composition gate refuses; any other value is refused at delivery.
+	Enforcement   string `protobuf:"bytes,11,opt,name=enforcement,proto3" json:"enforcement,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -256,6 +265,13 @@ func (x *AuthorityManifestV1) GetSharedKinds() []string {
 	return nil
 }
 
+func (x *AuthorityManifestV1) GetEnforcement() string {
+	if x != nil {
+		return x.Enforcement
+	}
+	return ""
+}
+
 // EdgeDependencyV1 names the exact signed module principal. The host resolves
 // it to a live catalogue target; it is not a target UUID, route alias or binding id.
 type EdgeDependencyV1 struct {
@@ -327,9 +343,13 @@ type MethodPolicyV1 struct {
 	// method's authority.hop.v1.Policy.carries): an effect the module performs
 	// on some calls alone. Nothing requires it; a binding whose ceiling is
 	// derived from the calls it names includes it.
-	Carries       []*v1.WorkScopeV1 `protobuf:"bytes,4,rep,name=carries,proto3" json:"carries,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Carries []*v1.WorkScopeV1 `protobuf:"bytes,4,rep,name=carries,proto3" json:"carries,omitempty"`
+	// The method's declared freshness (authority.hop.v1.Policy.freshness_seconds):
+	// how long an enforcer may reuse an admitted Check answer for this method.
+	// Zero, the default, is a live Check on every call.
+	FreshnessSeconds uint32 `protobuf:"varint,5,opt,name=freshness_seconds,json=freshnessSeconds,proto3" json:"freshness_seconds,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *MethodPolicyV1) Reset() {
@@ -388,6 +408,13 @@ func (x *MethodPolicyV1) GetCarries() []*v1.WorkScopeV1 {
 		return x.Carries
 	}
 	return nil
+}
+
+func (x *MethodPolicyV1) GetFreshnessSeconds() uint32 {
+	if x != nil {
+		return x.FreshnessSeconds
+	}
+	return 0
 }
 
 // SignedManifestV1 is core's signed carrier: the manifest document (JSON) and
@@ -1025,7 +1052,7 @@ const file_host_composition_v1_composition_proto_rawDesc = "" +
 	"\n" +
 	"credential\x18\x03 \x01(\tR\n" +
 	"credential\x12C\n" +
-	"\tauthority\x18\x04 \x01(\v2%.host.composition.v1.SignedManifestV1R\tauthority\"\xfd\x03\n" +
+	"\tauthority\x18\x04 \x01(\v2%.host.composition.v1.SignedManifestV1R\tauthority\"\x9f\x04\n" +
 	"\x13AuthorityManifestV1\x12\x16\n" +
 	"\x06module\x18\x01 \x01(\tR\x06module\x12\x1e\n" +
 	"\n" +
@@ -1040,15 +1067,17 @@ const file_host_composition_v1_composition_proto_rawDesc = "" +
 	"\x11installation_role\x18\b \x01(\tR\x10installationRole\x12R\n" +
 	"\x11edge_dependencies\x18\t \x03(\v2%.host.composition.v1.EdgeDependencyV1R\x10edgeDependencies\x12!\n" +
 	"\fshared_kinds\x18\n" +
-	" \x03(\tR\vsharedKinds\"F\n" +
+	" \x03(\tR\vsharedKinds\x12 \n" +
+	"\venforcement\x18\v \x01(\tR\venforcement\"F\n" +
 	"\x10EdgeDependencyV1\x12\x16\n" +
 	"\x06module\x18\x01 \x01(\tR\x06module\x12\x1a\n" +
-	"\bpresence\x18\x02 \x01(\tR\bpresence\"\xcc\x01\n" +
+	"\bpresence\x18\x02 \x01(\tR\bpresence\"\xf9\x01\n" +
 	"\x0eMethodPolicyV1\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12:\n" +
 	"\brequires\x18\x02 \x03(\v2\x1e.host.authority.v1.WorkScopeV1R\brequires\x12,\n" +
 	"\x12any_checked_caller\x18\x03 \x01(\bR\x10anyCheckedCaller\x128\n" +
-	"\acarries\x18\x04 \x03(\v2\x1e.host.authority.v1.WorkScopeV1R\acarries\"J\n" +
+	"\acarries\x18\x04 \x03(\v2\x1e.host.authority.v1.WorkScopeV1R\acarries\x12+\n" +
+	"\x11freshness_seconds\x18\x05 \x01(\rR\x10freshnessSeconds\"J\n" +
 	"\x10SignedManifestV1\x12\x1a\n" +
 	"\bdocument\x18\x01 \x01(\fR\bdocument\x12\x1a\n" +
 	"\benvelope\x18\x02 \x01(\fR\benvelope\"\x80\x01\n" +

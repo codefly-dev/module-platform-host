@@ -339,7 +339,13 @@ const (
 	// A composed module declared audit event types of its own (DeclareAuditEventTypes).
 	EventModuleAuditTypesDeclared EventType = "saas.module.audit_types_declared"
 	// A composed module notified a tenant's administrators (NotifyOrgAdmins).
-	EventModuleOrgAdminsNotified     EventType = "saas.module.org_admins_notified"
+	EventModuleOrgAdminsNotified EventType = "saas.module.org_admins_notified"
+	// The optional host interfaces a composed module calls as itself
+	// (host_services.go): an event of the module's own, filed through
+	// codefly.dev/audit, and a notification it asked for through
+	// codefly.dev/notification, whose journal row's id is the notification's.
+	EventModuleEventFiled            EventType = "saas.module.event_filed"
+	EventModuleNotificationRequested EventType = "saas.module.notification_requested"
 	EventSolutionRegistrationDeleted EventType = "saas.solution.registration_deleted"
 	// EventSolutionHostBindingApplied records that this host reconciled a
 	// declared generation (issue #952). It is emitted by the reconcile pass, not
@@ -404,6 +410,23 @@ const (
 	EventAuthorityResourceAttached             EventType = "saas.authority.resource_attached"
 	EventAuthorityResourceDetached             EventType = "saas.authority.resource_detached"
 	EventAuthorityResourceTransferred          EventType = "saas.authority.resource_transferred"
+	// A kill switch placed or lifted (authority.Service.Suspend and Resume),
+	// journalled in the transaction that writes the suspension.
+	EventAuthoritySuspensionPlaced EventType = "saas.authority.suspension_placed"
+	EventAuthoritySuspensionLifted EventType = "saas.authority.suspension_lifted"
+	// Work nobody is present for (authority_core_unattended.go): a synthetic
+	// identity configured or removed, and an agent's tool declaration stated
+	// or withdrawn, by the host's operator, each journalled in the transaction
+	// that makes it.
+	EventAuthoritySyntheticIdentityConfigured EventType = "saas.authority.synthetic_identity_configured"
+	EventAuthoritySyntheticIdentityRemoved    EventType = "saas.authority.synthetic_identity_removed"
+	EventAuthorityAgentToolsDeclared          EventType = "saas.authority.agent_tools_declared"
+	EventAuthorityAgentToolsWithdrawn         EventType = "saas.authority.agent_tools_withdrawn"
+	// A grant of the access interface made, revoked, or ended because the
+	// reference it was on is gone (authority_core_access.go).
+	EventAuthorityAccessGranted   EventType = "saas.authority.access_granted"
+	EventAuthorityAccessRevoked   EventType = "saas.authority.access_revoked"
+	EventAuthorityAccessForgotten EventType = "saas.authority.access_forgotten"
 	// A decision the authority core refused (authority_core_audit.go,
 	// recordAuthorityDecision), in the organization it was decided in; under
 	// no tenant when the capability asked about did not verify.
@@ -478,11 +501,20 @@ const (
 	EventTeamDeleted               EventType = "saas.team.deleted"
 	EventTeamMemberAdded           EventType = "saas.team.member_added"
 	EventTeamMemberRemoved         EventType = "saas.team.member_removed"
-	EventSSOSetupStarted           EventType = "saas.sso.setup.started"
-	EventSSODisabled               EventType = "saas.sso.disabled"
-	EventOnboardingStepDone        EventType = "saas.onboarding.step_completed"
-	EventOnboardingStepSkip        EventType = "saas.onboarding.step_skipped"
-	EventActivationAchieved        EventType = "saas.activation.achieved"
+	// A team made to follow, or to stop following, a group of the
+	// organisation's identity provider, and a person's verified groups
+	// applied to the teams they feed (identity_provider_groups.go).
+	EventTeamIdentityProviderGroupMapped   EventType = "saas.team.identity_provider_group_mapped"
+	EventTeamIdentityProviderGroupUnmapped EventType = "saas.team.identity_provider_group_unmapped"
+	EventTeamIdentityProviderGroupsApplied EventType = "saas.team.identity_provider_groups_applied"
+	// The organisation's baseline of its identity provider's group counter
+	// was moved forward: every answer applied under an earlier one is void.
+	EventTeamIdentityProviderGroupsRebaselined EventType = "saas.team.identity_provider_groups_rebaselined"
+	EventSSOSetupStarted                       EventType = "saas.sso.setup.started"
+	EventSSODisabled                           EventType = "saas.sso.disabled"
+	EventOnboardingStepDone                    EventType = "saas.onboarding.step_completed"
+	EventOnboardingStepSkip                    EventType = "saas.onboarding.step_skipped"
+	EventActivationAchieved                    EventType = "saas.activation.achieved"
 
 	EventWaitlistJoined    EventType = "saas.waitlist.joined"
 	EventWaitlistPending   EventType = "saas.waitlist.pending"
@@ -643,6 +675,13 @@ var auditEventCatalog = []AuditEventDefinition{
 		PayloadField{Name: "prefix", Kind: FieldString, Required: true}, str("category"), str("type"),
 		PayloadField{Name: "recipients", Kind: FieldInt, Required: true}, PayloadField{Name: "delivered", Kind: FieldInt, Required: true},
 		str("idempotency_key")),
+	mutation(EventModuleEventFiled, CategorySystem, "A composed module filed an audit event of its own, of a type it declared, in an organization where it is installed. The module is the host's record; the subject, the actor and the detail are the module's claim.",
+		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "type", Kind: FieldString, Required: true},
+		PayloadField{Name: "occurred_at", Kind: FieldString, Required: true}, pii(str("subject")), pii(str("actor")), strs("detail"), str("idempotency_key")),
+	mutation(EventModuleNotificationRequested, CategorySystem, "A composed module asked the host to notify one member or the organization's administrators; the host resolved the recipients and wrote each an in-app notification.",
+		PayloadField{Name: "module", Kind: FieldString, Required: true}, PayloadField{Name: "to_administrators", Kind: FieldBool, Required: true},
+		PayloadField{Name: "recipients", Kind: FieldInt, Required: true}, PayloadField{Name: "delivered", Kind: FieldInt, Required: true},
+		str("idempotency_key")),
 	mutation(EventModuleAuditTypesDeclared, CategorySystem, "A composed module declared audit event types of its own, or took a namespace over from the producer the operator unbound.",
 		PayloadField{Name: "prefix", Kind: FieldString, Required: true}, strs("event_types"), strs("namespaces_taken_over")),
 	// v2 (#1056) names the execution the mint was bound to: the pod the
@@ -740,14 +779,23 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityRoleRevoked, CategoryAccess, "A solution role grant was revoked; its subject's capabilities through the installation ended.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
+	mutation(EventAuthorityAccessGranted, CategoryAccess, "A subject (a person, a team or an installation) was granted actions on one collection, document or exact version, or its grant was refreshed.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessRevoked, CategoryAccess, "An access grant on a collection, a document or an exact version ended: revoked, recorded under the grant; or forgotten with the reference its module removed, one record under the reference naming each grant ended and whom it was made to. Every share made on from it stops standing.", authorityAccessFields()...),
+	mutation(EventAuthorityAccessForgotten, CategoryAccess, "An installation was uninstalled and every access grant made to it ended, so a reinstall revives none; the record names each grant ended and the reference it was on.", authorityAccessFields()...),
+	mutation(EventAuthoritySuspensionPlaced, CategoryAccess, "A person, an organization, an agent or an installation was suspended: nothing is issued to it or admitted from it until the suspension is lifted. Names who placed it, where, when and why.", authoritySuspensionFields()...),
+	mutation(EventAuthoritySuspensionLifted, CategoryAccess, "A standing suspension was lifted: what it stopped is issued and admitted again. Names who lifted it, when and why, and who had placed it and when.", authoritySuspensionFields()...),
+	mutation(EventAuthoritySyntheticIdentityConfigured, CategoryAccess, "The host's operator configured a synthetic identity, an unattended test identity with no person behind it, tied to one organization and minted only by the workloads of the modules named. It grants nothing.", authorityUnattendedFields()...),
+	mutation(EventAuthoritySyntheticIdentityRemoved, CategoryAccess, "The host's operator removed a synthetic identity: nothing is minted for it again, what was minted is refused, and every role granted to it ended in the same transaction. Names how many grants ended.", authorityUnattendedFields()...),
+	mutation(EventAuthorityAgentToolsDeclared, CategoryAccess, "The host's operator stated what the tools of an organization's installation of a solution declare: the agent's capability is capped by it from the next issue and the next check.", authorityUnattendedFields()...),
+	mutation(EventAuthorityAgentToolsWithdrawn, CategoryAccess, "The host's operator withdrew an agent's tool declaration: the agent is bounded by its role, its binding and its approved reach alone again.", authorityUnattendedFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
-	observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
+	revised(observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
 		append([]PayloadField{{Name: "decision", Kind: FieldString, Required: true}, {Name: "code", Kind: FieldString, Required: true}, {Name: "reason", Kind: FieldString, Required: true}},
 			optionalFields([]PayloadField{str("organization"), str("owner"), str("actor"), str("audience"), str("binding"), str("operation"), str("method"),
-				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed")})...)...),
-	revised(mutation(EventWorkContextTaskStarted, CategoryAccess, "The authority issued a Work Context for a person or workload to access a service.", str("decision"), str("actor"), str("audience")), 2),
+				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed"), boolean("synthetic"), str("minter")})...)...), 2),
+	revised(mutation(EventWorkContextTaskStarted, CategoryAccess, "The authority issued a Work Context for a person, a workload or a synthetic identity to access a service. One minted for a synthetic identity is marked synthetic and names the module whose workload minted it.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
 	mutation(EventWorkContextRootSession, CategoryAccess, "A new root agent session was started under an existing task."),
-	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service.", str("decision"), str("actor"), str("audience")), 2),
+	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service. A hop of a synthetic identity's capability is marked synthetic.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
 	mutation(EventWorkContextAudienceExch, CategoryAccess, "A Work Context task and session lineage was reissued for another audience."),
 	mutation(EventWorkContextRenewed, CategoryAccess, "A delegated actor renewed its Work Context past the signing TTL cap."),
 
@@ -833,6 +881,10 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventTeamDeleted, CategoryOrganization, "A team was deleted."),
 	mutation(EventTeamMemberAdded, CategoryOrganization, "A member was added to a team."),
 	mutation(EventTeamMemberRemoved, CategoryOrganization, "A member was removed from a team.", uid("user_id")),
+	mutation(EventTeamIdentityProviderGroupMapped, CategoryOrganization, "A team was made to follow a group of the organisation's identity provider.", str("group")),
+	mutation(EventTeamIdentityProviderGroupUnmapped, CategoryOrganization, "A team stopped following a group of the organisation's identity provider; its members stay as they were.", str("group")),
+	mutation(EventTeamIdentityProviderGroupsApplied, CategoryOrganization, "A person's verified identity-provider groups were applied to the teams they feed: the teams joined and the teams left.", uid("user_id"), str("organization"), str("groups"), str("added"), str("removed")),
+	mutation(EventTeamIdentityProviderGroupsRebaselined, CategoryOrganization, "The baseline of an organisation's identity-provider group counter was moved forward by the host's operator: answers applied under an earlier baseline no longer order the ones that follow.", str("subject"), str("organization"), str("from"), str("to"), str("by"), str("reason")),
 	mutation(EventSSOSetupStarted, CategoryOrganization, "SSO configuration was started."),
 	mutation(EventSSODisabled, CategoryOrganization, "SSO was disabled for an organization."),
 	observation(EventOnboardingStepDone, CategoryOrganization, "An onboarding step was completed.", str("step")),
@@ -1430,6 +1482,39 @@ func (d AuditEventDefinition) payloadJSONSchema() map[string]any {
 // authorityChangeFields are the payload of an authority core change: where it
 // happened, who acted, what changed and the change's own details, each
 // present when the change names it.
+// authorityAccessFields is what this host records of an access grant made,
+// revoked or forgotten (authority_core_access.go).
+func authorityAccessFields() []PayloadField {
+	return optionalFields([]PayloadField{str("organization"), str("resource_kind"), str("resource"), str("version"), str("subject_kind"), str("subject"), str("actions"),
+		str("granted_by"), str("expires_at"), {Name: "forgotten", Kind: FieldInt},
+		// What the access core's journal names beside them: the module serving
+		// the kind, why grants ended with what they were on or made to,
+		// whether a forgotten reference went at every version, and each grant
+		// ended: by id, beside the reference it was on (an uninstall) or whom
+		// it was made to (a reference forgotten), or, past the core's bound on
+		// what one record names, the digest of the ids in their place.
+		str("module"), str("reason"), boolean("every_version"), strs("grant_ids"), strs("references"), strs("subjects"), str("grant_ids_sha256")})
+}
+
+// authorityUnattendedFields is what this host records of an operator's act on
+// a synthetic identity or an agent's tool declaration
+// (authority_core_unattended.go): where, who acted, the identity and its
+// minters and how many grants ended with it, or the agent's target and its
+// tools, each as "<name>@<audience>".
+func authorityUnattendedFields() []PayloadField {
+	return optionalFields([]PayloadField{str("organization"), str("actor"), str("identity"), strs("minters"), {Name: "purged", Kind: FieldInt},
+		str("target"), strs("tools")})
+}
+
+// authoritySuspensionFields is what the core journals of a kill switch
+// (authority.suspensionEvent): the suspension, the subject and its kind, where
+// it holds (absent for every organization), who acted and whether as the
+// host's operator, when and why; a lift names who had placed it and when.
+func authoritySuspensionFields() []PayloadField {
+	return optionalFields([]PayloadField{str("organization"), str("actor"), str("subject"), str("suspension"), str("kind"), str("reason"), str("at"),
+		str("by_host"), str("generation"), str("suspended_by"), str("suspended_at"), str("suspended_by_host")})
+}
+
 func authorityChangeFields() []PayloadField {
 	return optionalFields([]PayloadField{str("organization"), str("actor"), str("subject"), str("target"), str("role"), str("person"), str("team"),
 		str("principal"), str("installed_by"), str("revision"), str("operation"), str("module"), str("purpose"), str("kind"), str("resource"),

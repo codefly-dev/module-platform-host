@@ -4,7 +4,6 @@ package business_test
 
 import (
 	"context"
-	"crypto/ed25519"
 	"slices"
 	"testing"
 
@@ -41,9 +40,8 @@ func TestAFreshRunsFixtureInstallsEverySolutionActiveAndSeatsEachPersonOnTheirRo
 	ctx := testCtx
 	t.Setenv("DEV_FIXTURE_PATH", "") // the module's own dev-admin, as a local run selects it
 	signer := wireSignedDelivery(t)
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	require.NoError(t, testService.ConfigureAuthorityCore(ctx, "https://accounts.example.test", "fresh-run", key))
+	keyID, key := hostSigningKey(t)
+	require.NoError(t, testService.ConfigureAuthorityCore(ctx, "https://accounts.example.test", keyID, key))
 	t.Cleanup(testService.UnconfigureAuthorityCoreForTest)
 	answerSetups := setupAnswerer(t)
 

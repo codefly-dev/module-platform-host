@@ -289,6 +289,30 @@ func SeedWithInstallations(ctx context.Context, service *business.Service, name 
 		return nil, err
 	}
 
+	// A fixture an earlier start already applied to this store is not applied
+	// again (applications.go): its people, organisations and teams are read
+	// from that start's record and nothing is written.
+	applied, err := readApplications(ctx, service, name)
+	if err != nil {
+		return nil, err
+	}
+	digest, err := identityDigest(f)
+	if err != nil {
+		return nil, err
+	}
+	seeded, before, err := applied.seededBefore(ctx, digest)
+	if err != nil {
+		return nil, err
+	}
+	if before {
+		w.Info("fixture already applied to this store: its people, organisations, teams, roles and collections are left as they stand", wool.Field("fixture", name))
+		installations, err := newInstallations(service, applied, f.Installations, seeded.Organizations, seeded.Users, seeded.teamIDs())
+		if err != nil {
+			return nil, err
+		}
+		return installations, nil
+	}
+
 	userIDs, err := seedUsers(ctx, w, service, f.Users)
 	if err != nil {
 		return nil, err
@@ -319,8 +343,11 @@ func SeedWithInstallations(ctx context.Context, service *business.Service, name 
 	if err := seedCollections(ctx, service, f.Collections, orgIDs, orgOwnerIDs, userIDs, roleIDs); err != nil {
 		return nil, err
 	}
+	if err := applied.record(ctx, identityPart, digest, seededIdentity{Users: userIDs, Organizations: orgIDs, Teams: seededTeams(f, teamIDs)}); err != nil {
+		return nil, err
+	}
 
-	installations, err := newInstallations(service, f.Installations, orgIDs, userIDs, teamIDs)
+	installations, err := newInstallations(service, applied, f.Installations, orgIDs, userIDs, teamIDs)
 	if err != nil {
 		return nil, err
 	}
