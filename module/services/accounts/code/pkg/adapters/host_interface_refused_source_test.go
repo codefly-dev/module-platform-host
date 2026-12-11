@@ -218,7 +218,7 @@ func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.
 
 	t.Run("the module is issued nothing on the delegation, which still stands", func(t *testing.T) {
 		_, err := w.onDelegation(unlistedModule, toUnlisted)
-		refusedOnAHeldDelegation(t, err, toUnlisted)
+		refusedOnAHeldDelegation(t, err, unlistedModule, toUnlisted)
 		require.True(t, standing(t, toUnlisted), "the delegation was revoked by the host no longer listing its module: it is held, and nobody revoked it")
 	})
 	t.Run("what it was issued on the delegation before is refused at the store, and the store is issued no hop on it", func(t *testing.T) {
@@ -249,29 +249,21 @@ func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.
 
 // refusedOnAHeldDelegation holds the answer to a module this host does not
 // serve asking for a capability on a delegation that stands: nothing is
-// issued, PermissionDenied.
+// issued, and the reason is the true one. The refusal is the core's own for
+// an unserved module, PermissionDenied naming the module and that it is not
+// served, and it says nothing of the delegation, which nobody revoked and
+// which its grantor reads as standing on the next line of each caller.
 //
-// A DEFECT OF THE PINNED CORE, RECORDED AND NOT HIDDEN. Until authority PR 139
-// at e3ac1a16 the refusal was the core's own for an unserved module: it named
-// the module and that it is not served, and this helper's callers held
-// exactly that (notServedRefusal, and the module's name). Since that commit
-// the core answers "delegation <id> is revoked or expired", of a delegation
-// nobody revoked and that has not expired, which its grantor reads as
-// standing on the next line of each caller: issueForDelegation reads the
-// delegation again as the module once the capability is signed
-// (authority/delegation.go, s.Delegation(ctx, id, nil, &actor)), that read
-// now refuses an unserved module, and every error of it but a suspension is
-// rewritten to "revoked or expired" before the gate that names the module
-// (Service.issued) is reached. The decision the host is told carries the
-// same words. The code is right and the reason is false; this host does not
-// rewrite the core's reasons. The second assertion pins the false reason so
-// that this fails when the core is corrected: hold notServedRefusal and the
-// module's name here again then.
-func refusedOnAHeldDelegation(t *testing.T, err error, delegation string) {
+// The core once answered "delegation <id> is revoked or expired" here (its
+// second read of the delegation, as the module, met the rule and was
+// rewritten). The last two assertions are what refuse that answer again.
+func refusedOnAHeldDelegation(t *testing.T, err error, module, delegation string) {
 	t.Helper()
-	require.Equal(t, codes.PermissionDenied, status.Code(err), "an issue on the delegation by the unlisted module's workload: %v", err)
-	require.Equal(t, "delegation "+delegation+" is revoked or expired", status.Convert(err).Message(),
-		"the core's reason changed: if it now names the module and that it is not served, hold that here (notServedRefusal) and delete this record")
+	require.True(t, notServedRefusal(err), "an issue on the delegation by the unlisted module's workload: %v", err)
+	said := status.Convert(err).Message()
+	require.Contains(t, said, module, "the refusal names the module that is not served")
+	require.NotContains(t, said, "revoked", "a delegation that stands is not said to be revoked")
+	require.NotContains(t, said, delegation, "the refusal is for the module, not for the delegation")
 }
 
 // reclaimed is token with its claims rewritten and signed again: by key, or,

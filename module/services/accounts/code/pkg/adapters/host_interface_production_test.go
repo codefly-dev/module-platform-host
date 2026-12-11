@@ -64,6 +64,13 @@ func productionCase(t *testing.T, ctx context.Context, h *restartableHost) confo
 	// signs on a timer (replicaKeyFollowInterval, accounts' own interval), so
 	// a change made just after one read is learned at the next, an interval
 	// later, plus the read itself.
+	//
+	// The suite asks for a replica twice: once while the first serves, and
+	// once more after the first was stopped, for a process that was not there
+	// to read what the second changed. Each ask starts another
+	// operating-system process over the same store and answers a connection
+	// to that process, so the third is as far from the second's memory as
+	// the second is from the first's.
 	restart.SecondProcess = nil
 	restart.Replica = func(t *testing.T) grpc.ClientConnInterface { return h.startReplica(t).conn }
 	restart.ReplicaKeysWithin = replicaKeyFollowInterval + 2*time.Second

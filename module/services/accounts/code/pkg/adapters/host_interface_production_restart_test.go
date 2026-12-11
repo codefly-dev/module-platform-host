@@ -328,6 +328,9 @@ func (h *restartableHost) stopFirst(t *testing.T) {
 	service = nil
 	_, err := authorityv1.NewAuthorityServiceClient(conn).Keys(h.ctx, &authorityv1.KeysRequest{})
 	require.Equal(t, codes.Unavailable, status.Code(err), "the first process still answers after it was stopped: %v", err)
+	// No call is answered, not Keys alone: the suite asks a SignIn too.
+	_, err = sessionv1.NewSessionServiceClient(conn).SignIn(h.ctx, &sessionv1.SignInRequest{FixtureToken: restartSeededToken})
+	require.Equal(t, codes.Unavailable, status.Code(err), "the first process still signs a person in after it was stopped: %v", err)
 }
 
 // credential is the credential the cluster projects into a pod of service in
@@ -571,15 +574,15 @@ func (h *restartableHost) singleUse(ctx context.Context, token, audience string)
 	if err != nil {
 		return "", err
 	}
-	all, err := p.core.Installations(ctx, authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}, fixtureOrganization)
+	// Carry exactly the scopes this viewer holds at the audience. A
+	// scope-less fixture can exercise replay at Check, but can never
+	// exercise an authorized ListResources or a method requiring a scope.
+	issued, err := p.core.IssueForPerson(ctx, authority.Person{
+		ID: session.GetPersonId(), Organization: fixtureOrganization, SessionID: session.GetSessionId(),
+	}, authority.IssueRequest{Audience: audience})
 	if err != nil {
 		return "", err
 	}
-	i := slices.IndexFunc(all, func(inst domain.Installation) bool { return inst.Target == audience && inst.Status == domain.Active })
-	if i < 0 {
-		return "", fmt.Errorf("%s is not installed active at %s", audience, fixtureOrganization)
-	}
-	installation := all[i].ID
 	keyID, key, err := p.svc.WorkContextSigningKey()
 	if err != nil {
 		return "", err
@@ -590,7 +593,8 @@ func (h *restartableHost) singleUse(ctx context.Context, token, audience string)
 		TenantID: fixtureOrganization, OrganizationID: fixtureOrganization,
 		OwnerPrincipalID: session.GetPersonId(), OwnerPrincipalKind: "human",
 		TaskID: "single-use-" + business.NewIDString(), SessionID: session.GetSessionId(), Audience: audience,
-		InstallationID: installation, TTL: 5 * time.Minute, ReplayPolicy: workcontext.ReplaySingleUse,
+		InstallationID: issued.Context.GetSeal().GetInstallationId(), AuthorityScopes: issued.Context.GetAuthorityScopes(),
+		TTL: 5 * time.Minute, ReplayPolicy: workcontext.ReplaySingleUse,
 	})
 	return minted, err
 }

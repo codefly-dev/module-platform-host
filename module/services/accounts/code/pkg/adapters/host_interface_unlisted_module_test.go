@@ -141,6 +141,15 @@ func TestAccountsServesNothingAtAModuleItNoLongerListsInProcess(t *testing.T) {
 		held[audience] = token
 	}
 	require.NoError(t, w.listing(held[unlistedModule], unlistedModule, unlistedModule+".item"))
+	// Two single-use capabilities addressed to the module, minted while the
+	// host lists it and presented for the first time while it does not: one
+	// at Check, one at ListResources.
+	once := map[string]string{}
+	for _, at := range []string{"Check", "ListResources"} {
+		token, err := w.h.singleUse(w.ctx, restartSeededToken, unlistedModule)
+		require.NoError(t, err)
+		once[at] = token
+	}
 
 	t.Run("a module held in-process that a restarted host no longer lists is served nothing", func(t *testing.T) {
 		w.restartListing(listedModule)
@@ -158,6 +167,10 @@ func TestAccountsServesNothingAtAModuleItNoLongerListsInProcess(t *testing.T) {
 		_, err = probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_ParentToken{ParentToken: held[unlistedModule]},
 			Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(unlistedModule, unlistedModule)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
 		require.True(t, notServedRefusal(err), "a hop by the unlisted module's workload: %v", err)
+		// A single-use capability is refused with the rest, at each entry
+		// point it is presented at.
+		require.True(t, notServedRefusal(probe.check(once["Check"], unlistedModule)), "a single-use capability checked at the unlisted module")
+		require.True(t, notServedRefusal(w.listing(once["ListResources"], unlistedModule, unlistedModule+".item")), "a single-use capability listed with at the unlisted module")
 	})
 
 	t.Run("every other module is served as it was, a listed in-process one included", func(t *testing.T) {
@@ -179,5 +192,16 @@ func TestAccountsServesNothingAtAModuleItNoLongerListsInProcess(t *testing.T) {
 		_, err := probe.issue(restartSeededToken, unlistedModule)
 		require.NoError(t, err)
 		require.NoError(t, w.listing(held[unlistedModule], unlistedModule, unlistedModule+".item"))
+	})
+
+	// The refusal spent nothing: the store's replay record is written when a
+	// capability is admitted, never when a module is held. Each single-use
+	// capability refused above is admitted now, once, and a second
+	// presentation is the replay it is.
+	t.Run("a single-use capability refused while the module was not served is admitted once when it is served again", func(t *testing.T) {
+		require.NoError(t, probe.check(once["Check"], unlistedModule), "refused at Check while the module was held, the capability was spent on the refusal")
+		require.Equal(t, codes.Unauthenticated, status.Code(probe.check(once["Check"], unlistedModule)), "a single-use capability is admitted once")
+		require.NoError(t, w.listing(once["ListResources"], unlistedModule, unlistedModule+".item"), "refused at ListResources while the module was held, the capability was spent on the refusal")
+		require.Equal(t, codes.Unauthenticated, status.Code(probe.check(once["ListResources"], unlistedModule)), "a single-use capability is admitted once")
 	})
 }

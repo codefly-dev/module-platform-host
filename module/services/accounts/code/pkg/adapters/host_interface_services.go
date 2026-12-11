@@ -16,6 +16,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
+	"github.com/codefly-dev/core/wool"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -59,10 +61,27 @@ func callingModule(ctx context.Context, credential string) (module, pinned strin
 	if err != nil {
 		return "", "", err
 	}
-	if err := core.ServedModule(ctx, w.Module); err != nil {
-		return "", "", coreStatus(err)
+	if err := servedStatus(ctx, core.ServedModule(ctx, w.Module)); err != nil {
+		return "", "", err
 	}
 	return w.Module, w.Organization, nil
+}
+
+// servedStatus is the answer to a module the core was asked about
+// (authority.Service.ServedModule). The core's refusal is answered as it
+// stands. Anything else is the store not having answered whether the module
+// is composed, which is no refusal and no admission either: the call fails
+// closed as Unavailable, the caller asks again, and what the store said is
+// logged here and not told to a module.
+func servedStatus(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	if _, refused := domain.CodeOf(err); refused {
+		return coreStatus(err)
+	}
+	wool.Get(ctx).In("callingModule").Warn("whether this host serves the calling module could not be read", wool.ErrField(err))
+	return status.Error(codes.Unavailable, "whether this host serves the calling module could not be read; ask again")
 }
 
 // DeclareEventTypes replaces the calling module's event types.
