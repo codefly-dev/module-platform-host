@@ -1558,12 +1558,19 @@ four things.
   behind the hop. The rest of the host goes on serving. This host applies no
   rule of its own: do not add one beside the core's. `RefusedModules` names
   the modules for an operator, as read when the core is built and after every
-  delivery pass; it decides nothing. **Not covered by the core's rule:** what
-  the module's workload asks with its credential alone (reading a delegation
-  made to it, `DetachResource`, `host.audit.v1`, `host.notification.v1`) is
-  still served
-  (`TestAModuleThisHostNoLongerServesIsStillAnsweredOnItsCredentialAlone`);
-  that is a finding with the authority repository, not a gate to rebuild here.
+  delivery pass; it decides nothing. **On its credential alone** the module's
+  workload is answered nothing either. Reading a delegation made to it and
+  `DetachResource` are the core's entry points, refused there. `host.audit.v1`
+  and `host.notification.v1` are this host's own services, which admit a
+  module with no capability for the core to verify: once the credential is
+  attested, `callingModule` asks the core its one question
+  (`authority.Service.ServedModule`) and answers the refusal as it stands. A
+  new service of this host that admits a module on its workload credential
+  alone asks the same question; none keeps a list of its own
+  (`TestAModuleThisHostNoLongerServesIsAnsweredNothingOnItsCredentialAlone`).
+  The list is read whenever the core asks, so restating it
+  (`SetAuthorityEnforcement`) decides the next call with no restart: that is
+  the conformance fixture's `ListInProcess`.
 
 ## Canonical solution installation
 

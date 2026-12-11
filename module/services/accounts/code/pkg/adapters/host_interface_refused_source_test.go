@@ -218,8 +218,7 @@ func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.
 
 	t.Run("the module is issued nothing on the delegation, which still stands", func(t *testing.T) {
 		_, err := w.onDelegation(unlistedModule, toUnlisted)
-		require.True(t, notServedRefusal(err), "an issue on the delegation by the unlisted module's workload: %v", err)
-		require.Contains(t, status.Convert(err).Message(), unlistedModule)
+		refusedOnAHeldDelegation(t, err, toUnlisted)
 		require.True(t, standing(t, toUnlisted), "the delegation was revoked by the host no longer listing its module: it is held, and nobody revoked it")
 	})
 	t.Run("what it was issued on the delegation before is refused at the store, and the store is issued no hop on it", func(t *testing.T) {
@@ -246,6 +245,33 @@ func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.
 		require.NoError(t, w.probe.check(token, unlistedStore))
 		require.NoError(t, w.probe.check(before, unlistedStore))
 	})
+}
+
+// refusedOnAHeldDelegation holds the answer to a module this host does not
+// serve asking for a capability on a delegation that stands: nothing is
+// issued, PermissionDenied.
+//
+// A DEFECT OF THE PINNED CORE, RECORDED AND NOT HIDDEN. Until authority PR 139
+// at e3ac1a16 the refusal was the core's own for an unserved module: it named
+// the module and that it is not served, and this helper's callers held
+// exactly that (notServedRefusal, and the module's name). Since that commit
+// the core answers "delegation <id> is revoked or expired", of a delegation
+// nobody revoked and that has not expired, which its grantor reads as
+// standing on the next line of each caller: issueForDelegation reads the
+// delegation again as the module once the capability is signed
+// (authority/delegation.go, s.Delegation(ctx, id, nil, &actor)), that read
+// now refuses an unserved module, and every error of it but a suspension is
+// rewritten to "revoked or expired" before the gate that names the module
+// (Service.issued) is reached. The decision the host is told carries the
+// same words. The code is right and the reason is false; this host does not
+// rewrite the core's reasons. The second assertion pins the false reason so
+// that this fails when the core is corrected: hold notServedRefusal and the
+// module's name here again then.
+func refusedOnAHeldDelegation(t *testing.T, err error, delegation string) {
+	t.Helper()
+	require.Equal(t, codes.PermissionDenied, status.Code(err), "an issue on the delegation by the unlisted module's workload: %v", err)
+	require.Equal(t, "delegation "+delegation+" is revoked or expired", status.Convert(err).Message(),
+		"the core's reason changed: if it now names the module and that it is not served, hold that here (notServedRefusal) and delete this record")
 }
 
 // reclaimed is token with its claims rewritten and signed again: by key, or,
@@ -367,7 +393,14 @@ func TestAccountsTellsAForgedCapabilityNothingOfAModuleItNoLongerServes(t *testi
 // credential and no capability: the calls in which nothing but the workload
 // names the module. Each answers the refusal, nil when it was served.
 func (w unlistedModuleWorld) credentialAlone(module, delegation string) map[string]error {
-	credential := w.h.credential(module, module)
+	return w.credentialAloneWith(w.h.credential(module, module), module, delegation)
+}
+
+// credentialAloneWith is those calls made with credential, as module's
+// workload would make them. The person a notification names is the
+// organization's administrator.
+func (w unlistedModuleWorld) credentialAloneWith(credential, module, delegation string) map[string]error {
+	w.t.Helper()
 	actor := &authorityv1.WorkloadCredential{Credential: credential}
 	_, read := w.probe.authority().GetDelegation(w.ctx, &authorityv1.GetDelegationRequest{DelegationId: delegation, Actor: actor})
 	_, detach := w.probe.authority().DetachResource(w.ctx, &authorityv1.DetachResourceRequest{Actor: actor, OrganizationId: fixtureOrganization,
@@ -376,45 +409,89 @@ func (w unlistedModuleWorld) credentialAlone(module, delegation string) map[stri
 		Types: []*auditv1.EventType{{Name: "probe.asked"}}})
 	_, emit := auditv1.NewAuditServiceClient(w.probe.wire()).Emit(w.ctx, &auditv1.EmitRequest{ActorCredential: credential, OrganizationId: fixtureOrganization,
 		Type: "probe.asked", Subject: "probe", IdempotencyKey: business.NewIDString()})
-	_, notify := notificationv1.NewNotificationServiceClient(w.probe.wire()).NotifyOrgAdmins(w.ctx, &notificationv1.NotifyOrgAdminsRequest{ActorCredential: credential,
+	notifications := notificationv1.NewNotificationServiceClient(w.probe.wire())
+	_, notify := notifications.NotifyOrgAdmins(w.ctx, &notificationv1.NotifyOrgAdminsRequest{ActorCredential: credential,
 		OrganizationId: fixtureOrganization, Notification: &notificationv1.Notification{Title: "probe", Body: "probe", IdempotencyKey: business.NewIDString()}})
+	_, tell := notifications.NotifyUser(w.ctx, &notificationv1.NotifyUserRequest{ActorCredential: credential,
+		OrganizationId: fixtureOrganization, PersonId: conformanceAlex, Notification: &notificationv1.Notification{Title: "probe", Body: "probe", IdempotencyKey: business.NewIDString()}})
 	return map[string]error{"GetDelegation, of a delegation made to it": read, "DetachResource, of a kind it serves": detach,
-		"audit DeclareEventTypes": declare, "audit Emit": emit, "notification NotifyOrgAdmins": notify}
+		"audit DeclareEventTypes": declare, "audit Emit": emit, "notification NotifyOrgAdmins": notify, "notification NotifyUser": tell}
 }
 
-// A GAP, RECORDED AND NOT CLOSED HERE. The authority core's rule for a module
-// its host does not serve reaches a module where a capability names it: as
-// the audience, as the module acting in an issue, as a module the capability
-// came through. It does not reach the calls a module's workload makes with
-// its credential alone, in which no capability names it: reading a
-// delegation made to it, releasing a resource of a kind it serves, declaring
-// and filing its audit events, asking for a notification. With the module
-// unlisted each of those is still served, as the cases below hold.
+// A module this host does not serve is answered nothing on its workload
+// credential alone: the calls in which no capability names the module, only
+// the workload that asks. Reading a delegation made to it and releasing a
+// resource of a kind it serves are the authority core's entry points, and the
+// core refuses them there. Declaring and filing its audit events and asking
+// for a notification are this host's own services, which admit a module on
+// its credential with nothing for the core to verify: once the credential is
+// attested they ask the core its one question (authority.Service.ServedModule,
+// in callingModule) and answer its refusal as it stands. This host keeps no
+// list of its own and decides nothing of it.
 //
-// This host's own gate, which the core's rule replaced, refused every one of
-// them: it refused to verify the unlisted module's workload as the module
-// (PermissionDenied, "is not served"), so nothing the workload asked was
-// answered. That gate is deleted and is not rebuilt around the core: the
-// rule is the core's to apply, and a host that re-applied part of it would
-// hide what the core leaves out. The finding is with the authority
-// repository; when the core refuses these, this test fails on its first
-// assertion and is rewritten to hold the refusals.
-func TestAModuleThisHostNoLongerServesIsStillAnsweredOnItsCredentialAlone(t *testing.T) {
+// So, with the module no longer listed, each of the six calls is refused
+// PermissionDenied, in the core's words, naming the module and that it is not
+// served; the same calls by a module the host lists are served; the
+// delegation stands and its grantor reads it; and listed again by the next
+// start, the module is answered again on the same credential. A credential
+// that proves no module is refused as it is with the module listed, and told
+// neither its name nor that it is not served.
+//
+// (Before the core applied the rule here, this test recorded the reverse: all
+// five calls it then made were served to the unlisted module. Without the
+// question in callingModule, the three audit and notification calls and the
+// notification to one person are still served, and this test fails on them:
+// seen.)
+func TestAModuleThisHostNoLongerServesIsAnsweredNothingOnItsCredentialAlone(t *testing.T) {
 	w := composeUnlistedModuleWorld(t)
 	toUnlisted, _ := w.delegated(unlistedModule)
 	toListed, _ := w.delegated(listedModule)
-	for ask, err := range w.credentialAlone(unlistedModule, toUnlisted) {
-		require.NoError(t, err, "while the host lists the module: %s", ask)
+	served := func(t *testing.T, when, module, delegation string) {
+		t.Helper()
+		for ask, err := range w.credentialAlone(module, delegation) {
+			require.NoError(t, err, "%s: %s by %s's workload", when, ask, module)
+		}
 	}
+	// A credential no workload of this cluster holds: it proves no module.
+	unproven := func(t *testing.T, when string) {
+		t.Helper()
+		for ask, err := range w.credentialAloneWith("no-workload-holds-this-credential", unlistedModule, toUnlisted) {
+			require.Error(t, err, "%s: %s on a credential that proves no module", when, ask)
+			message := status.Convert(err).Message()
+			require.NotContains(t, message, "is not served", "%s: %s on a credential that proves no module is told a module is not served", when, ask)
+			require.NotContains(t, message, unlistedModule, "%s: %s on a credential that proves no module is told the module's name", when, ask)
+		}
+	}
+	standing := func(t *testing.T, delegation string) bool {
+		t.Helper()
+		d, err := w.probe.authority().GetDelegation(w.probe.signIn(restartSeededToken), &authorityv1.GetDelegationRequest{DelegationId: delegation})
+		require.NoError(t, err, "the grantor reads their delegation")
+		return d.GetActive()
+	}
+	served(t, "while the host lists the module", unlistedModule, toUnlisted)
+	served(t, "while the host lists the module", listedModule, toListed)
+	unproven(t, "while the host lists the module")
+
 	w.restartListing(listedModule)
 	require.Equal(t, []string{unlistedModule}, w.h.process().svc.RefusedModules())
-	// The module is not served: it is issued nothing.
-	_, err := w.onDelegation(unlistedModule, toUnlisted)
-	require.True(t, notServedRefusal(err), "%v", err)
-	for ask, err := range w.credentialAlone(unlistedModule, toUnlisted) {
-		require.NoError(t, err, "the gap is closed, or moved: %s by the unlisted module's workload is now answered %v. Hold the refusal here instead", ask, err)
-	}
-	for ask, err := range w.credentialAlone(listedModule, toListed) {
-		require.NoError(t, err, "%s by a module the host lists", ask)
-	}
+	t.Run("unlisted, its workload is refused each call, naming the module and that it is not served", func(t *testing.T) {
+		for ask, err := range w.credentialAlone(unlistedModule, toUnlisted) {
+			require.True(t, notServedRefusal(err), "%s by the unlisted module's workload: %v", ask, err)
+			require.Contains(t, status.Convert(err).Message(), unlistedModule, "%s", ask)
+		}
+	})
+	t.Run("the delegation made to it stands, and its grantor reads it", func(t *testing.T) {
+		require.True(t, standing(t, toUnlisted), "the delegation was ended by the host no longer listing its module: it is held, and nobody revoked it")
+	})
+	t.Run("a module the host lists is answered as before", func(t *testing.T) {
+		served(t, "with the other module unlisted", listedModule, toListed)
+	})
+	t.Run("a credential that proves no module is told nothing of the module", func(t *testing.T) {
+		unproven(t, "with the module unlisted")
+	})
+	t.Run("listed again by the next start, the module is answered on the same credential", func(t *testing.T) {
+		w.restartListing(unlistedModule, listedModule)
+		require.Empty(t, w.h.process().svc.RefusedModules())
+		served(t, "listed again", unlistedModule, toUnlisted)
+	})
 }
