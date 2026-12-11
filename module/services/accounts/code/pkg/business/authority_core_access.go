@@ -15,7 +15,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
@@ -108,9 +107,15 @@ func (s *Service) journalAccess(_ context.Context, tx access.Tx, e domain.Event)
 		}
 	}
 	// The grants a change ended, each by id beside what the core names of it.
+	// The core joins each list with commas and escapes a comma or a percent
+	// sign inside a name (access.JoinNames): a resource id may hold either.
+	// Each list is read back with the core's own reader, so the record keeps
+	// every name as it is and the lists of one record line up entry for
+	// entry; split on commas here, a name holding one is cut in two, or kept
+	// in the core's escaped spelling.
 	for _, list := range []string{"grant_ids", "subjects", "references"} {
 		if value := e.Detail[list]; value != "" {
-			payload[list] = strings.Split(value, ",")
+			payload[list] = access.SplitNames(value)
 		}
 	}
 	actorID, actorType := authorityActor(e.Actor)

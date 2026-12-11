@@ -405,7 +405,12 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   ended and whether every version went. An uninstall ends the installation's
   grants through `access.EndInstallationGrants`, in the uninstall's
   transaction: one `access_forgotten` record under the installation, naming
-  each grant ended and the reference it was on. Past the core's limit of 256
+  each grant ended and the reference it was on. The core hands each list
+  joined by commas, with a comma or a percent sign inside a name escaped
+  (`access.JoinNames`); this host reads it back with the core's own reader
+  (`access.SplitNames`) and records an array, so a reference whose id holds a
+  comma is one entry, spelled as it was granted, and the lists of one record
+  line up entry for entry. Past the core's limit of 256
   grants a record names none: it carries the count and `grant_ids_sha256`,
   the SHA-256 of the grant ids sorted bytewise, each followed by a line feed
   (`access.GrantIDsDigest`), which whoever holds the ids recomputes in any

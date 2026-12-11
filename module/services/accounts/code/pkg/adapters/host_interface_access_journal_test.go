@@ -192,6 +192,13 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 	t.Run("access journal: an uninstall ends the installation's grants in one record under the installation, naming each grant and its reference", func(t *testing.T) {
 		before := len(rows(t, business.EventAuthorityAccessForgotten, granted))
 		first, second := share(t, "journal-uninstalled-a", toInstallation), share(t, "journal-uninstalled-b", toInstallation)
+		// A resource id may hold a comma and a percent sign. The core joins
+		// the record's lists with commas and escapes both inside a name
+		// (access.JoinNames); the record this host keeps names the reference
+		// as it was granted, one entry, in neither two pieces nor the core's
+		// escaped spelling.
+		const awkward = "journal-uninstalled,c%2Cd 100%"
+		third := share(t, awkward, toInstallation)
 		require.NoError(t, h.core.UninstallAsHost(ctx, fixtureOrganization, granted))
 		t.Cleanup(func() {
 			_, err := installConformanceSolution(ctx, h.svc, h.core, h.granted, "", conformanceAlex)
@@ -206,9 +213,10 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		// here, and whatever the access suite left it.
 		ids, _ := last.payload["grant_ids"].([]any)
 		references, _ := last.payload["references"].([]any)
-		require.Subset(t, ids, []any{first.GetGrantId(), second.GetGrantId()})
-		require.Subset(t, references, []any{h.kind + "/journal-uninstalled-a", h.kind + "/journal-uninstalled-b"})
+		require.Subset(t, ids, []any{first.GetGrantId(), second.GetGrantId(), third.GetGrantId()})
+		require.Subset(t, references, []any{h.kind + "/journal-uninstalled-a", h.kind + "/journal-uninstalled-b", h.kind + "/" + awkward})
 		require.Len(t, references, len(ids), "each grant ended is named with the reference it was on")
+		require.Equal(t, h.kind+"/"+awkward, references[slices.Index(ids, any(third.GetGrantId()))], "the two lists line up entry for entry, past a name that holds a comma")
 		delete(last.payload, "grant_ids")
 		delete(last.payload, "references")
 		require.Equal(t, map[string]any{"organization": fixtureOrganization, "reason": string(domain.InstallationUninstalled),
