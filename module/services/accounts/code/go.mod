@@ -9,8 +9,8 @@ require (
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
 	github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.5.1-0.20261210045942-b8ee662dbac7
-	github.com/codefly-dev/authority/libraries/conformance/go v0.2.1-0.20261210045942-b8ee662dbac7
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.5.1-0.20261211164147-d2d4992b664c
+	github.com/codefly-dev/authority/libraries/conformance/go v0.2.1-0.20261211164147-d2d4992b664c
 	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261210003347-6cf9d41e9754
 	github.com/codefly-dev/authority/libraries/solutionhost/go v0.1.0
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
@@ -189,6 +189,6 @@ require (
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
-replace github.com/codefly-dev/authority/libraries/authority-client/go => github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1-0.20261210045942-b8ee662dbac7
+replace github.com/codefly-dev/authority/libraries/authority-client/go => github.com/codefly-dev/authority/libraries/authority-client/go v0.5.1-0.20261211164147-d2d4992b664c
 
-replace github.com/codefly-dev/authority/libraries/hop/go => github.com/codefly-dev/authority/libraries/hop/go v0.5.1-0.20261210045942-b8ee662dbac7
+replace github.com/codefly-dev/authority/libraries/hop/go => github.com/codefly-dev/authority/libraries/hop/go v0.5.1-0.20261211164147-d2d4992b664c

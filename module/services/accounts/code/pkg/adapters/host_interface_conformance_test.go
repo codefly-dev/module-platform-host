@@ -412,6 +412,12 @@ func runHostInterfaceFixture(t *testing.T) {
 	// generation (the store it binds, its roles and its owned scopes), so that
 	// redelivery asks nothing new and the consent re-converges on it: a
 	// holder holds what the consent approved, never a wider delivered offer.
+	// The surface includes the solution role, which is what the installation
+	// holds for itself: the suite delivers it, and asks for each
+	// installation's own capability at the store. Consented to without it,
+	// the installation's approved reach at the store is empty, the suite's
+	// delivery offers an upgrade nobody approves, and the installation is
+	// issued nothing ("the owner holds nothing at this audience": seen).
 	const collection = "conformance.collection"
 	deliverModule(t, ctx, conn, signer, conformanceModule{alias: "conformance-store", ceilings: []*authorityv1.WorkScopeV1{wireScope(collection, "admin", "create", "read", "write")},
 		bindings: []solutionhost.AuthorityBinding{{ID: "self", Audience: "conformance-store", Operations: map[string][]string{
@@ -421,8 +427,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		note := wireScope(owned+".note", "read")
 		deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: owned, generation: 1, ceilings: []*authorityv1.WorkScopeV1{note},
 			roles: map[string][]*authorityv1.WorkScopeV1{
-				"admin": {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
-				"user":  {note}},
+				domain.SolutionRole: {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
+				"admin":             {note, wireScope(collection, "create"), wireScope(collection, "read"), wireScope(collection, "admin"), wireScope(collection, "write")},
+				"user":              {note}},
 			owned: map[string][]*authorityv1.WorkScopeV1{"user": {wireScope(collection, "read")}},
 			bindings: []solutionhost.AuthorityBinding{{ID: "store", Audience: "conformance-store", Operations: map[string][]string{
 				"invoke": {collection + ":create", collection + ":read", collection + ":admin", collection + ":write"}}}}})
@@ -767,6 +774,10 @@ func runHostInterfaceFixture(t *testing.T) {
 			HostCoordinate:     "conformance-host", HostDomain: "acme",
 		},
 		CollectionKind: "access.collection",
+		// The same hook as Fixture.Enforcement.ListInProcess: the suite
+		// delivers access-b under the in-process profile and, in H25, stops
+		// this host serving it.
+		ListInProcess: conformanceListInProcess(svc),
 	}
 
 	// Teams beyond the suite, on this host's own store.

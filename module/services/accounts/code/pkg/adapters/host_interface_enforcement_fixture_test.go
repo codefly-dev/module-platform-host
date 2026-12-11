@@ -54,21 +54,30 @@ func conformanceEnforcementCase(svc *business.Service, tap *decisionTap) *confor
 		},
 		MaxFreshnessSeconds: configured.MaxFreshnessSeconds(),
 		RequiresEnforcement: configured.RequireProfile,
-		// The list an operator writes in AUTHORITY_IN_PROCESS_MODULES, stated
-		// again with one module added or dropped, through the one function
-		// the boot states it through. Nothing else is touched: the core asks
-		// this host for the list as it stands (business.Service's
-		// permitsInProcess) and applies its own rule for a module no longer
-		// on it.
-		ListInProcess: func(_ context.Context, module string, listed bool) error {
-			stated := svc.AuthorityEnforcement()
-			stated.InProcessModules = slices.DeleteFunc(stated.InProcessModules, func(name string) bool { return name == module })
-			if listed {
-				stated.InProcessModules = append(stated.InProcessModules, module)
-				slices.Sort(stated.InProcessModules)
-			}
-			svc.SetAuthorityEnforcement(stated)
-			return nil
-		},
+		ListInProcess:       conformanceListInProcess(svc),
+	}
+}
+
+// conformanceListInProcess is the suite's one hook for the list an operator
+// writes in AUTHORITY_IN_PROCESS_MODULES: the list stated again with one
+// module added or dropped, through the one function the boot states it
+// through (SetAuthorityEnforcement). Nothing else is touched: the core asks
+// this host for the list as it stands (business.Service's permitsInProcess)
+// on every call, so the change decides the next call on the process the
+// suite is connected to, with no restart, and the core applies its own rule
+// for a module no longer on it. The suite names three modules through it:
+// the unserved-module case's, the installation-owned case's first solution
+// and the access suite's second (Fixture.Enforcement and AccessCase carry
+// the same function).
+func conformanceListInProcess(svc *business.Service) func(context.Context, string, bool) error {
+	return func(_ context.Context, module string, listed bool) error {
+		stated := svc.AuthorityEnforcement()
+		stated.InProcessModules = slices.DeleteFunc(stated.InProcessModules, func(name string) bool { return name == module })
+		if listed {
+			stated.InProcessModules = append(stated.InProcessModules, module)
+			slices.Sort(stated.InProcessModules)
+		}
+		svc.SetAuthorityEnforcement(stated)
+		return nil
 	}
 }
