@@ -58,13 +58,15 @@ func createLogin(ctx context.Context, name string, sessionDefault bool, roles ..
 	if err != nil {
 		return "", fmt.Errorf("the store's read-write connection: %w", err)
 	}
-	return provisionLogin(ctx, owner, readWrite, name, sessionDefault, roles...)
+	return ProvisionLogin(ctx, owner, readWrite, name, sessionDefault, roles...)
 }
 
-// provisionLogin is createLogin on any database: owner is the connection of a
-// role that may create roles there, and readWrite a password-authenticated
-// connection to the same database, which the login's own is built from.
-func provisionLogin(ctx context.Context, owner, readWrite, name string, sessionDefault bool, roles ...string) (string, error) {
+// ProvisionLogin is CreateLogin (sessionDefault) or CreateReaderLogin on any
+// database, for a test that provisions logins on a server of its own: owner is
+// the connection of a role that may create roles there, and readWrite a
+// password-authenticated connection to the same database, which the login's
+// own is built from.
+func ProvisionLogin(ctx context.Context, owner, readWrite, name string, sessionDefault bool, roles ...string) (string, error) {
 	for _, role := range append([]string{name}, roles...) {
 		if !loginName.MatchString(role) {
 			return "", fmt.Errorf("%q is not a plain role name", role)

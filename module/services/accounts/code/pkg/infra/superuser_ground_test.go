@@ -27,7 +27,7 @@ import (
 // The ground is the store wherever the store's fixture principal is a
 // superuser, which it is where the store has a server to itself. On the run
 // server a native run shares it is not, and there the ground is a temporary
-// server of the test's own (testdb.StartSuperuserServer, a stopgap that says
+// server of the test's own (startSuperuserServer, a stopgap that says
 // what would replace it). Either way the cases run: there is no ground on
 // which they are skipped.
 type superuserGround struct {
@@ -46,7 +46,7 @@ var (
 	groundOnce   sync.Once
 	ground       superuserGround
 	groundErr    error
-	groundServer *testdb.SuperuserServer
+	groundServer *superuserServer
 )
 
 // theSuperuserGround resolves the ground once for the package's run. A ground
@@ -92,22 +92,22 @@ func resolveSuperuserGround(t *testing.T) (superuserGround, error) {
 			},
 		}, nil
 	}
-	server, err := testdb.StartSuperuserServer(testCtx)
+	server, err := startSuperuserServer(testCtx)
 	if err != nil {
 		return superuserGround{}, fmt.Errorf("the store's fixture principal %q is not a superuser, and no temporary server could stand in: %w", principal, err)
 	}
 	groundServer = server
 	return superuserGround{
 		where:        fmt.Sprintf("a temporary server, because the store's fixture principal %q is not a superuser", principal),
-		superuser:    server.AdminConnection(),
-		reader:       server.Reader,
-		request:      server.Request,
-		controlPlane: server.ControlPlane,
+		superuser:    server.adminConnection(),
+		reader:       server.reader,
+		request:      server.request,
+		controlPlane: server.controlPlane,
 		createLogin: func(name string, roles ...string) (string, error) {
-			return server.CreateLogin(testCtx, name, roles...)
+			return server.createLogin(testCtx, name, roles...)
 		},
 		createReaderLogin: func(name, readRole string) (string, error) {
-			return server.CreateReaderLogin(testCtx, name, readRole)
+			return server.createReaderLogin(testCtx, name, readRole)
 		},
 	}, nil
 }
@@ -117,7 +117,7 @@ func releaseSuperuserGround() {
 	if groundServer == nil {
 		return
 	}
-	if err := groundServer.Stop(); err != nil {
+	if err := groundServer.stop(); err != nil {
 		fmt.Fprintf(os.Stderr, "stop the temporary superuser server: %v\n", err)
 	}
 }

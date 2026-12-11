@@ -1,4 +1,6 @@
-package testdb
+//go:build !pure
+
+package infra_test
 
 import (
 	"bytes"
@@ -15,13 +17,15 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"accounts/internal/testdb"
 )
 
-// A STOPGAP, to be deleted with its one caller (pkg/infra's superuserGround).
+// A STOPGAP, to be deleted with its one caller (superuserGround).
 //
 // A few refusals can only be arranged by a superuser: a grant on the system
 // catalog or on a parameter is the server's bootstrap superuser's to make and
-// nobody else's. The store's fixture principal (fixture_principal.go) is a
+// nobody else's. The store's fixture principal (testdb.AskForFixturePrincipal) is a
 // superuser where the store has a server to itself and is not on the run
 // server a native run shares, which gives no principal of a run its
 // superuser. Giving a disposable run one is the Postgres agent's to do, and
@@ -31,7 +35,7 @@ import (
 // server this file starts for them and removes: the machine's own binaries,
 // a cluster in a temporary directory, loopback only, with the store baseline's
 // application roles and three logins provisioned as the Postgres agent
-// provisions the store's (provisionLogin). It does not hold the store's
+// provisions the store's (testdb.ProvisionLogin). It does not hold the store's
 // schema: what is judged there is what a login was granted on the catalog,
 // which no migration changes. It holds the one thing the production
 // constructor asks of any database before it judges a login, a table under
@@ -61,21 +65,21 @@ var storeBaselineRoles = struct {
 	crossTenant: []string{"app_control_plane", "app_billing_worker", "app_webhook_worker", "app_job_worker"},
 }
 
-// SuperuserServer is a temporary PostgreSQL server whose bootstrap superuser
+// superuserServer is a temporary PostgreSQL server whose bootstrap superuser
 // the test holds.
-type SuperuserServer struct {
+type superuserServer struct {
 	bin, root string
 	base      url.URL
 	env       []string
 
-	// Reader, Request and ControlPlane are the connections of three logins
+	// reader, request and controlPlane are the connections of three logins
 	// provisioned as the store's own are: what the service opens.
-	Reader, Request, ControlPlane string
+	reader, request, controlPlane string
 }
 
-// StartSuperuserServer starts the server and provisions the store baseline's
+// startSuperuserServer starts the server and provisions the store baseline's
 // roles and logins on it. The caller stops it.
-func StartSuperuserServer(ctx context.Context) (_ *SuperuserServer, err error) {
+func startSuperuserServer(ctx context.Context) (_ *superuserServer, err error) {
 	bin, err := postgresBinaries(ctx)
 	if err != nil {
 		return nil, err
@@ -84,10 +88,10 @@ func StartSuperuserServer(ctx context.Context) (_ *SuperuserServer, err error) {
 	if err != nil {
 		return nil, err
 	}
-	server := &SuperuserServer{bin: bin, root: root, env: environmentWithoutPostgres()}
+	server := &superuserServer{bin: bin, root: root, env: environmentWithoutPostgres()}
 	defer func() {
 		if err != nil {
-			_ = server.Stop()
+			_ = server.stop()
 		}
 	}()
 
@@ -126,8 +130,8 @@ func StartSuperuserServer(ctx context.Context) (_ *SuperuserServer, err error) {
 // provision makes the server hold what the store baseline and the Postgres
 // agent give the store's database: the application roles, TEMPORARY revoked
 // from PUBLIC, and a read-only, a request and a control-plane login.
-func (s *SuperuserServer) provision(ctx context.Context) error {
-	admin, err := pgx.Connect(ctx, s.AdminConnection())
+func (s *superuserServer) provision(ctx context.Context) error {
+	admin, err := pgx.Connect(ctx, s.adminConnection())
 	if err != nil {
 		return fmt.Errorf("connect as the temporary server's superuser: %w", err)
 	}
@@ -162,43 +166,43 @@ func (s *SuperuserServer) provision(ctx context.Context) error {
 			return fmt.Errorf("provision the temporary server: %s: %w", statement, err)
 		}
 	}
-	if s.Reader, err = s.CreateReaderLogin(ctx, "ground_reader", storeBaselineRoles.read); err != nil {
+	if s.reader, err = s.createReaderLogin(ctx, "ground_reader", storeBaselineRoles.read); err != nil {
 		return err
 	}
-	if s.Request, err = s.CreateLogin(ctx, "ground_request", storeBaselineRoles.tenant); err != nil {
+	if s.request, err = s.createLogin(ctx, "ground_request", storeBaselineRoles.tenant); err != nil {
 		return err
 	}
-	s.ControlPlane, err = s.CreateLogin(ctx, "ground_control_plane", storeBaselineRoles.crossTenant...)
+	s.controlPlane, err = s.createLogin(ctx, "ground_control_plane", storeBaselineRoles.crossTenant...)
 	return err
 }
 
-// AdminConnection is the bootstrap superuser's connection.
-func (s *SuperuserServer) AdminConnection() string {
+// adminConnection is the bootstrap superuser's connection.
+func (s *superuserServer) adminConnection() string {
 	connection := s.base
 	connection.User = url.User(superuserServerAdmin)
 	return connection.String()
 }
 
-// CreateLogin is CreateLogin on this server.
-func (s *SuperuserServer) CreateLogin(ctx context.Context, name string, roles ...string) (string, error) {
-	return provisionLogin(ctx, s.AdminConnection(), s.passwordConnection(), name, true, roles...)
+// createLogin is testdb.CreateLogin on this server.
+func (s *superuserServer) createLogin(ctx context.Context, name string, roles ...string) (string, error) {
+	return testdb.ProvisionLogin(ctx, s.adminConnection(), s.passwordConnection(), name, true, roles...)
 }
 
-// CreateReaderLogin is CreateReaderLogin on this server.
-func (s *SuperuserServer) CreateReaderLogin(ctx context.Context, name, readRole string) (string, error) {
-	return provisionLogin(ctx, s.AdminConnection(), s.passwordConnection(), name, false, readRole)
+// createReaderLogin is testdb.CreateReaderLogin on this server.
+func (s *superuserServer) createReaderLogin(ctx context.Context, name, readRole string) (string, error) {
+	return testdb.ProvisionLogin(ctx, s.adminConnection(), s.passwordConnection(), name, false, readRole)
 }
 
 // passwordConnection has the shape of a password-authenticated connection to
-// this server, which provisionLogin builds a login's own from.
-func (s *SuperuserServer) passwordConnection() string {
+// this server, which testdb.ProvisionLogin builds a login's own from.
+func (s *superuserServer) passwordConnection() string {
 	connection := s.base
 	connection.User = url.UserPassword("login", "password")
 	return connection.String()
 }
 
-// Stop stops the server and removes its cluster.
-func (s *SuperuserServer) Stop() error {
+// stop stops the server and removes its cluster.
+func (s *superuserServer) stop() error {
 	var stopErr error
 	data := filepath.Join(s.root, "data")
 	if _, err := os.Stat(filepath.Join(data, "postmaster.pid")); err == nil {
@@ -209,7 +213,7 @@ func (s *SuperuserServer) Stop() error {
 	return errors.Join(stopErr, os.RemoveAll(s.root))
 }
 
-func (s *SuperuserServer) run(ctx context.Context, program string, args ...string) error {
+func (s *superuserServer) run(ctx context.Context, program string, args ...string) error {
 	cmd := exec.CommandContext(ctx, filepath.Join(s.bin, program), args...)
 	cmd.Env = s.env
 	var output bytes.Buffer
@@ -220,35 +224,74 @@ func (s *SuperuserServer) run(ctx context.Context, program string, args ...strin
 	return nil
 }
 
-func (s *SuperuserServer) log() string {
+func (s *superuserServer) log() string {
 	raw, _ := os.ReadFile(filepath.Join(s.root, "server.log"))
 	return string(raw)
 }
 
-// postgresBinaries is the directory of the machine's PostgreSQL server
-// binaries, as its own pg_config reports it. Nothing is assumed about where
-// that is, and a machine without one is told what the cases need rather than
-// passing without them.
+// postgresBinaries is a directory of PostgreSQL server binaries on this
+// machine: the one its own pg_config reports, and failing that the one the
+// Postgres agent's native backend runs the store from, which a run that needs
+// this server has by construction (the temporary server stands in only where
+// the store is on that backend's shared run server). A machine with neither is
+// told what the cases need rather than passing without them.
 func postgresBinaries(ctx context.Context) (string, error) {
 	const need = "the refusals only a superuser can arrange run on a temporary PostgreSQL server where the store offers no superuser, " +
-		"which takes the server binaries (initdb, pg_ctl, postgres, createdb) of PostgreSQL 15 or later, found through pg_config on PATH"
-	config, err := exec.LookPath("pg_config")
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", need, err)
+		"which takes the server binaries (initdb, pg_ctl, postgres, createdb) of PostgreSQL 15 or later, " +
+		"found through pg_config on PATH or in the Nix store"
+	complete := func(bin string) error {
+		for _, program := range []string{"initdb", "pg_ctl", "postgres", "createdb"} {
+			if _, err := os.Stat(filepath.Join(bin, program)); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	cmd := exec.CommandContext(ctx, config, "--bindir")
-	cmd.Env = environmentWithoutPostgres()
-	raw, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("%s: %s --bindir: %w", need, config, err)
+	var reasons []error
+	if config, err := exec.LookPath("pg_config"); err != nil {
+		reasons = append(reasons, err)
+	} else {
+		cmd := exec.CommandContext(ctx, config, "--bindir")
+		cmd.Env = environmentWithoutPostgres()
+		raw, err := cmd.Output()
+		bin := strings.TrimSpace(string(raw))
+		if err == nil {
+			err = complete(bin)
+		}
+		if err == nil {
+			return bin, nil
+		}
+		reasons = append(reasons, fmt.Errorf("%s --bindir: %w", config, err))
 	}
-	bin := strings.TrimSpace(string(raw))
-	for _, program := range []string{"initdb", "pg_ctl", "postgres", "createdb"} {
-		if _, err := os.Stat(filepath.Join(bin, program)); err != nil {
-			return "", fmt.Errorf("%s: %w", need, err)
+	// The newest complete one, by what each says its version is.
+	candidates, _ := filepath.Glob("/nix/store/*postgresql*/bin")
+	var newest string
+	var newestMajor int
+	for _, bin := range candidates {
+		if complete(bin) != nil {
+			continue
+		}
+		cmd := exec.CommandContext(ctx, filepath.Join(bin, "postgres"), "--version")
+		cmd.Env = environmentWithoutPostgres()
+		raw, err := cmd.Output()
+		if err != nil {
+			continue
+		}
+		// "postgres (PostgreSQL) 17.9"
+		fields := strings.Fields(string(raw))
+		if len(fields) == 0 {
+			continue
+		}
+		major, err := strconv.Atoi(strings.SplitN(fields[len(fields)-1], ".", 2)[0])
+		if err == nil && major > newestMajor {
+			newest, newestMajor = bin, major
 		}
 	}
-	return bin, nil
+	if newestMajor >= superuserServerMajor {
+		return newest, nil
+	}
+	reasons = append(reasons, fmt.Errorf("no complete PostgreSQL %d or later under /nix/store", superuserServerMajor))
+	return "", fmt.Errorf("%s: %w", need, errors.Join(reasons...))
 }
 
 // environmentWithoutPostgres is this process's environment without the
