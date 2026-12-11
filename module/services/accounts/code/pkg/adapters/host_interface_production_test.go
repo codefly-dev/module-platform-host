@@ -25,14 +25,12 @@ package adapters
 // host's: the key service that seals the ring's key versions
 // (productionKeyCustody) and the identity provider.
 //
-// One case of the ten is not passed, by name: "a second process over the
-// host's durable state is refused while the first serves". Accounts is served
-// by replicas over one store, so a second start is not refused, and the hook
-// says so truthfully rather than report a refusal that did not happen; the
-// property the case is after (what one process revokes the other refuses) is
-// held by this host's own test of two operating-system processes over one
-// store (host_interface_two_processes_test.go). HOST_INTERFACE.md, "Profiles claimed",
-// states the finding.
+// The second-process case has two forms, and this host names the one that is
+// true of it: accounts is served by replicas over one store, so a second
+// start is not refused, and the suite is handed that second process
+// (Restart.Replica) and holds each to what was changed through the other.
+// This host's own test of two processes (host_interface_two_processes_test.go)
+// holds more of the same.
 
 import (
 	"context"
@@ -41,9 +39,11 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"testing"
+	"time"
 
 	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 
 	"accounts/pkg/business"
 	"accounts/pkg/keyservice"
@@ -56,6 +56,17 @@ func productionCase(t *testing.T, ctx context.Context, h *restartableHost) confo
 	host := h.hostFixture()
 	restart := h.restartCase(host.ViewerToken)
 	restart.SeededToken, restart.SeededTarget, restart.SeededRole = restartSeededToken, restartSeededTarget, restartSeededRole
+	// Accounts is served by replicas over one store, so the case's replica
+	// form is the one it names: a second operating-system process of the host
+	// (host_interface_replica_process_test.go), started over the same store,
+	// key service and configuration while the first serves. The bound it
+	// declares on the ring is this host's own: a process reads which key
+	// signs on a timer (replicaKeyFollowInterval, accounts' own interval), so
+	// a change made just after one read is learned at the next, an interval
+	// later, plus the read itself.
+	restart.SecondProcess = nil
+	restart.Replica = func(t *testing.T) grpc.ClientConnInterface { return h.startReplica(t).conn }
+	restart.ReplicaKeysWithin = replicaKeyFollowInterval + 2*time.Second
 	groups, _ := productionGroupsCase(t, ctx, func() *business.Service { return h.process().svc })
 	return conformance.ProductionCase{
 		Connect:     h.connect,
