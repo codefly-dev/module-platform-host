@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 
+	"accounts/internal/testdb"
 	"accounts/pkg/business"
 	"accounts/pkg/infra/storetx"
 )
@@ -34,9 +35,12 @@ import (
 // synthetic role stands in for either.
 //
 // What this file does NOT do is decide the general question. Whether the
-// crossing arises depends on the owner's authority, and this store has exactly
-// one owner profile. The profile-independent proof — including the
-// non-superuser owner that a superuser check would wrongly call safe — is in
+// crossing arises depends on the owner's authority, and this store's migration
+// owner has exactly one profile. The red half below is shown under an owner
+// that can skip row-level security: the migration owner where it can, and
+// otherwise the store's fixture principal, a BYPASSRLS role that is no
+// superuser. Every owner profile side by side, including the owner a
+// permissive policy admits, is in
 // qualification/scopedpools/delegation_view_owner_test.go, on a disposable
 // native PostgreSQL where the owner's authority is established explicitly.
 
@@ -325,34 +329,64 @@ func delegationViewOwner(t *testing.T, view string) ownerAuthority {
 // on every capability, then restores it and requires isolation again. Without
 // this the assertions above could pass on a store where the views never leaked.
 //
-// It runs the red half only where the owner's authority makes a crossing
-// possible, and it qualifies that authority explicitly per view rather than
-// assuming it: superuser OR BYPASSRLS, because either skips a FORCE'd policy.
-// Where the owner holds neither, this store cannot demonstrate the red half —
-// and this test then says so and asserts NOTHING about that profile's safety.
-// A non-superuser owner is not thereby safe: it can hold BYPASSRLS, or the base
-// table can carry a policy permissive to it, and
-// qualification/scopedpools/delegation_view_owner_test.go establishes both
-// cases on a fixture where the owner's authority is set explicitly.
+// The crossing needs an owner that can skip a FORCE'd policy, and the test
+// establishes that authority per view rather than assuming it: superuser OR
+// BYPASSRLS, because either skips one. Where the store's migration owner holds
+// one (it is the server's superuser where the store has a server to itself)
+// the views are read as they are. Where it holds neither, as on the run server
+// a native run shares, each view is handed for the length of its cases to the
+// store's fixture principal, which bypasses row-level security and is no
+// superuser there: the BYPASSRLS owner a superuser check would call safe. The
+// view, its query, its grants and the capabilities reading it are the real
+// ones either way, and the owner the cases ran under is logged.
+//
+// A store whose owner holds neither is not thereby safe: any later owner can
+// hold BYPASSRLS, or the base table can carry a policy permissive to it, and
+// qualification/scopedpools/delegation_view_owner_test.go establishes each
+// owner profile on a fixture where the owner's authority is set explicitly.
 func TestDelegationViewIsolationComesFromTheInvokerSetting(t *testing.T) {
 	tenantA := seedDelegationTenant(t, "attr-a")
 	seedDelegationTenant(t, "attr-b")
 
-	owner := connectAs(t, storeSecret(t, "owner-connection"))
+	// The fixture principal is a member of the migration owner, so it may
+	// alter the owner's views, take one and give it back.
+	connection, err := testdb.FixtureConnection(testCtx)
+	require.NoError(t, err)
+	fixture := connectAs(t, connection)
+	var principal string
+	require.NoError(t, fixture.QueryRow(testCtx, `SELECT current_user::text`).Scan(&principal))
+	alterView := func(view, change string) {
+		_, err := fixture.Exec(testCtx, fmt.Sprintf(`ALTER VIEW public.%s %s`, view, change)) //nolint:gosec // view is from delegationViews
+		require.NoError(t, err, "%s %s", view, change)
+	}
 	setInvoker := func(view string, on bool) {
-		_, err := owner.Exec(testCtx, fmt.Sprintf(`ALTER VIEW public.%s SET (security_invoker = %t)`, view, on)) //nolint:gosec // view is from delegationViews
-		require.NoError(t, err)
+		alterView(view, fmt.Sprintf(`SET (security_invoker = %t)`, on))
+	}
+	giveTo := func(view, role string) {
+		alterView(view, `OWNER TO `+pgx.Identifier{role}.Sanitize())
+	}
+	migrated := map[string]string{}
+	for _, view := range delegationViews {
+		migrated[view] = delegationViewOwner(t, view).Role
 	}
 	t.Cleanup(func() {
 		for _, view := range delegationViews {
 			setInvoker(view, true)
+			giveTo(view, migrated[view])
+			require.Equal(t, migrated[view], delegationViewOwner(t, view).Role, "%s is the migration owner's again", view)
 		}
 	})
 
 	for _, view := range delegationViews {
 		authority := delegationViewOwner(t, view)
-		t.Logf("public.%s is owned by %q (superuser=%t, bypassrls=%t): a crossing is possible here = %t",
-			view, authority.Role, authority.Superuser, authority.BypassRLS, authority.canSkipRowSecurity())
+		if !authority.canSkipRowSecurity() {
+			giveTo(view, principal)
+			authority = delegationViewOwner(t, view)
+		}
+		t.Logf("public.%s is owned by %q for these cases (superuser=%t, bypassrls=%t); the migration owner is %q",
+			view, authority.Role, authority.Superuser, authority.BypassRLS, migrated[view])
+		require.Truef(t, authority.canSkipRowSecurity(),
+			"public.%s is owned by %q, which holds neither SUPERUSER nor BYPASSRLS: no crossing can be exhibited, so nothing below would prove what closes it", view, authority.Role)
 
 		for _, probe := range delegationProbes(t) {
 			t.Run(view+"/"+probe.name, func(t *testing.T) {
@@ -364,16 +398,6 @@ func TestDelegationViewIsolationComesFromTheInvokerSetting(t *testing.T) {
 				orgs, rows := orgsVisible(t, probe.conn, view)
 				require.Emptyf(t, orgs, "with security_invoker set, an unbound session read %d rows from %s", rows, view)
 
-				if !authority.canSkipRowSecurity() {
-					// Nothing is asserted about the cleared state here. On this
-					// profile the owner cannot skip the base table's policy, so
-					// clearing the setting would demonstrate neither a crossing
-					// nor its absence for any other profile — and an owner that
-					// is merely not a superuser is not safe.
-					t.Skipf("owner %q holds neither SUPERUSER nor BYPASSRLS, so this store cannot exhibit the crossing; "+
-						"the profile-independent red/green is in qualification/scopedpools", authority.Role)
-				}
-
 				setInvoker(view, false)
 				orgs, rows = orgsVisible(t, probe.conn, view)
 				require.NotZerof(t, rows, "without security_invoker, %s owned by %q must leak to %s; if it does not, this test is not proving what closes the crossing", view, authority.Role, probe.name)
@@ -384,5 +408,8 @@ func TestDelegationViewIsolationComesFromTheInvokerSetting(t *testing.T) {
 				require.Empty(t, orgs, "restoring the setting restores the isolation")
 			})
 		}
+		// Back to the migration owner before the next view's cases.
+		setInvoker(view, true)
+		giveTo(view, migrated[view])
 	}
 }

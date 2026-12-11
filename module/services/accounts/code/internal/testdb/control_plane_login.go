@@ -50,11 +50,6 @@ func CreateReaderLogin(ctx context.Context, name, readRole string) (string, erro
 }
 
 func createLogin(ctx context.Context, name string, sessionDefault bool, roles ...string) (string, error) {
-	for _, role := range append([]string{name}, roles...) {
-		if !loginName.MatchString(role) {
-			return "", fmt.Errorf("%q is not a plain role name", role)
-		}
-	}
 	owner, err := storeSecret(ctx, ownerConnectionKey)
 	if err != nil {
 		return "", fmt.Errorf("the store's owner connection: %w", err)
@@ -62,6 +57,18 @@ func createLogin(ctx context.Context, name string, sessionDefault bool, roles ..
 	readWrite, err := storeSecret(ctx, readWriteConnectionKey)
 	if err != nil {
 		return "", fmt.Errorf("the store's read-write connection: %w", err)
+	}
+	return provisionLogin(ctx, owner, readWrite, name, sessionDefault, roles...)
+}
+
+// provisionLogin is createLogin on any database: owner is the connection of a
+// role that may create roles there, and readWrite a password-authenticated
+// connection to the same database, which the login's own is built from.
+func provisionLogin(ctx context.Context, owner, readWrite, name string, sessionDefault bool, roles ...string) (string, error) {
+	for _, role := range append([]string{name}, roles...) {
+		if !loginName.MatchString(role) {
+			return "", fmt.Errorf("%q is not a plain role name", role)
+		}
 	}
 	connection, err := url.Parse(readWrite)
 	if err != nil {
