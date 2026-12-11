@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -44,14 +45,24 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
-// An explicit receiver binary is built from the maintained runtime module by its
-// owner. It starts Serve, uses the real host Check transport and has a declared
-// handler. This opt-in crossing is additional to the always-on SQL fence tests.
+// The receiver is a process of its own, built from the maintained runtime
+// module (installReceiverBinary). It starts Serve, uses the real host Check
+// transport and has a declared handler. This crossing is additional to the SQL
+// fence tests.
+//
+// The host is wired as accounts' boot wires it where the crossing depends on
+// it: the Work Context key ring is opened before the core, which is then
+// configured with the ring as its typed verification key source. That is the
+// configuration under which authority-core v0.5.0 cannot verify an install
+// step: VerifyInstallationStep inspects the step's credential with the
+// verifier's legacy key map alone (installation_step.go, the Inspector it
+// builds), which is empty for a host that supplies VerificationKeys, so Check
+// answers Internal ("inspector holds no verification key") and the receiver
+// answers every step 503. Until the core hands the Inspector the typed keys
+// too, this test fails at the first delivered step, on the receiver's own
+// words, which a failure prints.
 func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
-	binary := os.Getenv("INSTALL_RECEIVER_BINARY")
-	if binary == "" {
-		t.Skip("INSTALL_RECEIVER_BINARY is required for the maintained receiver process proof")
-	}
+	binary := installReceiverBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	dependencyCtx, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -93,6 +104,16 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 	svc.SetCompositionReconcile(reconciler.RunOnce)
 	_, key, err := ed25519.GenerateKey(nil)
 	require.NoError(t, err)
+	// The Work Context key ring, opened before the core as the host's boot
+	// opens it (configurePermissionServerKeys): the core signs a step's
+	// credential with the ring's current key, and Check verifies it with the
+	// keys the ring publishes.
+	svc.SetWorkContextSealStore(store)
+	custodyKey := make([]byte, 32)
+	_, err = rand.Read(custodyKey)
+	require.NoError(t, err)
+	svc.SetWorkContextKeyCustody(productionKeyCustody(t, custodyKey))
+	require.NoError(t, svc.OpenWorkContextKeyring(ctx, "install-test", key))
 	require.NoError(t, svc.ConfigureAuthorityCore(ctx, "https://accounts.example.test", "install-test", key))
 	pool, err := infra.NewJobWorkerPool(ctx)
 	require.NoError(t, err)
@@ -125,15 +146,23 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 		deliverModule(t, ctx, conn, signer, conformanceModule{alias: principal, installationRole: "none"})
 		edges = append(edges, modulecontract.EdgeDependency{Module: principal, Presence: "required"})
 	}
+	supportGeneration := uint64(1)
 	reused := map[string]business.ModuleInstallationPrerequisite{}
-	for _, outcome := range []string{"refuse", "ack", "delayed", "fail", "revoked", "new-release"} {
+	for _, outcome := range []string{"refuse", "ack", "delayed", "fail", "redelivered", "new-release"} {
 		t.Run(outcome, func(t *testing.T) {
 			api := &InstallationServer{}
 			personContext := stampVerifiedIdentity(ctx, caller.ID, fixtureOrganization, auth.Assurance{})
-			historical := outcome == "revoked" || outcome == "new-release"
-			var historicalTarget string
-			var historicalRevision uint64
-			revokeSupport := func() {
+			// The last two cases install through the public API, over a
+			// supporting module whose delivery moved. Nobody revokes a module's
+			// installation any more: composition installs every module in every
+			// organization, a person's uninstall of one is refused, and a
+			// delivered withdrawal is terminal for its binding. What moves a
+			// module under a solution's review is its redelivery, which the
+			// composition's installation follows.
+			moved := outcome == "redelivered" || outcome == "new-release"
+			var support *gen.Installation
+			var supportRelease string
+			redeliverSupport := func(release string) {
 				target, err := svc.ResolveInstallationPrincipal(ctx, fixtureOrganization, "example-support")
 				require.NoError(t, err)
 				var installed *gen.Installation
@@ -144,50 +173,60 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 				}
 				require.NoError(t, err)
 				_, err = api.UninstallSolution(personContext, &gen.UninstallSolutionRequest{OrgId: fixtureOrganization, InstallationId: installed.Id})
+				require.ErrorContains(t, err, "nobody uninstalls it")
+				supportGeneration++
+				deliverModule(t, ctx, conn, signer, conformanceModule{alias: "example-support", generation: supportGeneration, releaseVersion: release, installationRole: "none"})
+				support, _, err = svc.GetInstallation(ctx, fixtureOrganization, installed.Id)
 				require.NoError(t, err)
-				row, _, err := svc.GetInstallation(ctx, fixtureOrganization, installed.Id)
-				require.NoError(t, err)
-				require.Equal(t, gen.InstallationStatus_INSTALLATION_STATUS_REVOKED, row.Status)
-				historicalTarget, historicalRevision = row.TargetId, row.Revision
-				delete(reused, row.TargetId)
+				require.Equal(t, gen.InstallationStatus_INSTALLATION_STATUS_ACTIVE, support.Status, "neither the refused uninstall nor the redelivery retires the module's installation")
+				supportRelease = release
+				delete(reused, support.TargetId)
 			}
-			if historical {
-				revokeSupport()
-				if outcome == "new-release" {
-					deliverModule(t, ctx, conn, signer, conformanceModule{alias: "example-support", generation: 2, releaseVersion: "0.2.0", installationRole: "none"})
+			// The review names the moved module as it is delivered now, on the
+			// installation composition holds for it.
+			requireSupportReviewed := func(review *gen.ReviewedSolutionInstall) {
+				t.Helper()
+				var seen bool
+				for _, module := range review.Modules {
+					if module.TargetId != support.TargetId {
+						continue
+					}
+					seen = true
+					require.Equal(t, supportGeneration, module.Approval.Generation)
+					require.Equal(t, support.Id, module.ReuseInstallationId)
+					require.Equal(t, support.Revision, module.Approval.ExpectedRevision)
+					if supportRelease != "" {
+						require.Contains(t, module.Release, "@"+supportRelease, "the review names the release delivered now")
+					}
 				}
+				require.True(t, seen, "the review names example-support")
+			}
+			if moved {
+				release := ""
+				if outcome == "new-release" {
+					release = "0.2.0"
+				}
+				redeliverSupport(release)
 			}
 			alias := "example-setup-" + outcome
-			deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: alias, generation: 1, ceilings: []*authorityv1.WorkScopeV1{wireScope("example.item", "read")}, roles: map[string][]*authorityv1.WorkScopeV1{"admin": {wireScope("example.item", "read")}}, edges: edges})
+			deliverSolution(t, ctx, conn, signer, conformanceSolution{alias: alias, generation: 1, ceilings: []*authorityv1.WorkScopeV1{wireScope("example.item", "read")}, roles: map[string][]*authorityv1.WorkScopeV1{"admin": {wireScope("example.item", "read")}, "user": {wireScope("example.item", "read")}}, edges: edges})
 			target, err := svc.ResolveInstallationPrincipal(ctx, fixtureOrganization, alias)
 			require.NoError(t, err)
 			review, err := api.ReviewSolutionInstall(personContext, &gen.ReviewSolutionInstallRequest{OrgId: fixtureOrganization, TargetId: target.TargetID})
 			require.NoError(t, err)
 			require.Len(t, review.Modules, 4)
-			if historical {
-				for _, module := range review.Modules {
-					if module.TargetId != historicalTarget {
-						continue
-					}
-					if module.Approval.ExpectedRevision == 0 {
-						_, refusal := api.InstallReviewedSolution(personContext, &gen.InstallReviewedSolutionRequest{OrgId: fixtureOrganization, Review: review})
-						require.ErrorContains(t, refusal, "INSTALLATION_APPROVAL_REVISION_CHANGED")
-						t.Log("negative control: public review offered zero and public install refused historical revision")
-					}
-					require.Equal(t, historicalRevision, module.Approval.ExpectedRevision)
-					require.Empty(t, module.ReuseInstallationId)
-				}
-				if outcome == "revoked" {
-					revokeSupport()
+			if moved {
+				requireSupportReviewed(review)
+				if outcome == "redelivered" {
+					// A review is of the deliveries it read: once the module
+					// moves again, the public install refuses it, and the
+					// person reviews what is delivered now.
+					redeliverSupport("")
 					_, err = api.InstallReviewedSolution(personContext, &gen.InstallReviewedSolutionRequest{OrgId: fixtureOrganization, Review: review})
 					require.ErrorContains(t, err, "review changed")
 					review, err = api.ReviewSolutionInstall(personContext, &gen.ReviewSolutionInstallRequest{OrgId: fixtureOrganization, TargetId: target.TargetID})
 					require.NoError(t, err)
-					for _, module := range review.Modules {
-						if module.TargetId == historicalTarget {
-							require.Equal(t, historicalRevision, module.Approval.ExpectedRevision)
-						}
-					}
+					requireSupportReviewed(review)
 				}
 			}
 			// The generated JSON shape is the manual API request, including
@@ -198,14 +237,15 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 			require.NoError(t, protojson.Unmarshal(wire, decoded))
 			review = decoded.Review
 			for _, module := range review.Modules {
-				previous := reused[module.TargetId]
-				require.Equal(t, previous.InstallationID, module.ReuseInstallationId)
-				if previous.InstallationID != "" {
+				previous, witnessed := reused[module.TargetId]
+				require.NotEmpty(t, module.ReuseInstallationId)
+				if witnessed {
+					require.Equal(t, previous.InstallationID, module.ReuseInstallationId)
 					require.Equal(t, previous.Revision, module.Approval.ExpectedRevision)
 				}
 			}
 			receiverOutcome := outcome
-			if outcome == "delayed" || historical {
+			if outcome == "delayed" || moved {
 				receiverOutcome = "ack"
 			}
 			receiver, record := startCanonicalReceiver(t, binary, review.Approval.TargetId, listener.Addr().String(), receiverOutcome)
@@ -215,7 +255,7 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 			}
 			resultCh := make(chan result, 1)
 			go func() {
-				if !historical {
+				if !moved {
 					inst, err := svc.InstallReviewedSolution(ctx, caller, fixtureOrganization, review, business.InstallAccess{})
 					resultCh <- result{inst.Installation, err}
 					return
@@ -258,9 +298,9 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 				timedOut = &ended
 			}
 			status, reason := deliverCanonicalClaim(t, receiver, claim)
-			expected := map[string]int{"ack": 204, "delayed": 204, "refuse": 409, "fail": 503, "revoked": 204, "new-release": 204}[outcome]
+			expected := map[string]int{"ack": 204, "delayed": 204, "refuse": 409, "fail": 503, "redelivered": 204, "new-release": 204}[outcome]
 			require.Equal(t, expected, status, reason)
-			if outcome == "ack" || historical {
+			if outcome == "ack" || moved {
 				again, _ := deliverCanonicalClaim(t, receiver, claim)
 				require.Equal(t, 204, again)
 			}
@@ -272,7 +312,7 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 			} else {
 				done = <-resultCh
 			}
-			if outcome == "ack" || historical {
+			if outcome == "ack" || moved {
 				require.NoError(t, done.err)
 				require.Equal(t, domain.Active, done.inst.Status)
 			} else {
@@ -305,7 +345,7 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 				require.Equal(t, domain.Active, resumed.Status)
 				require.Equal(t, done.inst.Consent, resumed.Consent)
 				done = result{resumed.Installation, nil}
-			} else if outcome != "ack" && !historical {
+			} else if outcome != "ack" && !moved {
 				// The current administrator resumes the SAME review. Neither a
 				// worker nor a successful job impersonates the approving user.
 				recovered, _ := startCanonicalReceiver(t, binary, review.Approval.TargetId, listener.Addr().String(), "ack")
@@ -344,14 +384,14 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 			}
 			replayed, err := svc.InstallReviewedSolution(ctx, caller, fixtureOrganization, review, business.InstallAccess{})
 			require.NoError(t, err)
-			require.Equal(t, done.inst, replayed)
+			require.Equal(t, done.inst, replayed.Installation)
 			projection, err := api.InstallReviewedSolution(personContext, decoded)
 			require.NoError(t, err)
 			require.Equal(t, done.inst.ID, projection.Id)
 			require.Equal(t, gen.InstallationStatus_INSTALLATION_STATUS_ACTIVE, projection.Status)
 			quiet, body := callCanonicalQueue(t, queue.URL, "claim", map[string]any{"worker": "example-process"})
 			require.Equal(t, 204, quiet, string(body))
-			if outcome == "ack" || historical {
+			if outcome == "ack" || moved {
 				after, _ := deliverCanonicalClaim(t, receiver, claim)
 				require.Equal(t, 503, after, "active credentials cannot replay cached setup ACK")
 				require.NoError(t, core.Uninstall(ctx, caller, fixtureOrganization, done.inst.ID))
@@ -411,6 +451,41 @@ func deliverCanonicalClaim(t *testing.T, base string, claim canonicalProcessClai
 	}
 	return resp.StatusCode, refusal.Reason
 }
+
+// installReceiverEnv names a receiver binary built elsewhere, which is then
+// used as it is: how a change to the runtime is tried against this host before
+// it is released. Unset, the test builds the receiver itself.
+const installReceiverEnv = "INSTALL_RECEIVER_BINARY"
+
+// installReceiverBinary is the receiver the test starts: the program in
+// testdata/install-receiver, a solution with one install step on the solution
+// runtime that directory's go.mod pins, built into a directory of the test's.
+// The build reads the module's own go.mod and go.sum and nothing of accounts',
+// and a build that fails fails the test: the crossing is not left out.
+func installReceiverBinary(t *testing.T) string {
+	t.Helper()
+	if binary := os.Getenv(installReceiverEnv); binary != "" {
+		t.Logf("the receiver is %s, named by %s", binary, installReceiverEnv)
+		return binary
+	}
+	source, err := filepath.Abs(filepath.Join("testdata", "install-receiver"))
+	require.NoError(t, err)
+	binary := filepath.Join(t.TempDir(), "install-receiver")
+	build := exec.Command("go", "build", "-mod=readonly", "-o", binary, ".")
+	build.Dir = source
+	// The module is built as itself: no workspace, and none of the flags a
+	// run of accounts' tests was given.
+	for _, entry := range os.Environ() {
+		if !strings.HasPrefix(entry, "GOFLAGS=") && !strings.HasPrefix(entry, "GOWORK=") {
+			build.Env = append(build.Env, entry)
+		}
+	}
+	build.Env = append(build.Env, "GOWORK=off")
+	output, err := build.CombinedOutput()
+	require.NoErrorf(t, err, "build the receiver from %s:\n%s", source, output)
+	return binary
+}
+
 func startCanonicalReceiver(t *testing.T, binary, principal, authorityAddr, outcome string) (string, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -430,7 +505,16 @@ func startCanonicalReceiver(t *testing.T, binary, principal, authorityAddr, outc
 	require.NoError(t, err)
 	cmd.Stdout, cmd.Stderr = log, log
 	require.NoError(t, cmd.Start())
-	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait(); _ = log.Close() })
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		_ = log.Close()
+		// What the receiver said is the only account of an answer the test
+		// did not expect, and its directory goes with the test.
+		if said, err := os.ReadFile(log.Name()); err == nil && t.Failed() {
+			t.Logf("the %s receiver said:\n%s", outcome, said)
+		}
+	})
 	base := "http://" + addr
 	for i := 0; i < 100; i++ {
 		resp, err := http.Get(base + "/health")

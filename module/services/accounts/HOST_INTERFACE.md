@@ -626,7 +626,8 @@ another revoked. This host holds that with **two operating-system processes**
 (`host_interface_two_processes_test.go`, the last part of
 `TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver`): the test's
 own process, and the test binary run again as a second replica
-(`TestAccountsReplicaProcess`, `host_interface_replica_process_test.go`) over
+(`TestAccountsReplicaProcess`, a helper the package's `TestMain` serves and no
+test of the package; `host_interface_replica_process_test.go`) over
 the same Postgres, handed the configuration as values in a file (the fixture's
 name, the signing key's seed, the key service's key, the coordinate, the pods
 the cluster runs). The second runs the same start, serves the package's real
@@ -1312,13 +1313,21 @@ Person/team role assignment remains a separate explicit operation.
 The native SQL gate `TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites`
 checks the final transaction after ACK against module revoke/redelivery and
 solution revoke, plus durable failure/retry/cancellation and wrong-attempt read
-projection. `TestCanonicalCombinedInstallQueueThroughRuntime` additionally takes
-`INSTALL_RECEIVER_BINARY`, built from the maintained solution runtime, and drives
-the combined review/install through real SQL, private HTTP claim/finish, Accounts
-Check and the runtime's `Serve` receiver. It covers refusal/recovery, retry,
-four separately consented supporting modules, late ACK awaiting current-person continuation, active replay, postactivation
-setup refusal and shared-module preservation. Its HTTP sender uses the gateway
-wire contract; deployed gateway/browser verification is separate.
+projection. `TestCanonicalCombinedInstallQueueThroughRuntime` additionally
+builds a receiver on the maintained solution runtime
+(`code/pkg/adapters/testdata/install-receiver`, a module of its own that pins
+the runtime; `INSTALL_RECEIVER_BINARY` names one built elsewhere instead) and
+drives the combined review/install through real SQL, private HTTP claim/finish,
+Accounts Check and the runtime's `Serve` receiver. It covers refusal/recovery,
+retry, four supporting modules reused on the installations composition holds
+for them, late ACK awaiting current-person continuation, active replay,
+postactivation setup refusal, a person's refused uninstall of a module, a
+review outdated by a module's redelivery and shared-module preservation across
+a new release. Its HTTP sender uses the gateway wire contract; deployed
+gateway/browser verification is separate. It runs with the package's tests and
+fails on authority-core v0.5.0, whose install-step verification holds no key
+for a host that supplies typed verification keys (the test's comment has the
+line).
 
 The existing shared single-target `Install` entry uses the same durable plan,
 queue and activation fence. It preserves the original caller, organization,
