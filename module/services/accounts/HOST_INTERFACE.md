@@ -538,6 +538,12 @@ the other interfaces (`pkg/adapters/host_interface_services.go`,
   the request (`actor_credential`), attested as every other interface call
   attests a workload (`workload`). A call with no credential, a credential
   the reviewer refuses and a person's session are all `PermissionDenied`.
+  A module this host does not serve (one the store holds under the in-process
+  enforcement profile that the configuration no longer lists) is answered
+  nothing here either: once its credential is attested, the authority core is
+  asked its one question (`authority.Service.ServedModule`) and its refusal,
+  `PermissionDenied` naming the module and why, is the answer. This host
+  keeps no list of its own for it.
 - **Where.** Each call but `DeclareEventTypes` names an organisation, and the
   module must hold an active installation there, read from the core's own
   installation record; a module the registry pins to one organisation acts

@@ -38,6 +38,15 @@ type HostNotificationServer struct {
 // organization its registry entry pins it to ("" when it is shared). A call
 // carrying no credential is refused before the reviewer is asked: the
 // interface is called by a module, never by a person's session.
+//
+// These two interfaces admit a module on its workload credential alone: no
+// capability is presented, so nothing passes the authority core's
+// verification, where the core refuses a module this host does not serve.
+// So, once the credential is attested, the core is asked its one question
+// (authority.Service.ServedModule) and its refusal is answered as it stands:
+// PermissionDenied naming the module and why. This host decides nothing of it
+// and keeps no list of its own; a credential that proves no module is refused
+// before, and is told nothing of which modules are served.
 func callingModule(ctx context.Context, credential string) (module, pinned string, err error) {
 	if credential == "" {
 		return "", "", status.Error(codes.PermissionDenied, "the call is made by a module, proving it with its workload credential; it carries none")
@@ -45,6 +54,13 @@ func callingModule(ctx context.Context, credential string) (module, pinned strin
 	w, err := workload(ctx, credential, "actor")
 	if err != nil {
 		return "", "", refusedUnlessFailed(err)
+	}
+	core, err := authorityCore()
+	if err != nil {
+		return "", "", err
+	}
+	if err := core.ServedModule(ctx, w.Module); err != nil {
+		return "", "", coreStatus(err)
 	}
 	return w.Module, w.Organization, nil
 }
