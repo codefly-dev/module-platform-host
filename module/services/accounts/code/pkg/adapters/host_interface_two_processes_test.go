@@ -503,13 +503,13 @@ func testTwoProcessesOverOneStore(t *testing.T, ctx context.Context, h *restarta
 	})
 }
 
-// TestAccountsReplicaProcess is the helper: a second replica of the host a
-// test of two processes started. It serves until that test closes its stdin.
-func TestAccountsReplicaProcess(t *testing.T) {
+// accountsReplicaProcess is the helper: a second replica of the host a test of
+// two processes started (startReplica), reached as TestAccountsReplicaProcess
+// through the package's TestMain (helper_process_test.go). It serves until
+// that test closes its stdin.
+func accountsReplicaProcess(t *testing.T) {
 	path := os.Getenv(replicaProcessEnv)
-	if path == "" {
-		t.Skip("a helper process: a second replica of accounts, which serves only when a test of two processes starts it")
-	}
+	require.NotEmpty(t, path, "%s names the file a replica reads its start from", replicaProcessEnv)
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 	var start replicaStart

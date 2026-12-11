@@ -5,7 +5,9 @@ package adapters
 // The restartable host (host_interface_production_restart_test.go) is one
 // process: the test's. This file starts the same host a second time in
 // another operating-system process, the test binary run again as a helper
-// (TestAccountsReplicaProcess, host_interface_two_processes_test.go), over the same Postgres and handed the same
+// (TestAccountsReplicaProcess: accountsReplicaProcess in
+// host_interface_two_processes_test.go, served by the package's TestMain
+// through helper_process_test.go), over the same Postgres and handed the same
 // configuration, as values in a file: the fixture's name, the signing key's
 // seed, the key service's key, the delivery coordinate and the pinned release
 // key's id, and the pods the cluster runs. Nothing else is shared. The helper
@@ -83,7 +85,9 @@ func (h *restartableHost) startReplica(t *testing.T) *replicaProcess {
 	binary, err := os.Executable()
 	require.NoError(t, err)
 	cmd := exec.Command(binary, "-test.run=^TestAccountsReplicaProcess$", "-test.v", "-test.count=1", "-test.timeout=30m")
-	// The helper is one test of the package, run alone: no claim is held to it.
+	// The helper is no test of the package: TestMain serves it because
+	// replicaProcessEnv is set. A claim is held to a run of the package's
+	// tests only, so the requirement is not handed on.
 	for _, entry := range os.Environ() {
 		if !strings.HasPrefix(entry, "CONFORMANCE_REQUIRE_CLAIM=") {
 			cmd.Env = append(cmd.Env, entry)

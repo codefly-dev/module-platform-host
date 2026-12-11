@@ -20,7 +20,13 @@ import (
 // Every profile is claimed. The production profile's cases run on a host of
 // their own (TestAccountsPassesTheProductionProfile,
 // host_interface_production_test.go).
+//
+// The binary is also what a test of two processes and the module-authority
+// qualification start as a helper process (helper_process_test.go). Started
+// as one, it serves that helper and runs no test of the package, so no claim
+// is held to it; started as anything else, it has no helper among its tests.
 func TestMain(m *testing.M) {
+	serveIfStartedAsHelperProcess()
 	os.Exit(conformance.Main(m, conformance.Core, conformance.Installations, conformance.Access, conformance.Production, conformance.Audit, conformance.Notifications))
 }
 
