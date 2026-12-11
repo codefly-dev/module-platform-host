@@ -43,6 +43,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 )
 
 // The receiver is a process of its own, built from the maintained runtime
@@ -50,22 +51,9 @@ import (
 // transport and has a declared handler. This crossing is additional to the SQL
 // fence tests.
 //
-// The host is wired as accounts' boot wires it where the crossing depends on
-// it: the Work Context key ring is opened before the core, which is then
-// configured with the ring as its typed verification key source. That is the
-// configuration under which authority-core v0.5.0 cannot verify an install
-// step: VerifyInstallationStep inspects the step's credential with the
-// verifier's legacy key map alone (installation_step.go, the Inspector it
-// builds), which is empty for a host that supplies VerificationKeys, so Check
-// answers Internal ("inspector holds no verification key") and the receiver
-// answers every step 503. Until the core hands the Inspector the typed keys
-// too, this test fails at the first delivered step, on the receiver's own
-// words, which a failure prints.
-//
-// The file is named to sort after host_interface_composed_test.go, so the test
-// runs after the production profile's: the quality job stops at the first
-// failing test, and while both fail on the pin it reaches what it reached
-// before this test ran at all.
+// Accounts opens the Work Context key ring before it constructs the core and
+// passes the ring as the typed verification key source. Exercising that boot
+// path here also covers verification of the step credential in the receiver.
 func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 	binary := installReceiverBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -232,6 +220,22 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 					review, err = api.ReviewSolutionInstall(personContext, &gen.ReviewSolutionInstallRequest{OrgId: fixtureOrganization, TargetId: target.TargetID})
 					require.NoError(t, err)
 					requireSupportReviewed(review)
+					// Hold each approval coordinate independently with all other
+					// fields taken from the fresh review.
+					for _, field := range []string{"generation", "revision"} {
+						stale := proto.CloneOf(review)
+						for _, m := range stale.Modules {
+							if m.TargetId == support.TargetId {
+								if field == "generation" {
+									m.Approval.Generation--
+								} else {
+									m.Approval.ExpectedRevision--
+								}
+							}
+						}
+						_, err = api.InstallReviewedSolution(personContext, &gen.InstallReviewedSolutionRequest{OrgId: fixtureOrganization, Review: stale})
+						require.ErrorContains(t, err, "review changed", field)
+					}
 				}
 			}
 			// The generated JSON shape is the manual API request, including
@@ -241,9 +245,20 @@ func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 			decoded := &gen.InstallReviewedSolutionRequest{}
 			require.NoError(t, protojson.Unmarshal(wire, decoded))
 			review = decoded.Review
+			active, err := svc.ListInstallations(ctx, &gen.ListInstallationsRequest{OrgId: fixtureOrganization, Status: gen.InstallationStatus_INSTALLATION_STATUS_ACTIVE, PageSize: 100})
+			require.NoError(t, err)
+			require.Empty(t, active.NextPageToken, "the fixture fits on one page")
+			activeByTarget := make(map[string]*gen.Installation)
+			for _, item := range active.Installations {
+				inst := item.GetInstallation()
+				activeByTarget[inst.TargetId] = inst
+			}
 			for _, module := range review.Modules {
+				expected := activeByTarget[module.TargetId]
+				require.NotNil(t, expected, "active module installation for %s", module.TargetId)
+				require.Equal(t, expected.Id, module.ReuseInstallationId)
+				require.Equal(t, expected.Revision, module.Approval.ExpectedRevision)
 				previous, witnessed := reused[module.TargetId]
-				require.NotEmpty(t, module.ReuseInstallationId)
 				if witnessed {
 					require.Equal(t, previous.InstallationID, module.ReuseInstallationId)
 					require.Equal(t, previous.Revision, module.Approval.ExpectedRevision)
