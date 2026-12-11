@@ -9,10 +9,16 @@ package adapters
 // transaction that made the change.
 
 import (
+	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
+	"slices"
 	"testing"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	"github.com/stretchr/testify/require"
@@ -48,7 +54,7 @@ type accessJournalRow struct {
 }
 
 func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHarness) {
-	access := accessv1.NewAccessServiceClient(h.conn)
+	accessClient := accessv1.NewAccessServiceClient(h.conn)
 	issuer := authorityv1.NewAuthorityServiceClient(h.conn)
 	actor := &authorityv1.WorkloadCredential{Credential: h.credential(h.module)}
 	personID := func(session context.Context) string {
@@ -90,7 +96,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 	}
 	share := func(t *testing.T, id string, subject *accessv1.Subject) *accessv1.AccessGrant {
 		t.Helper()
-		out, err := access.Grant(ctx, &accessv1.GrantRequest{Token: token(t), Actor: actor, Target: placed(id).GetResource().GetRef(), Placement: placed(id), Subject: subject, Actions: []string{"read"}})
+		out, err := accessClient.Grant(ctx, &accessv1.GrantRequest{Token: token(t), Actor: actor, Target: placed(id).GetResource().GetRef(), Placement: placed(id), Subject: subject, Actions: []string{"read"}})
 		require.NoError(t, err)
 		return out.GetGrant()
 	}
@@ -137,7 +143,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 
 	t.Run("access journal: a grant revoked is one record under the grant, filed under who revoked it", func(t *testing.T) {
 		grant := share(t, "journal-revoked", toReader)
-		_, err := access.Revoke(ctx, &accessv1.RevokeRequest{Token: token(t), Actor: actor, Target: placed("journal-revoked").GetResource().GetRef(), Placement: placed("journal-revoked"), Subject: toReader})
+		_, err := accessClient.Revoke(ctx, &accessv1.RevokeRequest{Token: token(t), Actor: actor, Target: placed("journal-revoked").GetResource().GetRef(), Placement: placed("journal-revoked"), Subject: toReader})
 		require.NoError(t, err)
 		recorded := rows(t, business.EventAuthorityAccessRevoked, grant.GetGrantId())
 		require.Len(t, recorded, 1)
@@ -147,7 +153,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		require.Equal(t, map[string]any{"organization": fixtureOrganization, "module": h.module, "resource_kind": h.kind, "resource": "journal-revoked",
 			"subject_kind": "person", "subject": readerID, "actions": "read", "granted_by": ownerID}, recorded[0].payload)
 		// Revoking what is not granted changes nothing and records nothing.
-		_, err = access.Revoke(ctx, &accessv1.RevokeRequest{Token: token(t), Actor: actor, Target: placed("journal-revoked").GetResource().GetRef(), Placement: placed("journal-revoked"), Subject: toReader})
+		_, err = accessClient.Revoke(ctx, &accessv1.RevokeRequest{Token: token(t), Actor: actor, Target: placed("journal-revoked").GetResource().GetRef(), Placement: placed("journal-revoked"), Subject: toReader})
 		require.Error(t, err)
 		require.Len(t, rows(t, business.EventAuthorityAccessRevoked, grant.GetGrantId()), 1)
 	})
@@ -157,7 +163,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 
 	t.Run("access journal: the grants on a reference its module removed are one record under the reference, naming each grant ended and whom it was made to", func(t *testing.T) {
 		toPerson, toModule := share(t, "journal-forgotten", toReader), share(t, "journal-forgotten", toInstallation)
-		out, err := access.Forget(ctx, &accessv1.ForgetRequest{Token: token(t), Actor: actor, Target: &accessv1.ResourceRef{ResourceKind: h.kind, ResourceId: "journal-forgotten"}, EveryVersion: true})
+		out, err := accessClient.Forget(ctx, &accessv1.ForgetRequest{Token: token(t), Actor: actor, Target: &accessv1.ResourceRef{ResourceKind: h.kind, ResourceId: "journal-forgotten"}, EveryVersion: true})
 		require.NoError(t, err)
 		require.EqualValues(t, 2, out.GetForgotten())
 		recorded := rows(t, business.EventAuthorityAccessRevoked, "journal-forgotten")
@@ -178,7 +184,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		require.Equal(t, map[string]any{"organization": fixtureOrganization, "module": h.module, "resource_kind": h.kind, "resource": "journal-forgotten",
 			"every_version": true, "forgotten": float64(2)}, recorded[0].payload)
 		// Nothing left to forget is nothing recorded.
-		out, err = access.Forget(ctx, &accessv1.ForgetRequest{Token: token(t), Actor: actor, Target: &accessv1.ResourceRef{ResourceKind: h.kind, ResourceId: "journal-forgotten"}, EveryVersion: true})
+		out, err = accessClient.Forget(ctx, &accessv1.ForgetRequest{Token: token(t), Actor: actor, Target: &accessv1.ResourceRef{ResourceKind: h.kind, ResourceId: "journal-forgotten"}, EveryVersion: true})
 		require.NoError(t, err)
 		require.Zero(t, out.GetForgotten())
 		require.Len(t, rows(t, business.EventAuthorityAccessRevoked, "journal-forgotten"), 1)
@@ -211,5 +217,44 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 		// The grants are gone with it, each recorded nowhere else: an
 		// uninstall is one record, not one per grant.
 		require.Empty(t, rows(t, business.EventAuthorityAccessRevoked, first.GetGrantId()))
+	})
+
+	t.Run("access journal: an uninstall that ends more grants than one record names says how many and carries the digest of their ids, which whoever holds the ids recomputes", func(t *testing.T) {
+		// The earlier case uninstalled the installation and installed it
+		// again: it holds no grant but the ones made here.
+		installation := installed(h.granted)
+		to := &accessv1.Subject{Subject: &accessv1.Subject_InstallationId{InstallationId: installation}}
+		const made = access.JournaledGrantsLimit + 1
+		held := token(t)
+		type ended struct{ resource, id string }
+		grants := make([]ended, 0, made)
+		for i := range made {
+			id := fmt.Sprintf("journal-many-%04d", i)
+			out, err := accessClient.Grant(ctx, &accessv1.GrantRequest{Token: held, Actor: actor, Target: placed(id).GetResource().GetRef(), Placement: placed(id), Subject: to, Actions: []string{"read"}})
+			require.NoError(t, err, "grant %d", i)
+			grants = append(grants, ended{resource: id, id: out.GetGrant().GetGrantId()})
+		}
+		before := len(rows(t, business.EventAuthorityAccessForgotten, installation))
+		require.NoError(t, h.core.UninstallAsHost(ctx, fixtureOrganization, installation))
+		t.Cleanup(func() {
+			_, err := installConformanceSolution(ctx, h.svc, h.core, h.granted, "", conformanceAlex)
+			require.NoError(t, err, "the solution is installed again, as the cases after this one found it")
+		})
+		recorded := rows(t, business.EventAuthorityAccessForgotten, installation)
+		require.Len(t, recorded, before+1, "one record, however many grants ended")
+		last := recorded[len(recorded)-1]
+		// The digest the core states (access.EndInstallationGrants): the
+		// SHA-256, in hex, of the ids in the store's listing order, each
+		// followed by a newline. This store lists a subject's grants by
+		// reference (accessGrantsWhere): one kind here, so by resource id.
+		slices.SortFunc(grants, func(a, b ended) int { return cmp.Compare(a.resource, b.resource) })
+		digest := sha256.New()
+		for _, g := range grants {
+			digest.Write([]byte(g.id + "\n"))
+		}
+		require.Equal(t, map[string]any{"organization": fixtureOrganization, "reason": string(domain.InstallationUninstalled),
+			"subject_kind": "installation", "subject": installation, "forgotten": float64(made),
+			"grant_ids_sha256": hex.EncodeToString(digest.Sum(nil))}, last.payload,
+			"past the limit the record names no grant: the count and the digest of the ids stand in their place")
 	})
 }
