@@ -65,6 +65,8 @@ import (
 	codefly "github.com/codefly-dev/sdk-go"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"accounts/fixtures"
 	"accounts/internal/deliverytest"
@@ -276,8 +278,41 @@ func (h *restartableHost) process() *restartProcess {
 }
 
 // connect is conformance.ProductionCase.Connect: the connection of the start
-// serving now.
-func (h *restartableHost) connect(*testing.T) grpc.ClientConnInterface { return h.process().conn }
+// serving now in the test's process. Where that process was stopped and
+// nothing was started in its place (stopFirst), the host is started again
+// here over the same store and configuration, as a rollout brings a replica
+// back: the hooks of the cases that follow drive the start in this process.
+func (h *restartableHost) connect(t *testing.T) grpc.ClientConnInterface {
+	t.Helper()
+	if p := h.process(); p != nil {
+		return p.conn
+	}
+	next := h.serve(t)
+	h.mu.Lock()
+	h.running = next
+	h.mu.Unlock()
+	return next.conn
+}
+
+// stopFirst is conformance.RestartCase.StopFirst: the start serving in the
+// test's process is stopped, its listener, its connections and its store's
+// pools with it, and nothing is started in its place. A second process a
+// case started (startReplica) is another operating-system process and goes
+// on serving. The stop is held to having happened: a call to the stopped
+// start is not answered.
+func (h *restartableHost) stopFirst(t *testing.T) {
+	t.Helper()
+	h.mu.Lock()
+	first := h.running
+	h.running = nil
+	h.mu.Unlock()
+	require.NotNil(t, first, "no start serves in this process to stop")
+	conn := first.conn
+	first.stop()
+	service = nil
+	_, err := authorityv1.NewAuthorityServiceClient(conn).Keys(h.ctx, &authorityv1.KeysRequest{})
+	require.Contains(t, []codes.Code{codes.Unavailable, codes.Canceled}, status.Code(err), "the first process still answers after it was stopped: %v", err)
+}
 
 // credential is the credential the cluster projects into a pod of service in
 // module's namespace. The cluster keeps running it across the host's starts.

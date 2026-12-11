@@ -405,8 +405,14 @@ Work Context of whoever is asking; nothing in a request names the viewer.
   ended and whether every version went. An uninstall ends the installation's
   grants through `access.EndInstallationGrants`, in the uninstall's
   transaction: one `access_forgotten` record under the installation, naming
-  each grant ended and the reference it was on. `testHostAccessJournal` reads
-  each of the four from the audit journal.
+  each grant ended and the reference it was on. Past the core's limit of 256
+  grants a record names none: it carries the count and `grant_ids_sha256`,
+  the SHA-256 of the grant ids sorted bytewise, each followed by a line feed
+  (`access.GrantIDsDigest`), which whoever holds the ids recomputes in any
+  order. The hook is handed every grant ended (`domain.Event.Ended`); this
+  host records the detail alone and keeps no row per ended grant.
+  `testHostAccessJournal` reads each of the four from the audit journal, and
+  recomputes the digest from the ids it was answered.
 
 ## Teams, and teams fed by identity-provider groups
 

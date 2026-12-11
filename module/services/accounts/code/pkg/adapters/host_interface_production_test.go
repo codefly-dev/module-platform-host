@@ -67,6 +67,10 @@ func productionCase(t *testing.T, ctx context.Context, h *restartableHost) confo
 	restart.SecondProcess = nil
 	restart.Replica = func(t *testing.T) grpc.ClientConnInterface { return h.startReplica(t).conn }
 	restart.ReplicaKeysWithin = replicaKeyFollowInterval + 2*time.Second
+	// The case ends by stopping the process that serves here, the first, and
+	// asking the second alone (stopFirst); the cases after it are served by
+	// a start made again in this process (connect).
+	restart.StopFirst = h.stopFirst
 	groups, _ := productionGroupsCase(t, ctx, func() *business.Service { return h.process().svc })
 	return conformance.ProductionCase{
 		Connect:     h.connect,
