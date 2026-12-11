@@ -61,6 +61,11 @@ import (
 // answers every step 503. Until the core hands the Inspector the typed keys
 // too, this test fails at the first delivered step, on the receiver's own
 // words, which a failure prints.
+//
+// The file is named to sort after host_interface_composed_test.go, so the test
+// runs after the production profile's: the quality job stops at the first
+// failing test, and while both fail on the pin it reaches what it reached
+// before this test ran at all.
 func TestCanonicalCombinedInstallQueueThroughRuntime(t *testing.T) {
 	binary := installReceiverBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
