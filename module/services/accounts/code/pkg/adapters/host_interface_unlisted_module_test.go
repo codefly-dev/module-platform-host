@@ -40,6 +40,11 @@ const (
 	unlistedStore                = "unlisted-store"
 	unlistedRowKind              = unlistedStore + ".row"
 	unlistedBinding              = "rows"
+	unlistedHeadless             = "service"
+	// unlistedVault is a module the store reaches through its own "deeper"
+	// binding: where the store hops on what it was handed.
+	unlistedVault, unlistedDeeper = "unlisted-vault", "deeper"
+	unlistedBlobKind              = unlistedVault + ".blob"
 )
 
 // unlistedModuleWorld is the composition the cases of this file ask about, on
@@ -81,15 +86,31 @@ func composeUnlistedModuleWorld(t *testing.T) unlistedModuleWorld {
 	w := unlistedModuleWorld{t: t, ctx: ctx, h: h, probe: restartProbe{t: t, h: h}, installations: map[string]string{}}
 	w.restartListing(unlistedModule, listedModule)
 	p := h.process()
-	row := wireScope(unlistedRowKind, "read")
-	deliverModule(t, ctx, p.conn, h.releaseSigner, conformanceModule{alias: unlistedStore, ceilings: []*authorityv1.WorkScopeV1{row}})
-	require.NoError(t, consentModule(ctx, p.svc, p.store, fixtureOrganization, conformanceAlex, unlistedStore))
+	row, blob := wireScope(unlistedRowKind, "read"), wireScope(unlistedBlobKind, "read")
+	// The vault's blobs are owned by nobody: a kind a solution's own workload
+	// may be issued a capability on.
+	deliverModule(t, ctx, p.conn, h.releaseSigner, conformanceModule{alias: unlistedVault, ceilings: []*authorityv1.WorkScopeV1{blob}, sharedKinds: []string{unlistedBlobKind}})
+	deliverModule(t, ctx, p.conn, h.releaseSigner, conformanceModule{alias: unlistedStore, ceilings: []*authorityv1.WorkScopeV1{row},
+		bindings: []solutionhost.AuthorityBinding{{ID: unlistedDeeper, Audience: unlistedVault, Operations: map[string][]string{"invoke": {unlistedBlobKind + ":read"}}}}})
+	for _, module := range []string{unlistedVault, unlistedStore} {
+		require.NoError(t, consentModule(ctx, p.svc, p.store, fixtureOrganization, conformanceAlex, module))
+	}
 	for _, module := range []string{unlistedModule, listedModule} {
 		item := wireScope(module+".item", "read")
 		deliverSolution(t, ctx, p.conn, h.releaseSigner, conformanceSolution{alias: module, generation: 1, enforcement: enforce.InProcess,
 			ceilings: []*authorityv1.WorkScopeV1{item},
-			roles:    map[string][]*authorityv1.WorkScopeV1{domain.AdminRole: {item, row}, domain.UserRole: {item, row}},
-			bindings: []solutionhost.AuthorityBinding{{ID: unlistedBinding, Audience: unlistedStore, Operations: map[string][]string{"invoke": {unlistedRowKind + ":read"}}}}})
+			// The installation's own role reads the rows too: what its agent
+			// acts with through the binding.
+			roles: map[string][]*authorityv1.WorkScopeV1{domain.AdminRole: {item, row}, domain.UserRole: {item, row}, domain.SolutionRole: {item, row}},
+			// What the store reaches through its own binding is named through
+			// the solution's binding to the store.
+			through: map[string]map[string][]*authorityv1.WorkScopeV1{
+				domain.AdminRole: {unlistedBinding: {blob}}, domain.UserRole: {unlistedBinding: {blob}}},
+			bindings: []solutionhost.AuthorityBinding{
+				{ID: unlistedBinding, Audience: unlistedStore, Operations: map[string][]string{"invoke": {unlistedRowKind + ":read"}}},
+				// A dedicated headless binding: what the solution's own
+				// workload is issued a capability of its own through.
+				{ID: unlistedHeadless, Audience: unlistedVault, Operations: map[string][]string{"headless": {unlistedBlobKind + ":read"}}}}})
 		installation, err := installConformanceSolution(ctx, p.svc, p.core, module, "", conformanceAlex)
 		require.NoError(t, err)
 		require.Equal(t, domain.Active, installation.Status)
