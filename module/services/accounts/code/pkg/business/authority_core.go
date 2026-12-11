@@ -64,9 +64,9 @@ type authorityCoreState struct {
 	// declared freshness (SetAuthorityEnforcement), read when the core is
 	// built.
 	enforcement AuthorityEnforcement
-	// unpermitted are the modules this host refuses to serve, by name and by
-	// principal, each answering its name (refuseUnpermittedInProcess).
-	unpermitted map[string]string
+	// unpermitted names the modules held in-process that this host does not
+	// list, as last read (noteUnpermittedInProcess): the core refuses them.
+	unpermitted []string
 	// installedReads verifies a context of the installed content-read class
 	// for the access core (SetInstalledContentReadVerifier); nil, the
 	// authority core is asked, which refuses one.
@@ -128,9 +128,9 @@ func (s *Service) ConfigureAuthorityCore(ctx context.Context, issuer, keyID stri
 		return err
 	}
 	// A module the store holds in-process that this host no longer lists is
-	// refused before anything is served, and named.
-	if err := s.refuseUnpermittedInProcess(ctx, core); err != nil {
-		wool.Get(ctx).In("ConfigureAuthorityCore").Error("the modules held in-process that this host does not list could not be read, so none is refused until a delivery pass reads them", wool.ErrField(err))
+	// refused by the core from its first call, and named here.
+	if err := s.noteUnpermittedInProcess(ctx, core); err != nil {
+		wool.Get(ctx).In("ConfigureAuthorityCore").Error("the modules held in-process that this host does not list could not be read, so none is named until a delivery pass reads them; the core refuses them all the same", wool.ErrField(err))
 	}
 	// A promotion another process took while the core was being built.
 	if err := s.FollowWorkContextKeyring(ctx); err != nil {
@@ -224,7 +224,7 @@ func (s *Service) KeepAuthorityCoreCurrent(ctx context.Context) error {
 		}
 	}
 	if core, err := s.AuthorityCore(); err == nil {
-		if err := s.refuseUnpermittedInProcess(ctx, core); err != nil {
+		if err := s.noteUnpermittedInProcess(ctx, core); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -278,7 +278,13 @@ func (s *Service) newAuthorityCore(ctx context.Context, issuer, keyID string, ke
 		// What this host states of enforcement (SetAuthorityEnforcement):
 		// the modules it permits the in-process profile, its ceiling on a
 		// declared freshness, and whether a delivery must name a profile.
-		PermitsInProcess:   enforcement.permitsInProcess,
+		// The list is also the one thing this host states of which composed
+		// modules it serves: the core refuses a module held under the
+		// profile that the list no longer names, and everything it obtained,
+		// at every entry point (the core's unserved-module rule). This host
+		// has no other reason not to serve a module, so it states none
+		// (authority.Config.Unserved) and applies no rule of its own.
+		PermitsInProcess:   s.permitsInProcess,
 		MaxFreshness:       enforcement.MaxFreshness,
 		RequireEnforcement: enforcement.RequireProfile,
 	}

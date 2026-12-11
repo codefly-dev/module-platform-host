@@ -62,8 +62,13 @@ func TestTheAuthorityCoreIsBuiltWithWhatTheHostStatesOfEnforcement(t *testing.T)
 	require.Equal(t, []string{"notes"}, got.InProcessModules, "what was set is kept, not what the caller's slice became")
 	require.Equal(t, 45*time.Second, got.MaxFreshness)
 	require.True(t, got.RequireProfile)
-	require.NoError(t, s.RefusedModule("notes"), "a host that found no unlisted in-process module refuses none")
 	require.Empty(t, s.RefusedModules())
+	// The list is what the core asks of this host, and it is asked as it
+	// stands: the modules listed when the core asks, not when it was built.
+	require.True(t, s.permitsInProcess("notes"))
+	require.False(t, s.permitsInProcess("changed-after"))
+	s.SetAuthorityEnforcement(AuthorityEnforcement{})
+	require.False(t, s.permitsInProcess("notes"), "a module no longer listed is no longer permitted the profile, without the core being built again")
 }
 
 // The profile a delivery names and the freshness each method declares are

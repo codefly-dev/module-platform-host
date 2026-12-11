@@ -5,6 +5,7 @@ package adapters
 // modules act as, and the decisions the core told it.
 
 import (
+	"context"
 	"slices"
 	"testing"
 
@@ -19,13 +20,16 @@ import (
 // AUTHORITY_IN_PROCESS_MODULES: the ones the suite delivers under it.
 // conformance-unlisted is delivered under it too and is not listed.
 const conformanceInProcessModules = "conformance-fresh-declared,conformance-fresh-approved,conformance-fresh-revoked,conformance-fresh-revoked-live," +
-	"conformance-fresh-down,conformance-fresh-suspended,conformance-fresh-delegated,conformance-fresh-dep-vault,conformance-fresh-listed,conformance-profiles"
+	"conformance-fresh-down,conformance-fresh-suspended,conformance-fresh-delegated,conformance-fresh-dep-vault,conformance-fresh-listed,conformance-profiles," +
+	"conformance-fresh-unserved"
 
 // conformanceEnforcementWorkloads are the modules of the freshness cases
 // that act as their own workloads with the credential they were delivered
 // with: the delegation case's relay, and the dependency case's solution and
-// desk.
-var conformanceEnforcementWorkloads = []string{"conformance-fresh-delegate", "conformance-fresh-dep", "conformance-fresh-dep-desk"}
+// desk; and the unserved-module case's module, the page it calls and the page
+// that one calls onward.
+var conformanceEnforcementWorkloads = []string{"conformance-fresh-delegate", "conformance-fresh-dep", "conformance-fresh-dep-desk",
+	"conformance-fresh-unserved", "conformance-fresh-unserved-target", "conformance-fresh-unserved-onward"}
 
 // conformanceEnforcement is the enforcement configuration of the harness's
 // host, read as the boot reads the federation group's three settings
@@ -50,5 +54,21 @@ func conformanceEnforcementCase(svc *business.Service, tap *decisionTap) *confor
 		},
 		MaxFreshnessSeconds: configured.MaxFreshnessSeconds(),
 		RequiresEnforcement: configured.RequireProfile,
+		// The list an operator writes in AUTHORITY_IN_PROCESS_MODULES, stated
+		// again with one module added or dropped, through the one function
+		// the boot states it through. Nothing else is touched: the core asks
+		// this host for the list as it stands (business.Service's
+		// permitsInProcess) and applies its own rule for a module no longer
+		// on it.
+		ListInProcess: func(_ context.Context, module string, listed bool) error {
+			stated := svc.AuthorityEnforcement()
+			stated.InProcessModules = slices.DeleteFunc(stated.InProcessModules, func(name string) bool { return name == module })
+			if listed {
+				stated.InProcessModules = append(stated.InProcessModules, module)
+				slices.Sort(stated.InProcessModules)
+			}
+			svc.SetAuthorityEnforcement(stated)
+			return nil
+		},
 	}
 }

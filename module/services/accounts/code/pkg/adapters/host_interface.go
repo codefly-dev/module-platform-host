@@ -85,8 +85,6 @@ func coreStatus(err error) error {
 		return status.Error(codes.Unauthenticated, err.Error())
 	case errors.Is(err, authority.ErrConflict):
 		return status.Error(codes.Aborted, err.Error())
-	case errors.Is(err, business.ErrModuleNotServed):
-		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, business.ErrAuthorityCoreUnconfigured):
 		return status.Error(codes.Unavailable, err.Error())
 	}
@@ -169,11 +167,6 @@ func workload(ctx context.Context, credential, which string) (authority.Workload
 		refusal, _ := classifyCredentialError(ctx, err, which)
 		return authority.Workload{}, refusal
 	}
-	// A module this host does not serve calls nothing: its workload is not
-	// verified as it (business.Service.RefusedModule).
-	if err := service.RefusedModule(module); err != nil {
-		return authority.Workload{}, coreStatus(err)
-	}
 	tenant, err := service.ModuleTenant(ctx, module)
 	if err != nil {
 		return authority.Workload{}, status.Errorf(codes.Unavailable, "the module registry could not be read current: %v", err)
@@ -232,11 +225,6 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 	if err != nil {
 		return nil, err
 	}
-	// A module this host does not serve admits nothing
-	// (business.Service.RefusedModule).
-	if err := service.RefusedModule(req.GetAudience()); err != nil {
-		return nil, coreStatus(err)
-	}
 	// The decision this check records is named here and returned to the
 	// enforcer that asked: a call it later serves on the same answer cites it.
 	decision := uuid.NewString()
@@ -291,10 +279,6 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 	}
 	r := authority.IssueRequest{Audience: req.GetAudience(), Binding: req.GetOperationBindingId(), Operation: req.GetOperation(),
 		Organization: req.GetOrganizationId(), Scopes: scopesFromWire(req.GetScopes()), TTL: time.Duration(req.GetTtlSeconds()) * time.Second}
-	// Nothing is issued at a module this host does not serve.
-	if err := service.RefusedModule(r.Audience); err != nil {
-		return nil, coreStatus(err)
-	}
 	var out authority.Issued
 	switch as := req.GetAs().(type) {
 	case *authorityv1.IssueRequest_Person:
@@ -405,11 +389,6 @@ func (s *HostAuthorityServer) ListResources(ctx context.Context, req *authorityv
 	core, err := authorityCore()
 	if err != nil {
 		return nil, err
-	}
-	// A module this host does not serve is answered nothing, as at Check
-	// (business.Service.RefusedModule).
-	if err := service.RefusedModule(req.GetAudience()); err != nil {
-		return nil, coreStatus(err)
 	}
 	var grants []authority.Grant
 	err = oneRead(ctx, func(ctx context.Context) (err error) {
