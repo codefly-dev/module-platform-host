@@ -164,6 +164,8 @@ type restartProcess struct {
 	core    *authority.Service
 	cluster *executiontest.Cluster
 	conn    *grpc.ClientConn
+	// closeConn closes conn, the client's connection to this start.
+	closeConn func()
 	// port is the port this start's listener serves on; keyID the id the
 	// minter derives from the signing key.
 	port  uint16
@@ -295,11 +297,23 @@ func (h *restartableHost) connect(t *testing.T) grpc.ClientConnInterface {
 }
 
 // stopFirst is conformance.RestartCase.StopFirst: the start serving in the
-// test's process is stopped, its listener, its connections and its store's
-// pools with it, and nothing is started in its place. A second process a
-// case started (startReplica) is another operating-system process and goes
-// on serving. The stop is held to having happened: a call to the stopped
-// start is not answered.
+// test's process is stopped, its listener, the connections its server
+// accepted and its store's pools with it, and nothing is started in its
+// place. A second process a case started (startReplica) is another
+// operating-system process and goes on serving.
+//
+// The client's connection to the stopped start, the one connect answered, is
+// left open and still addressed to the stopped start's port: the suite reads
+// the stop off it, and so does this, which holds the stop to having happened
+// as the suite does. A call on it is answered Unavailable, what a connection
+// whose server is gone answers; a connection closed here would answer
+// Canceled, which shows nothing of the server. It is closed when the test
+// ends.
+//
+// What is stopped is a start, not an operating-system process: the first
+// runs in the test's process (see the head of this file), which cannot be
+// killed under the test. Everything of it that serves or holds the store is
+// closed, and the port it listened on is given back.
 func (h *restartableHost) stopFirst(t *testing.T) {
 	t.Helper()
 	h.mu.Lock()
@@ -307,11 +321,13 @@ func (h *restartableHost) stopFirst(t *testing.T) {
 	h.running = nil
 	h.mu.Unlock()
 	require.NotNil(t, first, "no start serves in this process to stop")
-	conn := first.conn
+	conn, closeConn := first.conn, first.closeConn
+	first.closeConn = func() {}
+	t.Cleanup(closeConn)
 	first.stop()
 	service = nil
 	_, err := authorityv1.NewAuthorityServiceClient(conn).Keys(h.ctx, &authorityv1.KeysRequest{})
-	require.Contains(t, []codes.Code{codes.Unavailable, codes.Canceled}, status.Code(err), "the first process still answers after it was stopped: %v", err)
+	require.Equal(t, codes.Unavailable, status.Code(err), "the first process still answers after it was stopped: %v", err)
 }
 
 // credential is the credential the cluster projects into a pod of service in
@@ -383,7 +399,10 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
 	require.NoError(t, err)
 	p.conn = conn
-	p.closers = append(p.closers, func() { _ = conn.Close() })
+	// The connection is the client's side, and is closed with the start
+	// unless a case keeps it to ask a stopped start (stopFirst).
+	p.closeConn = func() { _ = conn.Close() }
+	p.closers = append(p.closers, func() { p.closeConn() })
 	return p
 }
 
