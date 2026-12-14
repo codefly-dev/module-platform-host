@@ -3,12 +3,12 @@
     "source": "https://github.com/codefly-dev/service-go-grpc/blob/main/templates/builder/Dockerfile.tmpl",
     "images": [
       "docker/dockerfile:1@sha256:ecfaec9ed6d810b56388c508f4121597bfbba70d41a6dfeee4d8cad5f295fc32",
-      "golang:1.27.4-alpine3.23@sha256:146e3b9c7c1e2ec3d3f5348c8a686151a75e1976e50efac9fc022ebe446a9a82",
+      "golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868",
       "alpine:3.23.7@sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63"
     ],
     "watch": [
       "docker/dockerfile:1",
-      "golang:1.27-alpine3.23",
+      "golang:1.27-alpine3.24",
       "golang:alpine",
       "alpine:3.23",
       "alpine:latest"

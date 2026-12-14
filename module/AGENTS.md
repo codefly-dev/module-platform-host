@@ -92,8 +92,8 @@ an older Core drops any manifest carrying a field it does not know and reports
 SDK revision for tracing startup and shutdown. Before a host release, move to
 a tagged Core release that contains the qualified commit. Run qualification
 with `GOWORK=off` so a workspace cannot mask the pins.
-Accounts, auth-gateway and CI require Go 1.27.5. The go-grpc builder must
-provide that patch under `GOTOOLCHAIN=local`. The first-party service audit
+Accounts, auth-gateway and CI require Go 1.27.5. The released go-grpc 0.1.81
+builder supplies that patch under `GOTOOLCHAIN=local`. The first-party service audit
 also requires `golang.org/x/net` v0.64.0 or later for the affected HTTP paths.
 When the compiler changes, release the owning agent and image, adopt the agent
 in the service manifests, regenerate the recipes and check the built
