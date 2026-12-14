@@ -83,7 +83,10 @@ const conformanceDestroyBudget = time.Minute
 
 // The released delegation suite reached its final host checks after 25 minutes
 // on hosted Postgres. Leave time for those checks and for runner variation.
-// conformanceContext still reserves teardown time from the Go test deadline.
+// conformanceContext still reserves teardown time from the Go test deadline,
+// so the ceiling holds only where go test is given more than it: the Makefile
+// and the CI test phase both ask for 45 minutes. Under a shorter -timeout the
+// suite ends ninety seconds before that instead.
 const conformanceCeiling = 40 * time.Minute
 
 // conformanceContext is the suite's context. It ends at the earlier of the

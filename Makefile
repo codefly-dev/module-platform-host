@@ -129,9 +129,11 @@ scenarios:
 # profiles this host claims, and CONFORMANCE_REQUIRE_CLAIM fails a run that
 # could not be held to them. Both are excluded by `-tags pure`, so `unit`
 # never starts them. Each test starts its own PostgreSQL through Codefly and
-# removes it; the suite has measured five to nineteen minutes here and is held to
-# its own ceiling (conformanceCeiling). Needs Docker and a codefly on PATH.
+# removes it; the suite has measured five minutes on a workstation and 1,522 s on
+# a hosted runner, and is held to its own ceiling (conformanceCeiling), which
+# the 45-minute go test budget below must stay above. Needs Docker and a codefly
+# on PATH.
 verify-host:
-	cd $(ACCOUNTS) && CONFORMANCE_REQUIRE_CLAIM=1 $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/adapters
+	cd $(ACCOUNTS) && CONFORMANCE_REQUIRE_CLAIM=1 $(GOENV) $(GO) test -count=1 -timeout 45m $(GOTESTFLAGS) ./pkg/adapters
 	cd $(ACCOUNTS) && $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/infra \
 	  -run '^TestTheAuthorityCoreStore(MeetsTheStoreContract|KeepsSuspensions|KeepsAccessGrants)$$'

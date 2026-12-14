@@ -842,6 +842,9 @@ jobs:
     # Allow for provisioning, the host suite's 40-minute ceiling, its teardown
     # and the remaining service tests. On a cold runner, provisioning and
     # package compilation can take more than ten minutes before the suite starts.
+    # The ceiling only applies because the run step asks the agent for a
+    # 45-minute test budget (--test-timeout): at the agent's default of thirty
+    # the suite was cut at 28 m 30 s, having run 1,522 s alone in its own job.
     timeout-minutes: ${{ matrix.phase == 'test' && 65 || 30 }}
     strategy:
       fail-fast: false
@@ -981,6 +984,15 @@ jobs:
               --reuse-trusted-reference main
               --reuse-run "${GITHUB_RUN_ID}/${GITHUB_RUN_ATTEMPT}"
             )
+          fi
+
+          # The Go agent runs each test binary under `go test -timeout`, thirty
+          # minutes unless the request names another, and the host suite's own
+          # ceiling (conformanceCeiling, host_interface_conformance_test.go) is
+          # cut at whichever is shorter. 45 minutes leaves the suite its forty
+          # and its teardown reserve inside this job's 65.
+          if [[ "${CI_PHASE}" == "test" ]]; then
+            run_args+=(--test-timeout 45m)
           fi
 
           codefly ci run "${selection_args[@]}" "${run_args[@]}"

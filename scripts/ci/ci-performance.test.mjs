@@ -65,7 +65,7 @@ test('the CLI installer retries resets, verifies downloads, and fails after exha
 // places, and it is what caught this branch moving the installer to 0.1.179
 // while this constant still said 0.1.171. Deriving it from the installer would
 // make the second assertion below tautological and lose that.
-const DEFAULT_CODEFLY_VERSION = '0.1.267';
+const DEFAULT_CODEFLY_VERSION = '0.1.272';
 const HISTORICAL_CANDIDATE_VERSION = '0.1.261-dev.b330293df977';
 const HISTORICAL_SOURCE_VERSION = 'source-5234ce248b092edf1138a16ec4140dfbc8745522';
 
@@ -248,7 +248,10 @@ test('every quality phase replays the plan published for its own invocation', ()
   for (const phase of job.strategy.matrix.phase) {
     const id = phase.replaceAll(',', '-');
     assert.deepEqual(runQualityPhase(phase).split('\n'), [
-      `ci run --head head --base base --plan /runner-temp/ci-plan/${id}.json --phase ${phase} --output .codefly/ci/${id}`,
+      `ci run --head head --base base --plan /runner-temp/ci-plan/${id}.json --phase ${phase} --output .codefly/ci/${id}`
+        // Only the test phase asks the agents for a longer budget: the host
+        // suite's forty-minute ceiling is cut at the Go agent's thirty otherwise.
+        + (phase === 'test' ? ' --test-timeout 45m' : ''),
     ]);
   }
 });
