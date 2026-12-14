@@ -27,6 +27,7 @@ package adapters
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -232,11 +233,14 @@ func TestAccountsIssuesNothingOnADelegationToAModuleItNoLongerServes(t *testing.
 		require.NoError(t, err)
 		require.NoError(t, w.probe.check(token, unlistedStore))
 	})
-	t.Run("another module is not issued on the delegation in its place", func(t *testing.T) {
-		_, err := w.probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{
-			As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: toUnlisted}},
-			Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(listedModule, listedModule)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
-		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+	t.Run("another module is answered as for an absent delegation", func(t *testing.T) {
+		for _, id := range []string{toUnlisted, "delegation:absent"} {
+			_, err := w.probe.authority().Issue(w.ctx, &authorityv1.IssueRequest{
+				As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: id}},
+				Actor: &authorityv1.WorkloadCredential{Credential: w.h.credential(listedModule, listedModule)}, OperationBindingId: unlistedBinding, Audience: unlistedStore})
+			require.Equal(t, codes.NotFound, status.Code(err))
+			require.Equal(t, fmt.Sprintf("delegation %q", id), status.Convert(err).Message())
+		}
 	})
 	t.Run("listed again by the next start, the module is issued on the same delegation, and what it held is served", func(t *testing.T) {
 		w.restartListing(unlistedModule, listedModule)

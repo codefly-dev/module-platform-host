@@ -200,6 +200,9 @@ func runHostInterfaceFixture(t *testing.T) {
 		"conformance-dependency", "conformance-dependency-desk", "conformance-consent-caller"} {
 		deliveryWorkloads[module] = credential(module)
 	}
+	for _, module := range conformance.DelegationModules() {
+		deliveryWorkloads[module] = credential(module)
+	}
 	// The freshness cases' actors (conformanceEnforcementWorkloads).
 	for _, module := range conformanceEnforcementWorkloads {
 		deliveryWorkloads[module] = credential(module)
@@ -359,6 +362,15 @@ func runHostInterfaceFixture(t *testing.T) {
 			"admin": {wireScope(artifactModule+".intent", "activate", "run"), wireScope(artifactModule+".preview", "activate", "run")},
 			"user":  {wireScope(artifactModule+".intent", "run")}}})
 	require.NoError(t, consentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, artifactModule))
+
+	const artifactDelegate = "conformance-artifact-delegate"
+	deliverModule(t, ctx, conn, signer, conformanceModule{alias: artifactDelegate,
+		ceilings: []*authorityv1.WorkScopeV1{wireScope(artifactDelegate+".item", "read")},
+		bindings: []solutionhost.AuthorityBinding{{ID: "artifact", Audience: artifactModule, Operations: map[string][]string{
+			"invoke": {artifactModule + ".intent:activate", artifactModule + ".intent:run"},
+		}}},
+	})
+	require.NoError(t, installModule(ctx, artifactDelegate))
 
 	// The solutions, delivered as the CLI delivers them, then installed by the
 	// fixture's declared installations through the core. conformance-pages
@@ -671,8 +683,9 @@ func runHostInterfaceFixture(t *testing.T) {
 	// composition is held back, and Acme's administrator installs it).
 	conformance.RunArtifacts(t, conn, registeredDescriptors(t), conformance.ArtifactCase{
 		Module: artifactModule, Credential: credential(artifactModule), OtherCredential: credential("org-directory"),
-		Policy: artifactModule + ".intent",
-		Admin:  "fixture-alex", Approver: "fixture-artifact-approver", Member: "fixture-artifact-runner", OtherAdmin: "fixture-zoe",
+		Policy:   artifactModule + ".intent",
+		Delegate: artifactDelegate, DelegateCredential: credential(artifactDelegate), DelegateBinding: "artifact",
+		Admin: "fixture-alex", Approver: "fixture-artifact-approver", Member: "fixture-artifact-runner", OtherAdmin: "fixture-zoe",
 	})
 
 	// The solution-principal target (conformance RunSolutionPrincipalTarget):
@@ -1124,11 +1137,14 @@ func runHostInterfaceFixture(t *testing.T) {
 		require.Equal(t, []string{"read"}, hops[0].GetGrantedScopes()[0].GetActions())
 		_, err = issue(entries("invoke"))
 		require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
-		_, err = client.Issue(ctx, &authorityv1.IssueRequest{
-			As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: d.GetDelegationId()}},
-			Actor: &authorityv1.WorkloadCredential{Credential: documentsCredential}, OperationBindingId: "model", Audience: "model",
-		})
-		requireCode(t, err, codes.PermissionDenied, "is granted to org-directory")
+		for _, id := range []string{d.GetDelegationId(), "delegation:absent"} {
+			_, err = client.Issue(ctx, &authorityv1.IssueRequest{
+				As:    &authorityv1.IssueRequest_Delegation{Delegation: &authorityv1.DelegationRef{DelegationId: id}},
+				Actor: &authorityv1.WorkloadCredential{Credential: documentsCredential}, OperationBindingId: "model", Audience: "model",
+			})
+			require.Equal(t, codes.NotFound, status.Code(err))
+			require.Equal(t, fmt.Sprintf("delegation %q", id), status.Convert(err).Message())
+		}
 		_, err = client.RevokeDelegation(bob, &authorityv1.RevokeDelegationRequest{DelegationId: d.GetDelegationId()})
 		requireCode(t, err, codes.NotFound, "delegation")
 

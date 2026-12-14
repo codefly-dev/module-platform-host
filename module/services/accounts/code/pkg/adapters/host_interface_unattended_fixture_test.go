@@ -64,7 +64,8 @@ func (d *decisionTap) record(decision authority.Decision) {
 	defer d.mu.Unlock()
 	d.kept = append(d.kept, decision)
 	d.all = append(d.all, conformance.DecisionRecord{ID: decision.ID, Kind: string(decision.Kind), Outcome: string(decision.Outcome),
-		Code: decision.Code, Reason: decision.Reason, Audience: decision.Audience, Method: decision.Method, Owner: decision.Owner, Advisory: decision.Advisory})
+		Code: decision.Code, Reason: decision.Reason, Audience: decision.Audience, Method: decision.Method, Owner: decision.Owner, Advisory: decision.Advisory,
+		Actor: decision.Actor, Delegation: decision.Delegation, Binding: decision.Binding})
 	if over := len(d.kept) - decisionsKept; over > 0 {
 		d.kept = slices.Delete(d.kept, 0, over)
 	}
