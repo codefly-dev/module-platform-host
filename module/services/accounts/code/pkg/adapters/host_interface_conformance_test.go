@@ -81,16 +81,10 @@ const (
 // may take once the suite has stopped.
 const conformanceDestroyBudget = time.Minute
 
-// conformanceCeiling is the most the suite may run, from its own start. CI
-// measured the whole suite at 575 s and 1004 s on two runs of the same tree
-// (the same 176 cases, 432 s against 784 s of case time, the slower run
-// slower from start to end: runner speed, not a step or the packages beside
-// it), and about 300 s locally. 25 minutes is half again the slowest. In CI
-// the test starts about 3.5 minutes into the quality job, so the suite, its
-// teardown and what the job runs after it fit inside the job's 45 minutes
-// (ci.yml): a slow suite fails by name and tears down rather than the job
-// being cancelled with no test named.
-const conformanceCeiling = 25 * time.Minute
+// The released delegation suite reached its final host checks after 25 minutes
+// on hosted Postgres. Leave time for those checks and for runner variation.
+// conformanceContext still reserves teardown time from the Go test deadline.
+const conformanceCeiling = 40 * time.Minute
 
 // conformanceContext is the suite's context. It ends at the earlier of the
 // ceiling and the point where the test binary's own deadline (go test
