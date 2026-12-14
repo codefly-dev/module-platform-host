@@ -2065,8 +2065,10 @@ installations:
 	conformance.RunAccess(t, conn, registeredDescriptors(t), accessCase)
 	// The access journal beyond the suite, on the suite's own solutions and
 	// store: what the audit journal holds of each change of the grants.
-	testHostAccessJournal(t, ctx, accessJournalHarness{conn: conn, svc: svc, core: core, store: store, credential: credential, signIn: signIn,
-		solution: "access-a", granted: "access-b", module: "access-store", kind: "access.document", owner: "fixture-remi", reader: "fixture-maya"})
+	t.Run("host access journal", func(t *testing.T) {
+		testHostAccessJournal(t, ctx, accessJournalHarness{conn: conn, svc: svc, core: core, store: store, credential: credential, signIn: signIn,
+			solution: "access-a", granted: "access-b", module: "access-store", kind: "access.document", owner: "fixture-remi", reader: "fixture-maya"})
+	})
 	t.Run("an installed content read of this host's own Work Context service is decided by the access core on its owner alone", func(t *testing.T) {
 		testInstalledContentReadIsDecidedOnItsOwnerAlone(t, installedReads)
 	})

@@ -65,8 +65,7 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 	ownerID, readerID := personID(owner), personID(reader)
 	// The owner holds the solution's user role, so they are issued a
 	// capability through it and share what they own.
-	// installed is the installation of one of the suite's solutions, which
-	// the suite left installed.
+	// A filtered journal run still has the delivered solutions and can consent them.
 	installed := func(target string) string {
 		t.Helper()
 		listed, err := installationv1.NewInstallationServiceClient(h.conn).List(h.signIn("fixture-alex"), &installationv1.ListRequest{OrganizationId: fixtureOrganization})
@@ -76,8 +75,9 @@ func testHostAccessJournal(t *testing.T, ctx context.Context, h accessJournalHar
 				return installation.GetId()
 			}
 		}
-		require.FailNow(t, "the access suite left no active installation of "+target)
-		return ""
+		installation, err := installConformanceSolution(ctx, h.svc, h.core, target, "", conformanceAlex)
+		require.NoError(t, err)
+		return installation.ID
 	}
 	_, err := h.core.GrantRoleAsHost(ctx, authority.RoleRequest{Organization: fixtureOrganization, InstallationID: installed(h.solution), Role: domain.UserRole, PersonID: ownerID})
 	require.NoError(t, err)
