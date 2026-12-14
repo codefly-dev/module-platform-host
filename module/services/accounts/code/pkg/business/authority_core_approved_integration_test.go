@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"context"
 	"crypto"
-	"crypto/ed25519"
 	"fmt"
 	"slices"
 	"testing"
@@ -135,9 +134,8 @@ func (line approvedLine) boot(t *testing.T, keys *solutionhost.InMemorySigner, i
 	svc.SetAuthorityDocumentVerifier(func(doc, envelope []byte) (string, error) {
 		return delivery.Verify(doc, envelope, map[string]crypto.PublicKey{keys.KeyID(): keys.Public()})
 	})
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	_ = svc.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "approved-line", key)
+	keyID, key := hostSigningKey(t)
+	_ = svc.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key)
 	_, err = svc.AuthorityCore()
 	require.NoError(t, err, "the host serves whatever its reconciliation answered")
 	return svc

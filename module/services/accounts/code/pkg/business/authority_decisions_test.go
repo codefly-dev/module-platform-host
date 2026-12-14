@@ -263,7 +263,7 @@ func TestTheHostsCoreRecordsItsRefusals(t *testing.T) {
 	s, journal := decisionService(t)
 	_, key, err := ed25519.GenerateKey(nil)
 	require.NoError(t, err)
-	core, err := s.newAuthorityCore("accounts.test", "decisions-test", key)
+	core, err := s.newAuthorityCore(context.Background(), "accounts.test", "decisions-test", key)
 	require.NoError(t, err)
 	_, err = core.IssueForPerson(context.Background(), authority.Person{ID: decisionPerson, Organization: decisionOrg},
 		authority.IssueRequest{Audience: "nowhere"})

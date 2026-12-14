@@ -1,6 +1,6 @@
 module accounts
 
-go 1.27.4
+go 1.27.5
 
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
@@ -8,11 +8,11 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.4.1-0.20261203205940-27ee42d229ba
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.3.0
-	github.com/codefly-dev/authority/libraries/conformance/go v0.0.0-20261203205940-27ee42d229ba
-	github.com/codefly-dev/authority/libraries/delivery/go v0.0.0-20261203205940-27ee42d229ba
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261203205940-27ee42d229ba
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.6.0
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.7.0
+	github.com/codefly-dev/authority/libraries/conformance/go v0.4.1
+	github.com/codefly-dev/authority/libraries/delivery/go v0.1.0
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.2.0
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
 	github.com/codefly-dev/core v0.20.5
 	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
@@ -40,8 +40,8 @@ require (
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/sdk/metric v1.47.0
 	go.opentelemetry.io/proto/otlp v1.11.1
-	golang.org/x/crypto v0.59.0
-	golang.org/x/net v0.63.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2
@@ -77,8 +77,8 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/codefly-dev/authority/libraries/hop/go v0.4.0 // indirect
-	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261129221927-5b22badfc724 // indirect
+	github.com/codefly-dev/authority/libraries/hop/go v0.6.0 // indirect
+	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 // indirect
 	github.com/codefly-dev/gortk v0.2.0 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect
 	github.com/containerd/errdefs/pkg v0.3.0 // indirect

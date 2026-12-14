@@ -465,3 +465,47 @@ func TestValidateWithNonce(t *testing.T) {
 		require.Equal(t, "user_01ABCXYZ", got.Subject)
 	})
 }
+
+// The groups a verified token asserts feed teams, so "no answer" and "in no
+// group" must never be confused: only a well-formed claim is an answer.
+func TestValidate_GroupsClaim(t *testing.T) {
+	fi := newFakeIdP(t)
+	read := func(t *testing.T, claim string, set func(jwt.MapClaims)) *auth.Claims {
+		t.Helper()
+		v, err := oidc.New(oidc.Config{ProviderName: "workos", Issuer: fi.issuer, JWKSURL: fi.jwksURL(), Audience: "api://test", GroupsClaim: claim})
+		require.NoError(t, err)
+		claims := fi.validClaims()
+		claims["aud"] = "api://test"
+		set(claims)
+		out, err := v.Validate(context.Background(), fi.sign(t, claims))
+		require.NoError(t, err)
+		return out
+	}
+	for name, tc := range map[string]struct {
+		claim    string
+		set      func(jwt.MapClaims)
+		groups   []string
+		asserted bool
+	}{
+		"the default claim is groups":              {"", func(c jwt.MapClaims) { c["groups"] = []string{"eng", "ops"} }, []string{"eng", "ops"}, true},
+		"an empty array is an answer: no group":    {"", func(c jwt.MapClaims) { c["groups"] = []string{} }, []string{}, true},
+		"one string is one group":                  {"", func(c jwt.MapClaims) { c["groups"] = "eng" }, []string{"eng"}, true},
+		"an absent claim is no answer":             {"", func(jwt.MapClaims) {}, nil, false},
+		"a null claim is no answer":                {"", func(c jwt.MapClaims) { c["groups"] = nil }, nil, false},
+		"a claim that is not strings is no answer": {"", func(c jwt.MapClaims) { c["groups"] = []any{"eng", 7} }, nil, false},
+		"a claim moved out of the token is no answer": {"", func(c jwt.MapClaims) {
+			c["_claim_names"] = map[string]any{"groups": "src1"}
+		}, nil, false},
+		"the configured claim is the one read": {"memberOf", func(c jwt.MapClaims) {
+			c["memberOf"] = []string{"eng"}
+			c["groups"] = []string{"other"}
+		}, []string{"eng"}, true},
+		"and the default one is then ignored": {"memberOf", func(c jwt.MapClaims) { c["groups"] = []string{"other"} }, nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := read(t, tc.claim, tc.set)
+			require.Equal(t, tc.asserted, out.GroupsAsserted)
+			require.Equal(t, tc.groups, out.Groups)
+		})
+	}
+}

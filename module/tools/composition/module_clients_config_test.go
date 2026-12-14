@@ -175,9 +175,15 @@ func TestModuleClientsConfigMatchesTheExportedContracts(t *testing.T) {
 				moduleClientsConfigFileName, key, endpoint.Kind)
 			continue
 		}
-		declared := make(map[string]struct{}, len(endpoint.Services))
+		// A service is allowlisted by its short name or, where two exported
+		// services share one (the accounts AuditService and the published
+		// audit interface's), by its fully qualified name: the CLI takes
+		// either and refuses an ambiguous short one, which the test below
+		// holds too.
+		declared := make(map[string]struct{}, 2*len(endpoint.Services))
 		for _, service := range endpoint.Services {
 			declared[service.Name] = struct{}{}
+			declared[service.FullName] = struct{}{}
 		}
 		for _, name := range config.Services {
 			if _, exists := declared[strings.TrimSpace(name)]; !exists {

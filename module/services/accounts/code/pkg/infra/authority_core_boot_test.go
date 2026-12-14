@@ -4,7 +4,6 @@ package infra_test
 
 import (
 	"crypto/ed25519"
-	"crypto/rand"
 	"testing"
 
 	"accounts/pkg/business"
@@ -21,15 +20,14 @@ import (
 // completes it.
 func TestAuthorityCoreBootReconciliationWaitsForTheRegistryPass(t *testing.T) {
 	s := newRegistryScenario(t, "bootorder")
-	key := func() ed25519.PrivateKey {
-		_, key, err := ed25519.GenerateKey(rand.Reader)
-		require.NoError(t, err)
-		return key
-	}
+	// One host, started three times over one store: the key service delivers
+	// each start the same signing key.
+	keyID, hostKey := hostSigningKey(t)
+	key := func() ed25519.PrivateKey { return hostKey }
 	// The running host: its core composes what its passes apply and installs
 	// every composed module at every organization, so the module and its
 	// installation are the core's when the host restarts.
-	require.NoError(t, s.delivery.service.ConfigureAuthorityCore(testCtx, "accounts.test", "boot-test", key()))
+	require.NoError(t, s.delivery.service.ConfigureAuthorityCore(testCtx, "accounts.test", keyID, key()))
 	revision := s.putEnvelope(t, envelopeOptions{resources: true})
 	s.deliverManifest(t, s.primary, 1)
 	s.pass(t)
@@ -41,7 +39,7 @@ func TestAuthorityCoreBootReconciliationWaitsForTheRegistryPass(t *testing.T) {
 	// A restart with no pass to wait for reconciles at once, and the registry
 	// it reads is the empty one a host starts with.
 	unwired := newRegistryDelivery(t).service
-	err = unwired.ConfigureAuthorityCore(testCtx, "accounts.test", "boot-test", key())
+	err = unwired.ConfigureAuthorityCore(testCtx, "accounts.test", keyID, key())
 	require.ErrorIs(t, err, business.ErrModuleRegistryStale)
 	require.ErrorContains(t, err, "derived from envelope revision 0")
 
@@ -56,7 +54,7 @@ func TestAuthorityCoreBootReconciliationWaitsForTheRegistryPass(t *testing.T) {
 	reconciler := newRegistryReconciler(t, restarted, productionVerifier(t), restarted)
 	asked := 0
 	restarted.SetModuleRegistryPassTrigger(func() { asked++ })
-	require.NoError(t, restarted.ConfigureAuthorityCore(testCtx, "accounts.test", "boot-test", key()))
+	require.NoError(t, restarted.ConfigureAuthorityCore(testCtx, "accounts.test", keyID, key()))
 	_, err = restarted.AuthorityCore()
 	require.NoError(t, err, "the core serves while its reconciliation waits")
 	require.Equal(t, 1, asked, "the reconciliation asks for the pass it waits for")

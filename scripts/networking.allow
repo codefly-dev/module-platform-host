@@ -180,9 +180,9 @@ agent	module/services/frontend/builder/Dockerfile	3000	The service agent emits t
 agent	module/services/marketing/builder/Dockerfile	3000	The service agent emits this container listener in the build recipe.
 external	workspace.codefly.yaml	localhost:5001	The local k3d environments declare their registry here so the CLI can resolve image names from the environment.
 external	module/services/store/dns/localkube/dns.codefly.yaml	9160	The localkube environment declares the address of the host PostgreSQL listener for the store TCP endpoint.
-transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.DefaultClient.Do	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
-transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.Get	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
-transport	module/services/accounts/code/pkg/adapters/canonical_installation_process_test.go	net/http.NewRequest	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/install_queue_runtime_receiver_test.go	net/http.DefaultClient.Do	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/install_queue_runtime_receiver_test.go	net/http.Get	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
+transport	module/services/accounts/code/pkg/adapters/install_queue_runtime_receiver_test.go	net/http.NewRequest	The lifecycle probe checks the module installation HTTP status, request payload and health route on the test server.
 transport	module/services/accounts/code/pkg/adapters/rest_internal_grpc_test.go	net/http.Get	This check submits HTTP to the internal gRPC listener and asserts protocol separation.
 transport	module/services/accounts/code/pkg/adapters/rest_refresh_cookie_chain_test.go	net/http.DefaultClient.Do	The refresh fixture submits and inspects cookies across the real REST response chain.
 transport	module/services/accounts/code/pkg/adapters/rest_refresh_cookie_chain_test.go	net/http.NewRequest	The refresh fixture submits and inspects cookies across the real REST response chain.

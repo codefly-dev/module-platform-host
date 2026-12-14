@@ -150,7 +150,10 @@ func reviewedOffer(offer authority.ReviewedOffer, bindings map[string]*runnablev
 		role := &installationv1.OfferRole{Name: r.Name, Scopes: offerScopesToWire(r.Scopes)}
 		for _, reach := range r.Reach {
 			role.Reach = append(role.Reach, &installationv1.OfferReach{Path: slices.Clone(reach.Path), Module: reach.Module, Via: reach.Via,
-				Confinement: reach.Confinement, Scopes: offerScopesToWire(reach.Scopes), Operations: slices.Clone(reach.Operations)})
+				Confinement: reach.Confinement, Scopes: offerScopesToWire(reach.Scopes), Operations: slices.Clone(reach.Operations),
+				// A declared service dependency is a row of its own: who
+				// declares it, for which of its methods, through which binding.
+				Declarer: reach.Declarer, Method: reach.Method, Binding: reach.Binding})
 		}
 		for _, c := range r.Capabilities {
 			capability := &installationv1.OfferCapability{Module: c.Module, Operation: c.Operation, Requires: offerScopesToWire(c.Requires)}

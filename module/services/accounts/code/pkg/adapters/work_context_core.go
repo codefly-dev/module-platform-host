@@ -2,9 +2,12 @@ package adapters
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"slices"
 	"time"
 
@@ -17,6 +20,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"accounts/pkg/business"
+	authorityv1 "accounts/pkg/gen/host/authority/v1"
 )
 
 // The host on core/workcontext: the one implementation of the Work Context, for
@@ -202,12 +206,52 @@ func (s *WorkContextAuthorityServer) moduleAuthoritySources(
 		noApprovalGrants{}
 }
 
+// workContextKeyRing is the host's Work Context key ring as this service
+// reads it (business.Service): the key this process signs with now, and the
+// keys published, read live.
+type workContextKeyRing interface {
+	WorkContextSigningKey() (string, ed25519.PrivateKey, error)
+	WorkContextVerificationKeys(ctx context.Context) (map[string]ed25519.PublicKey, error)
+}
+
+// signingKey is the key a capability is signed with now and its id: the
+// ring's current key, or the one key a server configured apart from a host
+// holds. A ring that cannot answer signs nothing: core refuses a minter with
+// no key, and the cause is logged here.
+func (s *WorkContextAuthorityServer) signingKey() (string, ed25519.PrivateKey) {
+	if s.ring == nil {
+		return s.keyID, s.key
+	}
+	id, key, err := s.ring.WorkContextSigningKey()
+	if err != nil {
+		wool.Get(context.Background()).In("WorkContextAuthorityServer").Error("no Work Context key signs: the key ring did not answer", wool.ErrField(err))
+		return "", nil
+	}
+	return id, key
+}
+
+// verificationKeys are the keys a capability this host issued is verified
+// with: every key the ring publishes, read live, so a capability the
+// previous key signed verifies while that key is published and one a
+// withdrawn key signed verifies nothing.
+func (s *WorkContextAuthorityServer) verificationKeys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
+	if s.ring == nil {
+		return map[string]ed25519.PublicKey{s.keyID: s.publicKey}, nil
+	}
+	keys, err := s.ring.WorkContextVerificationKeys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("the Work Context verification keys could not be read: %w", err)
+	}
+	return keys, nil
+}
+
 // coreAuthority is the minter for capabilities owned by owner in tenant.
 func (s *WorkContextAuthorityServer) coreAuthority(tenant, owner string) *workcontext.Authority {
+	keyID, key := s.signingKey()
 	return &workcontext.Authority{
 		Issuer:    s.issuer,
-		KeyID:     s.keyID,
-		Key:       s.key,
+		KeyID:     keyID,
+		Key:       key,
 		Revisions: ownerRevisions{answers: s.seals, owner: owner},
 		Seals:     hostSealSource{answers: s.seals, tenant: tenant, owner: owner},
 		MaxTTL:    business.WorkContextMaxTTL,
@@ -215,23 +259,76 @@ func (s *WorkContextAuthorityServer) coreAuthority(tenant, owner string) *workco
 	}
 }
 
+// verifyingHalf is a published key as a read-back holds it: its public half
+// alone. A read-back signs nothing.
+type verifyingHalf struct{ public ed25519.PublicKey }
+
+func (v verifyingHalf) Public() crypto.PublicKey { return v.public }
+
+func (verifyingHalf) Sign(io.Reader, []byte, crypto.SignerOpts) ([]byte, error) {
+	return nil, errors.New("a read-back signs nothing")
+}
+
+// readBackAuthority is the issuer a capability is read back by: core's
+// read-back verifies under the issuer's one key, so it is the published key
+// the capability names, which is the current one or, through a rotation's
+// overlap, a previous one. A key the ring does not publish reads nothing
+// back.
+func (s *WorkContextAuthorityServer) readBackAuthority(ctx context.Context, claims *basev1.WorkContextV1) (*workcontext.Authority, error) {
+	keys, err := s.verificationKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
+	public, published := keys[claims.GetKeyId()]
+	if !published {
+		return nil, fmt.Errorf("%w: no verification key %q", workcontext.ErrInvalid, claims.GetKeyId())
+	}
+	return &workcontext.Authority{
+		Issuer:    s.issuer,
+		KeyID:     claims.GetKeyId(),
+		Signer:    verifyingHalf{public},
+		Revisions: ownerRevisions{answers: s.seals, owner: claims.GetOwnerPrincipalId()},
+		Seals:     hostSealSource{answers: s.seals, tenant: claims.GetTenantId(), owner: claims.GetOwnerPrincipalId()},
+		MaxTTL:    business.WorkContextMaxTTL,
+		Now:       s.now,
+	}, nil
+}
+
 // coreVerifier is the callee check for capabilities owned by owner in tenant,
 // presented as audience.
-func (s *WorkContextAuthorityServer) coreVerifier(tenant, owner, audience string) *workcontext.Verifier {
+func (s *WorkContextAuthorityServer) coreVerifier(ctx context.Context, tenant, owner, audience string) (*workcontext.Verifier, error) {
+	keys, err := s.verificationKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &workcontext.Verifier{
 		Issuer:    s.issuer,
 		Audience:  audience,
-		Keys:      map[string]ed25519.PublicKey{s.keyID: s.publicKey},
+		Keys:      keys,
 		Revisions: ownerRevisions{answers: s.seals, owner: owner},
 		Replay:    tenantReplay{store: s.replay, tenant: tenant},
 		Grants:    noApprovalGrants{},
 		Seals:     hostSealSource{answers: s.seals, tenant: tenant, owner: owner},
 		Now:       s.now,
+	}, nil
+}
+
+// publishedKeys are the Work Context keys Keys publishes: every key of the
+// ring, or the one key a server configured apart from a host holds.
+func (s *WorkContextAuthorityServer) publishedKeys(ctx context.Context) ([]*authorityv1.PublicKey, error) {
+	keys, err := s.verificationKeys(ctx)
+	if err != nil {
+		return nil, err
 	}
+	out := make([]*authorityv1.PublicKey, 0, len(keys))
+	for _, id := range slices.Sorted(maps.Keys(keys)) {
+		out = append(out, &authorityv1.PublicKey{KeyId: id, Algorithm: workcontext.Algorithm, PublicKey: []byte(keys[id]), Purpose: workContextKeyPurpose})
+	}
+	return out, nil
 }
 
 func (s *WorkContextAuthorityServer) configured() bool {
-	return s != nil && s.configureErr == nil && s.key != nil && s.seals != nil
+	return s != nil && s.configureErr == nil && (s.key != nil || s.ring != nil) && s.seals != nil
 }
 
 // verifyFor verifies a capability presented to this host AS audience: the
@@ -247,7 +344,11 @@ func (s *WorkContextAuthorityServer) verifyFor(ctx context.Context, encoded, aud
 		return nil, err
 	}
 	claims := decoded.Context()
-	return s.coreVerifier(claims.GetTenantId(), claims.GetOwnerPrincipalId(), audience).Verify(ctx, encoded)
+	verifier, err := s.coreVerifier(ctx, claims.GetTenantId(), claims.GetOwnerPrincipalId(), audience)
+	if err != nil {
+		return nil, err
+	}
+	return verifier.Verify(ctx, encoded)
 }
 
 // verifyIssued verifies a capability this host issued and is now asked to READ
@@ -274,7 +375,11 @@ func (s *WorkContextAuthorityServer) verifyIssued(ctx context.Context, encoded s
 		return nil, err
 	}
 	claims := decoded.Context()
-	return s.coreVerifier(claims.GetTenantId(), claims.GetOwnerPrincipalId(), claims.GetAudience()).Verify(ctx, encoded)
+	verifier, err := s.coreVerifier(ctx, claims.GetTenantId(), claims.GetOwnerPrincipalId(), claims.GetAudience())
+	if err != nil {
+		return nil, err
+	}
+	return verifier.Verify(ctx, encoded)
 }
 
 // readBack answers a question a capability's holder asks about a capability
@@ -298,8 +403,11 @@ func (s *WorkContextAuthorityServer) readBack(ctx context.Context, encoded strin
 		return nil, err
 	}
 	claims := decoded.Context()
-	return s.coreAuthority(claims.GetTenantId(), claims.GetOwnerPrincipalId()).ReadBack(ctx, encoded,
-		workcontext.ReadBackCheck{Audience: claims.GetAudience(), Grants: noApprovalGrants{}})
+	issuer, err := s.readBackAuthority(ctx, claims)
+	if err != nil {
+		return nil, err
+	}
+	return issuer.ReadBack(ctx, encoded, workcontext.ReadBackCheck{Audience: claims.GetAudience(), Grants: noApprovalGrants{}})
 }
 
 // readBackFor is readBack for a question whose subject names the audience the
@@ -316,8 +424,11 @@ func (s *WorkContextAuthorityServer) readBackFor(ctx context.Context, encoded, a
 		return nil, err
 	}
 	claims := decoded.Context()
-	return s.coreAuthority(claims.GetTenantId(), claims.GetOwnerPrincipalId()).ReadBack(ctx, encoded,
-		workcontext.ReadBackCheck{Audience: audience, Grants: noApprovalGrants{}})
+	issuer, err := s.readBackAuthority(ctx, claims)
+	if err != nil {
+		return nil, err
+	}
+	return issuer.ReadBack(ctx, encoded, workcontext.ReadBackCheck{Audience: audience, Grants: noApprovalGrants{}})
 }
 
 // delegationHop is one actor hop a mint appends after the owner's session.
@@ -389,7 +500,11 @@ func (s *WorkContextAuthorityServer) mint(ctx context.Context, request mintReque
 	}
 	var signed *basev1.WorkContextV1
 	for i, hop := range request.Hops {
-		parent, err := s.coreVerifier(start.TenantID, start.OwnerPrincipalID, start.Audience).Verify(ctx, token)
+		verifier, err := s.coreVerifier(ctx, start.TenantID, start.OwnerPrincipalID, start.Audience)
+		if err != nil {
+			return "", nil, err
+		}
+		parent, err := verifier.Verify(ctx, token)
 		if err != nil {
 			return "", nil, fmt.Errorf("verify the session a hop is derived from: %w", err)
 		}

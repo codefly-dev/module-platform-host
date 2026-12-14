@@ -31,7 +31,10 @@ if (!bindingsOnly) {
 			"--language",
 			"typescript",
 			"--services",
-			"AccessibleScopeService,AuditService,DatasourceService,DirectoryService,WebhookService",
+			// AuditService in full: the contract also exports the published
+			// audit interface's host.audit.v1.AuditService, and the CLI refuses
+			// a short name two exported services share.
+			"AccessibleScopeService,saas.accounts.v1.AuditService,DatasourceService,DirectoryService,WebhookService",
 			"--name",
 			"saas-sdk",
 			"--npm-scope",

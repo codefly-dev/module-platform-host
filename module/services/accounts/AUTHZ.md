@@ -200,6 +200,13 @@ revision; it applies directly, like every narrowing.
 See [Work Contexts](../../WORK_CONTEXTS.md#installed-delegated-audience-exchange)
 for the envelope field, terminal-lifetime rules and full exchange contract.
 
+The access interface (`codefly.dev/access`) decides a child of this class the
+same way: the Work Context service that minted it verifies it and resolves its
+binding live, and the shared access core holds the resource to the person
+alone, by a grant to them or a team of theirs, or by the owner the serving
+module attests. The installed module is no subject of that decision
+([HOST_INTERFACE.md](./HOST_INTERFACE.md#access-grants)).
+
 `delegation_mode: module_actor` issues the same terminal child for invoke
 scopes the audience serves, addressed to a module, a `solution:` audience or
 the host's source operations for named sources, so the callee sees the

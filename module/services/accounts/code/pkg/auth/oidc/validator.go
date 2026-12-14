@@ -75,6 +75,11 @@ type Config struct {
 	// OrgClaim is the claim name carrying the provider's organization id.
 	// Defaults to "organization_id". Empty string disables org extraction.
 	OrgClaim string
+	// GroupsClaim is the claim name carrying the groups the provider places
+	// the user in: a JSON array of strings, or one string. Defaults to
+	// "groups". A token that carries it feeds the teams that follow those
+	// groups at sign-in; a token that does not says nothing about them.
+	GroupsClaim string
 	// ClientIDClaim and ClientID validate providers such as WorkOS that bind an
 	// access token to an application with a non-standard `client_id` claim
 	// instead of the OAuth `aud` claim.
@@ -104,6 +109,9 @@ func (c *Config) withDefaults() {
 	if c.OrgClaim == "" {
 		c.OrgClaim = "organization_id"
 	}
+	if c.GroupsClaim == "" {
+		c.GroupsClaim = DefaultGroupsClaim
+	}
 	if len(c.AllowedAlgs) == 0 {
 		c.AllowedAlgs = []string{"RS256"}
 	}
@@ -117,6 +125,10 @@ func (c *Config) withDefaults() {
 		c.ClockSkew = 60 * time.Second
 	}
 }
+
+// DefaultGroupsClaim is the claim a provider's groups are read from when no
+// other is configured: the name the common providers issue them under.
+const DefaultGroupsClaim = "groups"
 
 // Validator is a JWKS-backed TokenValidator. Safe for concurrent use.
 type Validator struct {
@@ -223,15 +235,51 @@ func (v *Validator) ValidateWithNonce(ctx context.Context, token, expectedNonce 
 		exp = time.Unix(int64(expFloat), 0)
 	}
 
+	groups, groupsAsserted := claimGroups(claims, v.cfg.GroupsClaim)
 	return &auth.Claims{
-		Provider:      v.cfg.ProviderName,
-		Subject:       subject,
-		Email:         email,
-		EmailVerified: claimBool(claims[v.cfg.EmailVerifiedClaim]),
-		DisplayName:   displayName,
-		ProviderOrgID: providerOrg,
-		ExpiresAt:     exp,
+		Provider:       v.cfg.ProviderName,
+		Subject:        subject,
+		Email:          email,
+		EmailVerified:  claimBool(claims[v.cfg.EmailVerifiedClaim]),
+		DisplayName:    displayName,
+		ProviderOrgID:  providerOrg,
+		ExpiresAt:      exp,
+		Groups:         groups,
+		GroupsAsserted: groupsAsserted,
 	}, nil
+}
+
+// claimGroups reads the groups a verified token asserts under name, and
+// whether it asserts any answer at all. The claim is a JSON array of strings
+// (possibly empty: the person is in no group) or one string. Anything else
+// is no answer: an absent claim, a null, an array holding something that is
+// not a string, and a claim the provider moved out of the token (Entra ID
+// lists it under _claim_names when a person is in more groups than a token
+// carries). No answer changes nothing; it is never read as "in no group".
+func claimGroups(claims jwt.MapClaims, name string) ([]string, bool) {
+	if sources, moved := claims["_claim_names"].(map[string]any); moved {
+		if _, elsewhere := sources[name]; elsewhere {
+			return nil, false
+		}
+	}
+	switch value := claims[name].(type) {
+	case string:
+		if value == "" {
+			return nil, false
+		}
+		return []string{value}, true
+	case []any:
+		groups := make([]string, 0, len(value))
+		for _, item := range value {
+			group, ok := item.(string)
+			if !ok {
+				return nil, false
+			}
+			groups = append(groups, group)
+		}
+		return groups, true
+	}
+	return nil, false
 }
 
 // claimBool interprets an OIDC claim as a boolean. Providers publish

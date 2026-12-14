@@ -7,8 +7,8 @@
 // Moved from codefly-dev/core proto/codefly/base/v0/work_context.proto on 2026-10-21.
 // Every message, field name and field number is unchanged, so the deterministic
 // bytes a verifier reads are identical; only the package and the Go import path
-// differ. The conformance fixtures prove it. A change in meaning is a V2 message
-// beside the V1, never a field reinterpreted.
+// differ. The conformance fixtures prove it. Work Context envelope versions share the claims layout and bind the algorithm
+// to the signed typ; V1 claims and signatures retain their exact meaning.
 
 package authorityv1
 
@@ -39,9 +39,9 @@ const (
 // for a new child session capability. It never mutates an existing capability.
 type WorkContextV1 struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// typ is fixed to "codefly.work-context/v1".
+	// typ is the signature envelope version. The claims fields are shared.
 	Typ string `protobuf:"bytes,1,opt,name=typ,proto3" json:"typ,omitempty"`
-	// algorithm is fixed to "Ed25519".
+	// algorithm names the signature suite bound to typ and the trusted verification key.
 	Algorithm string `protobuf:"bytes,2,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
 	// key_id selects one public verification key during rotation.
 	KeyId string `protobuf:"bytes,3,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
@@ -974,12 +974,10 @@ var File_host_authority_v1_work_context_proto protoreflect.FileDescriptor
 
 const file_host_authority_v1_work_context_proto_rawDesc = "" +
 	"\n" +
-	"$host/authority/v1/work_context.proto\x12\x11host.authority.v1\x1a\x1bbuf/validate/validate.proto\"\xae\f\n" +
-	"\rWorkContextV1\x120\n" +
-	"\x03typ\x18\x01 \x01(\tB\x1e\xbaH\x1br\x19\n" +
-	"\x17codefly.work-context/v1R\x03typ\x12,\n" +
-	"\talgorithm\x18\x02 \x01(\tB\x0e\xbaH\vr\t\n" +
-	"\aEd25519R\talgorithm\x12!\n" +
+	"$host/authority/v1/work_context.proto\x12\x11host.authority.v1\x1a\x1bbuf/validate/validate.proto\"\xcc\x0e\n" +
+	"\rWorkContextV1\x12I\n" +
+	"\x03typ\x18\x01 \x01(\tB7\xbaH4r2R\x17codefly.work-context/v1R\x17codefly.work-context/v2R\x03typ\x127\n" +
+	"\talgorithm\x18\x02 \x01(\tB\x19\xbaH\x16r\x14R\aEd25519R\tML-DSA-87R\talgorithm\x12!\n" +
 	"\x06key_id\x18\x03 \x01(\tB\n" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x05keyId\x12\"\n" +
 	"\x06issuer\x18\x04 \x01(\tB\n" +
@@ -1024,7 +1022,8 @@ const file_host_authority_v1_work_context_proto_rawDesc = "" +
 	"\xbaH\ar\x05\x10\x01\x18\x80\x04H\x05R\x0eorganizationId\x88\x01\x01\x12C\n" +
 	"\tgrant_hop\x18\x18 \x01(\v2!.host.authority.v1.WorkGrantHopV1H\x06R\bgrantHop\x88\x01\x01\x129\n" +
 	"\x04seal\x18\x1a \x01(\v2\x1d.host.authority.v1.WorkSealV1B\x06\xbaH\x03\xc8\x01\x01R\x04seal\x12[\n" +
-	"\x11operation_binding\x18\x1b \x01(\v2).host.authority.v1.WorkOperationBindingV1H\aR\x10operationBinding\x88\x01\x01B\x14\n" +
+	"\x11operation_binding\x18\x1b \x01(\v2).host.authority.v1.WorkOperationBindingV1H\aR\x10operationBinding\x88\x01\x01:\xf7\x01\xbaH\xf3\x01\x1a\xf0\x01\n" +
+	"\x1cwork_context.signature_suite\x12;the signature algorithm must match the work context version\x1a\x92\x01(this.typ == 'codefly.work-context/v1' && this.algorithm == 'Ed25519') || (this.typ == 'codefly.work-context/v2' && this.algorithm == 'ML-DSA-87')B\x14\n" +
 	"\x12_parent_session_idB\x0f\n" +
 	"\r_workspace_idB\r\n" +
 	"\v_project_idB\x17\n" +

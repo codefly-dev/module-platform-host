@@ -392,7 +392,11 @@ message OfferReach {
   // "role": the role's own scopes on the target; "binding": the target, then
   // each module on the path, acting for the holder; "person": an edge the
   // target's page calls on the holder's own session, where the holder's own
-  // grants decide (no scopes, no operations).
+  // grants decide (no scopes, no operations); "dependency": module is called
+  // by declarer, acting for itself on the holder's chain, through one service
+  // dependency declarer declares (declarer, method, binding). Each declared
+  // dependency is a row of its own, with exactly the scopes it consumes:
+  // approving the offer approves each row as shown, and no other.
   string via = 3;
   // The most a holder's capability at module can carry.
   repeated OfferScope scopes = 4;
@@ -402,6 +406,16 @@ message OfferReach {
   // The operations of module those scopes are admitted to, by its declared
   // method policies; one per operation, whatever face serves it.
   repeated string operations = 6;
+  // With via "dependency": the module that declares the dependency, the last
+  // before module on path. Empty on every other row.
+  string declarer = 7;
+  // With via "dependency": the method of declarer whose serving consumes
+  // scopes at module. A holder causes the row only through a call admitted
+  // to this method.
+  string method = 8;
+  // With via "dependency": declarer's binding, addressed to module, the
+  // dependency goes through.
+  string binding = 9;
 }
 
 // OfferScope is one declared scope.

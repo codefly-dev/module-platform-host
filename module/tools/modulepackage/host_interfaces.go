@@ -29,6 +29,7 @@ import (
 	"github.com/codefly-dev/core/resources"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/module"
+	"golang.org/x/mod/sumdb/dirhash"
 	"gopkg.in/yaml.v3"
 )
 
@@ -66,6 +67,11 @@ type AuthorityPin struct {
 	Revision string
 	// Libraries are the pinned authority modules, by path, sorted.
 	Libraries []string
+	// Unchanged are the libraries, by path, sorted, whose version was cut from
+	// an earlier commit than Revision and whose content is byte for byte what
+	// Revision carries for them: authority releases a library only when it
+	// changed, so one release set has tags on more than one commit.
+	Unchanged []string
 }
 
 // PublishedInterface is interfaces/<name>/interface.codefly.yaml as authority
@@ -173,15 +179,64 @@ func ResolveTagOrigin(dir, modulePath, version string) (string, error) {
 	return info.Origin.Hash, nil
 }
 
+// SameContent answers whether a module is, at the version a go.mod pins, byte
+// for byte what it is at another commit of its repository.
+type SameContent func(dir, modulePath, version, revision string) (bool, error)
+
+// SameModuleContent compares the two through the go command: each is
+// downloaded (from the module cache when it is there, from the module proxy
+// otherwise) and its files are hashed as go.sum hashes them, without the
+// module@version prefix that would make two versions of one tree differ.
+func SameModuleContent(dir, modulePath, version, revision string) (bool, error) {
+	pinned, err := moduleContentHash(dir, modulePath, version)
+	if err != nil {
+		return false, err
+	}
+	at, err := moduleContentHash(dir, modulePath, revision)
+	if err != nil {
+		return false, err
+	}
+	return pinned == at, nil
+}
+
+func moduleContentHash(dir, modulePath, version string) (string, error) {
+	cmd := exec.Command("go", "mod", "download", "-json", modulePath+"@"+version)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod")
+	out, err := cmd.Output()
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return "", fmt.Errorf("go mod download %s@%s: %w: %s", modulePath, version, err, strings.TrimSpace(string(exit.Stderr)))
+		}
+		return "", fmt.Errorf("go mod download %s@%s: %w", modulePath, version, err)
+	}
+	var info struct{ Dir string }
+	if err := json.Unmarshal(out, &info); err != nil {
+		return "", fmt.Errorf("go mod download %s@%s: %w", modulePath, version, err)
+	}
+	if info.Dir == "" {
+		return "", fmt.Errorf("go mod download %s@%s names no directory", modulePath, version)
+	}
+	return dirhash.HashDir(info.Dir, "", dirhash.Hash1)
+}
+
 // ReadAuthorityPin reads the authority revision a go.mod pins: every direct
 // requirement under AuthorityLibraryPrefix names a commit, by its
 // pseudo-version or by the commit resolve answers for its tag, and all of
-// them must name one commit, because the suite, the core it decides with and
-// the client are run together. A nil resolve refuses a tag. A replace or an exclude of an
+// them must name one release of authority, because the suite, the core it
+// decides with and the client are run together. One release is one commit,
+// the suite's, with one allowance: authority tags a library only when it
+// changed, so a library may be pinned at an earlier commit when same answers
+// that its content there is byte for byte its content at the suite's commit.
+// Such a go.mod builds exactly what pinning every library at the suite's
+// commit would build. A library that differs from what the suite's commit
+// carries is refused by name, and a nil same refuses every split.
+// A nil resolve refuses a tag. A replace or an exclude of an
 // authority library is refused: the require line would then name nothing the
 // suite runs (authority's own services replace these libraries with local
 // directories, which is right there and never here).
-func ReadAuthorityPin(goModPath string, resolve ResolveTag) (AuthorityPin, error) {
+func ReadAuthorityPin(goModPath string, resolve ResolveTag, same SameContent) (AuthorityPin, error) {
 	data, err := os.ReadFile(goModPath)
 	if err != nil {
 		return AuthorityPin{}, err
@@ -202,6 +257,8 @@ func ReadAuthorityPin(goModPath string, resolve ResolveTag) (AuthorityPin, error
 	}
 	var pin AuthorityPin
 	revisions := map[string][]string{}
+	pinned := map[string]module.Version{}
+	at := map[string]string{}
 	for _, req := range file.Require {
 		if req.Indirect || !strings.HasPrefix(req.Mod.Path, AuthorityLibraryPrefix) {
 			continue
@@ -211,11 +268,18 @@ func ReadAuthorityPin(goModPath string, resolve ResolveTag) (AuthorityPin, error
 			return AuthorityPin{}, err
 		}
 		revisions[rev] = append(revisions[rev], shortLibraries([]string{req.Mod.Path})...)
+		pinned[req.Mod.Path], at[req.Mod.Path] = req.Mod, rev
 		pin.Libraries = append(pin.Libraries, req.Mod.Path)
 	}
 	if len(pin.Libraries) == 0 {
 		return AuthorityPin{}, fmt.Errorf("%s pins no %s* library, so no conformance suite proves what the service declares", goModPath, AuthorityLibraryPrefix)
 	}
+	sort.Strings(pin.Libraries)
+	if !slices.Contains(pin.Libraries, ConformanceLibrary) {
+		return AuthorityPin{}, fmt.Errorf("%s pins no %s, so no shared suite runs against what the service declares", goModPath, ConformanceLibrary)
+	}
+	// The suite's commit is the release the go.mod is held to.
+	pin.Revision = at[ConformanceLibrary]
 	if len(revisions) > 1 {
 		var split []string
 		for rev, libraries := range revisions {
@@ -223,14 +287,23 @@ func ReadAuthorityPin(goModPath string, resolve ResolveTag) (AuthorityPin, error
 			split = append(split, rev+" ("+strings.Join(libraries, ", ")+")")
 		}
 		sort.Strings(split)
-		return AuthorityPin{}, fmt.Errorf("%s pins the authority libraries at two revisions, %s: the suite, the core it decides with and the client are one revision or the pass proves nothing", goModPath, strings.Join(split, " and "))
-	}
-	sort.Strings(pin.Libraries)
-	if !slices.Contains(pin.Libraries, ConformanceLibrary) {
-		return AuthorityPin{}, fmt.Errorf("%s pins no %s, so no shared suite runs against what the service declares", goModPath, ConformanceLibrary)
-	}
-	for rev := range revisions {
-		pin.Revision = rev
+		named := strings.Join(split, " and ")
+		if same == nil {
+			return AuthorityPin{}, fmt.Errorf("%s pins the authority libraries at two revisions, %s: the suite, the core it decides with and the client are one revision or the pass proves nothing", goModPath, named)
+		}
+		for _, library := range pin.Libraries {
+			if at[library] == pin.Revision {
+				continue
+			}
+			unchanged, err := same(filepath.Dir(goModPath), library, pinned[library].Version, pin.Revision)
+			if err != nil {
+				return AuthorityPin{}, fmt.Errorf("%s pins the authority libraries at two revisions, %s, and %s at %s cannot be compared with what the suite's revision %s carries: %w", goModPath, named, library, pinned[library].Version, pin.Revision, err)
+			}
+			if !unchanged {
+				return AuthorityPin{}, fmt.Errorf("%s pins the authority libraries at two revisions, %s: %s at %s is not what the suite's revision %s carries, so the suite ran against another %s than the one pinned; the suite, the core it decides with and the client are one release or the pass proves nothing", goModPath, named, library, pinned[library].Version, pin.Revision, shortLibraries([]string{library})[0])
+			}
+			pin.Unchanged = append(pin.Unchanged, library)
+		}
 	}
 	return pin, nil
 }
@@ -416,7 +489,7 @@ func VerifyHostInterfaces(options HostInterfaceOptions, out io.Writer) error {
 	var failures []string
 	for _, service := range services {
 		goMod := filepath.Join(options.ModuleRoot, "services", service, "code", "go.mod")
-		pin, err := ReadAuthorityPin(goMod, ResolveTagOrigin)
+		pin, err := ReadAuthorityPin(goMod, ResolveTagOrigin, SameModuleContent)
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) {
 				return fmt.Errorf("service %s declares host interfaces but has no Go module at %s, so no pinned suite proves them", service, goMod)
@@ -431,6 +504,9 @@ func VerifyHostInterfaces(options HostInterfaceOptions, out io.Writer) error {
 			return err
 		}
 		_, _ = fmt.Fprintf(out, "%s: host interfaces declared by %s, held to authority %s (%s)\n", service, goMod, pin.Revision, strings.Join(shortLibraries(pin.Libraries), ", "))
+		if len(pin.Unchanged) > 0 {
+			_, _ = fmt.Fprintf(out, "  notice: %s pinned at an earlier commit, each byte for byte what %s carries\n", strings.Join(shortLibraries(pin.Unchanged), ", "), pin.Revision)
+		}
 		for _, finding := range CompareHostInterfaces(byService[service], published, documented) {
 			verdict := "ok"
 			switch {

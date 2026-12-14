@@ -33,9 +33,10 @@ import (
 // fixture. The gateway half is TestModuleAuthorityContractGateway in the
 // auth-gateway module.
 //
-// It is a helper process, not a test: it runs only when the qualification
-// starts it with MODULE_AUTHORITY_CONTRACT_HOST set, serves until its stdin
-// closes, and otherwise skips. The client library cannot be linked into this
+// It is a helper process, not a test: the package's TestMain serves it when the
+// qualification starts the test binary with MODULE_AUTHORITY_CONTRACT_HOST set
+// (helper_process_test.go), it serves until its stdin closes, and a run of the
+// package's tests has no such test to skip. The client library cannot be linked into this
 // binary — it carries its own generated saas.accounts.v1 types, and the
 // protobuf registry refuses the second registration at init — so the client
 // runs in the qualification's own process and reaches this one over the wire.
@@ -192,11 +193,12 @@ func (s *contractStore) SourceDelegationFacts(_ context.Context, _, _, sourceID 
 	return &facts, nil
 }
 
-func TestModuleAuthorityContractHost(t *testing.T) {
+// moduleAuthorityContractHost is the helper process, reached as
+// TestModuleAuthorityContractHost through the package's TestMain
+// (helper_process_test.go).
+func moduleAuthorityContractHost(t *testing.T) {
 	raw := os.Getenv(moduleAuthorityContractEnv)
-	if raw == "" {
-		t.Skip("a helper process for qualification/module-authority; it serves only when that qualification starts it")
-	}
+	require.NotEmpty(t, raw, "%s carries the qualification's fixture inputs", moduleAuthorityContractEnv)
 	var input moduleAuthorityContractInput
 	require.NoError(t, json.Unmarshal([]byte(raw), &input))
 

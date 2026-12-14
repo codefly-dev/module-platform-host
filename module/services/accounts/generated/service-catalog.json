@@ -8,12 +8,33 @@
   "api_version": "0.4.0",
   "services": [
     {
+      "name": "AccessService",
+      "full_name": "host.access.v1.AccessService",
+      "procedures": [
+        "/host.access.v1.AccessService/Check",
+        "/host.access.v1.AccessService/CheckBatch",
+        "/host.access.v1.AccessService/Forget",
+        "/host.access.v1.AccessService/Grant",
+        "/host.access.v1.AccessService/ListGrants",
+        "/host.access.v1.AccessService/ListViewerGrants",
+        "/host.access.v1.AccessService/Revoke"
+      ]
+    },
+    {
       "name": "ArtifactService",
       "full_name": "host.artifact.v1.ArtifactService",
       "procedures": [
         "/host.artifact.v1.ArtifactService/Approve",
         "/host.artifact.v1.ArtifactService/Authorize",
         "/host.artifact.v1.ArtifactService/Revoke"
+      ]
+    },
+    {
+      "name": "AuditService",
+      "full_name": "host.audit.v1.AuditService",
+      "procedures": [
+        "/host.audit.v1.AuditService/DeclareEventTypes",
+        "/host.audit.v1.AuditService/Emit"
       ]
     },
     {
@@ -29,8 +50,11 @@
         "/host.authority.v1.AuthorityService/Issue",
         "/host.authority.v1.AuthorityService/Keys",
         "/host.authority.v1.AuthorityService/ListResources",
+        "/host.authority.v1.AuthorityService/ListSuspensions",
         "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
-        "/host.authority.v1.AuthorityService/RevokeDelegation"
+        "/host.authority.v1.AuthorityService/Resume",
+        "/host.authority.v1.AuthorityService/RevokeDelegation",
+        "/host.authority.v1.AuthorityService/Suspend"
       ]
     },
     {
@@ -63,15 +87,25 @@
       ]
     },
     {
+      "name": "NotificationService",
+      "full_name": "host.notification.v1.NotificationService",
+      "procedures": [
+        "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+        "/host.notification.v1.NotificationService/NotifyUser"
+      ]
+    },
+    {
       "name": "SessionService",
       "full_name": "host.session.v1.SessionService",
       "procedures": [
+        "/host.session.v1.SessionService/AddFixtureTeamMember",
         "/host.session.v1.SessionService/Current",
         "/host.session.v1.SessionService/End",
         "/host.session.v1.SessionService/ListCastableTeams",
         "/host.session.v1.SessionService/ListFixturePeople",
         "/host.session.v1.SessionService/OpenRoleView",
         "/host.session.v1.SessionService/OpenTeamCast",
+        "/host.session.v1.SessionService/RemoveFixtureTeamMember",
         "/host.session.v1.SessionService/SignIn"
       ]
     },
@@ -414,6 +448,7 @@
         "/saas.accounts.v1.PlatformAdminService/ImpersonateUser",
         "/saas.accounts.v1.PlatformAdminService/ListActiveSessions",
         "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations",
+        "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
         "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
         "/saas.accounts.v1.PlatformAdminService/ListJobs",
         "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins",
@@ -421,10 +456,12 @@
         "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement",
         "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope",
         "/saas.accounts.v1.PlatformAdminService/ReplayJob",
+        "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
         "/saas.accounts.v1.PlatformAdminService/RevokeSession",
         "/saas.accounts.v1.PlatformAdminService/SearchUsers",
         "/saas.accounts.v1.PlatformAdminService/StopImpersonation",
+        "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
         "/saas.accounts.v1.PlatformAdminService/SuspendUser",
         "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
       ]
@@ -568,6 +605,313 @@
   ],
   "methods": [
     {
+      "procedure": "/host.access.v1.AccessService/Check",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Check",
+      "input_type": "host.access.v1.CheckRequest",
+      "output_type": "host.access.v1.CheckResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Decide one action on one placed resource for the viewer and every actor of the forwarded Work Context.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/CheckBatch",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "CheckBatch",
+      "input_type": "host.access.v1.CheckBatchRequest",
+      "output_type": "host.access.v1.CheckBatchResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Decide one action on many placed resources, in request order, from one state of the grants.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Forget",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Forget",
+      "input_type": "host.access.v1.ForgetRequest",
+      "output_type": "host.access.v1.ForgetResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_revoked"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "End every grant on a reference the module serving its kind removed.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Grant",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Grant",
+      "input_type": "host.access.v1.GrantRequest",
+      "output_type": "host.access.v1.GrantResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_granted"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Give one subject actions on one collection, document or exact version, or refresh the grant it already holds there.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/ListGrants",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "ListGrants",
+      "input_type": "host.access.v1.ListGrantsRequest",
+      "output_type": "host.access.v1.ListGrantsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "List the grants on one reference for its owner or an administrator of it.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/ListViewerGrants",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "ListViewerGrants",
+      "input_type": "host.access.v1.ListViewerGrantsRequest",
+      "output_type": "host.access.v1.ListViewerGrantsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Page the references the viewer of the forwarded Work Context holds by a direct grant.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.access.v1.AccessService/Revoke",
+      "service": "AccessService",
+      "full_service": "host.access.v1.AccessService",
+      "method": "Revoke",
+      "input_type": "host.access.v1.RevokeRequest",
+      "output_type": "host.access.v1.RevokeResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/access/v1/access.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.access_revoked"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "End one subject's grant on one reference; a grant that does not exist is not found.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.artifact.v1.ArtifactService/Approve",
       "service": "ArtifactService",
       "full_service": "host.artifact.v1.ArtifactService",
@@ -695,6 +1039,96 @@
       },
       "policy_tier": "public",
       "description": "Withdraw a person's approval of an artifact, for the person present.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.audit.v1.AuditService/DeclareEventTypes",
+      "service": "AuditService",
+      "full_service": "host.audit.v1.AuditService",
+      "method": "DeclareEventTypes",
+      "input_type": "host.audit.v1.DeclareEventTypesRequest",
+      "output_type": "host.audit.v1.DeclareEventTypesResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/audit/v1/audit.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.module.audit_types_declared"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "State the whole set of event types the calling module emits, replacing what it declared before.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.audit.v1.AuditService/Emit",
+      "service": "AuditService",
+      "full_service": "host.audit.v1.AuditService",
+      "method": "Emit",
+      "input_type": "host.audit.v1.EmitRequest",
+      "output_type": "host.audit.v1.EmitResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/audit/v1/audit.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.module.event_filed"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "File one event of a type the calling module declared in the audit journal of an organization where it is installed.",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -1115,6 +1549,49 @@
       }
     },
     {
+      "procedure": "/host.authority.v1.AuthorityService/ListSuspensions",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "ListSuspensions",
+      "input_type": "host.authority.v1.ListSuspensionsRequest",
+      "output_type": "host.authority.v1.ListSuspensionsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "List an organisation's kill-switch history for one of its administrators: every suspension, standing or lifted, oldest first.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.authority.v1.AuthorityService/RegisterAdmissionKey",
       "service": "AuthorityService",
       "full_service": "host.authority.v1.AuthorityService",
@@ -1160,6 +1637,51 @@
       }
     },
     {
+      "procedure": "/host.authority.v1.AuthorityService/Resume",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "Resume",
+      "input_type": "host.authority.v1.ResumeRequest",
+      "output_type": "host.authority.v1.ResumeResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_lifted"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Lift the standing suspension of the subject named; what it stopped is issued and admitted again.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.authority.v1.AuthorityService/RevokeDelegation",
       "service": "AuthorityService",
       "full_service": "host.authority.v1.AuthorityService",
@@ -1199,6 +1721,51 @@
       },
       "policy_tier": "auth",
       "description": "End a delegation; every capability issued from it is refused from then on.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.authority.v1.AuthorityService/Suspend",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "Suspend",
+      "input_type": "host.authority.v1.SuspendRequest",
+      "output_type": "host.authority.v1.SuspendResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_placed"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Suspend a person, an agent or an installation of the administrator's organisation: nothing is issued to it or admitted from it until the suspension is lifted.",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -1686,6 +2253,147 @@
       }
     },
     {
+      "procedure": "/host.notification.v1.NotificationService/NotifyOrgAdmins",
+      "service": "NotificationService",
+      "full_service": "host.notification.v1.NotificationService",
+      "method": "NotifyOrgAdmins",
+      "input_type": "host.notification.v1.NotifyOrgAdminsRequest",
+      "output_type": "host.notification.v1.NotifyResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/notification/v1/notification.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.module.notification_requested"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Tell every administrator of an organization where the calling module is installed, without saying who or how many they are.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.notification.v1.NotificationService/NotifyUser",
+      "service": "NotificationService",
+      "full_service": "host.notification.v1.NotificationService",
+      "method": "NotifyUser",
+      "input_type": "host.notification.v1.NotifyUserRequest",
+      "output_type": "host.notification.v1.NotifyResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/notification/v1/notification.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_PUBLIC",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.module.notification_requested"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_AUTHENTICATION",
+        "request_sensitivity": "SENSITIVITY_SECRET",
+        "response_sensitivity": "SENSITIVITY_INTERNAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "public",
+      "description": "Tell one member of an organization where the calling module is installed; a person who is no member is answered the same and told nothing.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.session.v1.SessionService/AddFixtureTeamMember",
+      "service": "SessionService",
+      "full_service": "host.session.v1.SessionService",
+      "method": "AddFixtureTeamMember",
+      "input_type": "host.session.v1.AddFixtureTeamMemberRequest",
+      "output_type": "host.session.v1.AddFixtureTeamMemberResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/session/v1/session.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT",
+        "PROTOCOL_REST"
+      ],
+      "http_bindings": [
+        {
+          "method": "POST",
+          "path": "/v1/session/fixture-teams/{team_id}/members",
+          "body": "*",
+          "response_body": ""
+        }
+      ],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_ORG_ADMIN",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "org_admin",
+      "description": "Put a fixture person in a team on a host run on its fixture; this host does not serve it and answers Unimplemented.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.session.v1.SessionService/Current",
       "service": "SessionService",
       "full_service": "host.session.v1.SessionService",
@@ -1992,6 +2700,57 @@
       },
       "policy_tier": "auth",
       "description": "Open a session that acts as one team and nothing else, for a caller who could grant that team's roles.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.session.v1.SessionService/RemoveFixtureTeamMember",
+      "service": "SessionService",
+      "full_service": "host.session.v1.SessionService",
+      "method": "RemoveFixtureTeamMember",
+      "input_type": "host.session.v1.RemoveFixtureTeamMemberRequest",
+      "output_type": "host.session.v1.RemoveFixtureTeamMemberResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/session/v1/session.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT",
+        "PROTOCOL_REST"
+      ],
+      "http_bindings": [
+        {
+          "method": "DELETE",
+          "path": "/v1/session/fixture-teams/{team_id}/members/{person_id}",
+          "body": "",
+          "response_body": ""
+        }
+      ],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_ORG_ADMIN",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "org_admin",
+      "description": "Take a fixture person out of a team on a host run on its fixture; this host does not serve it and answers Unimplemented.",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -12298,6 +13057,49 @@
       }
     },
     {
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions",
+      "service": "PlatformAdminService",
+      "full_service": "saas.accounts.v1.PlatformAdminService",
+      "method": "ListAuthoritySuspensions",
+      "input_type": "saas.accounts.v1.ListAuthoritySuspensionsRequest",
+      "output_type": "saas.accounts.v1.ListAuthoritySuspensionsResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "saas/accounts/v1/platform_admin.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_UNSPECIFIED"
+      },
+      "policy_tier": "platform_admin",
+      "description": "List the authority kill-switch history of one organisation, or every suspension this host keeps, standing and lifted.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions",
       "service": "PlatformAdminService",
       "full_service": "saas.accounts.v1.PlatformAdminService",
@@ -12663,6 +13465,51 @@
       }
     },
     {
+      "procedure": "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject",
+      "service": "PlatformAdminService",
+      "full_service": "saas.accounts.v1.PlatformAdminService",
+      "method": "ResumeAuthoritySubject",
+      "input_type": "saas.accounts.v1.ResumeAuthoritySubjectRequest",
+      "output_type": "saas.accounts.v1.AuthoritySuspension",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "saas/accounts/v1/platform_admin.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_RECENT_STEP_UP",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_lifted"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "platform_admin",
+      "description": "Lift the standing authority suspension of the subject named, whoever placed it; what it stopped is issued and admitted again.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole",
       "service": "PlatformAdminService",
       "full_service": "saas.accounts.v1.PlatformAdminService",
@@ -12867,6 +13714,51 @@
       },
       "policy_tier": "auth",
       "description": "End the caller's own impersonation session.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject",
+      "service": "PlatformAdminService",
+      "full_service": "saas.accounts.v1.PlatformAdminService",
+      "method": "SuspendAuthoritySubject",
+      "input_type": "saas.accounts.v1.SuspendAuthoritySubjectRequest",
+      "output_type": "saas.accounts.v1.AuthoritySuspension",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "saas/accounts/v1/platform_admin.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_RECENT_STEP_UP",
+        "audit": {
+          "events": [
+            "saas.authority.suspension_placed"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "platform_admin",
+      "description": "Suspend a person, an agent, an installation or a whole organisation as the host's operator: nothing is issued to it or admitted from it until the suspension is lifted.",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -16739,10 +17631,13 @@
     }
   ],
   "interface_packages": [
+    "host.access.v1",
     "host.artifact.v1",
+    "host.audit.v1",
     "host.authority.v1",
     "host.composition.v1",
     "host.installation.v1",
+    "host.notification.v1",
     "host.session.v1"
   ]
 }

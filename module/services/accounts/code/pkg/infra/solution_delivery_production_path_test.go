@@ -5,7 +5,6 @@ package infra_test
 import (
 	"context"
 	"crypto"
-	"crypto/ed25519"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -95,9 +94,8 @@ func newProductionPathDelivery(t *testing.T) *productionPathDelivery {
 	// not built applies nothing. Built before the inbox is wired, so its boot
 	// reconciliation composes nothing of what other tests delivered into the
 	// package's database.
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	require.NoError(t, service.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "production-path", key))
+	keyID, key := hostSigningKey(t)
+	require.NoError(t, service.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key))
 	service.SetSolutionDelivery(productionVerifier(t), testStore,
 		infra.NewSolutionDeliveryCarrierCheck(infra.NewKubernetesClientForTest(t, server)))
 	service.SetSolutionDeliveryCoordinate(productionPathCoordinate)

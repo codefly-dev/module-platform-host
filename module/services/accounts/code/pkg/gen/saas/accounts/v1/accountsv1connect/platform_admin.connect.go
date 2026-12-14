@@ -106,6 +106,15 @@ const (
 	// PlatformAdminServicePutModuleEnvelopeProcedure is the fully-qualified name of the
 	// PlatformAdminService's PutModuleEnvelope RPC.
 	PlatformAdminServicePutModuleEnvelopeProcedure = "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope"
+	// PlatformAdminServiceSuspendAuthoritySubjectProcedure is the fully-qualified name of the
+	// PlatformAdminService's SuspendAuthoritySubject RPC.
+	PlatformAdminServiceSuspendAuthoritySubjectProcedure = "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject"
+	// PlatformAdminServiceResumeAuthoritySubjectProcedure is the fully-qualified name of the
+	// PlatformAdminService's ResumeAuthoritySubject RPC.
+	PlatformAdminServiceResumeAuthoritySubjectProcedure = "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject"
+	// PlatformAdminServiceListAuthoritySuspensionsProcedure is the fully-qualified name of the
+	// PlatformAdminService's ListAuthoritySuspensions RPC.
+	PlatformAdminServiceListAuthoritySuspensionsProcedure = "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions"
 )
 
 // PlatformAdminServiceClient is a client for the saas.accounts.v1.PlatformAdminService service.
@@ -162,6 +171,18 @@ type PlatformAdminServiceClient interface {
 	// effect at the next check with no restart: the module registry is derived
 	// again from it, so a narrowing removes what the new ceiling no longer allows.
 	PutModuleEnvelope(context.Context, *connect.Request[v1.PutModuleEnvelopeRequest]) (*connect.Response[v1.PutModuleEnvelopeResponse], error)
+	// SuspendAuthoritySubject places an authority suspension as the host's
+	// operator: nothing is issued to the subject and no capability of it is
+	// admitted, at sign-in or at a check, until the suspension is lifted. It is
+	// the one path that suspends an organisation or holds a subject in every
+	// organisation.
+	SuspendAuthoritySubject(context.Context, *connect.Request[v1.SuspendAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error)
+	// ResumeAuthoritySubject lifts the standing suspension of the subject named,
+	// whoever placed it: what it stopped is issued and admitted again.
+	ResumeAuthoritySubject(context.Context, *connect.Request[v1.ResumeAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error)
+	// ListAuthoritySuspensions is the kill-switch history the operator reads:
+	// one organisation's, or every suspension this host keeps.
+	ListAuthoritySuspensions(context.Context, *connect.Request[v1.ListAuthoritySuspensionsRequest]) (*connect.Response[v1.ListAuthoritySuspensionsResponse], error)
 }
 
 // NewPlatformAdminServiceClient constructs a client for the saas.accounts.v1.PlatformAdminService
@@ -313,34 +334,55 @@ func NewPlatformAdminServiceClient(httpClient connect.HTTPClient, baseURL string
 			connect.WithSchema(platformAdminServiceMethods.ByName("PutModuleEnvelope")),
 			connect.WithClientOptions(opts...),
 		),
+		suspendAuthoritySubject: connect.NewClient[v1.SuspendAuthoritySubjectRequest, v1.AuthoritySuspension](
+			httpClient,
+			baseURL+PlatformAdminServiceSuspendAuthoritySubjectProcedure,
+			connect.WithSchema(platformAdminServiceMethods.ByName("SuspendAuthoritySubject")),
+			connect.WithClientOptions(opts...),
+		),
+		resumeAuthoritySubject: connect.NewClient[v1.ResumeAuthoritySubjectRequest, v1.AuthoritySuspension](
+			httpClient,
+			baseURL+PlatformAdminServiceResumeAuthoritySubjectProcedure,
+			connect.WithSchema(platformAdminServiceMethods.ByName("ResumeAuthoritySubject")),
+			connect.WithClientOptions(opts...),
+		),
+		listAuthoritySuspensions: connect.NewClient[v1.ListAuthoritySuspensionsRequest, v1.ListAuthoritySuspensionsResponse](
+			httpClient,
+			baseURL+PlatformAdminServiceListAuthoritySuspensionsProcedure,
+			connect.WithSchema(platformAdminServiceMethods.ByName("ListAuthoritySuspensions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // platformAdminServiceClient implements PlatformAdminServiceClient.
 type platformAdminServiceClient struct {
-	searchUsers            *connect.Client[v1.SearchUsersRequest, v1.SearchUsersResponse]
-	suspendUser            *connect.Client[v1.SuspendUserRequest, emptypb.Empty]
-	unsuspendUser          *connect.Client[v1.UnsuspendUserRequest, emptypb.Empty]
-	impersonateUser        *connect.Client[v1.ImpersonateUserRequest, v1.ImpersonateUserResponse]
-	stopImpersonation      *connect.Client[v1.StopImpersonationRequest, v1.StopImpersonationResponse]
-	listActiveSessions     *connect.Client[v1.ListActiveSessionsRequest, v1.ListActiveSessionsResponse]
-	revokeSession          *connect.Client[v1.RevokeSessionRequest, emptypb.Empty]
-	getOrgEntitlements     *connect.Client[v1.GetOrgEntitlementsRequest, v1.GetOrgEntitlementsResponse]
-	overrideEntitlement    *connect.Client[v1.OverrideEntitlementRequest, v1.OverrideEntitlementResponse]
-	grantPlatformRole      *connect.Client[v1.GrantPlatformRoleRequest, emptypb.Empty]
-	revokePlatformRole     *connect.Client[v1.RevokePlatformRoleRequest, emptypb.Empty]
-	listPlatformAdmins     *connect.Client[v1.ListPlatformAdminsRequest, v1.ListPlatformAdminsResponse]
-	listAllOrganizations   *connect.Client[v1.ListAllOrganizationsRequest, v1.ListAllOrganizationsResponse]
-	getOrganizationRoster  *connect.Client[v1.GetOrganizationRosterRequest, v1.GetOrganizationRosterResponse]
-	getJobOperations       *connect.Client[v11.GetJobOperationsRequest, v11.GetJobOperationsResponse]
-	listJobs               *connect.Client[v11.ListJobsRequest, v11.ListJobsResponse]
-	getJob                 *connect.Client[v11.GetJobRequest, v11.GetJobResponse]
-	replayJob              *connect.Client[v11.ReplayJobRequest, v11.ReplayJobResponse]
-	getEventOperations     *connect.Client[v12.GetEventOperationsRequest, v12.GetEventOperationsResponse]
-	listEventSubscriptions *connect.Client[v12.ListEventSubscriptionsRequest, v12.ListEventSubscriptionsResponse]
-	listPlatformCatalogue  *connect.Client[v1.ListPlatformCatalogueRequest, v1.ListPlatformCatalogueResponse]
-	getModuleEnvelope      *connect.Client[v1.GetModuleEnvelopeRequest, v1.GetModuleEnvelopeResponse]
-	putModuleEnvelope      *connect.Client[v1.PutModuleEnvelopeRequest, v1.PutModuleEnvelopeResponse]
+	searchUsers              *connect.Client[v1.SearchUsersRequest, v1.SearchUsersResponse]
+	suspendUser              *connect.Client[v1.SuspendUserRequest, emptypb.Empty]
+	unsuspendUser            *connect.Client[v1.UnsuspendUserRequest, emptypb.Empty]
+	impersonateUser          *connect.Client[v1.ImpersonateUserRequest, v1.ImpersonateUserResponse]
+	stopImpersonation        *connect.Client[v1.StopImpersonationRequest, v1.StopImpersonationResponse]
+	listActiveSessions       *connect.Client[v1.ListActiveSessionsRequest, v1.ListActiveSessionsResponse]
+	revokeSession            *connect.Client[v1.RevokeSessionRequest, emptypb.Empty]
+	getOrgEntitlements       *connect.Client[v1.GetOrgEntitlementsRequest, v1.GetOrgEntitlementsResponse]
+	overrideEntitlement      *connect.Client[v1.OverrideEntitlementRequest, v1.OverrideEntitlementResponse]
+	grantPlatformRole        *connect.Client[v1.GrantPlatformRoleRequest, emptypb.Empty]
+	revokePlatformRole       *connect.Client[v1.RevokePlatformRoleRequest, emptypb.Empty]
+	listPlatformAdmins       *connect.Client[v1.ListPlatformAdminsRequest, v1.ListPlatformAdminsResponse]
+	listAllOrganizations     *connect.Client[v1.ListAllOrganizationsRequest, v1.ListAllOrganizationsResponse]
+	getOrganizationRoster    *connect.Client[v1.GetOrganizationRosterRequest, v1.GetOrganizationRosterResponse]
+	getJobOperations         *connect.Client[v11.GetJobOperationsRequest, v11.GetJobOperationsResponse]
+	listJobs                 *connect.Client[v11.ListJobsRequest, v11.ListJobsResponse]
+	getJob                   *connect.Client[v11.GetJobRequest, v11.GetJobResponse]
+	replayJob                *connect.Client[v11.ReplayJobRequest, v11.ReplayJobResponse]
+	getEventOperations       *connect.Client[v12.GetEventOperationsRequest, v12.GetEventOperationsResponse]
+	listEventSubscriptions   *connect.Client[v12.ListEventSubscriptionsRequest, v12.ListEventSubscriptionsResponse]
+	listPlatformCatalogue    *connect.Client[v1.ListPlatformCatalogueRequest, v1.ListPlatformCatalogueResponse]
+	getModuleEnvelope        *connect.Client[v1.GetModuleEnvelopeRequest, v1.GetModuleEnvelopeResponse]
+	putModuleEnvelope        *connect.Client[v1.PutModuleEnvelopeRequest, v1.PutModuleEnvelopeResponse]
+	suspendAuthoritySubject  *connect.Client[v1.SuspendAuthoritySubjectRequest, v1.AuthoritySuspension]
+	resumeAuthoritySubject   *connect.Client[v1.ResumeAuthoritySubjectRequest, v1.AuthoritySuspension]
+	listAuthoritySuspensions *connect.Client[v1.ListAuthoritySuspensionsRequest, v1.ListAuthoritySuspensionsResponse]
 }
 
 // SearchUsers calls saas.accounts.v1.PlatformAdminService.SearchUsers.
@@ -458,6 +500,21 @@ func (c *platformAdminServiceClient) PutModuleEnvelope(ctx context.Context, req 
 	return c.putModuleEnvelope.CallUnary(ctx, req)
 }
 
+// SuspendAuthoritySubject calls saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject.
+func (c *platformAdminServiceClient) SuspendAuthoritySubject(ctx context.Context, req *connect.Request[v1.SuspendAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error) {
+	return c.suspendAuthoritySubject.CallUnary(ctx, req)
+}
+
+// ResumeAuthoritySubject calls saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject.
+func (c *platformAdminServiceClient) ResumeAuthoritySubject(ctx context.Context, req *connect.Request[v1.ResumeAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error) {
+	return c.resumeAuthoritySubject.CallUnary(ctx, req)
+}
+
+// ListAuthoritySuspensions calls saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions.
+func (c *platformAdminServiceClient) ListAuthoritySuspensions(ctx context.Context, req *connect.Request[v1.ListAuthoritySuspensionsRequest]) (*connect.Response[v1.ListAuthoritySuspensionsResponse], error) {
+	return c.listAuthoritySuspensions.CallUnary(ctx, req)
+}
+
 // PlatformAdminServiceHandler is an implementation of the saas.accounts.v1.PlatformAdminService
 // service.
 type PlatformAdminServiceHandler interface {
@@ -513,6 +570,18 @@ type PlatformAdminServiceHandler interface {
 	// effect at the next check with no restart: the module registry is derived
 	// again from it, so a narrowing removes what the new ceiling no longer allows.
 	PutModuleEnvelope(context.Context, *connect.Request[v1.PutModuleEnvelopeRequest]) (*connect.Response[v1.PutModuleEnvelopeResponse], error)
+	// SuspendAuthoritySubject places an authority suspension as the host's
+	// operator: nothing is issued to the subject and no capability of it is
+	// admitted, at sign-in or at a check, until the suspension is lifted. It is
+	// the one path that suspends an organisation or holds a subject in every
+	// organisation.
+	SuspendAuthoritySubject(context.Context, *connect.Request[v1.SuspendAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error)
+	// ResumeAuthoritySubject lifts the standing suspension of the subject named,
+	// whoever placed it: what it stopped is issued and admitted again.
+	ResumeAuthoritySubject(context.Context, *connect.Request[v1.ResumeAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error)
+	// ListAuthoritySuspensions is the kill-switch history the operator reads:
+	// one organisation's, or every suspension this host keeps.
+	ListAuthoritySuspensions(context.Context, *connect.Request[v1.ListAuthoritySuspensionsRequest]) (*connect.Response[v1.ListAuthoritySuspensionsResponse], error)
 }
 
 // NewPlatformAdminServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -660,6 +729,24 @@ func NewPlatformAdminServiceHandler(svc PlatformAdminServiceHandler, opts ...con
 		connect.WithSchema(platformAdminServiceMethods.ByName("PutModuleEnvelope")),
 		connect.WithHandlerOptions(opts...),
 	)
+	platformAdminServiceSuspendAuthoritySubjectHandler := connect.NewUnaryHandler(
+		PlatformAdminServiceSuspendAuthoritySubjectProcedure,
+		svc.SuspendAuthoritySubject,
+		connect.WithSchema(platformAdminServiceMethods.ByName("SuspendAuthoritySubject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformAdminServiceResumeAuthoritySubjectHandler := connect.NewUnaryHandler(
+		PlatformAdminServiceResumeAuthoritySubjectProcedure,
+		svc.ResumeAuthoritySubject,
+		connect.WithSchema(platformAdminServiceMethods.ByName("ResumeAuthoritySubject")),
+		connect.WithHandlerOptions(opts...),
+	)
+	platformAdminServiceListAuthoritySuspensionsHandler := connect.NewUnaryHandler(
+		PlatformAdminServiceListAuthoritySuspensionsProcedure,
+		svc.ListAuthoritySuspensions,
+		connect.WithSchema(platformAdminServiceMethods.ByName("ListAuthoritySuspensions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/saas.accounts.v1.PlatformAdminService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PlatformAdminServiceSearchUsersProcedure:
@@ -708,6 +795,12 @@ func NewPlatformAdminServiceHandler(svc PlatformAdminServiceHandler, opts ...con
 			platformAdminServiceGetModuleEnvelopeHandler.ServeHTTP(w, r)
 		case PlatformAdminServicePutModuleEnvelopeProcedure:
 			platformAdminServicePutModuleEnvelopeHandler.ServeHTTP(w, r)
+		case PlatformAdminServiceSuspendAuthoritySubjectProcedure:
+			platformAdminServiceSuspendAuthoritySubjectHandler.ServeHTTP(w, r)
+		case PlatformAdminServiceResumeAuthoritySubjectProcedure:
+			platformAdminServiceResumeAuthoritySubjectHandler.ServeHTTP(w, r)
+		case PlatformAdminServiceListAuthoritySuspensionsProcedure:
+			platformAdminServiceListAuthoritySuspensionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -807,4 +900,16 @@ func (UnimplementedPlatformAdminServiceHandler) GetModuleEnvelope(context.Contex
 
 func (UnimplementedPlatformAdminServiceHandler) PutModuleEnvelope(context.Context, *connect.Request[v1.PutModuleEnvelopeRequest]) (*connect.Response[v1.PutModuleEnvelopeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("saas.accounts.v1.PlatformAdminService.PutModuleEnvelope is not implemented"))
+}
+
+func (UnimplementedPlatformAdminServiceHandler) SuspendAuthoritySubject(context.Context, *connect.Request[v1.SuspendAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject is not implemented"))
+}
+
+func (UnimplementedPlatformAdminServiceHandler) ResumeAuthoritySubject(context.Context, *connect.Request[v1.ResumeAuthoritySubjectRequest]) (*connect.Response[v1.AuthoritySuspension], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject is not implemented"))
+}
+
+func (UnimplementedPlatformAdminServiceHandler) ListAuthoritySuspensions(context.Context, *connect.Request[v1.ListAuthoritySuspensionsRequest]) (*connect.Response[v1.ListAuthoritySuspensionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions is not implemented"))
 }

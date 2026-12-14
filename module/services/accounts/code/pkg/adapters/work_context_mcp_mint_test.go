@@ -54,10 +54,12 @@ func TestStartTaskMintsWhatACoreVerifierReadsForAModule(t *testing.T) {
 	})
 	require.NoError(t, err)
 
+	published, err := server.verificationKeys(context.Background())
+	require.NoError(t, err)
 	consumer := &workcontext.Verifier{
 		Issuer:    server.issuer,
 		Audience:  "documents",
-		Keys:      server.coreVerifier(renewOrgID, renewActorID, "documents").Keys,
+		Keys:      published,
 		Revisions: ownerRevisions{answers: seals, owner: renewActorID},
 		Replay:    workcontext.NewMemoryReplayStore(),
 		Grants:    noApprovalGrants{},

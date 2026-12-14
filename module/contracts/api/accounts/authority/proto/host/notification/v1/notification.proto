@@ -1,0 +1,70 @@
+syntax = "proto3";
+// The notification interface: how a module asks its host to tell a person,
+// or an organization's administrators, that something needs them (a source
+// lost its connection, an export is ready). It is optional: a host claims it
+// or does not, and a module that finds it absent tells nobody.
+//
+// It is not authority. Nothing here issues, checks or widens a capability,
+// no decision of the authority reads a notification, and receiving one
+// grants nothing: whoever follows its link is decided as on any other call.
+package host.notification.v1;
+
+option go_package = "gateway/pkg/gen/host/notification/v1;notificationv1";
+
+// NotificationService is implemented by a host that delivers notifications.
+service NotificationService {
+  // NotifyUser tells one member of an organization. The caller is a composed
+  // module, proving it with its workload credential, holding an active
+  // installation at that organization; failing that is PERMISSION_DENIED, a
+  // malformed notification INVALID_ARGUMENT. It is no membership oracle: a
+  // person_id that names no member of the organization is answered exactly
+  // as one that does, with a notification id, and nobody is told. How the
+  // host delivers it (an inbox, a message) is the host's.
+  rpc NotifyUser(NotifyUserRequest) returns (NotifyResponse);
+  // NotifyOrgAdmins tells every administrator of an organization, under the
+  // same conditions. The module never learns who they are, or how many.
+  rpc NotifyOrgAdmins(NotifyOrgAdminsRequest) returns (NotifyResponse);
+}
+
+// Notification is what the recipient reads.
+message Notification {
+  // One line; required, at most 200 bytes.
+  string title = 1;
+  // The message, plain text; at most 4000 bytes.
+  string body = 2;
+  // Where to act on it: a path on the calling module's own pages, opening
+  // with one "/" ("/sources/42"). The host resolves it against that module's
+  // page; an absolute URL, a scheme or "//" is refused, so no notification
+  // leads off the host. Empty links nowhere. At most 512 bytes.
+  string link = 3;
+  // Names this notification for the module at the organization: sending the
+  // same key again answers the first notification and delivers nothing.
+  // Empty delivers every call. At most 128 bytes.
+  string idempotency_key = 4;
+}
+
+// NotifyUserRequest names one member.
+message NotifyUserRequest {
+  // The module's workload credential.
+  string actor_credential = 1;
+  // The organization the notification is about.
+  string organization_id = 2;
+  // The member told.
+  string person_id = 3;
+  Notification notification = 4;
+}
+
+// NotifyOrgAdminsRequest names an organization's administrators.
+message NotifyOrgAdminsRequest {
+  // The module's workload credential.
+  string actor_credential = 1;
+  // The organization whose administrators are told.
+  string organization_id = 2;
+  Notification notification = 3;
+}
+
+// NotifyResponse names the accepted notification.
+message NotifyResponse {
+  // The notification's id at the host.
+  string notification_id = 1;
+}

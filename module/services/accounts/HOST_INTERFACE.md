@@ -1,10 +1,12 @@
 # The host interfaces, served by accounts
 
 accounts implements the host interfaces published by `codefly-dev/authority`:
-`codefly.dev/artifact@0.1.0`, `codefly.dev/authority@0.3.6`,
-`codefly.dev/composition@0.2.1`, `codefly.dev/installation@0.5.0` and
-`codefly.dev/session@0.6.0`, as `module/module.codefly.yaml` declares them. The
-local authority implements the same five on a laptop. The shared conformance
+`codefly.dev/access@0.1.0`, `codefly.dev/artifact@0.1.0`,
+`codefly.dev/audit@0.1.0`, `codefly.dev/authority@0.3.7`,
+`codefly.dev/composition@0.2.1`, `codefly.dev/installation@0.5.0`,
+`codefly.dev/notification@0.1.0` and `codefly.dev/session@0.6.0`, as
+`module/module.codefly.yaml` declares them. The local authority implements the
+same eight on a laptop. The shared conformance
 suite (`libraries/conformance/go`) proves that the two agree, and the
 declaration gate (`module-package verify-host-interfaces`, under Proof below)
 holds each version named here and in the manifest to the version the interface
@@ -30,10 +32,11 @@ What accounts adds, and where:
 | Identity, read only: organizations, memberships, teams, and the name of the organisation role a member administers by (`admin`, `owner`) and nothing else. An organisation role decides administration only and reaches no module, so accounts' RBAC (role assignments, scope grants) is never handed to the core: a person reaches a module only through a role on an installation | `pkg/infra/postgres_authority_core.go` (`Member`, `memberRoles`) |
 | Revocation levers shared with the product: the organization's authorization revision is accounts' own, and a person's epoch includes their principal revisions | same file |
 | Who the caller is: the session the perimeter verified (`signedInPerson`), or a workload credential the execution reviewer reviewed (`workload`), bound to the organization the module envelope pins the module to | `pkg/adapters/host_interface.go` |
-| The signing key the core signs with, the Work Context key `Keys` publishes | `pkg/business/authority_core.go` (`ConfigureAuthorityCore`) |
+| The Work Context signing keys, as a ring kept in the store: the key the core and the Work Context service sign with, the keys `Keys` publishes (next, current, previous) and both verify with, read live at every verification, and the rotation that moves them (the core's `authority.Keyring` rules, one serialized transaction per step; `module/KEY_ROTATION.md`, "The Work Context key ring") | migration 87 (`work_context_signing_keys`), `pkg/business/work_context_keyring.go`, `pkg/infra/postgres_work_context_keyring.go`, `work_context_keys.go` |
 | Delivery: the signed carrier and the authority document are verified and recorded by accounts' delivery owner, then composed in the core through the core's `delivered` package; every applied delivery is composed again when the core is configured | `pkg/business/authority_delivery.go`, `pkg/business/authority_core_delivery.go` |
 | Audit: each change the core journals is recorded in the core's own transaction (`saas.authority.*`, `saas.module_delegation.*`); each decision the core makes for a caller is told to this host before the caller is answered (`authority.Config.Decisions`), which records issues and refusals and nothing else ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)) | `pkg/business/authority_core_audit.go` |
 | The hop's admission keys: leased rows judged by the database's clock, published apart from the Work Context key; each registration proves its key once (its nonce is kept in `hop_admission_proofs`), and one key is pinned per hop instance (its pod) while its registration holds | migrations 55 and 58, `pkg/business/hop_admission_keys.go`, `pkg/adapters/host_interface_admission.go` |
+| Work nobody is present for: the synthetic identities the host's operator configured and what each agent's tools declare, read live by the core (`authority.Config.SyntheticIdentities`, `AgentTools`) | migration 85 (`authority_core_synthetic_identities`, `authority_core_agent_tools`), `pkg/infra/postgres_authority_unattended.go`, `pkg/business/authority_core_unattended.go` |
 | Tenancy at the perimeter: a member or an administrator of the organization a call names, before the core decides | `pkg/adapters/host_interface.go` (`requireOrgMember`, `requireOrgAdmin`) |
 
 Who may hand this host a delivered module manifest is the `delivery` account
@@ -99,12 +102,20 @@ behavior-preserving rollback.
 - **authority**: `Issue` for a person (the signed-in session, or a credential
   the gateway validated and states for one solution:
   [stated credentials](#a-stated-credential-is-issued-its-own-grants-at-one-solution)),
-  a workload, an installation acting for itself, a parent token (a module's
-  hop through its binding), or a delegation; `Check`, with a named method held to the audience's
+  a workload, an installation acting for itself (naming, when it does, the
+  tools the capability is for), a parent token (a module's hop through its
+  binding), a delegation, or a synthetic identity minted by an allowlisted
+  workload ([below](#synthetic-identities-and-agent-bounds)); `Issue` and
+  `Check` answer `synthetic`, so no callee infers it from a claim; `Check`, with a named method held to the audience's
   delivered method policy (advisory answers the refusal beside the context);
   `ListResources`; `Delegate`, `RevokeDelegation`, `GetDelegation`;
   `AttachResource`, `DetachResource`, `AuthorizeTransfer`; `Keys`;
   `RegisterAdmissionKey`.
+  `Suspend`, `Resume` and `ListSuspensions` are the kill switches
+  ([below](#kill-switches)).
+- **access** (`host.access.v1`, 0.1.0): `Grant`, `Revoke`, `ListGrants`,
+  `Forget`, `Check`, `CheckBatch`, `ListViewerGrants`
+  ([below](#access-grants)).
 - **composition**: `ApplyManifest`. A delivery the core would refuse to compose
   (for example a solution that declares no `admin` role) is refused before it
   is recorded.
@@ -204,6 +215,494 @@ behavior-preserving rollback.
     counter that moves on every one of those changes (a role grant moves no
     revision).
 
+## Kill switches
+
+`Suspend`, `Resume` and `ListSuspensions` are decided by the shared core
+(`authority.Config.Suspensions`). An administrator suspends a person, an agent
+(a composed module or solution, optionally one release of it) or an
+installation of their own organisation, and lifts what an administrator
+placed. Suspending an organisation, or holding a subject in every
+organisation, is the host operator's alone and is no call of the interface:
+`business.Service.SuspendAsOperator`, `ResumeAsOperator` and
+`SuspensionsAsOperator` are that path, and the operator reaches it through
+`PlatformAdminService` (`SuspendAuthoritySubject`, `ResumeAuthoritySubject`,
+`ListAuthoritySuspensions`; `pkg/adapters/platform_authority_suspension_rpcs.go`).
+
+- **The operator** is a platform `super_admin` on their own session: never an
+  impersonated one, and for the two switches only with a second factor no
+  older than the step-up window (`RECENT_STEP_UP`; an API key has none and is
+  refused). The suspension and its journal row name that administrator's id as
+  the operator who acted. Reading the history asks for the role alone.
+- **What it adds to an administrator's switch**: an organisation as the
+  subject, an empty organisation (a person or an agent held in every
+  organisation), and lifting a suspension whoever placed it. An organisation's
+  administrator cannot lift what the operator placed.
+- **No page.** The three procedures are Connect procedures with no REST
+  mapping and no screen in the product's administration pages: an operator
+  calls them with a client. That is recorded as unbuilt, not as served.
+
+- **The record** is `authority_core_suspensions` (migration 82), written in
+  the core's own transaction: one row when a suspension is placed, the same
+  row once more when it is lifted, never deleted, in the order placed. The
+  control plane holds no DELETE on it.
+- **Enforcement** is the core's, read live in the snapshot each decision is
+  made in: every issuance, every `Check` and `ListResources`, and every
+  operation that takes a signed-in person (the core refuses a suspended
+  person, or one whose organisation is suspended, with `PermissionDenied` and
+  a reason starting `suspended: `). A suspension moves no revision, so a
+  verifier built from the published keys alone does not see it: only a live
+  check does.
+- **Sign-in.** A suspended person is given no session: `Authenticate` refuses
+  before it mints or begins a second-factor challenge, and
+  `SwitchOrganization` refuses a move into an organisation the person is
+  suspended at (`refuseSuspendedSignIn`, over the core's `SignInRefused`).
+  Sessions already open are not ended by a suspension; every operation on
+  them is refused, and lifting it restores them.
+- **Journal.** `saas.authority.suspension_placed` and
+  `saas.authority.suspension_lifted` are written in the transaction that
+  writes the suspension, naming the suspension, the subject and its kind,
+  where it holds, who acted and whether as the operator, when and why.
+
+## Synthetic identities and agent bounds
+
+Both are decided by the shared core. This host keeps the two records the core
+reads (migration 85, control-plane relations) and the operator's acts that
+write them. Neither act is a call of a host interface, and **no product
+surface calls them yet**: an operator has no page or RPC for them in this
+release, which is recorded as unbuilt, not as served.
+
+- **A synthetic identity** is an unattended test identity with no person
+  behind it: a row of `authority_core_synthetic_identities` naming its id, its
+  one organisation and the modules whose workloads may mint it
+  (`business.Service.ConfigureSyntheticIdentityAsOperator`). Its id opens
+  with `synthetic:`, which the table checks and the operator's path refuses
+  anything else for; a person's id is a UUID, so no person is ever admitted
+  under one. It signs in nowhere, holds no organisation role, and holds what
+  an administrator grants it on an installation, as anyone does.
+- **Minting** is `Issue` with `synthetic`, by a workload credential. The core
+  decides it (`IssueForSynthetic`): the workload's module is one of the
+  identity's minters, a delivered module installed at the identity's
+  organisation, and the work is in that organisation. What was minted is
+  refused at its next check once the identity is removed, or its minter is
+  suspended, uninstalled or withdrawn.
+- **Removal** (`RemoveSyntheticIdentityAsOperator`) deletes the row and ends
+  every role granted to the identity in **one transaction**: the core's
+  `ForgetSyntheticIdentity` joins the serializable control-plane transaction
+  the removal opens (`AuthorityCoreStore.Write` joins a transaction of its own
+  kind), so the row, each grant, the core's `saas.authority.role_revoked` for
+  each and this host's `saas.authority.synthetic_identity_removed` commit or
+  roll back together. An identity configured again under the id starts with
+  no role. The store also refuses a role grant to a `synthetic:` id nothing
+  configures, read in the transaction that writes the grant, so a grant
+  racing a removal cannot outlive it. A removal is a deleted row: it holds
+  across a restart.
+- **An agent's tools** are a row of `authority_core_agent_tools` per
+  organisation and installed solution (`DeclareAgentToolsAsOperator`,
+  `WithdrawAgentToolsAsOperator`): each tool's name, the audience it is held
+  at and the kinds and actions it names there. The core caps every capability
+  an installation acting for itself is issued by it, and refuses one already
+  issued once the declaration narrows (`authority.Config.AgentTools`). No row
+  is no declaration; a row of no tools is a declaration of nothing. A
+  declaration is kept only for a composed solution installed at the
+  organisation, and while an organisation keeps one that bounds no agent any
+  more (its solution was uninstalled or withdrawn since), an agent of that
+  organisation with no declaration of its own is refused, never left
+  unbounded.
+- **Bounds are enforced, never observed.** This host is not the local profile
+  (`LocalProfile: false`): the core refuses to observe agent bounds here.
+- **Journal.** `saas.authority.synthetic_identity_configured` and
+  `_removed`, and `saas.authority.agent_tools_declared` and `_withdrawn`, are
+  written in the transaction that makes the change, naming the operator. An
+  issue or a refusal made for a synthetic identity is the row it is for
+  anyone, marked `synthetic: true` and, for a mint, naming the `minter`
+  ([the authority's decisions](#the-authoritys-decisions-are-rows-of-the-audit-journal)).
+- **Open: the core's read of a synthetic identity inside a transaction.** The
+  core reads a synthetic identity from inside a store transaction and hands
+  this host's source the context, not the transaction. Inside a question's
+  snapshot (every `Issue` and `Check` of the interface) the read is answered
+  from that snapshot. On any other path it is a second read transaction
+  opened while the first is held, for an id in the reserved namespace alone.
+
+`pkg/infra/postgres_authority_unattended_test.go` holds the records on the
+store (the removal's one transaction, with a record that cannot be written
+rolling back the row and the grants; the restart; ids that are no UUID), and
+`pkg/business/authority_core_unattended_test.go` the agent's declaration rule
+and the journal's mark.
+
+## Access grants
+
+The access interface is decided by the shared access core
+(`libraries/authority-core/go/access`) over the authority core and the same
+store (`business.Service.AccessService`, `pkg/adapters/host_interface_access.go`).
+The module serving a kind asks with its workload credential and forwards the
+Work Context of whoever is asking; nothing in a request names the viewer.
+
+- **The record** is `authority_core_access_grants` and
+  `authority_core_access_revisions` (migration 83), in the authority core's own
+  transaction (`pkg/infra/postgres_authority_access.go`): one grant per
+  organisation, reference and subject, and each organisation's count of the
+  changes made to its grants. An uninstall forgets the installation's grants
+  in the transaction that uninstalls it (`access.Journal`), so a reinstall,
+  which keeps the installation's id and principal, revives none.
+- **A team's grant follows its membership live.** The core reads a viewer's
+  teams from `team_members` in the snapshot it decides in, so a member removed
+  from a team is denied on the next check.
+- **Revision minimums are not served.** The store orders the changes to the
+  grants, and keeps no order of every other change that can alter a decision
+  (a team's members, a role). So `access.Config.MinRevisions` is false: a
+  request naming `min_revision`, `item_min_revisions` or `FRESHNESS_HEAD` is
+  refused `FailedPrecondition`, never ignored, which is what the suite holds a
+  host that does not serve them to (H21). This host does not run
+  `RunAccessRevisions`.
+- **An installed-content read is decided on its owner alone.** accounts has
+  an installed content-read class ([AUTHZ.md](./AUTHZ.md), "Explicit installed
+  content-read delegation"), minted by its own Work Context service
+  (`exchangeInstalledBinding`) and sealed against that service's records. The
+  authority core cannot verify a context of it: it holds neither the binding
+  (`installed-read/...` here, `<organization>/<module>/<binding>` there) nor
+  the hop's principal (the module's registry id), and it reads the
+  authorization revision and the seal from records of its own. So the access
+  core is given this host's verifier for the class, at the seam the contract
+  gives a host (`access.Authority` and `access.Config.InstalledContentRead`;
+  `business.accessAuthority`, `authority_core_access_installed_read.go`):
+  - a context naming an `installed-read/` binding is read back at full
+    strength by the Work Context service and its binding resolved live, the
+    verification `CheckWorkContextRecordAccess` already holds the class to;
+    every other context stays the authority core's;
+  - the module asking is held to the core's rule over the core's records (the
+    one module serving every kind named), and the context must be addressed
+    to it;
+  - a kill switch standing on the organization, the person or the exchanging
+    module's installation refuses the question, since the core's own check of
+    them is not run on this path;
+  - the owner counts themselves and their teams, and holds by scope only what
+    the serving module attests they own, when that module checks owners: the
+    capability's unscoped read is a ceiling, never a selection;
+  - the installed module is no subject of the decision, and a context whose
+    binding names the class and no longer resolves is refused, never decided
+    as ordinary delegation.
+
+  The harness names the class to the suite (`AccessCase.InstalledRead`), so
+  the owner-alone leg of H11 runs through the production path (a person's own
+  session at the reader module, the module's exchange through its
+  `content_read` binding, and an envelope revision that drops the binding).
+  `testInstalledContentReadIsDecidedOnItsOwnerAlone` holds the rest: the
+  reader's own document allowed, a stranger's denied, a write and a module
+  that does not serve the kind refused, a suspended person refused, a dropped
+  binding refused. The class is an envelope's to declare and an envelope is
+  every module's ceiling, so the access suite runs among the harness's last
+  cases.
+- **Journal.** `saas.authority.access_granted`, `access_revoked` and
+  `access_forgotten` are written by the access core's own journal hook
+  (`access.Config.Journal`, `business.Service.journalAccess`), in the
+  transaction that makes the change, as every other authority change here is:
+  a change that does not commit records nothing, and a record that cannot be
+  written fails the change. A grant made and a grant revoked are each one
+  record under the grant's id, filed under the person who made the change and
+  naming the serving module, the reference, the subject and the actions (who
+  granted it, on the grant's record). The grants on a reference its module
+  removed are one `access_revoked` record under the reference, saying how many
+  ended and whether every version went. An uninstall ends the installation's
+  grants through `access.EndInstallationGrants`, in the uninstall's
+  transaction: one `access_forgotten` record under the installation, naming
+  each grant ended and the reference it was on. The core hands each list
+  joined by commas, with a comma or a percent sign inside a name escaped
+  (`access.JoinNames`); this host reads it back with the core's own reader
+  (`access.SplitNames`) and records an array, so a reference whose id holds a
+  comma is one entry, spelled as it was granted, and the lists of one record
+  line up entry for entry. Past the core's limit of 256
+  grants a record names none: it carries the count and `grant_ids_sha256`,
+  the SHA-256 of the grant ids sorted bytewise, each followed by a line feed
+  (`access.GrantIDsDigest`), which whoever holds the ids recomputes in any
+  order. The hook is handed every grant ended (`domain.Event.Ended`); this
+  host records the detail alone and keeps no row per ended grant.
+  `testHostAccessJournal` reads each of the four from the audit journal, and
+  recomputes the digest from the ids it was answered.
+
+## Teams, and teams fed by identity-provider groups
+
+A team's role on an installation is its members' access, read live: the core
+reads a person's teams from `team_members` in the snapshot each decision is
+made in, and a `team_members` row inserted, removed or changed moves the
+person's authorization revision in the same transaction
+(`team_members_bump_authorization_revision`), which the core's person epoch
+includes. So everything issued through a team is refused on the next check
+once the person leaves it, whoever wrote the row, and there is no second
+write that could be lost between the directory change and the epoch.
+
+The row moves that person's revision and nobody else's
+(`86_team_member_person_revision`). Until migration 86 it also moved the
+organisation's, which every capability minted in the organisation is sealed
+to, so one person joining or leaving one team ended every member's
+capabilities. The person's revision alone is enough because whatever derives
+from a person's membership of a team is sealed to that person: the core seals
+a capability to its owner's epoch, and reads the owner's teams only when it
+decides for that owner (a root, a cast or role view of theirs, a module's hop
+on their chain, a delegation they gave); accounts' own Work Contexts are
+sealed to the greater of the organisation's revision and the owner's, both
+drawn from one sequence, so the owner's moving alone passes every value
+sealed before; the readable-source cursor digests its subjects' revisions.
+What a cast by somebody who is no member holds comes from the team's grants
+and from what they could grant, not from anybody's membership, so a member
+leaving does not end it; the core re-reads that rule at every check of a
+cast. What the team itself is or holds still moves more: revoking a team's
+role moves each member's grant epoch on the installation, and creating,
+re-parenting or deleting a team moves the organisation's revision
+(`teams_bump_authorization_revision`, unchanged), so a deleted team still
+ends every capability in the organisation as well as moving each former
+member's own revision through their removed rows.
+
+A team can follow a group of the organisation's identity provider
+(`identity_provider_group_teams`, migration 84;
+`pkg/business/identity_provider_groups.go`). An administrator maps a group to
+one of the organisation's own teams (the mapping references the team with its
+organisation, so it can name no other organisation's). One group feeds one
+team (migration 89): a group that already feeds another team is refused.
+Teams no group feeds are untouched.
+
+Every application of a person's groups goes through the authority core's
+versioned group feed (`authority.Service.ApplyVerifiedGroups`), over Postgres.
+The core refuses an answer older than the one applied to the person
+(`ErrStaleGroups`), one at the version applied that names other groups
+(`ErrConflictingGroups`) and one of another baseline than the organisation's
+(`ErrOtherBaseline`); it decides the person's teams, has this host's directory
+record them with the answer applied (`authority_core_group_answers`,
+`authority_core_group_baselines`, migration 89), moves the person's epoch and
+journals the change (`saas.team.identity_provider_groups_applied`). This host
+runs all of it in one SERIALIZABLE transaction, under the lock every mutation
+of that membership takes: the mapping read, the membership rows, the answer
+recorded, the epoch and the audit record commit together or not at all. Only
+the person whose groups changed loses what they were issued.
+
+An answer reaches the feed one of two ways:
+
+- **A sign-in.** The OAuth code sign-in (`Authenticate`) reads the groups the
+  provider's verified token asserts and applies them to the organisation the
+  sign-in resolved into, before any session is minted. The claim read is
+  configuration: `IDENTITY_GROUP_CLAIM` for the deployment's provider, the
+  `groups` key of an organisation provider's claim map, `groups` by default.
+  The claim is a JSON array of strings or one string. A token that carries it
+  empty says the person is in no group; a token without it (or with a claim
+  the provider moved out of the token, as Entra ID does past its group limit)
+  says nothing and changes nothing. If an answer cannot be applied, the
+  sign-in is refused. A token carries no counter of the provider's, so the
+  feed's version on this path is the host's own, per person and organisation:
+  the order in which the host verified the person's assertions and committed
+  them. An assertion naming the groups already applied keeps the version
+  applied; one naming other groups takes the next.
+- **A provider's own counter**
+  (`ApplyVersionedIdentityProviderGroups`): held to the feed's rules on the
+  store. Nothing delivers one in this release: there is no SCIM endpoint.
+  A provider whose counter starts again is moved to its new baseline by the
+  host's operator (`RebaselineIdentityProviderGroups`, journaled as
+  `saas.team.identity_provider_groups_rebaselined`).
+
+**What a sign-in cannot assert.** It is the provider's answer about the one
+person signing in, at that moment. A person the provider removed from a group
+keeps the team, and what they were issued through it, until their own next
+sign-in; one who never signs in again keeps the membership. Nothing lists a
+group's members, and a refresh of this host's session does not ask the
+provider again. Two sign-ins of one person verified at the same moment apply
+in the order they commit, not the order the provider issued them. The
+header-JWT sign-in and the fixture sign-in feed no team. No administrator
+interface maps a group to a team yet: the mapping is a service call.
+
+`pkg/adapters/host_interface_teams_test.go` holds these on the conformance
+harness's host: a removal on the next check and for that member alone, where
+the capability another member was issued before the removal passes its check
+after it and after the return, and the return revives nothing; a team's role
+being exactly what the team is granted; a membership row and the epoch in one
+transaction, including a row removed by plain SQL and a write that does not
+commit; a removal racing issuance, where a failed issuance answers
+`PermissionDenied`, `Aborted` or `Unavailable` and nothing else; a module's
+hop on a member's chain, refused once the member leaves while its hop on
+another member's stands; a cast kept in the store, a member's cast ending
+with the membership while an administrator's cast onto the same team stands,
+and a role view that never widens; two organisations' teams in one store,
+where a membership change in either ends nothing in the other; a deleted
+team; and group-fed teams (add, remove, no change, a crash before the commit,
+concurrent applications, another organisation), none of which ends anything
+of another person's.
+
+## A module's own audit events and notifications
+
+`host.audit.v1` (`codefly.dev/audit`) and `host.notification.v1`
+(`codefly.dev/notification`) are the two optional host interfaces a composed
+module calls as itself. Neither is authority: nothing in them issues or checks
+a capability, no decision of the core reads what they keep, and the ids they
+answer are refused as tokens. They are served on the Connect listener beside
+the other interfaces (`pkg/adapters/host_interface_services.go`,
+`pkg/business/host_services.go`).
+
+- **The caller** is a composed module, proved by the workload credential in
+  the request (`actor_credential`), attested as every other interface call
+  attests a workload (`workload`). A call with no credential, a credential
+  the reviewer refuses and a person's session are all `PermissionDenied`.
+  A module this host does not serve (one the store holds under the in-process
+  enforcement profile that the configuration no longer lists) is answered
+  nothing here either: once its credential is attested, the authority core is
+  asked its one question (`authority.Service.ServedModule`) and its refusal,
+  `PermissionDenied` naming the module and why, is the answer. This host
+  keeps no list of its own for it.
+- **Where.** Each call but `DeclareEventTypes` names an organisation, and the
+  module must hold an active installation there, read from the core's own
+  installation record; a module the registry pins to one organisation acts
+  there alone. Anything else is `PermissionDenied`, the same for an
+  organisation this host holds and one it does not.
+- **Declared event types** are each module's whole set, which a declaration
+  replaces (`host_audit_event_types`, migration 90): a type left out is no
+  longer emitted, and `Emit` of an undeclared type is `NotFound`. It is not
+  the registry of `audit_event_types`, which is additive and bound per
+  namespace by the operator; a change of the set is journalled
+  (`saas.module.audit_types_declared`).
+- **An event** is one row of `audit_events`, type `saas.module.event_filed`,
+  written by the durable emitter in the organisation's transaction: the actor
+  is the module's principal as a `system` actor, the resource is the module,
+  and the payload carries the module, its declared `type`, `occurred_at`, and
+  the module's claims (`subject`, `actor`, each `detail` as `key=value`).
+  `subject` and `actor` are personal fields an export redacts. The row's
+  resource id is the subject only when it is an identifier and not a locator,
+  the journal's rule for that column. Like every row of the journal it is
+  read by the organisation's audit readers, exported, retained, and delivered
+  to the organisation's webhook subscriptions.
+- **A notification** is one in-app row per recipient (`notifications`), made
+  by `CreateNotification` as a product notice: a recipient who turned in-app
+  notifications off is written none. `NotifyUser` tells the person named when
+  they are a member of the organisation and nobody otherwise, answering the
+  same either way; `NotifyOrgAdmins` tells each member holding the `admin` or
+  the `owner` role as of the call. The request is one row of the journal
+  (`saas.module.notification_requested`) whose id is the notification's,
+  carrying the counts and never who was told.
+- **The link** is a path within the module's own page. This host serves a
+  module's page at `/s/<module>` and routes nothing beneath it, so the stored
+  destination is `/s/<module>#<link>`: the page reads its own path from the
+  fragment. A link that is not one same-origin path is `InvalidArgument`.
+- **Idempotency** is the journal's own guard (`audit_event_idempotency`), per
+  organisation, event type and the module's key: the same key answers the
+  event, or the notification, first recorded. A keyed notification's rows are
+  written before its journal row, each under an id derived from the
+  notification's, so a call that fails between the two is repeated safely.
+- **Delivery is the inbox and nothing else.** No email, message or text is
+  sent for a module's notification: the external transports of
+  `pkg/notificationdelivery` are not wired to it
+  ([NOTIFICATIONS.md](../../NOTIFICATIONS.md)).
+
+Not held: a module that is suspended by a kill switch still files events and
+asks for notifications (neither interface is a decision of the core); two
+calls racing with one new idempotency key and two different people can each
+write a row before either records the request; and whether a module's page
+reads the fragment is the page's own, which nothing here checks.
+
+## Profiles claimed
+
+`TestMain` of `pkg/adapters` declares what this host claims of the shared
+suite (`conformance.Main`): every profile, `core`, `installations`, `access`,
+`production`, `audit` and `notifications`. `audit` and `notifications` are the
+suite's two optional host interfaces, one case each
+([A module's own audit events and notifications](#a-modules-own-audit-events-and-notifications)).
+A run of
+every test of the package checks the claim (a required entry point or a case
+of a claimed profile that never ran fails the binary); a run narrowed with
+`-run` cannot, and fails under `CONFORMANCE_REQUIRE_CLAIM=1`, which `make
+verify-host` and CI set.
+
+### The production profile
+
+`TestAccountsPassesTheProductionProfile` runs `conformance.RunProduction` once,
+as one fixture, on a host of its own: accounts started over its own database
+by a harness that can stop it and start it again
+(`host_interface_production_restart_test.go`). A start builds everything
+accounts builds when it starts (store, service, fixture applied again, delivery
+verifier, servers, a listener) from configuration values and Postgres alone,
+and every hook acts on the start that serves when it is called. A start is
+keyed as `work.go` keys the binary: the one signing key is handed to the
+permissions plugin under the minter's id for it, and building the servers
+(`NewGrpServer`, `configurePermissionServerKeys`) is what opens the Work
+Context key ring and builds the authority core; the harness calls neither
+itself, and a healthy start logs no error. Two things outlive a start because they are not the
+host's: the key service that seals the ring's key versions and the identity
+provider.
+
+| Part of the fixture | What drives it |
+| --- | --- |
+| `Keys` | the ring's own steps (`PublishNextWorkContextKey`, `PromoteWorkContextKey`, `WithdrawWorkContextKey`) on the rows of `work_context_signing_keys`; the key service behind them is a cipher in the test process, at the seam production binds its key service (`keyservice.Sealer`) |
+| `Restart` | the harness's stop and start; `Uninstall` is the operator's `UninstallAsHost` for a solution and a delivered withdrawal for a module; `SingleUse` is signed with the key the serving start signs with and spent in the replay store in Postgres |
+| `Groups` | a fake OpenID Connect provider; a change of a group reaches the host at the person's next sign-in through it, which is how this host learns of one |
+
+Nine of the ten cases pass. **One does not, and it is left failing by name
+rather than made to pass:**
+
+> a second process over the host's durable state is refused while the first serves
+
+Accounts is not a host one process serves. It is built to run as replicas over
+one Postgres, each deciding every authority question from that store, and it
+holds no single-writer lock: a second start beside the first starts, which is
+what a second replica and every rolling deployment are. The profile's own
+document allows exactly this ("have one process decide from its durable state,
+or replicas over one store"; "A host that needs more than one process runs
+replicas over a store they share and holds it to `storetest`, as Accounts
+does"), and names the gap itself ("Replicas. The restart cases prove one
+process over its store, and that a second one is refused"); the case as
+written (`production.go`, `secondProcess`) admits only the first of the two
+designs. The hook answers truthfully that the second start started. A lock
+taken to satisfy the case, or a hook that answered an error nothing produced,
+would be a false pass.
+
+What the case is after is that no process goes on deciding from memory what
+another revoked. This host holds that with **two operating-system processes**
+(`host_interface_two_processes_test.go`, the last part of
+`TestAccountsKeepsAcrossARestartWhatNoSharedCaseRestartsItOver`): the test's
+own process, and the test binary run again as a second replica
+(`TestAccountsReplicaProcess`, a helper the package's `TestMain` serves and no
+test of the package; `host_interface_replica_process_test.go`) over
+the same Postgres, handed the configuration as values in a file (the fixture's
+name, the signing key's seed, the key service's key, the coordinate, the pods
+the cluster runs). The second runs the same start, serves the package's real
+servers on its own listener, and has its own module registry, audience
+vocabulary and view of the key ring. Every question is asked over a process's
+listener, and every change made through one is read at the other on its next
+call, with no wait except the stated one:
+
+| Made through one process | Held at the other, over the wire |
+| --- | --- |
+| nothing | each admits what the other issued; both list the same installations at the same revisions and report the same authorization revision for one capability; no revision goes backwards (checked after every row below) |
+| a role revoked (first, then granted and revoked through the second) | `Check` of what was held and `Issue` answer `PermissionDenied` |
+| a person suspended, then resumed (through the second, then the first) | `Check` is refused as suspended and sign-in fails; lifted, `Check` passes |
+| a session ended (first) | `Check` of what it was issued and `Issue` on its bearer answer `Unauthenticated` |
+| a single-use capability spent (at the first, then one at the second) | `Unauthenticated`, `already consumed` |
+| a delegation revoked (one through each) | read as not standing; the other stands until its own revocation |
+| a key published, promoted and withdrawn (first) | the published key is in the second's `Keys`; what the promoted key signs passes the second's `Check` at once; the second signs with the promoted key within its follow interval (5 s, waited for on the condition; 3.8 s in the run recorded) and what it signs meanwhile passes the first's `Check`; the withdrawn key leaves the second's `Keys` and what it signed is `Unauthenticated` there |
+| a member removed from the organisation (first, whose membership cache is made to answer "member" for ever) | `Issue` on her session and `Check` of what she held are refused at both |
+| a module withdrawn (delivered to the first) | `Check` of a capability addressed to it is refused at the second before any delivery pass of its own; its workload's credential is answered `Unavailable` there (the registry fence) and `PermissionDenied` at the first; its workload cannot hop |
+| a solution withdrawn (delivered to the second, while the first's native audience vocabulary still names it) | `Check` and `Issue` are refused at both |
+| an installation uninstalled by the operator (first) | `Check` and `Issue` are refused at the second, which lists it as the first does |
+
+The store both read is held to `storetest.Run`, `RunSuspensions` and
+`RunAccess` (`make verify-host`), and the key ring to
+`TestTwoProcessesReadOneWorkContextKeyRing`.
+
+The replica form of the shared case is written as a patch to the suite
+(`RestartCase.Replica`, a second process's connection, in place of
+`SecondProcess`), proposed to the authority repository and not part of any
+released suite. Run against it with `Replica` wired to the second process
+above, this host passes all ten production cases; the reference local host,
+which uses `SecondProcess`, still passes all ten. Until a suite with it is
+released the committed hook stays `SecondProcess` and the case fails by name.
+
+What a replica does hold in memory, and for how long it can differ from
+another:
+
+| In memory | Behind another replica by at most | Meanwhile |
+| --- | --- | --- |
+| the key it signs with | 5 s (the follow timer) | it signs with the key it followed last, still published as previous and admitted; if that key is withdrawn inside the window, what it signs is refused everywhere (closed) |
+| the module registry of the native Work Context paths | one delivery pass (30 s by default) | a decision compares the registry with the committed envelope revision and the applied generations and is refused `Unavailable` until the replica's pass (closed) |
+| the declared solution audiences of the native mint | 120 s (`HostAudienceCacheBound`) | the native mint's audience gate still names a solution another replica withdrew (open at that gate alone). No authority-interface handler reads it: with the vocabulary still naming a withdrawn solution, `Issue` and `Check` at it are refused (the two-process test) |
+| organization membership (the native RBAC gate, and the member gate in front of a person's `Issue`) | one cache notice; 5 s if the notice is lost; 30 s if the invalidation fails | a removed member's cached role is served to the native surfaces (open there). It issues and admits no authority capability: the removal ends every grant the member held in its own transaction, and their sessions, which every `Issue` and `Check` reads from the store, so with a cache that answers "member" for ever both are refused (the two-process test) |
+
+Nothing the authority interfaces decide (`Issue`, `Check`, role and access
+grants, suspensions, delegations, ended sessions, the published keys, spent
+capabilities) is read from a replica's memory.
+
 ## The authority's decisions are rows of the audit journal
 
 The core keeps no record of what it decides. It tells this host each decision
@@ -239,6 +738,13 @@ makes it a row of the journal the host already keeps:
   source's governing scope, the whole holding a key is cut to), the context is
   marked `business.AuthorityProbe` and nothing is recorded: the operation that
   asked records what it did.
+
+- **An observer may be told every decision.**
+  `business.Service.SetAuthorityDecisionObserver` sets an in-process tap that
+  is told each decision before the journal decides what of it to record,
+  admitted checks included. Nothing in a running host sets one: the
+  conformance harness does, because the suite reads admitted checks and this
+  journal records none.
 
 `pkg/business/authority_decisions_test.go` holds each of these.
 
@@ -327,36 +833,63 @@ holds the rules against the real core.
   `module/module.codefly.yaml` declares above the one published there (a
   claim no suite proved); a version in another major.minor than the published
   one (passing 0.5.0's suite runs no 0.4.0 suite); an interface the pin does
-  not publish; authority libraries pinned at two revisions, replaced or
-  excluded (`go.mod` pins the suite, the core it decides with, the client,
-  delivery and resources at one commit, and the require line must be what
+  not publish; authority libraries pinned at more than one release, replaced
+  or excluded (`go.mod` pins the suite, the core it decides with, the client,
+  delivery and resources at one release, and the require line must be what
   runs); and an opening sentence of this document naming another version than
   the manifest. A declared patch below the published one, within the same
   major.minor, is a notice, never a failure: the pin may move to run a newer
   patch's suite before the declaration follows it, and the declaration never
-  moves first. The half that needs no network, one revision in `go.mod` and
+  moves first. One release is the suite's commit. Authority tags a library
+  only when it changed, so its release tags sit on more than one commit; a
+  library pinned at an earlier commit is accepted only when its content there
+  is byte for byte its content at the suite's commit (both are downloaded
+  through the go command and hashed as `go.sum` hashes them), which is a
+  `go.mod` building exactly what pinning every library at the suite's commit
+  would build. A library that differs is refused by name. The half that needs
+  no interfaces tree, one revision in `go.mod` and
   this document agreeing with the manifest, also runs with the `module/tools`
   tests in the module-package job.
-- Last recorded run: authority `f6b111350efc` (the head of its
-  installation-lifecycle branch on 2026-11-08, the revision `go.mod` pins for
-  all five authority libraries), from `module/services/accounts/code`, on
-  2026-11-08, with the codefly-started test store (`codefly` 0.1.238 on
-  `PATH`):
+- Last recorded runs, from `module/services/accounts/code` on 2026-12-09, with
+  the codefly-started test store:
 
-      GOWORK=off go test -count=1 -timeout 30m -run '^TestAccountsPassesTheHostInterfaceConformanceSuite$' -v ./pkg/adapters
+      CONFORMANCE_REQUIRE_CLAIM=1 GOWORK=off go test -count=1 -timeout 90m -v ./pkg/adapters
 
-  passed 96 cases (the shared suite, the solution-principal target and the
-  cases beyond the suite, as `go test -v` lists them one level under the
-  test), 304 subtests at every depth below the test; failed 0; skipped 0;
-  73 s (authority f6b11135). At authority 310a5954 it passes 337 subtests at
-  every depth, including "a module page is installed by composition; its roles
-  decide who is listed for it and who may use it" and "consent covers what a
-  role reaches through the solution". The harness seeds the two owned
-  solutions of the installation-resources case at the surface the suite
-  redelivers (the store they bind, their roles and owned scopes), so that
-  redelivery asks nothing new of their consent; a fixture module declaring
-  `installation_role: none` is installed holding none. The section below
-  carries no red line from this run.
+  - At authority `383955f6b6ef`: the whole package passed with the claim
+    checked (`conformance: claimed and ran [core installations access]`): 237
+    cases one level under the suite test (the shared suite, the artifact,
+    solution-principal and access entry points, and the cases beyond the
+    suite), 572 subtests at every depth, failed 0, and one subtest skipped by
+    the suite: the owner-alone leg of H11, which is **not proven** here
+    ([access grants](#access-grants)). 271 s.
+  - At authority `7d5e322fb126`, the revision `go.mod` pins now: the whole
+    package passed with the claim checked (`conformance: claimed and ran [core
+    installations access]`): 241 cases one level under the suite test, 598
+    subtests at every depth, failed 0. Three subtests are skipped by the
+    suite: the two profiles this host does not claim (`audit` and
+    `notifications`, one case each, reported as not run) and the owner-alone
+    leg of H11, which is **not proven** here ([access grants](#access-grants)).
+    The three unattended-work cases that were red at this pin now run and
+    pass: "a synthetic identity is minted only as configured, never signs in,
+    and is journaled as synthetic" (`core`), "an agent is capped by what its
+    tools declare, enforced at Issue and at Check" and "a suspended
+    organisation, agent, synthetic identity and minter stop unattended work
+    at Issue, at Check and at a hop; lifting restores" (`installations`)
+    ([synthetic identities and agent bounds](#synthetic-identities-and-agent-bounds)).
+    293 s.
+  - Same pin, same day, after the case beyond the suite that mints an
+    installed content-read context and holds that the access core refuses it
+    ([access grants](#access-grants)): the whole package passed with the claim
+    checked (`conformance: claimed and ran [core installations access]`),
+    failed 0, and the same three subtests skipped by the suite. The
+    owner-alone leg of H11 is still **not proven** here. 281 s.
+  - Same pin, same day, with migration 86 (a team membership row moves the
+    person's revision alone) and the team cases beyond the suite that hold it
+    ([teams](#teams-and-teams-fed-by-identity-provider-groups)): the whole
+    package passed with the claim checked (`conformance: claimed and ran [core
+    installations access]`): 247 cases one level under the suite test, 605
+    subtests at every depth, failed 0, and the same three subtests skipped by
+    the suite. The owner-alone leg of H11 is still **not proven** here. 302 s.
 - The core's store contract (`authority-core/go/storetest`) runs against this
   Postgres store in `pkg/infra/postgres_authority_core_test.go`.
 - The core's own decisions are unit tested in `codefly-dev/authority`.
@@ -807,13 +1340,21 @@ Person/team role assignment remains a separate explicit operation.
 The native SQL gate `TestCanonicalSolutionActivationFencesAcknowledgedPrerequisites`
 checks the final transaction after ACK against module revoke/redelivery and
 solution revoke, plus durable failure/retry/cancellation and wrong-attempt read
-projection. `TestCanonicalCombinedInstallQueueThroughRuntime` additionally takes
-`INSTALL_RECEIVER_BINARY`, built from the maintained solution runtime, and drives
-the combined review/install through real SQL, private HTTP claim/finish, Accounts
-Check and the runtime's `Serve` receiver. It covers refusal/recovery, retry,
-four separately consented supporting modules, late ACK awaiting current-person continuation, active replay, postactivation
-setup refusal and shared-module preservation. Its HTTP sender uses the gateway
-wire contract; deployed gateway/browser verification is separate.
+projection. `TestCanonicalCombinedInstallQueueThroughRuntime` additionally
+builds a receiver on the maintained solution runtime
+(`code/pkg/adapters/testdata/install-receiver`, a module of its own that pins
+the runtime; `INSTALL_RECEIVER_BINARY` names one built elsewhere instead) and
+drives the combined review/install through real SQL, private HTTP claim/finish,
+Accounts Check and the runtime's `Serve` receiver. It covers refusal/recovery,
+retry, four supporting modules reused on the installations composition holds
+for them, late ACK awaiting current-person continuation, active replay,
+postactivation setup refusal, a person's refused uninstall of a module, a
+review outdated by a module's redelivery and shared-module preservation across
+a new release. Its HTTP sender uses the gateway wire contract; deployed
+gateway/browser verification is separate. It runs with the package's tests and
+fails on authority-core v0.5.0, whose install-step verification holds no key
+for a host that supplies typed verification keys (the test's comment has the
+line).
 
 The existing shared single-target `Install` entry uses the same durable plan,
 queue and activation fence. It preserves the original caller, organization,

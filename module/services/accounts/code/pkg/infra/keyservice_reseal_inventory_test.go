@@ -90,6 +90,7 @@ var prefixConstants = map[string]string{
 	"datasourceWebhookSecretPurposePrefix":   "DatasourceWebhookSecretPurpose",
 	"orgIdentityProviderSecretPurposePrefix": "OrgIdentityProviderSecretPurpose",
 	"connectorSecretPurposePrefix":           "ConnectorSecretPurpose",
+	"workContextSigningKeyPurposePrefix":     "WorkContextSigningKeyPurpose",
 }
 
 func TestResealCoversEveryDeclaredPurpose(t *testing.T) {
@@ -105,6 +106,7 @@ func TestResealCoversEveryDeclaredPurpose(t *testing.T) {
 		"DatasourceWebhookSecretPurpose":   "datasource_sources.webhook_secret_ref",
 		"OrgIdentityProviderSecretPurpose": "org_identity_providers.client_secret_ref",
 		"ConnectorSecretPurpose":           "connector_credentials.secret_encrypted",
+		"WorkContextSigningKeyPurpose":     "work_context_signing_keys.private_key_sealed",
 	}
 
 	for purpose, where := range declaredPurposes(t) {
@@ -139,5 +141,5 @@ func TestEnvelopedColumnsAreDistinct(t *testing.T) {
 		seen[key] = true
 		require.NotNil(t, column.purpose, "%s has no purpose", key)
 	}
-	require.Len(t, envelopedColumns, 9)
+	require.Len(t, envelopedColumns, 10)
 }

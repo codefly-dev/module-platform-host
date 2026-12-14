@@ -350,6 +350,16 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	}
 	cipher := keys.Cipher
 	service.SetHasher(cipher)
+	// The Work Context key ring: a key version a rotation creates is sealed
+	// by the key service, and the rotation runs on a timer as the
+	// `key-service` group states it (work_context_keys.go).
+	workContextKeys, err := configuredWorkContextKeyRotation()
+	if err != nil {
+		return nil, err
+	}
+	service.SetWorkContextKeyCustody(business.WorkContextKeyCustody{
+		Cipher: cipher, Prepublication: workContextKeys.prepublication, Retention: workContextKeys.retention,
+	})
 	service.SetMFASecretCipher(cipher)
 	service.SetOrgIdentityProviderCipher(cipher)
 	service.SetConnectorCipher(cipher)
@@ -573,6 +583,14 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("configure solution host binding reconciler: %w", err)
 	}
+
+	// What this host states of enforcement profiles and declared freshness,
+	// read before the authority core is built from it (NewGrpServer).
+	authorityEnforcement, err := configuredAuthorityEnforcement()
+	if err != nil {
+		return nil, fmt.Errorf("configure authority enforcement: %w", err)
+	}
+	service.SetAuthorityEnforcement(authorityEnforcement)
 
 	// A narrowing of authority (removing a member, revoking a grant,
 	// uninstalling, closing a withdrawn target) applies directly, recorded in
@@ -1264,6 +1282,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		return nil, fmt.Errorf("register retention metrics: %w", err)
 	}
 	retentionCtx, retentionCancel := context.WithCancel(ctx)
+	go keepWorkContextKeyring(retentionCtx, service, workContextKeys)
 	go func() {
 		rw := wool.Get(retentionCtx).In("retention")
 		runRetention := func() { runScheduledRetention(retentionCtx, service, retentionMetrics) }
@@ -2182,6 +2201,19 @@ func configuredSolutionHostBindingReconciler(
 	return reconciler, nil
 }
 
+// configuredAuthorityEnforcement reads, from the federation group, the three
+// things this host states of how delivered modules are protected: which
+// modules it permits the in-process enforcement profile (none when empty),
+// its ceiling on a method's declared freshness (the core's default of 60s
+// when empty), and whether a delivery that serves methods must name a profile
+// (not required when empty). A value that does not read fails the boot.
+func configuredAuthorityEnforcement() (business.AuthorityEnforcement, error) {
+	return business.ParseAuthorityEnforcement(
+		workspaceEnv("federation", "AUTHORITY_IN_PROCESS_MODULES"),
+		workspaceEnv("federation", "AUTHORITY_MAX_FRESHNESS"),
+		workspaceEnv("federation", "AUTHORITY_REQUIRE_ENFORCEMENT"))
+}
+
 func workspaceEnv(configuration, key string) string {
 	if value, err := codefly.For(codefly.Context()).WorkspaceValue(configuration, key); err == nil && value != "" {
 		return value
@@ -2426,11 +2458,15 @@ func discoverOIDCValidator(provider string, defaultAudienceToClientID bool) (val
 	}
 
 	cfg := oidc.Config{
-		ProviderName:  provider,
-		Issuer:        expectedIssuer,
-		JWKSURL:       jwksURL,
-		Audience:      identityEnv("IDENTITY_AUDIENCE"),
-		OrgClaim:      identityEnvOrDefault("IDENTITY_ORG_CLAIM", "organization_id"),
+		ProviderName: provider,
+		Issuer:       expectedIssuer,
+		JWKSURL:      jwksURL,
+		Audience:     identityEnv("IDENTITY_AUDIENCE"),
+		OrgClaim:     identityEnvOrDefault("IDENTITY_ORG_CLAIM", "organization_id"),
+		// The claim a person's groups are read from at sign-in, to feed the
+		// teams an organisation mapped to them (IDENTITY_GROUP_CLAIM, which
+		// the header-jwt mode reads for its group gate).
+		GroupsClaim:   identityEnvOrDefault("IDENTITY_GROUP_CLAIM", oidc.DefaultGroupsClaim),
 		ClientIDClaim: identityEnv("IDENTITY_CLIENT_ID_CLAIM"),
 		ClientID:      clientID,
 		// Providers that return the verified profile in the token response

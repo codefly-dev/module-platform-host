@@ -36,6 +36,12 @@ var authorityEvents = map[domain.EventKind]struct {
 	domain.ResourceAttached:             {EventAuthorityResourceAttached, "installation"},
 	domain.ResourceDetached:             {EventAuthorityResourceDetached, "installation"},
 	domain.ResourceTransferred:          {EventAuthorityResourceTransferred, "installation"},
+	domain.SuspensionPlaced:             {EventAuthoritySuspensionPlaced, "suspension"},
+	domain.SuspensionLifted:             {EventAuthoritySuspensionLifted, "suspension"},
+	// The group feed (identity_provider_groups.go): a person's teams moved
+	// with their verified groups, and an organisation's baseline moved.
+	authority.GroupTeamsApplied: {EventTeamIdentityProviderGroupsApplied, "user"},
+	authority.GroupsRebaselined: {EventTeamIdentityProviderGroupsRebaselined, "organization"},
 }
 
 // boundTx is the core's transaction as this host's store opened it: the
@@ -46,7 +52,7 @@ type boundTx interface{ Context() context.Context }
 // makes it. The record is platform-scoped, the organization named in the
 // payload: the core's transaction is the control plane's, which writes no
 // tenant fan-out, and the core decides across organizations.
-func (s *Service) journalAuthority(_ context.Context, tx authority.Tx, e domain.Event) error {
+func (s *Service) journalAuthority(ctx context.Context, tx authority.Tx, e domain.Event) error {
 	mapped, recorded := authorityEvents[e.Kind]
 	if !recorded {
 		return nil
@@ -59,8 +65,17 @@ func (s *Service) journalAuthority(_ context.Context, tx authority.Tx, e domain.
 	if err != nil {
 		return err
 	}
+	if e.Kind == authority.GroupTeamsApplied {
+		payload = identityProviderGroupsAppliedPayload(ctx, e)
+	}
 	actorID, actorType := authorityActor(e.Actor)
-	if err := s.emitTx(bound.Context(), actorID, actorType, mapped.event, mapped.resource, e.Subject, "", payload); err != nil {
+	resourceID := e.Subject
+	if mapped.resource == "suspension" {
+		// The record is the suspension's: its subject (a person, an
+		// organization, an agent or an installation) is named in the payload.
+		resourceID = e.Detail["suspension"]
+	}
+	if err := s.emitTx(bound.Context(), actorID, actorType, mapped.event, mapped.resource, resourceID, "", payload); err != nil {
 		return fmt.Errorf("record %s: %w", mapped.event, err)
 	}
 	return nil
@@ -134,9 +149,25 @@ func (s *Service) recordAuthorityIssue(ctx context.Context, d authority.Decision
 		// Installation and client principals may themselves be UUIDs.
 		payload["actor"] = d.Actor
 	}
+	markSynthetic(payload, d)
 	return s.store.WithOrgTx(ctx, d.Organization, func(ctx context.Context) error {
 		return s.emitTx(ctx, actorID, actorType, event, "work_context", d.Task, d.Organization, payload)
 	})
+}
+
+// markSynthetic marks the row of a decision made for a synthetic identity
+// (its mint, and every issue and refusal on a capability descending from
+// one), naming the module whose workload asked for the mint when the decision
+// is the mint's: these rows are told apart from a person's by the mark, never
+// by the shape of an id.
+func markSynthetic(payload map[string]any, d authority.Decision) {
+	if !d.Synthetic {
+		return
+	}
+	payload["synthetic"] = true
+	if d.Minter != "" {
+		payload["minter"] = d.Minter
+	}
 }
 
 // ErrAuthorityDecisionUnrecorded reports an admitted issue this host's
@@ -203,6 +234,7 @@ func (s *Service) recordAuthorityDecision(ctx context.Context, d authority.Decis
 	if d.Advisory {
 		payload["advisory"] = true
 	}
+	markSynthetic(payload, d)
 	organization, actorID, actorType := d.Organization, "", ActorTypeSystem
 	if _, err := uuid.Parse(organization); err != nil || d.Claimed {
 		// Filed under no tenant: the organization is a claim, or none of
@@ -253,4 +285,16 @@ type HopRefusal struct {
 func (s *Service) RecordHopRefusal(ctx context.Context, r HopRefusal) {
 	_ = s.recordAuthorityDecision(ctx, authority.Decision{Kind: DecisionHopForward, Outcome: authority.Refused, Code: r.Code, Reason: r.Reason,
 		Organization: r.Organization, Owner: r.Owner, Actor: r.Actor, Audience: r.Module, Binding: r.Binding, Method: r.Method, Task: r.Task, Claimed: r.Claimed})
+}
+
+// identityProviderGroupsAppliedPayload is the record of one application of a
+// person's verified groups that moved their teams: who, where, the groups the
+// answer named (from the application's context; the core's event carries the
+// teams alone) and the teams joined and left.
+func identityProviderGroupsAppliedPayload(ctx context.Context, e domain.Event) map[string]any {
+	payload := map[string]any{"user_id": e.Subject, "organization": e.Organization, "added": e.Detail["joined"], "removed": e.Detail["left"]}
+	if groups, ok := appliedIdentityProviderGroups(ctx); ok {
+		payload["groups"] = strings.Join(groups, ",")
+	}
+	return payload
 }

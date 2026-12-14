@@ -2,9 +2,16 @@
 # The hosted CI runner is Linux x64. Keep the release and archive digest paired.
 set -euo pipefail
 
-version="${CODEFLY_VERSION:-0.1.267}"
+version="${CODEFLY_VERSION:-0.1.272}"
 source_revision=""
 case "${version}" in
+  0.1.272)
+    # cli#1466: `codefly ci run --test-timeout`, which the test phase needs to
+    # give the host conformance suite more than the Go agent's thirty minutes.
+    # Built with Go 1.27.5 (cli#1467). Linux amd64 archive digest from the
+    # release's checksums.txt; the downloaded archive hashes to the same value.
+    checksum=07d74e3a4aa5146528bc5a6171fe4593bd86ce87a8dd9887fc02bfcc49b2b57b
+    ;;
   0.1.267)
     # Core v0.20.5 fixes native service port handoff on macOS.
     checksum=4d3ea69d2d433153106eacc5a3ed02adf5eb382e0b7cd6ccd080a140a82f66e1

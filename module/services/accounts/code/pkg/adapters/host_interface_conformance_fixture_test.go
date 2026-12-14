@@ -83,6 +83,9 @@ type conformanceSolution struct {
 	// governance are the scopes that govern the solution's sources, as core's
 	// signed manifest carries them ("<kind>:<action>").
 	governance []string
+	// enforcement is the enforcement profile the delivery names; empty names
+	// none.
+	enforcement string
 }
 
 // deliverSolution delivers s as the CLI does: core's manifest signed with the
@@ -102,7 +105,7 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 	sum := sha256.Sum256(raw)
 	// A solution receives owner-selected scopes, so it declares owner-aware checking.
 	document := &compositionv1.AuthorityManifestV1{Module: s.alias, Generation: s.generation, CoreManifestDigest: "sha256:" + hex.EncodeToString(sum[:]),
-		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: domain.SolutionRole}
+		ScopeCeilings: s.ceilings, Methods: s.methods, OwnerAware: true, InstallationRole: domain.SolutionRole, Enforcement: s.enforcement}
 	for _, edge := range s.edges {
 		document.EdgeDependencies = append(document.EdgeDependencies, &compositionv1.EdgeDependencyV1{Module: edge.Module, Presence: edge.Presence})
 	}
@@ -158,6 +161,8 @@ type conformanceModule struct {
 	// sharedKinds are the served kinds it declares unowned.
 	ownerUnaware bool
 	sharedKinds  []string
+	// dependencies are the service dependencies core's manifest declares.
+	dependencies []solutionhost.ServiceDependency
 }
 
 // deliverModule delivers m as the CLI does: core's manifest signed with the
@@ -179,7 +184,8 @@ func tryDeliverModule(t *testing.T, ctx context.Context, conn grpc.ClientConnInt
 	}
 	manifest := &solutionhost.ModuleManifest{Schema: solutionhost.SchemaModuleManifestV1, Binding: m.alias, Alias: m.alias, Kind: solutionhost.KindModule, Generation: generation,
 		Host: solutionhost.HostTarget{Coordinate: "conformance-host", Domain: "acme"}, Release: solutionhost.Release{Publisher: "conformance", Name: m.alias, Version: version},
-		Workloads: []solutionhost.Workload{{Service: m.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: m.alias, Bindings: m.bindings, InstallationRole: m.installationRole},
+		Workloads: []solutionhost.Workload{{Service: m.alias, Container: "app"}}, Authority: &solutionhost.Authority{Principal: m.alias, Bindings: m.bindings, InstallationRole: m.installationRole,
+			ServiceDependencies: m.dependencies},
 		Frontend: m.page}
 	for _, ceiling := range m.ceilings {
 		manifest.Authority.ResourceKinds = append(manifest.Authority.ResourceKinds, ceiling.GetResourceKind())

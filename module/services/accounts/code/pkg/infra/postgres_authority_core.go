@@ -305,10 +305,22 @@ type moduleDocument struct {
 	// declaration, so a store that dropped them would leave every approved
 	// target governing no source.
 	SourceGovernance []storedScope `json:"source_governance,omitempty"`
+	// Dependencies are the service dependencies the module declares
+	// (domain.Module.Dependencies), in the order it declares them. Kept with
+	// the delivered and the approved declaration alike: a store that dropped
+	// them would keep an approved declaration that grants no dependency.
+	Dependencies []storedDependency `json:"dependencies,omitempty"`
 	// Source is the digest of the signed documents the declaration was read
 	// from (domain.Module.Source): whether reading it again is a re-read of
 	// that delivery or another delivery at the same generation.
 	Source string `json:"source,omitempty"`
+	// Enforcement is the enforcement profile the declaration names
+	// (domain.Module.Enforcement). Kept with the delivered declaration, so a
+	// restart turns no module in-process and drops no profile, and with the
+	// approved one, so what an installation approved reads back as approved.
+	// Omitted when empty: a declaration kept before the field existed names
+	// none, and reads back so.
+	Enforcement string `json:"enforcement,omitempty"`
 }
 
 type storedScope struct {
@@ -325,9 +337,22 @@ type storedBinding struct {
 	Lookup   []storedScope `json:"lookup,omitempty"`
 }
 
+type storedDependency struct {
+	Method  string        `json:"method"`
+	Binding string        `json:"binding"`
+	Scopes  []storedScope `json:"scopes,omitempty"`
+}
+
 type storedMethod struct {
 	Requires         []storedScope `json:"requires,omitempty"`
 	AnyCheckedCaller bool          `json:"any_checked_caller,omitempty"`
+	// FreshnessSeconds is the method's declared freshness
+	// (domain.MethodPolicy.FreshnessSeconds): on the approved declaration it
+	// is what an administrator approved, which is what a check is answered
+	// (authority.Service.ReusableFor). A store that dropped it would answer
+	// every method as declaring none. Omitted when zero, as a declaration
+	// kept before the field existed reads.
+	FreshnessSeconds uint32 `json:"freshness_seconds,omitempty"`
 }
 
 func storeScopes(in []*basev1.WorkScopeV1) []storedScope {
@@ -368,7 +393,7 @@ func mapRoleScopes[A, B any](in map[string]map[string][]A, convert func([]A) []B
 func encodeModule(m domain.Module) ([]byte, error) {
 	doc := moduleDocument{ResourceKinds: storeScopes(m.ResourceKinds), OwnerAware: m.OwnerAware, HasRoles: m.Roles != nil, HasMethods: m.Methods != nil,
 		InstallationRole: m.InstallationRole, EdgeDependencies: m.EdgeDependencies, SharedKinds: m.SharedKinds,
-		SourceGovernance: storeScopes(m.SourceGovernance), Source: m.Source}
+		SourceGovernance: storeScopes(m.SourceGovernance), Source: m.Source, Enforcement: m.Enforcement}
 	doc.AudienceRoles = mapRoleScopes(m.AudienceRoles, storeScopes)
 	doc.Through = mapRoleScopes(m.Through, storeScopes)
 	if len(m.Bindings) > 0 {
@@ -392,8 +417,11 @@ func encodeModule(m domain.Module) ([]byte, error) {
 	if len(m.Methods) > 0 {
 		doc.Methods = map[string]storedMethod{}
 		for method, p := range m.Methods {
-			doc.Methods[method] = storedMethod{Requires: storeScopes(p.Requires), AnyCheckedCaller: p.AnyCheckedCaller}
+			doc.Methods[method] = storedMethod{Requires: storeScopes(p.Requires), AnyCheckedCaller: p.AnyCheckedCaller, FreshnessSeconds: p.FreshnessSeconds}
 		}
+	}
+	for _, d := range m.Dependencies {
+		doc.Dependencies = append(doc.Dependencies, storedDependency{Method: d.Method, Binding: d.Binding, Scopes: storeScopes(d.Scopes)})
 	}
 	return json.Marshal(doc)
 }
@@ -405,9 +433,13 @@ func decodeModule(m *domain.Module, raw []byte) error {
 	}
 	m.ResourceKinds, m.OwnerAware = loadScopes(doc.ResourceKinds), doc.OwnerAware
 	m.InstallationRole, m.EdgeDependencies, m.SharedKinds = doc.InstallationRole, doc.EdgeDependencies, doc.SharedKinds
-	m.SourceGovernance, m.Source = loadScopes(doc.SourceGovernance), doc.Source
+	m.SourceGovernance, m.Source, m.Enforcement = loadScopes(doc.SourceGovernance), doc.Source, doc.Enforcement
 	m.AudienceRoles = mapRoleScopes(doc.AudienceRoles, loadScopes)
 	m.Through = mapRoleScopes(doc.Through, loadScopes)
+	m.Dependencies = nil
+	for _, d := range doc.Dependencies {
+		m.Dependencies = append(m.Dependencies, domain.ServiceDependency{Method: d.Method, Binding: d.Binding, Scopes: loadScopes(d.Scopes)})
+	}
 	m.Bindings = map[string]domain.Binding{}
 	for id, b := range doc.Bindings {
 		m.Bindings[id] = domain.Binding{ID: id, Audience: b.Audience, InvokeScopes: loadScopes(b.Invoke), HeadlessScopes: loadScopes(b.Headless), LookupScopes: loadScopes(b.Lookup)}
@@ -425,7 +457,7 @@ func decodeModule(m *domain.Module, raw []byte) error {
 	if doc.HasMethods || len(doc.Methods) > 0 {
 		m.Methods = map[string]domain.MethodPolicy{}
 		for method, p := range doc.Methods {
-			m.Methods[method] = domain.MethodPolicy{Requires: loadScopes(p.Requires), AnyCheckedCaller: p.AnyCheckedCaller}
+			m.Methods[method] = domain.MethodPolicy{Requires: loadScopes(p.Requires), AnyCheckedCaller: p.AnyCheckedCaller, FreshnessSeconds: p.FreshnessSeconds}
 		}
 	}
 	return nil
@@ -1017,6 +1049,9 @@ func (t coreTx) RoleGrants(installationID string) ([]domain.RoleGrant, error) {
 
 func (t coreTx) PutRoleGrant(g domain.RoleGrant) error {
 	if err := t.mustWrite(); err != nil {
+		return err
+	}
+	if err := t.syntheticGrantStands(g); err != nil {
 		return err
 	}
 	_, err := t.q.Exec(t.ctx, `

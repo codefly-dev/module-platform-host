@@ -69,6 +69,14 @@ const (
 	// AuthorityServiceGetDelegationProcedure is the fully-qualified name of the AuthorityService's
 	// GetDelegation RPC.
 	AuthorityServiceGetDelegationProcedure = "/host.authority.v1.AuthorityService/GetDelegation"
+	// AuthorityServiceSuspendProcedure is the fully-qualified name of the AuthorityService's Suspend
+	// RPC.
+	AuthorityServiceSuspendProcedure = "/host.authority.v1.AuthorityService/Suspend"
+	// AuthorityServiceResumeProcedure is the fully-qualified name of the AuthorityService's Resume RPC.
+	AuthorityServiceResumeProcedure = "/host.authority.v1.AuthorityService/Resume"
+	// AuthorityServiceListSuspensionsProcedure is the fully-qualified name of the AuthorityService's
+	// ListSuspensions RPC.
+	AuthorityServiceListSuspensionsProcedure = "/host.authority.v1.AuthorityService/ListSuspensions"
 )
 
 // AuthorityServiceClient is a client for the host.authority.v1.AuthorityService service.
@@ -176,13 +184,50 @@ type AuthorityServiceClient interface {
 	// Delegate records a signed-in person's grant to a module (the caller's
 	// bearer is the person); Issue with a delegation acts on it.
 	Delegate(context.Context, *connect.Request[v1.DelegateRequest]) (*connect.Response[v1.Delegation], error)
-	// RevokeDelegation ends a delegation; the next Issue from it is refused.
+	// RevokeDelegation ends a delegation; the next Issue from it is refused, and
+	// so is the next Check of every capability issued under it and of every
+	// child derived from one. Nothing else in the organisation is invalidated:
+	// the organisation's authorization revision does not move.
 	RevokeDelegation(context.Context, *connect.Request[v1.RevokeDelegationRequest]) (*connect.Response[v1.RevokeDelegationResponse], error)
 	// GetDelegation reads one delegation for the module it is granted to (by its
 	// workload credential) or for its grantor (by the caller's bearer): whether it
 	// still stands. Work that outlives the capability that started it asks this
 	// between issues, so a revoke stops it even when it calls no other module.
 	GetDelegation(context.Context, *connect.Request[v1.GetDelegationRequest]) (*connect.Response[v1.Delegation], error)
+	// Suspend is the kill switch: it stops a person, an organisation, an agent
+	// (optionally one release of it) or an installation, by name, until Resume
+	// lifts it. While it stands, Issue signs nothing for the subject and Check
+	// admits no capability that names it, each refused PermissionDenied with a
+	// reason that starts "suspended: " and names the subject and the
+	// suspension, never why it was placed. Nothing the subject holds is
+	// removed, so Resume restores it.
+	//
+	// The caller's bearer is a signed-in person. An administrator of an
+	// organisation suspends its own subjects: a member, an installation, an
+	// agent installed there. An organisation is suspended by the host's
+	// operator alone, who is not a caller of this interface and acts through
+	// the host's own operator surface; asked here, it is PermissionDenied.
+	// Nobody suspends themselves, and one administrator does not suspend
+	// another: an administrator is the host operator's to suspend. A subject of
+	// another organisation is NotFound and a subject already suspended there is
+	// FailedPrecondition. A caller who is suspended, or whose organisation is,
+	// is refused as suspended, here and at every other call made on their
+	// session. A reason is required. The change is written to the host's
+	// journal with who placed it, when and why, in the same transaction; a
+	// suspension is never deleted.
+	Suspend(context.Context, *connect.Request[v1.SuspendRequest]) (*connect.Response[v1.SuspendResponse], error)
+	// Resume lifts the standing suspension of the subject named and restores
+	// what it stopped, capabilities issued before it and not yet expired
+	// included. Its organisation's administrator may, unless the host's
+	// operator placed it: only the host lifts that (PermissionDenied). A
+	// subject that is not suspended is NotFound, "nothing was resumed". The
+	// record is kept, with who lifted it, when and why, and the lift is
+	// journaled as the suspension was.
+	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)
+	// ListSuspensions is the history of an organisation's kill switches for one
+	// of its administrators, oldest first, lifted ones included: who stopped
+	// what, when and why, and who lifted it.
+	ListSuspensions(context.Context, *connect.Request[v1.ListSuspensionsRequest]) (*connect.Response[v1.ListSuspensionsResponse], error)
 }
 
 // NewAuthorityServiceClient constructs a client for the host.authority.v1.AuthorityService service.
@@ -262,6 +307,24 @@ func NewAuthorityServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(authorityServiceMethods.ByName("GetDelegation")),
 			connect.WithClientOptions(opts...),
 		),
+		suspend: connect.NewClient[v1.SuspendRequest, v1.SuspendResponse](
+			httpClient,
+			baseURL+AuthorityServiceSuspendProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("Suspend")),
+			connect.WithClientOptions(opts...),
+		),
+		resume: connect.NewClient[v1.ResumeRequest, v1.ResumeResponse](
+			httpClient,
+			baseURL+AuthorityServiceResumeProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("Resume")),
+			connect.WithClientOptions(opts...),
+		),
+		listSuspensions: connect.NewClient[v1.ListSuspensionsRequest, v1.ListSuspensionsResponse](
+			httpClient,
+			baseURL+AuthorityServiceListSuspensionsProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("ListSuspensions")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -278,6 +341,9 @@ type authorityServiceClient struct {
 	delegate             *connect.Client[v1.DelegateRequest, v1.Delegation]
 	revokeDelegation     *connect.Client[v1.RevokeDelegationRequest, v1.RevokeDelegationResponse]
 	getDelegation        *connect.Client[v1.GetDelegationRequest, v1.Delegation]
+	suspend              *connect.Client[v1.SuspendRequest, v1.SuspendResponse]
+	resume               *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
+	listSuspensions      *connect.Client[v1.ListSuspensionsRequest, v1.ListSuspensionsResponse]
 }
 
 // Issue calls host.authority.v1.AuthorityService.Issue.
@@ -333,6 +399,21 @@ func (c *authorityServiceClient) RevokeDelegation(ctx context.Context, req *conn
 // GetDelegation calls host.authority.v1.AuthorityService.GetDelegation.
 func (c *authorityServiceClient) GetDelegation(ctx context.Context, req *connect.Request[v1.GetDelegationRequest]) (*connect.Response[v1.Delegation], error) {
 	return c.getDelegation.CallUnary(ctx, req)
+}
+
+// Suspend calls host.authority.v1.AuthorityService.Suspend.
+func (c *authorityServiceClient) Suspend(ctx context.Context, req *connect.Request[v1.SuspendRequest]) (*connect.Response[v1.SuspendResponse], error) {
+	return c.suspend.CallUnary(ctx, req)
+}
+
+// Resume calls host.authority.v1.AuthorityService.Resume.
+func (c *authorityServiceClient) Resume(ctx context.Context, req *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error) {
+	return c.resume.CallUnary(ctx, req)
+}
+
+// ListSuspensions calls host.authority.v1.AuthorityService.ListSuspensions.
+func (c *authorityServiceClient) ListSuspensions(ctx context.Context, req *connect.Request[v1.ListSuspensionsRequest]) (*connect.Response[v1.ListSuspensionsResponse], error) {
+	return c.listSuspensions.CallUnary(ctx, req)
 }
 
 // AuthorityServiceHandler is an implementation of the host.authority.v1.AuthorityService service.
@@ -440,13 +521,50 @@ type AuthorityServiceHandler interface {
 	// Delegate records a signed-in person's grant to a module (the caller's
 	// bearer is the person); Issue with a delegation acts on it.
 	Delegate(context.Context, *connect.Request[v1.DelegateRequest]) (*connect.Response[v1.Delegation], error)
-	// RevokeDelegation ends a delegation; the next Issue from it is refused.
+	// RevokeDelegation ends a delegation; the next Issue from it is refused, and
+	// so is the next Check of every capability issued under it and of every
+	// child derived from one. Nothing else in the organisation is invalidated:
+	// the organisation's authorization revision does not move.
 	RevokeDelegation(context.Context, *connect.Request[v1.RevokeDelegationRequest]) (*connect.Response[v1.RevokeDelegationResponse], error)
 	// GetDelegation reads one delegation for the module it is granted to (by its
 	// workload credential) or for its grantor (by the caller's bearer): whether it
 	// still stands. Work that outlives the capability that started it asks this
 	// between issues, so a revoke stops it even when it calls no other module.
 	GetDelegation(context.Context, *connect.Request[v1.GetDelegationRequest]) (*connect.Response[v1.Delegation], error)
+	// Suspend is the kill switch: it stops a person, an organisation, an agent
+	// (optionally one release of it) or an installation, by name, until Resume
+	// lifts it. While it stands, Issue signs nothing for the subject and Check
+	// admits no capability that names it, each refused PermissionDenied with a
+	// reason that starts "suspended: " and names the subject and the
+	// suspension, never why it was placed. Nothing the subject holds is
+	// removed, so Resume restores it.
+	//
+	// The caller's bearer is a signed-in person. An administrator of an
+	// organisation suspends its own subjects: a member, an installation, an
+	// agent installed there. An organisation is suspended by the host's
+	// operator alone, who is not a caller of this interface and acts through
+	// the host's own operator surface; asked here, it is PermissionDenied.
+	// Nobody suspends themselves, and one administrator does not suspend
+	// another: an administrator is the host operator's to suspend. A subject of
+	// another organisation is NotFound and a subject already suspended there is
+	// FailedPrecondition. A caller who is suspended, or whose organisation is,
+	// is refused as suspended, here and at every other call made on their
+	// session. A reason is required. The change is written to the host's
+	// journal with who placed it, when and why, in the same transaction; a
+	// suspension is never deleted.
+	Suspend(context.Context, *connect.Request[v1.SuspendRequest]) (*connect.Response[v1.SuspendResponse], error)
+	// Resume lifts the standing suspension of the subject named and restores
+	// what it stopped, capabilities issued before it and not yet expired
+	// included. Its organisation's administrator may, unless the host's
+	// operator placed it: only the host lifts that (PermissionDenied). A
+	// subject that is not suspended is NotFound, "nothing was resumed". The
+	// record is kept, with who lifted it, when and why, and the lift is
+	// journaled as the suspension was.
+	Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error)
+	// ListSuspensions is the history of an organisation's kill switches for one
+	// of its administrators, oldest first, lifted ones included: who stopped
+	// what, when and why, and who lifted it.
+	ListSuspensions(context.Context, *connect.Request[v1.ListSuspensionsRequest]) (*connect.Response[v1.ListSuspensionsResponse], error)
 }
 
 // NewAuthorityServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -522,6 +640,24 @@ func NewAuthorityServiceHandler(svc AuthorityServiceHandler, opts ...connect.Han
 		connect.WithSchema(authorityServiceMethods.ByName("GetDelegation")),
 		connect.WithHandlerOptions(opts...),
 	)
+	authorityServiceSuspendHandler := connect.NewUnaryHandler(
+		AuthorityServiceSuspendProcedure,
+		svc.Suspend,
+		connect.WithSchema(authorityServiceMethods.ByName("Suspend")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authorityServiceResumeHandler := connect.NewUnaryHandler(
+		AuthorityServiceResumeProcedure,
+		svc.Resume,
+		connect.WithSchema(authorityServiceMethods.ByName("Resume")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authorityServiceListSuspensionsHandler := connect.NewUnaryHandler(
+		AuthorityServiceListSuspensionsProcedure,
+		svc.ListSuspensions,
+		connect.WithSchema(authorityServiceMethods.ByName("ListSuspensions")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/host.authority.v1.AuthorityService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AuthorityServiceIssueProcedure:
@@ -546,6 +682,12 @@ func NewAuthorityServiceHandler(svc AuthorityServiceHandler, opts ...connect.Han
 			authorityServiceRevokeDelegationHandler.ServeHTTP(w, r)
 		case AuthorityServiceGetDelegationProcedure:
 			authorityServiceGetDelegationHandler.ServeHTTP(w, r)
+		case AuthorityServiceSuspendProcedure:
+			authorityServiceSuspendHandler.ServeHTTP(w, r)
+		case AuthorityServiceResumeProcedure:
+			authorityServiceResumeHandler.ServeHTTP(w, r)
+		case AuthorityServiceListSuspensionsProcedure:
+			authorityServiceListSuspensionsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -597,4 +739,16 @@ func (UnimplementedAuthorityServiceHandler) RevokeDelegation(context.Context, *c
 
 func (UnimplementedAuthorityServiceHandler) GetDelegation(context.Context, *connect.Request[v1.GetDelegationRequest]) (*connect.Response[v1.Delegation], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.GetDelegation is not implemented"))
+}
+
+func (UnimplementedAuthorityServiceHandler) Suspend(context.Context, *connect.Request[v1.SuspendRequest]) (*connect.Response[v1.SuspendResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.Suspend is not implemented"))
+}
+
+func (UnimplementedAuthorityServiceHandler) Resume(context.Context, *connect.Request[v1.ResumeRequest]) (*connect.Response[v1.ResumeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.Resume is not implemented"))
+}
+
+func (UnimplementedAuthorityServiceHandler) ListSuspensions(context.Context, *connect.Request[v1.ListSuspensionsRequest]) (*connect.Response[v1.ListSuspensionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.ListSuspensions is not implemented"))
 }

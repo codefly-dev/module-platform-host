@@ -602,6 +602,15 @@ placement follows no namespace rule. A process on a developer machine may
 relocate the API server and the anchor (`SOLUTION_HOST_LOCAL_CLUSTER`,
 `SOLUTION_HOST_LOCAL_TRUST_ANCHOR`); both are refused in a pod (§8).
 
+Three more keys of the group state how delivered modules are protected. Each
+is read once at boot, and a value that does not read refuses the boot.
+
+| Key | Meaning |
+| --- | --- |
+| `AUTHORITY_IN_PROCESS_MODULES` | the modules, comma-separated by name, permitted the `in-process` enforcement profile. Empty permits none: a delivery naming the profile from a module not listed is refused. |
+| `AUTHORITY_MAX_FRESHNESS` | the longest an enforcer may reuse an admitted `Check` answer, whatever a method declares: a duration in whole seconds, at most `1h`. Empty uses 60s; `0` means none. |
+| `AUTHORITY_REQUIRE_ENFORCEMENT` | `true` refuses a new generation of a module that serves methods and names no enforcement profile. Empty and `false` do not. |
+
 #### The one trust policy
 
 | Policy | What it checks | Where it is usable |

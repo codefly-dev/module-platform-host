@@ -1570,6 +1570,8 @@ func (s *PostgresStore) ClearAll(ctx context.Context) error {
 			// gdpr_requests deliberately does not reference users: a privacy
 			// request outlives its subject, so nothing cascades it away.
 			"DELETE FROM gdpr_requests",
+			// What a fixture applied is gone with the rows it applied.
+			"DELETE FROM fixture_applications",
 			"DELETE FROM role_assignments",
 			"DELETE FROM role_permissions WHERE role_id IN (SELECT id FROM roles WHERE NOT built_in)",
 			"DELETE FROM roles WHERE NOT built_in",

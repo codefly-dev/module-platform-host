@@ -1,7 +1,8 @@
 codefly-dev/service-go	0.0.77	e64f137acdf71cb1b5dfaf0dac1da7700a8d4677
 codefly-dev/service-go	0.0.80	95360ea6af58e3704519bebfd37a408ba633c72c
 codefly-dev/service-go	0.0.78	9f32cc68bb1a7d6504d321f1df0886602fe10218
-codefly-dev/service-go-grpc	0.1.80	22c92e9699f960bf822656d16a2bbb78e41dd9c8
+codefly-dev/service-go	0.0.81	d32500f0a39933c66bb1f7baa9936642b3b75bbd
+codefly-dev/service-go-grpc	0.1.81	b7d3e2301e91d71928dc875a19346c88f44bc64a
 codefly-dev/service-nextjs	0.0.174	f249f8bdeacc42069930ca23a1b5c75c690678db
 codefly-dev/service-postgres	0.0.166	89bc545d995ed4f1856ab772147ba751ed9690ea
 codefly-dev/service-redis	0.0.104	4edcb4143e848d89968af8cf0bf00456a192aa3e

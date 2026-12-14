@@ -569,7 +569,7 @@ All tenant/user rows remain constrained by their forced RLS policies.
 |---|---|
 | select, insert | `audit_events`, `role_permissions`, `usage_events` |
 | select, insert, update | `api_keys`, `delegation_grants`, `entitlement_overrides`, `invitations`, `org_settings`, `organizations`, `principals`, `subscriptions`, `usage_totals`, `webhook_deliveries` |
-| select, insert, delete | `role_assignments`, `roles` |
+| select, insert, delete | `identity_provider_group_teams`, `role_assignments`, `roles` |
 | select, insert, update, delete | `audit_export_configs`, `organization_members`, `team_members`, `teams`, `webhook_subscriptions` |
 | select, insert, update | `onboarding_progress`, `resource_follows`, `sessions`, `users`, `webauthn_ceremonies`, `webauthn_credentials` |
 | select, insert | `gdpr_requests` (accepted by request traffic, transitioned only by the leased privacy worker under the control plane) |
@@ -598,8 +598,8 @@ executable inventory and this table in the same change.
 
 | Scope | Relations | Required database boundary |
 |---|---|---|
-| `global` | `audit_event_types`, `authority_core_approved_modules`, `authority_core_clients`, `authority_core_delegations`, `authority_core_grant_epochs`, `authority_core_installations`, `authority_core_module_revisions`, `authority_core_modules`, `authority_core_owner_aware`, `authority_core_person_epochs`, `authority_core_replay`, `authority_core_role_grants`, `authority_core_role_views`, `authority_core_tombstones`, `bootstrap_state`, `data_retention_policies`, `datasource_credential_budgets`, `email_templates`, `hop_admission_keys`, `hop_admission_proofs`, `identity_providers`, `module_envelopes`, `plan_entitlements`, `plans`, `platform_admins`, `solution_delivery_documents`, `solution_generation_history`, `solution_host_bindings`, `solution_registrations`, `solution_targets` | No RLS; exact grants |
-| `tenant` | `actor_chain_journal`, `actor_chain_revocations`, `api_keys`, `approval_decisions`, `approval_requests`, `audit_event_idempotency`, `audit_events`, `connector_credentials`, `dashboards`, `datasource_account_links`, `datasource_domains`, `datasource_group_bindings`, `datasource_object_manifests`, `codefly_effect_receipts`, `datasource_operation_attempts`, `datasource_oauth_consumed_states`, `datasource_source_operations`, `datasource_sources`, `delegation_grants`, `domain_events`, `entitlement_overrides`, `executable_artifact_approvals`, `github_app_installations`, `github_app_setups`, `installations`, `invitations`, `membership_integrity_findings`, `org_generic_settings`, `org_identity_providers`, `org_key_bindings`, `org_settings`, `organization_activations`, `organization_authorization_revisions`, `organization_members`, `organizations`, `principal_authorization_revisions`, `principals`, `record_shares`, `role_assignments`, `role_permissions`, `roles`, `scope_grants`, `scope_nodes`, `source_delegations`, `source_read_revisions`, `subscriptions`, `team_members`, `team_membership_quarantine`, `teams`, `usage_events`, `usage_totals`, `webhook_deliveries`, `webhook_subscriptions`, `work_context_replay` | Enabled and forced RLS with at least one policy |
+| `global` | `audit_event_types`, `authority_core_access_grants`, `authority_core_access_revisions`, `authority_core_agent_tools`, `authority_core_approved_modules`, `authority_core_clients`, `authority_core_delegations`, `authority_core_grant_epochs`, `authority_core_group_answers`, `authority_core_group_baselines`, `authority_core_installations`, `authority_core_module_revisions`, `authority_core_modules`, `authority_core_owner_aware`, `authority_core_person_epochs`, `authority_core_replay`, `authority_core_role_grants`, `authority_core_role_views`, `authority_core_suspensions`, `authority_core_synthetic_identities`, `authority_core_tombstones`, `bootstrap_state`, `data_retention_policies`, `datasource_credential_budgets`, `email_templates`, `fixture_applications`, `hop_admission_keys`, `hop_admission_proofs`, `host_audit_event_types`, `identity_providers`, `module_envelopes`, `plan_entitlements`, `plans`, `platform_admins`, `solution_delivery_documents`, `solution_generation_history`, `solution_host_bindings`, `solution_registrations`, `solution_targets`, `work_context_signing_keys` | No RLS; exact grants |
+| `tenant` | `actor_chain_journal`, `actor_chain_revocations`, `api_keys`, `approval_decisions`, `approval_requests`, `audit_event_idempotency`, `audit_events`, `codefly_effect_receipts`, `connector_credentials`, `dashboards`, `datasource_account_links`, `datasource_domains`, `datasource_group_bindings`, `datasource_oauth_consumed_states`, `datasource_object_manifests`, `datasource_operation_attempts`, `datasource_source_operations`, `datasource_sources`, `delegation_grants`, `domain_events`, `entitlement_overrides`, `executable_artifact_approvals`, `github_app_installations`, `github_app_setups`, `identity_provider_group_teams`, `installations`, `invitations`, `membership_integrity_findings`, `org_generic_settings`, `org_identity_providers`, `org_key_bindings`, `org_settings`, `organization_activations`, `organization_authorization_revisions`, `organization_members`, `organizations`, `principal_authorization_revisions`, `principals`, `record_shares`, `role_assignments`, `role_permissions`, `roles`, `scope_grants`, `scope_nodes`, `source_delegations`, `source_read_revisions`, `subscriptions`, `team_members`, `team_membership_quarantine`, `teams`, `usage_events`, `usage_totals`, `webhook_deliveries`, `webhook_subscriptions`, `work_context_replay` | Enabled and forced RLS with at least one policy |
 | `user` | `client_authorization_codes`, `gdpr_requests`, `mfa_backup_codes`, `mfa_devices`, `mfa_login_transactions`, `notifications`, `onboarding_progress`, `resource_follows`, `sessions`, `user_consent_events`, `user_consent_preferences`, `user_identities`, `users`, `webauthn_ceremonies`, `webauthn_credentials` | Enabled and forced RLS with at least one policy |
 | `pre_auth` | `waitlist_entries` | Enabled and forced RLS; fail-closed request policy, accessed only by the control-plane role |
 | `job` | `job_messages` | Enabled and forced RLS with at least one policy; no request relation grant — function-only scoped enqueue plus exact job-worker grants |
@@ -1168,6 +1168,17 @@ The hop's admission keys (migration 55) are pinned one per hop instance
 (`hop_admission_keys.instance`, migration 58), and each registration proof's
 nonce is kept in `hop_admission_proofs` until it could no longer be judged
 fresh, so a proof is used once across replicas.
+
+The Work Context signing key ring (migration 87) is
+`work_context_signing_keys`: one row per key the ring ever held, in its state
+(next, current, previous, retired). The control plane selects, inserts and
+updates it and never deletes: a key id names one key for ever, so a row is
+retired, with its sealed private half destroyed, and kept. Request traffic
+has no access. The private half of a key the rotation procedure created is
+an envelope of the key service (`private_key_sealed`), swept by
+`ResealEnvelopes` like every other stored credential; the key the key service
+delivers at start is never copied there (`module/KEY_ROTATION.md`, "The Work
+Context key ring").
 
 ## Control-plane boundary
 

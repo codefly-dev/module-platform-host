@@ -146,14 +146,16 @@ func TestStartupRefusesAWidenedReaderCapability(t *testing.T) {
 	for name, tc := range map[string]struct {
 		widen, restore []string
 		want           string
-		// superuser names an arrangement only a superuser can make.
-		superuser string
+		// as is who makes the arrangement: the store's owner unless named.
+		as func(*testing.T, ...string)
 	}{
+		// Only a role that itself bypasses row-level security may hand that
+		// out, and the store's owner is not one unless it is a superuser.
 		"bypasses row-level security": {
-			widen:     []string{"ALTER ROLE " + login + " BYPASSRLS"},
-			restore:   []string{"ALTER ROLE " + login + " NOBYPASSRLS"},
-			want:      login + " (BYPASSRLS)",
-			superuser: "give a login BYPASSRLS",
+			widen:   []string{"ALTER ROLE " + login + " BYPASSRLS"},
+			restore: []string{"ALTER ROLE " + login + " NOBYPASSRLS"},
+			want:    login + " (BYPASSRLS)",
+			as:      asFixturePrincipal,
 		},
 		"reaches the control-plane role": {
 			widen:   []string{"GRANT app_control_plane TO " + login},
@@ -193,23 +195,42 @@ func TestStartupRefusesAWidenedReaderCapability(t *testing.T) {
 			restore: []string{"REVOKE UPDATE ON public.platform_admins FROM " + login},
 			want:    "UPDATE on table public.platform_admins",
 		},
-		"may read the role catalog": {
-			widen:     []string{"GRANT SELECT ON pg_catalog.pg_authid TO " + login},
-			restore:   []string{"REVOKE SELECT ON pg_catalog.pg_authid FROM " + login},
-			want:      "granted to the login on table pg_catalog.pg_authid",
-			superuser: "grant on the system catalog",
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if tc.superuser != "" {
-				requireSuperuserStoreOwner(t, tc.superuser)
+			arrange := asStoreOwner
+			if tc.as != nil {
+				arrange = tc.as
 			}
-			asStoreOwner(t, tc.widen...)
-			t.Cleanup(func() { asStoreOwner(t, tc.restore...) })
+			arrange(t, tc.widen...)
+			t.Cleanup(func() { arrange(t, tc.restore...) })
 
 			_, err := openWithReaderLogin(t, reader)
 			require.ErrorContains(t, err, "reaches beyond a read-only capability")
 			require.ErrorContains(t, err, tc.want)
 		})
 	}
+
+	// A grant on the system catalog is a superuser's to make, so this one is
+	// arranged by one (superuserGround), on a reader of its own there.
+	t.Run("may read the role catalog", func(t *testing.T) {
+		const login = login + "_catalog"
+		const holds = "SELECT pg_catalog.has_table_privilege($1, 'pg_catalog.pg_authid', 'SELECT')"
+		ground := theSuperuserGround(t)
+		reader, err := ground.createReaderLogin(login, "app_tenant_read")
+		require.NoError(t, err)
+		open := func() error { return ground.open(reader, ground.request, ground.controlPlane) }
+		require.NoError(t, open(), "the reader is read-only before the grant")
+		require.False(t, ground.holds(t, holds, login), "the reader reads the role catalog before it is granted, so a refusal would prove nothing")
+
+		ground.asSuperuser(t, "GRANT SELECT ON pg_catalog.pg_authid TO "+login)
+		t.Cleanup(func() {
+			ground.asSuperuser(t, "REVOKE SELECT ON pg_catalog.pg_authid FROM "+login)
+			require.NoError(t, open(), "the reader is read-only again once the grant is revoked")
+		})
+		require.True(t, ground.holds(t, holds, login), "the grant did not take")
+
+		err = open()
+		require.ErrorContains(t, err, "reaches beyond a read-only capability")
+		require.ErrorContains(t, err, "granted to the login on table pg_catalog.pg_authid")
+	})
 }

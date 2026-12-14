@@ -2,7 +2,6 @@ package adapters
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"slices"
 
@@ -175,9 +174,13 @@ func (s *WorkContextAuthorityServer) resolveWorkContextAuthority(
 func (s *WorkContextAuthorityServer) addressedToCaller(
 	ctx context.Context, encoded string, audiences []string,
 ) (*basev1.WorkContextV1, error) {
+	keys, err := s.verificationKeys(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
 	inspector := &workcontext.Inspector{
 		Issuer: s.issuer,
-		Keys:   map[string]ed25519.PublicKey{s.keyID: s.publicKey},
+		Keys:   keys,
 		Now:    s.now,
 	}
 	addressed := false

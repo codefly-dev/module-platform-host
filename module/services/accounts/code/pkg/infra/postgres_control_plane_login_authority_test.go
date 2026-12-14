@@ -49,14 +49,16 @@ func TestStartupRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T) {
 
 	for name, tc := range map[string]struct {
 		change, restore, want string
-		// superuser names an arrangement only a superuser can make.
-		superuser string
+		// as is who makes the arrangement: the store's owner unless named.
+		as func(*testing.T, ...string)
 	}{
+		// Only a role that itself bypasses row-level security may hand that
+		// out, and the store's owner is not one unless it is a superuser.
 		"bypassrls": {
-			change:    "ALTER ROLE " + login + " BYPASSRLS",
-			restore:   "ALTER ROLE " + login + " NOBYPASSRLS",
-			want:      login + " (BYPASSRLS)",
-			superuser: "give a login BYPASSRLS",
+			change:  "ALTER ROLE " + login + " BYPASSRLS",
+			restore: "ALTER ROLE " + login + " NOBYPASSRLS",
+			want:    login + " (BYPASSRLS)",
+			as:      asFixturePrincipal,
 		},
 		"createdb": {
 			change:  "ALTER ROLE " + login + " CREATEDB",
@@ -77,11 +79,12 @@ func TestStartupRefusesAControlPlaneLoginBeyondItsDeclaredRoles(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if tc.superuser != "" {
-				requireSuperuserStoreOwner(t, tc.superuser)
+			arrange := asStoreOwner
+			if tc.as != nil {
+				arrange = tc.as
 			}
-			asStoreOwner(t, tc.change)
-			t.Cleanup(func() { asStoreOwner(t, tc.restore) })
+			arrange(t, tc.change)
+			t.Cleanup(func() { arrange(t, tc.restore) })
 
 			_, err := openWithControlPlaneLogin(t, control)
 			require.ErrorContains(t, err, fmt.Sprintf("control-plane Postgres login %q reaches beyond the roles the store declares for it", login))

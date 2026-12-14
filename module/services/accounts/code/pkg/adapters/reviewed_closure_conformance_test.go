@@ -37,6 +37,8 @@ type installFaults struct {
 	next    map[string]error
 	member  error
 	blocked map[string]bool
+	// widen is the membership seam's pause (host_interface_membership_seam_test.go).
+	widen func()
 }
 
 // blockComposition refuses the host's composition installs of modules (by
@@ -76,7 +78,11 @@ func (f *installFaults) AddTeamMember(ctx context.Context, teamID, userID, role 
 	if err != nil {
 		return err
 	}
-	return f.PostgresStore.AddTeamMember(ctx, teamID, userID, role)
+	if err := f.PostgresStore.AddTeamMember(ctx, teamID, userID, role); err != nil {
+		return err
+	}
+	f.pauseMembershipChange()
+	return nil
 }
 
 func (f *installFaults) failOnce(targetID string, err error) {

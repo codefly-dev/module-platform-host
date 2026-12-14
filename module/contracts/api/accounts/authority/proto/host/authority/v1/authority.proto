@@ -120,13 +120,50 @@ service AuthorityService {
   // Delegate records a signed-in person's grant to a module (the caller's
   // bearer is the person); Issue with a delegation acts on it.
   rpc Delegate(DelegateRequest) returns (Delegation);
-  // RevokeDelegation ends a delegation; the next Issue from it is refused.
+  // RevokeDelegation ends a delegation; the next Issue from it is refused, and
+  // so is the next Check of every capability issued under it and of every
+  // child derived from one. Nothing else in the organisation is invalidated:
+  // the organisation's authorization revision does not move.
   rpc RevokeDelegation(RevokeDelegationRequest) returns (RevokeDelegationResponse);
   // GetDelegation reads one delegation for the module it is granted to (by its
   // workload credential) or for its grantor (by the caller's bearer): whether it
   // still stands. Work that outlives the capability that started it asks this
   // between issues, so a revoke stops it even when it calls no other module.
   rpc GetDelegation(GetDelegationRequest) returns (Delegation);
+  // Suspend is the kill switch: it stops a person, an organisation, an agent
+  // (optionally one release of it) or an installation, by name, until Resume
+  // lifts it. While it stands, Issue signs nothing for the subject and Check
+  // admits no capability that names it, each refused PermissionDenied with a
+  // reason that starts "suspended: " and names the subject and the
+  // suspension, never why it was placed. Nothing the subject holds is
+  // removed, so Resume restores it.
+  //
+  // The caller's bearer is a signed-in person. An administrator of an
+  // organisation suspends its own subjects: a member, an installation, an
+  // agent installed there. An organisation is suspended by the host's
+  // operator alone, who is not a caller of this interface and acts through
+  // the host's own operator surface; asked here, it is PermissionDenied.
+  // Nobody suspends themselves, and one administrator does not suspend
+  // another: an administrator is the host operator's to suspend. A subject of
+  // another organisation is NotFound and a subject already suspended there is
+  // FailedPrecondition. A caller who is suspended, or whose organisation is,
+  // is refused as suspended, here and at every other call made on their
+  // session. A reason is required. The change is written to the host's
+  // journal with who placed it, when and why, in the same transaction; a
+  // suspension is never deleted.
+  rpc Suspend(SuspendRequest) returns (SuspendResponse);
+  // Resume lifts the standing suspension of the subject named and restores
+  // what it stopped, capabilities issued before it and not yet expired
+  // included. Its organisation's administrator may, unless the host's
+  // operator placed it: only the host lifts that (PermissionDenied). A
+  // subject that is not suspended is NotFound, "nothing was resumed". The
+  // record is kept, with who lifted it, when and why, and the lift is
+  // journaled as the suspension was.
+  rpc Resume(ResumeRequest) returns (ResumeResponse);
+  // ListSuspensions is the history of an organisation's kill switches for one
+  // of its administrators, oldest first, lifted ones included: who stopped
+  // what, when and why, and who lifted it.
+  rpc ListSuspensions(ListSuspensionsRequest) returns (ListSuspensionsResponse);
 }
 
 // IssueRequest names on whose behalf the capability is issued.
@@ -149,6 +186,12 @@ message IssueRequest {
     // and what its grantor holds now, so a revoked delegation or a lost role
     // stops the next issue, and renewing is issuing again.
     DelegationRef delegation = 11;
+    // A synthetic identity: an unattended test identity with no person
+    // behind it, for a smoke test or an evaluation run. actor must
+    // authenticate a workload the host allowlisted to mint for it. The
+    // capability is owned by the identity and holds what the roles granted
+    // to it on the audience's installation hold, as a person's would.
+    SyntheticIdentityRef synthetic = 14;
   }
   // The module principal that may consume the capability.
   string audience = 5;
@@ -165,7 +208,8 @@ message IssueRequest {
   // absent or ambiguous installation authority is refused with a reason.
   string organization_id = 9;
   // The acting workload credential; required with parent_token, delegation,
-  // and installation. For installation it must name the installed solution.
+  // installation and synthetic. For installation it must name the installed
+  // solution; for synthetic, a workload allowlisted to mint the identity.
   WorkloadCredential actor = 10;
   // Which of the binding's operations the capability is for: "invoke" (the
   // default for a person, a child or a delegation), "headless" (the default for
@@ -255,10 +299,44 @@ message WorkloadCredential {
   string credential = 1;
 }
 
-// InstallationRef names an installation acting for itself.
+// InstallationRef names an installation acting for itself: an agent.
 message InstallationRef {
   // The installation id.
   string installation_id = 1;
+  // The cap source: the tools this capability is for, by the names the host
+  // holds their declarations under. An agent's capability is capped by what
+  // its tools declare: where the host holds a tool declaration for the
+  // agent, the capability holds no kind or action that none of the tools
+  // named here declares at the audience, and a scope asked beyond them is
+  // refused. Empty names every tool the agent declares, so it is still
+  // capped: naming tools only narrows. A tool the agent does not declare is
+  // refused by name, and so is any tool named for an agent whose host holds
+  // no declaration.
+  //
+  // The names bind this capability and no other. They are not carried in
+  // it, so a hop made on it (parent_token) and every Check are capped by the
+  // union of ALL the agent's tools at their audience, not by the tools named
+  // here: a hop to another audience may hold what any of the agent's tools
+  // declares there. The union is read again at every Check, Issue from a
+  // parent, AttachResource and AuthorizeTransfer, so a capability issued
+  // before the declaration narrowed is refused on each. A host in the local
+  // profile may observe instead of enforce while it rolls the declarations
+  // out; no other host may.
+  repeated string tools = 2;
+}
+
+// SyntheticIdentityRef names a synthetic identity the host configured. It is
+// never a member: it is tied to one organization (an organization_id naming
+// another is refused), only its allowlisted workloads mint for it, and it
+// signs in nowhere, so no session carries it. Its id opens with "synthetic:",
+// a namespace no person's, session's or delegation's id is admitted in, so
+// nothing is ever minted for a real member and no person can later take an
+// id that was a synthetic identity. Every decision the host records for it
+// is marked synthetic, and Issue and Check answer `synthetic` for the mint
+// and for every hop made on it; a callee reads that answer, not a claim.
+message SyntheticIdentityRef {
+  // The identity, as the host configured it.
+  string identity_id = 1;
 }
 
 // IssueResponse carries the signed capability and its decoded form.
@@ -269,6 +347,9 @@ message IssueResponse {
   int64 expires_at_unix = 2;
   // The decoded capability, for the holder to read its own claims.
   WorkContextV1 context = 3;
+  // True when the capability descends from a synthetic identity's mint: the
+  // mint itself and every hop made on it. See CheckResponse.synthetic.
+  bool synthetic = 4;
 }
 
 // CheckRequest presents a capability for verification.
@@ -306,13 +387,43 @@ message CheckRequest {
 
 // CheckResponse is the verified capability.
 message CheckResponse {
-  // The verified capability.
+  // The verified capability: the claims of the token the request presented,
+  // unchanged. A host answers the context it verified, field for field, and
+  // never one it rebuilt: an enforcer (the hop, a module's in-process check)
+  // compares this context with the presented token's and refuses, as no
+  // answer at all, a reply that differs in any field.
   WorkContextV1 context = 1;
   // The owner's authorization revision as of this check.
   uint64 authorization_revision = 2;
   // Refusal is what the method's policy would have refused, verbatim, when the
   // check was advisory and the policy did not hold; empty when it held.
   string refusal = 3;
+  // True when the capability descends from a synthetic identity's mint
+  // (IssueRequest.synthetic): the owner is an unattended test identity, no
+  // person. This is how a callee learns it. The capability itself does not
+  // say so in a claim a callee should read: it is person-shaped, a hop's own
+  // session_id is fresh, and the mark the authority reads sits on the root
+  // only. A module that must tell synthetic work from a person's reads this
+  // answer and nothing else.
+  bool synthetic = 4;
+  // How long the enforcer that asked (the hop, or the module's in-process
+  // check) may reuse this admitted answer for the same token, audience and
+  // method before it must ask again: the freshness the method's delivery
+  // declares (MethodPolicyV1.freshness_seconds), or less when the host
+  // chooses to be asked sooner: a host holds it to its own ceiling and to
+  // what an administrator approved. Zero, the default, and always zero when
+  // no method was named, the check was advisory, or the capability is not
+  // idempotent (a single-use capability is never reused): ask on every call. The reuse
+  // never outlives the capability's expiry, and a refusal is never reused.
+  // While the authority cannot be reached an enforcer serves a call only on
+  // an answer still inside this bound; otherwise it refuses.
+  uint32 freshness_seconds = 5;
+  // The id the host gave the decision it recorded for this check, when it
+  // names its decisions. An enforcer that later serves a call on this answer
+  // inside freshness_seconds reports that call against this id, so the
+  // host's record of a reused call names the check that admitted it. Empty:
+  // the host names none.
+  string decision_id = 6;
 }
 
 // KeysRequest asks for the verification keys.
@@ -339,7 +450,8 @@ message KeysResponse {
 message PublicKey {
   // The key id a capability names.
   string key_id = 1;
-  // The signature algorithm; Ed25519.
+  // The signature algorithm for the key purpose. Work Context keys support
+  // Ed25519 and ML-DSA-87; hop admission keys use Ed25519.
   string algorithm = 2;
   // The raw public key bytes.
   bytes public_key = 3;
@@ -473,4 +585,94 @@ message ResourceGrant {
   // The owner the covered resources must have: a resource is covered when
   // the match covers its id and it is owned by this principal.
   string resource_owner_id = 5;
+}
+
+// SuspensionSubjectKind is what a suspension stops.
+enum SuspensionSubjectKind {
+  SUSPENSION_SUBJECT_KIND_UNSPECIFIED = 0;
+  // A person, by id: every capability they own or act on.
+  SUSPENSION_SUBJECT_KIND_PERSON = 1;
+  // An organisation, by id: every capability issued in it. The host's
+  // operator alone suspends and resumes one.
+  SUSPENSION_SUBJECT_KIND_ORGANIZATION = 2;
+  // An agent, by the name of the composed module or solution it is: its
+  // installation's own work and every hop it makes for somebody else.
+  SUSPENSION_SUBJECT_KIND_AGENT = 3;
+  // An installation, by id: every capability sealed to it, acting as it or
+  // addressed to it.
+  SUSPENSION_SUBJECT_KIND_INSTALLATION = 4;
+}
+
+// SuspensionSubject names what is suspended, and where.
+message SuspensionSubject {
+  SuspensionSubjectKind kind = 1;
+  // The person's id, the organisation's id, the agent's name or the
+  // installation's id.
+  string id = 2;
+  // The organisation the suspension holds in. Empty in a request is the
+  // caller's own; an administrator names no other. Empty in a record is every
+  // organisation, which only the host's operator places.
+  string organization_id = 3;
+  // For an agent, the one release suspended: the generation its module is
+  // delivered at. 0 is every release. A later delivery is another release,
+  // which the suspension does not stop.
+  uint64 generation = 4;
+}
+
+// Suspension is one use of the kill switch and its whole history.
+message Suspension {
+  string suspension_id = 1;
+  SuspensionSubject subject = 2;
+  // Why it was placed, as whoever placed it said.
+  string reason = 3;
+  // Who placed it: the administrator's person id, or the name the host's
+  // operator acted under when suspended_by_host.
+  string suspended_by = 4;
+  bool suspended_by_host = 5;
+  // When it was placed, in Unix seconds.
+  int64 suspended_at_unix = 6;
+  // Who lifted it, when (0 while it stands) and why.
+  string resumed_by = 7;
+  bool resumed_by_host = 8;
+  int64 resumed_at_unix = 9;
+  string resume_reason = 10;
+  // True until it is lifted.
+  bool standing = 11;
+}
+
+// SuspendRequest stops one subject. The caller's bearer is the administrator.
+message SuspendRequest {
+  SuspensionSubject subject = 1;
+  // Why: required, at most 1024 characters. It is journaled and listed, and
+  // never told to the refused caller.
+  string reason = 2;
+}
+
+// SuspendResponse is the suspension as placed.
+message SuspendResponse {
+  Suspension suspension = 1;
+}
+
+// ResumeRequest lifts the standing suspension of one subject, named as it was
+// suspended.
+message ResumeRequest {
+  SuspensionSubject subject = 1;
+  // Why it is lifted: optional, at most 1024 characters.
+  string reason = 2;
+}
+
+// ResumeResponse is the suspension as lifted.
+message ResumeResponse {
+  Suspension suspension = 1;
+}
+
+// ListSuspensionsRequest names the organisation whose history is read; empty
+// is the caller's own, and an administrator reads no other.
+message ListSuspensionsRequest {
+  string organization_id = 1;
+}
+
+// ListSuspensionsResponse is the history, oldest first.
+message ListSuspensionsResponse {
+  repeated Suspension suspensions = 1;
 }

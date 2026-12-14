@@ -73,6 +73,9 @@ func (b oidcProviderStackBuilder) Build(ctx context.Context, provider *business.
 		OrgClaim:     claimOrDefault(provider.ClaimMap, "org", "organization_id"),
 		EmailClaim:   claimOrDefault(provider.ClaimMap, "email", ""),
 		NameClaim:    claimOrDefault(provider.ClaimMap, "name", "name"),
+		// The claim the organisation's provider issues a person's groups
+		// under, which feed the teams the organisation mapped to them.
+		GroupsClaim: claimOrDefault(provider.ClaimMap, "groups", oidc.DefaultGroupsClaim),
 	}
 	validator, err := oidc.New(cfg)
 	if err != nil {

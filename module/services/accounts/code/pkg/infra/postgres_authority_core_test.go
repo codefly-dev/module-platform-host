@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/access"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/decide"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
@@ -30,6 +31,27 @@ func TestTheAuthorityCoreStoreMeetsTheStoreContract(t *testing.T) {
 		seedAuthorityIdentity(t, id)
 		return testStore.AuthorityCore()
 	})
+}
+
+// The kill switches' record meets the contract every store that keeps
+// suspensions must meet (storetest.RunSuspensions): a suspension reads back as
+// written on Read and on Write alike, keeps its place when it is lifted, is
+// listed where it holds and standing only until lifted, and a failed
+// transaction leaves none behind.
+func TestTheAuthorityCoreStoreKeepsSuspensions(t *testing.T) {
+	storetest.RunSuspensions(t, func(t *testing.T, id storetest.Identity) authority.Store {
+		seedAuthorityIdentity(t, id)
+		return testStore.AuthorityCore()
+	})
+}
+
+// The access grants meet the contract every access store must meet
+// (storetest.RunAccess), in the authority core's own transaction. This store
+// keeps the grants' revision and no order of every other change that can
+// alter a decision, so it does not run storetest.RunAccessSequence, and the
+// host serves no revision minimum (access.Config.MinRevisions false).
+func TestTheAuthorityCoreStoreKeepsAccessGrants(t *testing.T) {
+	storetest.RunAccess(t, func(*testing.T) access.Store { return testStore.AuthorityCore().(access.Store) })
 }
 
 // seedAuthorityIdentity writes id into accounts' relations as accounts'

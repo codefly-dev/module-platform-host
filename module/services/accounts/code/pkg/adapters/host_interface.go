@@ -189,8 +189,11 @@ func NewHostAuthorityServer(workContexts *WorkContextAuthorityServer) *HostAutho
 	return &HostAuthorityServer{workContexts: workContexts}
 }
 
-// Keys is the issuer and the one Work Context signing key the core signs
-// with, and apart from it the admission keys the hop registered.
+// Keys is the issuer and every Work Context key the host's ring publishes
+// (the one that signs, the one published to sign next, and the previous ones
+// still published for what they signed), read live, and apart from them the
+// admission keys the hop registered. A key carries no state: a verifier
+// trusts every key published, and only the issuer knows which one signs.
 func (s *HostAuthorityServer) Keys(ctx context.Context, _ *authorityv1.KeysRequest) (*authorityv1.KeysResponse, error) {
 	if !s.workContexts.configured() {
 		return nil, status.Error(codes.FailedPrecondition, ErrWorkContextAuthorityUnconfigured.Error())
@@ -199,10 +202,11 @@ func (s *HostAuthorityServer) Keys(ctx context.Context, _ *authorityv1.KeysReque
 	if err != nil {
 		return nil, err
 	}
-	return &authorityv1.KeysResponse{Issuer: s.workContexts.issuer, Keys: []*authorityv1.PublicKey{{
-		KeyId: s.workContexts.keyID, Algorithm: workcontext.Algorithm, PublicKey: []byte(s.workContexts.publicKey),
-		Purpose: workContextKeyPurpose,
-	}}, AdmissionKeys: admission}, nil
+	published, err := s.workContexts.publishedKeys(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
+	return &authorityv1.KeysResponse{Issuer: s.workContexts.issuer, Keys: published, AdmissionKeys: admission}, nil
 }
 
 // oneRead answers one authority question with every read the core makes for
@@ -221,11 +225,26 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 	if err != nil {
 		return nil, err
 	}
+	// The decision this check records is named here and returned to the
+	// enforcer that asked: a call it later serves on the same answer cites it.
+	decision := uuid.NewString()
 	var verified *workcontext.Verified
 	var revision uint64
 	var refused error
+	var freshness uint32
 	err = oneRead(ctx, func(ctx context.Context) (err error) {
-		verified, revision, refused, err = core.CheckMethod(ctx, req.GetToken(), req.GetAudience(), req.GetMethod(), req.GetAdvisory())
+		freshness = 0
+		verified, revision, refused, err = core.CheckMethod(authority.WithDecisionID(ctx, decision), req.GetToken(), req.GetAudience(), req.GetMethod(), req.GetAdvisory())
+		if err != nil || refused != nil {
+			return err
+		}
+		// The enforcer that asked may reuse an admitted answer only as long
+		// as the core says: the method's declared freshness, held to what
+		// was approved and to this host's ceiling, and nothing for a
+		// single-use capability, a check that named no method, or advice
+		// that reports a refusal. Read in the transaction that decided, so
+		// the answer and its freshness are of one composition.
+		freshness, err = core.ReusableFor(ctx, verified.Context(), req.GetAudience(), req.GetMethod())
 		return err
 	})
 	if err != nil {
@@ -235,7 +254,9 @@ func (s *HostAuthorityServer) Check(ctx context.Context, req *authorityv1.CheckR
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision}
+	// Synthetic is answered, never left for a callee to infer from a claim.
+	out := &authorityv1.CheckResponse{Context: wire, AuthorizationRevision: revision, Synthetic: authority.IsSynthetic(verified.Context()),
+		FreshnessSeconds: freshness, DecisionId: decision}
 	if refused != nil {
 		// The advisory answer names the refusal exactly as an enforced check reports it.
 		out.Refusal = status.Convert(coreStatus(refused)).Message()
@@ -303,8 +324,24 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 		if werr != nil {
 			return nil, werr
 		}
+		// The cap source the agent states: the tools this capability is for.
+		// It only narrows what the agent's declaration allows (the core's
+		// agent bounds).
+		r.Tools = as.Installation.GetTools()
 		err = oneRead(ctx, func(ctx context.Context) (err error) {
 			out, err = core.IssueForInstallation(ctx, w, as.Installation.GetInstallationId(), r)
+			return err
+		})
+	case *authorityv1.IssueRequest_Synthetic:
+		// A synthetic identity is minted by a workload alone: the credential
+		// proves which, and the core decides whether it is one of the
+		// identity's allowlisted minters, installed at its organization.
+		w, werr := workload(ctx, req.GetActor().GetCredential(), "actor")
+		if werr != nil {
+			return nil, werr
+		}
+		err = oneRead(ctx, func(ctx context.Context) (err error) {
+			out, err = core.IssueForSynthetic(ctx, w, as.Synthetic.GetIdentityId(), r)
 			return err
 		})
 	case *authorityv1.IssueRequest_ParentToken:
@@ -326,7 +363,7 @@ func (s *HostAuthorityServer) Issue(ctx context.Context, req *authorityv1.IssueR
 			return err
 		})
 	default:
-		return nil, status.Error(codes.InvalidArgument, "an issue names whom it is for: a person, a workload, an installation, a parent token or a delegation")
+		return nil, status.Error(codes.InvalidArgument, "an issue names whom it is for: a person, a workload, an installation, a parent token, a delegation or a synthetic identity")
 	}
 	if err != nil {
 		return nil, coreStatus(err)
@@ -343,7 +380,7 @@ func (s *HostAuthorityServer) issued(out authority.Issued) (*authorityv1.IssueRe
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	return &authorityv1.IssueResponse{Token: out.Token, ExpiresAtUnix: wc.GetExpiresAtUnix(), Context: wire}, nil
+	return &authorityv1.IssueResponse{Token: out.Token, ExpiresAtUnix: wc.GetExpiresAtUnix(), Context: wire, Synthetic: authority.IsSynthetic(wc)}, nil
 }
 
 // ListResources answers which resources of one kind a checked capability
@@ -1313,5 +1350,44 @@ func interfaceStatus(err error) error {
 	if errors.Is(err, accountsauth.ErrUnknownIdentity) {
 		return status.Error(codes.NotFound, err.Error())
 	}
+	if errors.Is(err, domain.ErrSuspended) {
+		// A suspended person is given no session: the core's own refusal.
+		return status.Error(codes.PermissionDenied, err.Error())
+	}
 	return status.Error(codes.Internal, fmt.Sprintf("%v", err))
+}
+
+// AddFixtureTeamMember and RemoveFixtureTeamMember are the session
+// interface's fixture membership calls, which a host run on its fixture
+// serves. This host signs real people in and does not serve them, however it
+// was started: a team's membership is changed through TeamService, by an
+// administrator, or by the organisation's identity provider. The interface
+// gives both to the administrator of the organisation the caller is signed
+// into, so that is who is told so (Unimplemented, by name): anybody else is
+// refused as the interface refuses them, before learning what is served.
+func (s *HostSessionServer) AddFixtureTeamMember(ctx context.Context, _ *sessionv1.AddFixtureTeamMemberRequest) (*sessionv1.AddFixtureTeamMemberResponse, error) {
+	return nil, fixtureMembershipNotServed(ctx)
+}
+
+// RemoveFixtureTeamMember is not served (AddFixtureTeamMember).
+func (s *HostSessionServer) RemoveFixtureTeamMember(ctx context.Context, _ *sessionv1.RemoveFixtureTeamMemberRequest) (*sessionv1.RemoveFixtureTeamMemberResponse, error) {
+	return nil, fixtureMembershipNotServed(ctx)
+}
+
+// fixtureMembershipNotServed is the one answer of the fixture membership
+// calls: the refusal of a caller who is no administrator of the organisation
+// they are signed into (a cast and a role view included, requireOrgAdmin),
+// and Unimplemented for the administrator. It never answers nil.
+func fixtureMembershipNotServed(ctx context.Context) error {
+	caller, err := signedInPerson(ctx, "change a fixture team's members")
+	if err != nil {
+		return err
+	}
+	if caller.Organization == "" {
+		return status.Error(codes.PermissionDenied, "a session signed into no organization administers none")
+	}
+	if err := requireOrgAdmin(ctx, caller.ID, caller.Organization); err != nil {
+		return err
+	}
+	return status.Error(codes.Unimplemented, "this host does not serve the fixture membership calls: a team's members are changed through its team administration")
 }

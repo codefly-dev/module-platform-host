@@ -1640,7 +1640,11 @@ type OfferReach struct {
 	// "role": the role's own scopes on the target; "binding": the target, then
 	// each module on the path, acting for the holder; "person": an edge the
 	// target's page calls on the holder's own session, where the holder's own
-	// grants decide (no scopes, no operations).
+	// grants decide (no scopes, no operations); "dependency": module is called
+	// by declarer, acting for itself on the holder's chain, through one service
+	// dependency declarer declares (declarer, method, binding). Each declared
+	// dependency is a row of its own, with exactly the scopes it consumes:
+	// approving the offer approves each row as shown, and no other.
 	Via string `protobuf:"bytes,3,opt,name=via,proto3" json:"via,omitempty"`
 	// The most a holder's capability at module can carry.
 	Scopes []*OfferScope `protobuf:"bytes,4,rep,name=scopes,proto3" json:"scopes,omitempty"`
@@ -1649,7 +1653,17 @@ type OfferReach struct {
 	Confinement string `protobuf:"bytes,5,opt,name=confinement,proto3" json:"confinement,omitempty"`
 	// The operations of module those scopes are admitted to, by its declared
 	// method policies; one per operation, whatever face serves it.
-	Operations    []string `protobuf:"bytes,6,rep,name=operations,proto3" json:"operations,omitempty"`
+	Operations []string `protobuf:"bytes,6,rep,name=operations,proto3" json:"operations,omitempty"`
+	// With via "dependency": the module that declares the dependency, the last
+	// before module on path. Empty on every other row.
+	Declarer string `protobuf:"bytes,7,opt,name=declarer,proto3" json:"declarer,omitempty"`
+	// With via "dependency": the method of declarer whose serving consumes
+	// scopes at module. A holder causes the row only through a call admitted
+	// to this method.
+	Method string `protobuf:"bytes,8,opt,name=method,proto3" json:"method,omitempty"`
+	// With via "dependency": declarer's binding, addressed to module, the
+	// dependency goes through.
+	Binding       string `protobuf:"bytes,9,opt,name=binding,proto3" json:"binding,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1724,6 +1738,27 @@ func (x *OfferReach) GetOperations() []string {
 		return x.Operations
 	}
 	return nil
+}
+
+func (x *OfferReach) GetDeclarer() string {
+	if x != nil {
+		return x.Declarer
+	}
+	return ""
+}
+
+func (x *OfferReach) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *OfferReach) GetBinding() string {
+	if x != nil {
+		return x.Binding
+	}
+	return ""
 }
 
 // OfferScope is one declared scope.
@@ -2213,7 +2248,7 @@ const file_host_installation_v1_installation_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x128\n" +
 	"\x06scopes\x18\x02 \x03(\v2 .host.installation.v1.OfferScopeR\x06scopes\x12I\n" +
 	"\fcapabilities\x18\x03 \x03(\v2%.host.installation.v1.OfferCapabilityR\fcapabilities\x126\n" +
-	"\x05reach\x18\x04 \x03(\v2 .host.installation.v1.OfferReachR\x05reach\"\xc6\x01\n" +
+	"\x05reach\x18\x04 \x03(\v2 .host.installation.v1.OfferReachR\x05reach\"\x94\x02\n" +
 	"\n" +
 	"OfferReach\x12\x12\n" +
 	"\x04path\x18\x01 \x03(\tR\x04path\x12\x16\n" +
@@ -2223,7 +2258,10 @@ const file_host_installation_v1_installation_proto_rawDesc = "" +
 	"\vconfinement\x18\x05 \x01(\tR\vconfinement\x12\x1e\n" +
 	"\n" +
 	"operations\x18\x06 \x03(\tR\n" +
-	"operations\"\x93\x01\n" +
+	"operations\x12\x1a\n" +
+	"\bdeclarer\x18\a \x01(\tR\bdeclarer\x12\x16\n" +
+	"\x06method\x18\b \x01(\tR\x06method\x12\x18\n" +
+	"\abinding\x18\t \x01(\tR\abinding\"\x93\x01\n" +
 	"\n" +
 	"OfferScope\x12#\n" +
 	"\rresource_kind\x18\x01 \x01(\tR\fresourceKind\x12\x18\n" +

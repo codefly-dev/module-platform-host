@@ -23,37 +23,37 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PlatformAdminService_SearchUsers_FullMethodName            = "/saas.accounts.v1.PlatformAdminService/SearchUsers"
-	PlatformAdminService_SuspendUser_FullMethodName            = "/saas.accounts.v1.PlatformAdminService/SuspendUser"
-	PlatformAdminService_UnsuspendUser_FullMethodName          = "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
-	PlatformAdminService_ImpersonateUser_FullMethodName        = "/saas.accounts.v1.PlatformAdminService/ImpersonateUser"
-	PlatformAdminService_StopImpersonation_FullMethodName      = "/saas.accounts.v1.PlatformAdminService/StopImpersonation"
-	PlatformAdminService_ListActiveSessions_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/ListActiveSessions"
-	PlatformAdminService_RevokeSession_FullMethodName          = "/saas.accounts.v1.PlatformAdminService/RevokeSession"
-	PlatformAdminService_GetOrgEntitlements_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/GetOrgEntitlements"
-	PlatformAdminService_OverrideEntitlement_FullMethodName    = "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement"
-	PlatformAdminService_GrantPlatformRole_FullMethodName      = "/saas.accounts.v1.PlatformAdminService/GrantPlatformRole"
-	PlatformAdminService_RevokePlatformRole_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole"
-	PlatformAdminService_ListPlatformAdmins_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins"
-	PlatformAdminService_ListAllOrganizations_FullMethodName   = "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations"
-	PlatformAdminService_GetOrganizationRoster_FullMethodName  = "/saas.accounts.v1.PlatformAdminService/GetOrganizationRoster"
-	PlatformAdminService_GetJobOperations_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/GetJobOperations"
-	PlatformAdminService_ListJobs_FullMethodName               = "/saas.accounts.v1.PlatformAdminService/ListJobs"
-	PlatformAdminService_GetJob_FullMethodName                 = "/saas.accounts.v1.PlatformAdminService/GetJob"
-	PlatformAdminService_ReplayJob_FullMethodName              = "/saas.accounts.v1.PlatformAdminService/ReplayJob"
-	PlatformAdminService_GetEventOperations_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/GetEventOperations"
-	PlatformAdminService_ListEventSubscriptions_FullMethodName = "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions"
-	PlatformAdminService_ListPlatformCatalogue_FullMethodName  = "/saas.accounts.v1.PlatformAdminService/ListPlatformCatalogue"
-	PlatformAdminService_GetModuleEnvelope_FullMethodName      = "/saas.accounts.v1.PlatformAdminService/GetModuleEnvelope"
-	PlatformAdminService_PutModuleEnvelope_FullMethodName      = "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope"
+	PlatformAdminService_SearchUsers_FullMethodName              = "/saas.accounts.v1.PlatformAdminService/SearchUsers"
+	PlatformAdminService_SuspendUser_FullMethodName              = "/saas.accounts.v1.PlatformAdminService/SuspendUser"
+	PlatformAdminService_UnsuspendUser_FullMethodName            = "/saas.accounts.v1.PlatformAdminService/UnsuspendUser"
+	PlatformAdminService_ImpersonateUser_FullMethodName          = "/saas.accounts.v1.PlatformAdminService/ImpersonateUser"
+	PlatformAdminService_StopImpersonation_FullMethodName        = "/saas.accounts.v1.PlatformAdminService/StopImpersonation"
+	PlatformAdminService_ListActiveSessions_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/ListActiveSessions"
+	PlatformAdminService_RevokeSession_FullMethodName            = "/saas.accounts.v1.PlatformAdminService/RevokeSession"
+	PlatformAdminService_GetOrgEntitlements_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/GetOrgEntitlements"
+	PlatformAdminService_OverrideEntitlement_FullMethodName      = "/saas.accounts.v1.PlatformAdminService/OverrideEntitlement"
+	PlatformAdminService_GrantPlatformRole_FullMethodName        = "/saas.accounts.v1.PlatformAdminService/GrantPlatformRole"
+	PlatformAdminService_RevokePlatformRole_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/RevokePlatformRole"
+	PlatformAdminService_ListPlatformAdmins_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/ListPlatformAdmins"
+	PlatformAdminService_ListAllOrganizations_FullMethodName     = "/saas.accounts.v1.PlatformAdminService/ListAllOrganizations"
+	PlatformAdminService_GetOrganizationRoster_FullMethodName    = "/saas.accounts.v1.PlatformAdminService/GetOrganizationRoster"
+	PlatformAdminService_GetJobOperations_FullMethodName         = "/saas.accounts.v1.PlatformAdminService/GetJobOperations"
+	PlatformAdminService_ListJobs_FullMethodName                 = "/saas.accounts.v1.PlatformAdminService/ListJobs"
+	PlatformAdminService_GetJob_FullMethodName                   = "/saas.accounts.v1.PlatformAdminService/GetJob"
+	PlatformAdminService_ReplayJob_FullMethodName                = "/saas.accounts.v1.PlatformAdminService/ReplayJob"
+	PlatformAdminService_GetEventOperations_FullMethodName       = "/saas.accounts.v1.PlatformAdminService/GetEventOperations"
+	PlatformAdminService_ListEventSubscriptions_FullMethodName   = "/saas.accounts.v1.PlatformAdminService/ListEventSubscriptions"
+	PlatformAdminService_ListPlatformCatalogue_FullMethodName    = "/saas.accounts.v1.PlatformAdminService/ListPlatformCatalogue"
+	PlatformAdminService_GetModuleEnvelope_FullMethodName        = "/saas.accounts.v1.PlatformAdminService/GetModuleEnvelope"
+	PlatformAdminService_PutModuleEnvelope_FullMethodName        = "/saas.accounts.v1.PlatformAdminService/PutModuleEnvelope"
+	PlatformAdminService_SuspendAuthoritySubject_FullMethodName  = "/saas.accounts.v1.PlatformAdminService/SuspendAuthoritySubject"
+	PlatformAdminService_ResumeAuthoritySubject_FullMethodName   = "/saas.accounts.v1.PlatformAdminService/ResumeAuthoritySubject"
+	PlatformAdminService_ListAuthoritySuspensions_FullMethodName = "/saas.accounts.v1.PlatformAdminService/ListAuthoritySuspensions"
 )
 
 // PlatformAdminServiceClient is the client API for PlatformAdminService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// PlatformAdminService — cross-tenant operations for platform operators.
-// All RPCs require a platform_role in the JWT claims.
 type PlatformAdminServiceClient interface {
 	// User management (cross-tenant)
 	SearchUsers(ctx context.Context, in *SearchUsersRequest, opts ...grpc.CallOption) (*SearchUsersResponse, error)
@@ -107,6 +107,18 @@ type PlatformAdminServiceClient interface {
 	// effect at the next check with no restart: the module registry is derived
 	// again from it, so a narrowing removes what the new ceiling no longer allows.
 	PutModuleEnvelope(ctx context.Context, in *PutModuleEnvelopeRequest, opts ...grpc.CallOption) (*PutModuleEnvelopeResponse, error)
+	// SuspendAuthoritySubject places an authority suspension as the host's
+	// operator: nothing is issued to the subject and no capability of it is
+	// admitted, at sign-in or at a check, until the suspension is lifted. It is
+	// the one path that suspends an organisation or holds a subject in every
+	// organisation.
+	SuspendAuthoritySubject(ctx context.Context, in *SuspendAuthoritySubjectRequest, opts ...grpc.CallOption) (*AuthoritySuspension, error)
+	// ResumeAuthoritySubject lifts the standing suspension of the subject named,
+	// whoever placed it: what it stopped is issued and admitted again.
+	ResumeAuthoritySubject(ctx context.Context, in *ResumeAuthoritySubjectRequest, opts ...grpc.CallOption) (*AuthoritySuspension, error)
+	// ListAuthoritySuspensions is the kill-switch history the operator reads:
+	// one organisation's, or every suspension this host keeps.
+	ListAuthoritySuspensions(ctx context.Context, in *ListAuthoritySuspensionsRequest, opts ...grpc.CallOption) (*ListAuthoritySuspensionsResponse, error)
 }
 
 type platformAdminServiceClient struct {
@@ -347,12 +359,39 @@ func (c *platformAdminServiceClient) PutModuleEnvelope(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *platformAdminServiceClient) SuspendAuthoritySubject(ctx context.Context, in *SuspendAuthoritySubjectRequest, opts ...grpc.CallOption) (*AuthoritySuspension, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuthoritySuspension)
+	err := c.cc.Invoke(ctx, PlatformAdminService_SuspendAuthoritySubject_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *platformAdminServiceClient) ResumeAuthoritySubject(ctx context.Context, in *ResumeAuthoritySubjectRequest, opts ...grpc.CallOption) (*AuthoritySuspension, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuthoritySuspension)
+	err := c.cc.Invoke(ctx, PlatformAdminService_ResumeAuthoritySubject_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *platformAdminServiceClient) ListAuthoritySuspensions(ctx context.Context, in *ListAuthoritySuspensionsRequest, opts ...grpc.CallOption) (*ListAuthoritySuspensionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAuthoritySuspensionsResponse)
+	err := c.cc.Invoke(ctx, PlatformAdminService_ListAuthoritySuspensions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PlatformAdminServiceServer is the server API for PlatformAdminService service.
 // All implementations must embed UnimplementedPlatformAdminServiceServer
 // for forward compatibility.
-//
-// PlatformAdminService — cross-tenant operations for platform operators.
-// All RPCs require a platform_role in the JWT claims.
 type PlatformAdminServiceServer interface {
 	// User management (cross-tenant)
 	SearchUsers(context.Context, *SearchUsersRequest) (*SearchUsersResponse, error)
@@ -406,6 +445,18 @@ type PlatformAdminServiceServer interface {
 	// effect at the next check with no restart: the module registry is derived
 	// again from it, so a narrowing removes what the new ceiling no longer allows.
 	PutModuleEnvelope(context.Context, *PutModuleEnvelopeRequest) (*PutModuleEnvelopeResponse, error)
+	// SuspendAuthoritySubject places an authority suspension as the host's
+	// operator: nothing is issued to the subject and no capability of it is
+	// admitted, at sign-in or at a check, until the suspension is lifted. It is
+	// the one path that suspends an organisation or holds a subject in every
+	// organisation.
+	SuspendAuthoritySubject(context.Context, *SuspendAuthoritySubjectRequest) (*AuthoritySuspension, error)
+	// ResumeAuthoritySubject lifts the standing suspension of the subject named,
+	// whoever placed it: what it stopped is issued and admitted again.
+	ResumeAuthoritySubject(context.Context, *ResumeAuthoritySubjectRequest) (*AuthoritySuspension, error)
+	// ListAuthoritySuspensions is the kill-switch history the operator reads:
+	// one organisation's, or every suspension this host keeps.
+	ListAuthoritySuspensions(context.Context, *ListAuthoritySuspensionsRequest) (*ListAuthoritySuspensionsResponse, error)
 	mustEmbedUnimplementedPlatformAdminServiceServer()
 }
 
@@ -484,6 +535,15 @@ func (UnimplementedPlatformAdminServiceServer) GetModuleEnvelope(context.Context
 }
 func (UnimplementedPlatformAdminServiceServer) PutModuleEnvelope(context.Context, *PutModuleEnvelopeRequest) (*PutModuleEnvelopeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PutModuleEnvelope not implemented")
+}
+func (UnimplementedPlatformAdminServiceServer) SuspendAuthoritySubject(context.Context, *SuspendAuthoritySubjectRequest) (*AuthoritySuspension, error) {
+	return nil, status.Error(codes.Unimplemented, "method SuspendAuthoritySubject not implemented")
+}
+func (UnimplementedPlatformAdminServiceServer) ResumeAuthoritySubject(context.Context, *ResumeAuthoritySubjectRequest) (*AuthoritySuspension, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResumeAuthoritySubject not implemented")
+}
+func (UnimplementedPlatformAdminServiceServer) ListAuthoritySuspensions(context.Context, *ListAuthoritySuspensionsRequest) (*ListAuthoritySuspensionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAuthoritySuspensions not implemented")
 }
 func (UnimplementedPlatformAdminServiceServer) mustEmbedUnimplementedPlatformAdminServiceServer() {}
 func (UnimplementedPlatformAdminServiceServer) testEmbeddedByValue()                              {}
@@ -920,6 +980,60 @@ func _PlatformAdminService_PutModuleEnvelope_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlatformAdminService_SuspendAuthoritySubject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SuspendAuthoritySubjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformAdminServiceServer).SuspendAuthoritySubject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformAdminService_SuspendAuthoritySubject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformAdminServiceServer).SuspendAuthoritySubject(ctx, req.(*SuspendAuthoritySubjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlatformAdminService_ResumeAuthoritySubject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResumeAuthoritySubjectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformAdminServiceServer).ResumeAuthoritySubject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformAdminService_ResumeAuthoritySubject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformAdminServiceServer).ResumeAuthoritySubject(ctx, req.(*ResumeAuthoritySubjectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PlatformAdminService_ListAuthoritySuspensions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListAuthoritySuspensionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformAdminServiceServer).ListAuthoritySuspensions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformAdminService_ListAuthoritySuspensions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformAdminServiceServer).ListAuthoritySuspensions(ctx, req.(*ListAuthoritySuspensionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PlatformAdminService_ServiceDesc is the grpc.ServiceDesc for PlatformAdminService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1018,6 +1132,18 @@ var PlatformAdminService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PutModuleEnvelope",
 			Handler:    _PlatformAdminService_PutModuleEnvelope_Handler,
+		},
+		{
+			MethodName: "SuspendAuthoritySubject",
+			Handler:    _PlatformAdminService_SuspendAuthoritySubject_Handler,
+		},
+		{
+			MethodName: "ResumeAuthoritySubject",
+			Handler:    _PlatformAdminService_ResumeAuthoritySubject_Handler,
+		},
+		{
+			MethodName: "ListAuthoritySuspensions",
+			Handler:    _PlatformAdminService_ListAuthoritySuspensions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

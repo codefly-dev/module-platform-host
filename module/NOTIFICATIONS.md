@@ -73,6 +73,21 @@ Optional product, marketing and digest notices honor preferences. Security and
 billing notices bypass optional-category suppression. A consuming module must
 choose the category from the notice's meaning, never as a way to bypass opt-out.
 
+## The notification interface
+
+A composed module that holds no Work Context for the call asks through the
+published notification interface instead, `host.notification.v1`
+(`codefly.dev/notification`): `NotifyUser` and `NotifyOrgAdmins`, proved by the
+module's workload credential and held to an organisation where the module is
+installed. It writes the same in-app rows through the same `CreateNotification`,
+as product notices, and sends nothing outside the host. It differs from the
+capability surface above in what the interface promises: a person who is no
+member is answered exactly as a member is and told nothing (no
+`TENANT_MEMBERSHIP_MISSING`), the answer is a notification id whoever was told,
+and the same idempotency key answers the first notification. The contract and
+what this host records are in
+[services/accounts/HOST_INTERFACE.md](./services/accounts/HOST_INTERFACE.md#a-modules-own-audit-events-and-notifications).
+
 ## Datasource updates
 
 A manual sync carries its authenticated requester into the existing ingestion

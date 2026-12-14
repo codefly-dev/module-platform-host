@@ -76,11 +76,29 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_person_epochs":    {},
 	"authority_core_replay":           {},
 	"authority_core_role_views":       {},
-	"authority_core_role_grants":      {},
-	"authority_core_tombstones":       {},
-	"job_attempts":                    {},
-	"job_messages":                    {},
-	"job_state_transitions":           {},
+	"authority_core_suspensions":      {},
+	// The group feed's record (migration 89): the answer last applied to a
+	// person and an organization's baseline, written by the core's transaction.
+	"authority_core_group_answers":    {},
+	"authority_core_group_baselines":  {},
+	"authority_core_access_grants":    {},
+	"authority_core_access_revisions": {},
+	// What the core reads for work nobody is present for (migration 85): the
+	// operator's synthetic identities and each agent's tool declaration.
+	"authority_core_synthetic_identities": {},
+	"authority_core_agent_tools":          {},
+	// The Work Context signing key ring (migration 87).
+	"work_context_signing_keys":  {},
+	"authority_core_role_grants": {},
+	"authority_core_tombstones":  {},
+	"job_attempts":               {},
+	"job_messages":               {},
+	"job_state_transitions":      {},
+	// What a selected fixture already applied (migration 88): the host's own
+	// start reads and writes it, on the control plane.
+	"fixture_applications": {},
+	// A module's declared event types (migration 90): the control plane's.
+	"host_audit_event_types": {},
 
 	// Tenant-scoped relations.
 	"actor_chain_journal":                  {selectRows: true, insertRows: true},
@@ -130,6 +148,7 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"scope_nodes":                          {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"subscriptions":                        {selectRows: true, insertRows: true, updateRows: true},
 	"team_members":                         {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
+	"identity_provider_group_teams":        {selectRows: true, insertRows: true, deleteRows: true},
 	"team_membership_quarantine":           {},
 	"teams":                                {selectRows: true, insertRows: true, updateRows: true, deleteRows: true},
 	"usage_events":                         {selectRows: true, insertRows: true},
@@ -453,7 +472,8 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			// reclaimed once its capability expired.
 			switch relation {
 			case "authority_core_clients", "authority_core_tombstones", "authority_core_installations", "authority_core_module_revisions", "authority_core_delegations",
-				"authority_core_person_epochs", "authority_core_grant_epochs", "authority_core_owner_aware":
+				"authority_core_person_epochs", "authority_core_grant_epochs", "authority_core_owner_aware", "authority_core_suspensions", "authority_core_access_revisions",
+				"authority_core_group_answers", "authority_core_group_baselines":
 				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
 			case "authority_core_approved_modules", "authority_core_role_views":
 				want = relationPrivileges{selectRows: true, insertRows: true}
@@ -495,6 +515,17 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 			// unsubscribe marks revoked_at), so it reads, inserts, and updates but
 			// never row-deletes — retention and revocation are soft.
 			if relation == "domain_events" || relation == "event_subscriptions" {
+				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
+			}
+			// identity_provider_group_teams (migration 84): a group is mapped to a
+			// team and unmapped by row, never edited, for the control plane as
+			// for request traffic.
+			if relation == "identity_provider_group_teams" {
+				want = relationPrivileges{selectRows: true, insertRows: true, deleteRows: true}
+			}
+			// work_context_signing_keys (migration 87): a key id names one key
+			// for ever, so a ring key is retired by an update and never deleted.
+			if relation == "work_context_signing_keys" {
 				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
 			}
 			// team_membership_quarantine records what migration 127 removed. Only

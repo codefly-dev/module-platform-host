@@ -93,7 +93,7 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         if: steps.migration-reference.outputs.replay == 'true'
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: module/services/store/code/go.sum
       - name: Verify migration upgrade and clean install on PostgreSQL
         if: steps.migration-reference.outputs.replay == 'true'
@@ -261,7 +261,7 @@ jobs:
           fi
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
@@ -359,7 +359,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: module/services/accounts/code/go.sum
       # The suite needs a native PostgreSQL it can initdb and own, not a service
       # container: it provisions its own logins, roles and grants, and widens one
@@ -397,12 +397,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     name: Host interface conformance (authority main)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             module/services/accounts/code/go.sum
             module/tools/go.sum
@@ -473,7 +473,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache: false
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
@@ -507,7 +507,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
@@ -582,7 +582,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: module/tools/go.sum
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -715,7 +715,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
       - name: Reject ineffective image proposals before service CI
         env:
           CODEFLY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -839,15 +839,13 @@ jobs:
     # on a tag as a failure rather than as a scoping decision.
     if: ${{ needs.codefly-plan.outputs.has_work == 'true' || startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/module-package/v') }}
     runs-on: ubuntu-latest
-    # The test phase runs accounts' store-backed suites, the host-interface
-    # conformance suite among them: that suite alone has measured 575 s and
-    # 1004 s on two runs of the same tree, starting about 3.5 minutes into the
-    # job, and a run finished at 26 m 50 s of a 30-minute budget. 45 minutes
-    # leaves the suite its own 25-minute ceiling
-    # (host_interface_conformance_test.go), its teardown and the services
-    # after it, so a slow suite fails by name instead of the job being
-    # cancelled with no test named. The other phases keep 30.
-    timeout-minutes: ${{ matrix.phase == 'test' && 45 || 30 }}
+    # Allow for provisioning, the host suite's 40-minute ceiling, its teardown
+    # and the remaining service tests. On a cold runner, provisioning and
+    # package compilation can take more than ten minutes before the suite starts.
+    # The ceiling only applies because the run step asks the agent for a
+    # 45-minute test budget (--test-timeout): at the agent's default of thirty
+    # the suite was cut at 28 m 30 s, having run 1,522 s alone in its own job.
+    timeout-minutes: ${{ matrix.phase == 'test' && 65 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -858,7 +856,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
@@ -988,6 +986,15 @@ jobs:
             )
           fi
 
+          # The Go agent runs each test binary under `go test -timeout`, thirty
+          # minutes unless the request names another, and the host suite's own
+          # ceiling (conformanceCeiling, host_interface_conformance_test.go) is
+          # cut at whichever is shorter. 45 minutes leaves the suite its forty
+          # and its teardown reserve inside this job's 65.
+          if [[ "${CI_PHASE}" == "test" ]]; then
+            run_args+=(--test-timeout 45m)
+          fi
+
           codefly ci run "${selection_args[@]}" "${run_args[@]}"
       # What a green check actually verified, and on whose evidence. `reused`
       # means this run stood on a record another run signed rather than doing
@@ -1081,7 +1088,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
@@ -1158,7 +1165,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
@@ -1344,7 +1351,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
           cache-dependency-path: module/tools/go.sum
       # The release record runs on the same Node every gate is tested against,
       # rather than whichever version the runner image happens to ship.

@@ -567,6 +567,90 @@ message PutModuleEnvelopeResponse {
 
 // PlatformAdminService — cross-tenant operations for platform operators.
 // All RPCs require a platform_role in the JWT claims.
+// ----------------------------------------------------------------------------
+// The authority's kill switches, as the host's operator.
+//
+// An organisation's administrator suspends a person, an agent or an
+// installation of their own organisation through the authority interface
+// (host.authority.v1 Suspend). What only the host's operator may do is here:
+// suspend an organisation, hold a subject in every organisation at once, and
+// lift any suspension, an administrator's included. Every decision is the
+// authority core's; the suspension and its journal row commit together.
+// ----------------------------------------------------------------------------
+
+enum AuthoritySuspensionSubjectKind {
+  AUTHORITY_SUSPENSION_SUBJECT_KIND_UNSPECIFIED = 0;
+  AUTHORITY_SUSPENSION_SUBJECT_KIND_PERSON = 1;
+  AUTHORITY_SUSPENSION_SUBJECT_KIND_ORGANIZATION = 2;
+  AUTHORITY_SUSPENSION_SUBJECT_KIND_AGENT = 3;
+  AUTHORITY_SUSPENSION_SUBJECT_KIND_INSTALLATION = 4;
+}
+
+// AuthoritySuspensionSubject names what a suspension stops.
+message AuthoritySuspensionSubject {
+  AuthoritySuspensionSubjectKind kind = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // A person's id, an organisation's id, an agent's name (the composed module
+  // or solution it is) or an installation's id.
+  string id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+  // Where the suspension holds. Empty holds a person or an agent in every
+  // organisation, which only the operator may do; an organisation's own is
+  // itself, and an installation's is the one it belongs to.
+  string organization_id = 3 [(buf.validate.field).string = {max_len: 64}];
+  // Narrows an agent to one release (the generation it was delivered at);
+  // zero is every release.
+  uint64 generation = 4;
+}
+
+message SuspendAuthoritySubjectRequest {
+  AuthoritySuspensionSubject subject = 1 [(buf.validate.field).required = true];
+  // Why, for the journal and for those who may list the suspension; never
+  // told to the refused caller.
+  string reason = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1024
+  }];
+}
+
+message ResumeAuthoritySubjectRequest {
+  AuthoritySuspensionSubject subject = 1 [(buf.validate.field).required = true];
+  string reason = 2 [(buf.validate.field).string = {max_len: 1024}];
+}
+
+// AuthoritySuspension is one use of a kill switch and, once lifted, its history.
+message AuthoritySuspension {
+  string suspension_id = 1;
+  AuthoritySuspensionSubject subject = 2;
+  string reason = 3;
+  // The administrator's person id, or the operator's when suspended_by_host.
+  string suspended_by = 4;
+  bool suspended_by_host = 5;
+  google.protobuf.Timestamp suspended_at = 6;
+  // Whether it still stands; the fields below are set once it is lifted.
+  bool standing = 7;
+  string resumed_by = 8;
+  bool resumed_by_host = 9;
+  google.protobuf.Timestamp resumed_at = 10;
+  string resume_reason = 11;
+}
+
+message ListAuthoritySuspensionsRequest {
+  // One organisation's history, with what holds in every organisation; empty
+  // lists every suspension this host keeps.
+  string organization_id = 1 [(buf.validate.field).string = {max_len: 64}];
+}
+
+message ListAuthoritySuspensionsResponse {
+  // Standing and lifted, in the order they were placed.
+  repeated AuthoritySuspension suspensions = 1;
+}
+
+
 service PlatformAdminService {
   // User management (cross-tenant)
   rpc SearchUsers(SearchUsersRequest) returns (SearchUsersResponse) {
@@ -996,6 +1080,65 @@ service PlatformAdminService {
     option (google.api.http) = {
       put: "/v1/platform/module-envelope"
       body: "*"
+    };
+  }
+
+  // SuspendAuthoritySubject places an authority suspension as the host's
+  // operator: nothing is issued to the subject and no capability of it is
+  // admitted, at sign-in or at a check, until the suspension is lifted. It is
+  // the one path that suspends an organisation or holds a subject in every
+  // organisation.
+  rpc SuspendAuthoritySubject(SuspendAuthoritySubjectRequest) returns (AuthoritySuspension) {
+    option (saas.policy.v1.method_policy) = {
+      exposure: EXPOSURE_AUTHENTICATED
+      tenant: TENANT_REQUIREMENT_NONE
+      mfa: MFA_REQUIREMENT_RECENT_STEP_UP
+      audit: {
+        events: "saas.authority.suspension_placed"
+        emission: AUDIT_EMISSION_SUCCESS
+      }
+      idempotency: IDEMPOTENCY_REQUIREMENT_FORBIDDEN
+      rate_limit: RATE_LIMIT_CLASS_SENSITIVE
+      request_sensitivity: SENSITIVITY_CONFIDENTIAL
+      response_sensitivity: SENSITIVITY_CONFIDENTIAL
+      platform_role: PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN
+      impersonation: IMPERSONATION_REQUIREMENT_FORBIDDEN
+    };
+  }
+
+  // ResumeAuthoritySubject lifts the standing suspension of the subject named,
+  // whoever placed it: what it stopped is issued and admitted again.
+  rpc ResumeAuthoritySubject(ResumeAuthoritySubjectRequest) returns (AuthoritySuspension) {
+    option (saas.policy.v1.method_policy) = {
+      exposure: EXPOSURE_AUTHENTICATED
+      tenant: TENANT_REQUIREMENT_NONE
+      mfa: MFA_REQUIREMENT_RECENT_STEP_UP
+      audit: {
+        events: "saas.authority.suspension_lifted"
+        emission: AUDIT_EMISSION_SUCCESS
+      }
+      idempotency: IDEMPOTENCY_REQUIREMENT_FORBIDDEN
+      rate_limit: RATE_LIMIT_CLASS_SENSITIVE
+      request_sensitivity: SENSITIVITY_CONFIDENTIAL
+      response_sensitivity: SENSITIVITY_CONFIDENTIAL
+      platform_role: PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN
+      impersonation: IMPERSONATION_REQUIREMENT_FORBIDDEN
+    };
+  }
+
+  // ListAuthoritySuspensions is the kill-switch history the operator reads:
+  // one organisation's, or every suspension this host keeps.
+  rpc ListAuthoritySuspensions(ListAuthoritySuspensionsRequest) returns (ListAuthoritySuspensionsResponse) {
+    option (saas.policy.v1.method_policy) = {
+      exposure: EXPOSURE_AUTHENTICATED
+      tenant: TENANT_REQUIREMENT_NONE
+      mfa: MFA_REQUIREMENT_NONE
+      audit: {emission: AUDIT_EMISSION_NONE}
+      idempotency: IDEMPOTENCY_REQUIREMENT_FORBIDDEN
+      rate_limit: RATE_LIMIT_CLASS_SENSITIVE
+      request_sensitivity: SENSITIVITY_CONFIDENTIAL
+      response_sensitivity: SENSITIVITY_CONFIDENTIAL
+      platform_role: PLATFORM_ROLE_REQUIREMENT_SUPER_ADMIN
     };
   }
 }

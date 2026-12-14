@@ -26,7 +26,11 @@ endpoints:
     - service: accounts
       endpoint: connect
       languages: [go, typescript, python]
-      services: [AccessibleScopeService, AuditService, DatasourceService, WebhookService]
+      # AuditService is named in full: the endpoint also exports the published
+      # audit interface's host.audit.v1.AuditService, which a module calls with
+      # its workload credential and which is no part of this client. The CLI
+      # refuses a short name two exported services share.
+      services: [AccessibleScopeService, saas.accounts.v1.AuditService, DatasourceService, WebhookService]
     # The internal tier a composed module may call. The listener serves only
     # business.ModuleAuthorityProcedures, but its exported contract is the whole
     # saas.accounts.v1 package — byte for byte the same 853 KB descriptor set

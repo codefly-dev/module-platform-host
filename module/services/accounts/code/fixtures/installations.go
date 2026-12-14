@@ -28,9 +28,17 @@ import (
 // access the row asks for — every declared role to its `<target>-<role>` team,
 // created for it, unless the row names a team for its `role`; the installer
 // joining the teams of `installer_roles`. Then, as an administrator adds people
-// to a team, each person under `members` joins the team holding that role. A
-// person holds what the installation's roles give their teams, and nothing
-// else.
+// to a team, each person under `members` joins the team holding that role;
+// and, as an administrator grants a role to one person on the installation's
+// access page, each person under `people` is granted that role directly. A
+// person holds what the installation's roles give their teams and what they
+// are granted themselves, and nothing else.
+//
+// A role-gated row is performed once for a store: once its target is
+// installed and its people hold their roles, that is recorded
+// (applications.go), and no later start performs the row again while the
+// fixture states it the same. What an administrator then revokes, or whom
+// they take off a team, stays as they left it across a restart.
 //
 // A solution runs under its signed machine role, solution. People and teams
 // can receive admin or user. The row's role selects a team grant and may
@@ -60,6 +68,9 @@ type fixtureInstallation struct {
 	// Members are, by declared role, the people an administrator adds to the
 	// team holding that role.
 	Members map[string][]string `yaml:"members,omitempty"`
+	// People are, by declared role, the people an administrator grants that
+	// role directly on the installation, through no team.
+	People map[string][]string `yaml:"people,omitempty"`
 }
 
 // EveryTarget is the target of a row standing for every role-gated target
@@ -102,6 +113,17 @@ func validateInstallations(f *fixtureFile) error {
 			for _, email := range people {
 				if !fixtureMember(f, installation.Org, email) {
 					return fmt.Errorf("installation[%d] (%s): %s is not a member of %q in this fixture, and only a member joins its team",
+						i, installation.describe(), email, installation.Org)
+				}
+			}
+		}
+		for role, people := range installation.People {
+			if !domain.IsRole(role) || len(people) == 0 {
+				return fmt.Errorf("installation[%d] (%s): people name a role and the people granted it", i, installation.describe())
+			}
+			for _, email := range people {
+				if !fixtureMember(f, installation.Org, email) {
+					return fmt.Errorf("installation[%d] (%s): %s is not a member of %q in this fixture, and only a member is granted a role",
 						i, installation.describe(), email, installation.Org)
 				}
 			}
@@ -175,6 +197,9 @@ type Installations struct {
 	// declared, so a target is expanded once and a declared row is kept.
 	every    []pendingInstallation
 	expanded map[[2]string]struct{}
+	// applied is what the fixture has already applied to the store, and
+	// where a role-gated row is recorded once performed; nil records nothing.
+	applied *applications
 }
 
 type pendingInstallation struct {
@@ -183,8 +208,9 @@ type pendingInstallation struct {
 	ownerID  string
 	// teamIDs are the declared teams not exposed yet, allTeamIDs every one.
 	teamIDs, allTeamIDs []string
-	// memberIDs are, by declared role, the people who join its team.
-	memberIDs map[string][]string
+	// memberIDs are, by declared role, the people who join its team, and
+	// peopleIDs the people granted it directly.
+	memberIDs, peopleIDs map[string][]string
 	// said is what the log last said of the row, so each wait is said once,
 	// when the row comes to it, rather than at every pass.
 	said string
@@ -208,11 +234,11 @@ func seated(row pendingInstallation) string {
 	return strings.Join(roles, ", ")
 }
 
-func newInstallations(service *business.Service, declared []fixtureInstallation, orgIDs, userIDs, teamIDs map[string]string) (*Installations, error) {
+func newInstallations(service *business.Service, applied *applications, declared []fixtureInstallation, orgIDs, userIDs, teamIDs map[string]string) (*Installations, error) {
 	if len(declared) == 0 {
 		return nil, nil
 	}
-	installations := &Installations{service: service, expanded: map[[2]string]struct{}{}}
+	installations := &Installations{service: service, expanded: map[[2]string]struct{}{}, applied: applied}
 	for _, installation := range declared {
 		orgID, ok := orgIDs[installation.Org]
 		if !ok {
@@ -243,14 +269,61 @@ func newInstallations(service *business.Service, declared []fixtureInstallation,
 				row.memberIDs[role] = append(row.memberIDs[role], userID)
 			}
 		}
+		for role, people := range installation.People {
+			for _, email := range people {
+				userID, ok := userIDs[email]
+				if !ok {
+					return nil, fmt.Errorf("installation %s references unknown person %q", installation.describe(), email)
+				}
+				if row.peopleIDs == nil {
+					row.peopleIDs = map[string][]string{}
+				}
+				row.peopleIDs[role] = append(row.peopleIDs[role], userID)
+			}
+		}
 		if installation.Target == EveryTarget {
 			installations.every = append(installations.every, row)
 			continue
 		}
-		installations.pending = append(installations.pending, row)
 		installations.expanded[[2]string{row.orgID, installation.Target}] = struct{}{}
+		// Performed by an earlier start, as the fixture states it still: it
+		// is left as it stands.
+		if done, err := installations.performedBefore(row); err != nil {
+			return nil, err
+		} else if done {
+			continue
+		}
+		installations.pending = append(installations.pending, row)
 	}
 	return installations, nil
+}
+
+// performedBefore reports whether an earlier start recorded row as performed
+// while the fixture stated it as it does now.
+func (i *Installations) performedBefore(row pendingInstallation) (bool, error) {
+	if i.applied == nil {
+		return false, nil
+	}
+	digest, err := digestOf(row.declared)
+	if err != nil {
+		return false, err
+	}
+	_, done := i.applied.applied(installationPart(row.orgID, row.declared.Target), digest)
+	return done, nil
+}
+
+// performed records that row is performed: its target installed and its
+// people holding their roles. No later start performs it again while the
+// fixture states it the same.
+func (i *Installations) performed(ctx context.Context, row pendingInstallation) error {
+	if i.applied == nil {
+		return nil
+	}
+	digest, err := digestOf(row.declared)
+	if err != nil {
+		return err
+	}
+	return i.applied.record(ctx, installationPart(row.orgID, row.declared.Target), digest, nil)
 }
 
 // expandEvery turns each row standing for every target into one pending row
@@ -282,8 +355,15 @@ func (i *Installations) expandEvery(ctx context.Context) error {
 				if err != nil || (m.Kind != domain.KindSolution && len(m.Roles) == 0) {
 					continue // Not composed yet, or role-gated by nothing: no team to seed.
 				}
-				i.pending = append(i.pending, everyRow(template, m))
+				row := everyRow(template, m)
 				i.expanded[key] = struct{}{}
+				if done, err := i.performedBefore(row); err != nil {
+					failures = append(failures, fmt.Errorf("fixture installation %s: %w", row.declared.describe(), err))
+					continue
+				} else if done {
+					continue
+				}
+				i.pending = append(i.pending, row)
 			}
 			if token = next; token == "" {
 				break
@@ -308,6 +388,16 @@ func everyRow(template pendingInstallation, m domain.Module) pendingInstallation
 			row.memberIDs = map[string][]string{}
 		}
 		row.memberIDs[role] = people
+	}
+	row.peopleIDs = nil
+	for role, people := range template.peopleIDs {
+		if _, declared := m.Roles[role]; !declared || !domain.IsRole(role) {
+			continue
+		}
+		if row.peopleIDs == nil {
+			row.peopleIDs = map[string][]string{}
+		}
+		row.peopleIDs[role] = people
 	}
 	return row
 }
@@ -338,6 +428,11 @@ func (i *Installations) Converge(ctx context.Context) error {
 		if active, err := i.coreInstall(ctx, row); active || err != nil {
 			switch {
 			case err == nil:
+				if err := i.performed(ctx, row); err != nil {
+					failures = append(failures, fmt.Errorf("fixture installation %s: %w", row.declared.describe(), err))
+					remaining = append(remaining, row)
+					continue
+				}
 				// Its last word: what the row waited on is over.
 				w.Info("fixture installation installed: its people hold their roles", wool.Field("installation", row.declared.describe()), wool.Field("seated", seated(row)))
 				continue
@@ -502,7 +597,10 @@ func (i *Installations) coreInstall(ctx context.Context, row pendingInstallation
 	if err := i.alsoGrant(ctx, row, caller, inst.ID); err != nil {
 		return false, err
 	}
-	return true, i.joinMembers(ctx, row, caller, inst.ID)
+	if err := i.joinMembers(ctx, row, caller, inst.ID); err != nil {
+		return true, err
+	}
+	return true, i.grantPeople(ctx, row, caller, inst.ID)
 }
 
 // uncomposedReach is each audience m's bindings name, and onward each one a
@@ -598,6 +696,25 @@ func (i *Installations) joinMembers(ctx context.Context, row pendingInstallation
 	return nil
 }
 
+// grantPeople grants each of the row's people their role on the installation
+// directly, as an administrator grants a role to one person; a grant that
+// stands is left as it is.
+func (i *Installations) grantPeople(ctx context.Context, row pendingInstallation, caller authority.Person, installationID string) error {
+	var grants []authority.RoleRequest
+	for _, role := range slices.Sorted(maps.Keys(row.peopleIDs)) {
+		for _, userID := range row.peopleIDs[role] {
+			grants = append(grants, authority.RoleRequest{Organization: row.orgID, InstallationID: installationID, Role: role, PersonID: userID})
+		}
+	}
+	if len(grants) == 0 {
+		return nil
+	}
+	if err := i.service.GrantInstallationRoles(ctx, caller, grants); err != nil {
+		return fmt.Errorf("%s: grant its people their roles: %w", row.declared.describe(), err)
+	}
+	return nil
+}
+
 // roleTeam is the team role went to at install: the first team the row names
 // for its role, else the role's `<target>-<role>` team holding it.
 func (i *Installations) roleTeam(ctx context.Context, row pendingInstallation, caller authority.Person, installationID, role string) (string, error) {
@@ -655,7 +772,10 @@ func (i *Installations) modulePageInstall(ctx context.Context, row pendingInstal
 	if err := i.alsoGrant(ctx, row, caller, setUp.ID); err != nil {
 		return false, err
 	}
-	return true, i.joinMembers(ctx, row, caller, setUp.ID)
+	if err := i.joinMembers(ctx, row, caller, setUp.ID); err != nil {
+		return true, err
+	}
+	return true, i.grantPeople(ctx, row, caller, setUp.ID)
 }
 
 // reviewFor is the review the owner installs m with: the one a pending
@@ -699,8 +819,17 @@ func (i *Installations) ConvergeAuthority(ctx context.Context) error {
 	if err := i.expandEvery(ctx); err != nil {
 		failures = append(failures, err)
 	}
+	remaining := i.pending[:0]
 	for _, row := range i.pending {
-		_, err := i.coreInstall(ctx, row)
+		active, err := i.coreInstall(ctx, row)
+		if active && err == nil {
+			// Performed: neither a later pass nor a later start performs it
+			// again.
+			if err = i.performed(ctx, row); err == nil {
+				continue
+			}
+		}
+		remaining = append(remaining, row)
 		if code, ok := domain.CodeOf(err); errors.Is(err, errCoreTargetNotComposed) || ok && code == domain.NotFound {
 			continue
 		}
@@ -708,6 +837,7 @@ func (i *Installations) ConvergeAuthority(ctx context.Context) error {
 			failures = append(failures, fmt.Errorf("fixture installation %s: %w", row.declared.describe(), err))
 		}
 	}
+	i.pending = remaining
 	return errors.Join(failures...)
 }
 

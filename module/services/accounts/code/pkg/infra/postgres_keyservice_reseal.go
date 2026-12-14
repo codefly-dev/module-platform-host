@@ -121,6 +121,13 @@ var envelopedColumns = []enveloped{
 		table: "connector_credentials", column: "secret_encrypted", orgColumn: "org_id",
 		keyColumn: "source_id", purpose: business.ConnectorSecretPurpose,
 	},
+	{
+		// The private half of a Work Context signing key a rotation created
+		// (migration 87), bound to its key id. The host's, not an
+		// organization's. A retired key holds none.
+		table: "work_context_signing_keys", column: "private_key_sealed",
+		idColumn: "key_id", keyColumn: "key_id", purpose: business.WorkContextSigningKeyPurpose,
+	},
 }
 
 // ResealEnvelopes rewrites every enveloped column under the backend the key

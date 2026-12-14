@@ -5,7 +5,6 @@ package business_test
 import (
 	"context"
 	"crypto"
-	"crypto/ed25519"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -208,9 +207,8 @@ installations:
 	// the core refuses it (a solution declares an admin role); the host
 	// keeps serving, and the core holds no installation of it: the legacy one
 	// is accounts' record alone.
-	_, key, err := ed25519.GenerateKey(nil)
-	require.NoError(t, err)
-	require.ErrorContains(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", "legacy-viewer", key), `none is "admin"`)
+	keyID, key := hostSigningKey(t)
+	require.ErrorContains(t, testService.ConfigureAuthorityCore(testCtx, "https://accounts.example.test", keyID, key), `none is "admin"`)
 	t.Cleanup(testService.UnconfigureAuthorityCoreForTest)
 	core, err := testService.AuthorityCore()
 	require.NoError(t, err)
