@@ -92,14 +92,13 @@ an older Core drops any manifest carrying a field it does not know and reports
 SDK revision for tracing startup and shutdown. Before a host release, move to
 a tagged Core release that contains the qualified commit. Run qualification
 with `GOWORK=off` so a workspace cannot mask the pins.
-Accounts requires Go 1.27.4. All go-grpc services pin agent 0.1.80,
-whose builder uses Go 1.27.4 under `GOTOOLCHAIN=local`; CI uses the same patch.
-Go 1.27.0 is affected by [GO-2026-6613](https://pkg.go.dev/vuln/GO-2026-6613),
-and Go 1.27.2 by [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809).
-A source audit under a newer compiler does not qualify the compiler used in the
-image: move the owning agent and image contract together, regenerate the recipe,
-and check the built executable's toolchain evidence. Never lower the accounts
-minimum to accommodate an older builder.
+Accounts, auth-gateway and CI require Go 1.27.5. The go-grpc builder must
+provide that patch under `GOTOOLCHAIN=local`. The first-party service audit
+also requires `golang.org/x/net` v0.64.0 or later for the affected HTTP paths.
+When the compiler changes, release the owning agent and image, adopt the agent
+in the service manifests, regenerate the recipes and check the built
+executables' toolchain evidence. A source audit checks the compiler that ran
+it. Never lower the service minimum to accommodate an older builder.
 CLI v0.1.185 requires an explicit run-level test outcome from every service
 agent. The cache, store and vault manifests pin Redis 0.0.104,
 Postgres 0.0.166 and Vault 0.0.47, which include their owners' outcome fixes.
