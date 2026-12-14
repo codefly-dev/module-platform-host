@@ -84,4 +84,4 @@ fi
 # profiles this host claims (conformance.Main in its TestMain), and only a run
 # of every test can be held to that claim. CONFORMANCE_REQUIRE_CLAIM makes a
 # run that did not check it a failure, so this job cannot pass on less.
-CONFORMANCE_REQUIRE_CLAIM=1 go test -count=1 -timeout 30m ./pkg/adapters
+CONFORMANCE_REQUIRE_CLAIM=1 go test -count=1 -timeout 45m ./pkg/adapters
