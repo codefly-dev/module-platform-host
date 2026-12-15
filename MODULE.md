@@ -690,9 +690,14 @@ names the source repository and a package version rather than a path:
 ```yaml
 modules:
   - name: host
-    source: codefly-dev/module-platform-host
+    source: codefly-dev/module-saas-starter
     version: "0.3.0"
 ```
+
+For 0.3.0, use the historical repository name above. The release notes
+mistakenly name the renamed repository as the source. Codefly compares the
+source against the signed repository before fetching the package, so a
+GitHub redirect alone cannot establish trust.
 
 Resolution fails closed, so the workspace must also say who it trusts to have
 signed that package:
@@ -700,10 +705,10 @@ signed that package:
 ```yaml
 module-trust:
   repositories:
-    codefly/saas-starter: https://github.com/codefly-dev/module-platform-host
+    codefly/saas-starter: https://github.com/codefly-dev/module-saas-starter
   signers:
     codefly/saas-starter:
-      https://github.com/codefly-dev/module-platform-host/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
+      https://github.com/codefly-dev/module-saas-starter/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
 ```
 
 `codefly/saas-starter` is the package id from

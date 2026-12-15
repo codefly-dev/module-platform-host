@@ -1457,6 +1457,10 @@ jobs:
             "${RUNNER_TEMP}/release/module.tar" \
             --repo "${GITHUB_REPOSITORY}"
           version="${GITHUB_REF_NAME#module-package/v}"
+          # The signed repository remains the consumer's trust identity even
+          # if the project has since moved to a different GitHub name.
+          source=$(jq -er '.repository | capture("^https://github[.]com/(?<source>[^/]+/[^/]+)$").source' \
+            "${RUNNER_TEMP}/release/provenance.json")
           {
             echo "## Pinning this package"
             echo
@@ -1466,7 +1470,7 @@ jobs:
             cat "${RUNNER_TEMP}/release/module-trust.yaml"
             echo '```'
             echo
-            echo "Then reference the module with \`source: codefly-dev/module-platform-host\`" \
+            echo "Then reference the module with \`source: ${source}\`" \
               "and \`version: \"${version}\"\`."
             echo
             node scripts/ci/release-record.mjs

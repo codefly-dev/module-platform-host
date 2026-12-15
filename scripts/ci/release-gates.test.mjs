@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -1664,4 +1664,24 @@ test("the published release waits only for a missing attestation and still requi
   assert.equal(invalid.status, 1);
   assert.doesNotMatch(invalid.stdout, /waiting/);
   assert.match(invalid.stderr, /invalid signature/);
+});
+
+test("package pin instructions name the signed repository even after a rename", (t) => {
+  const job = parseWorkflowYaml(readFileSync(CI_WORKFLOW, "utf8")).jobs["publish-module-package"];
+  const publish = job.steps.find(step => step.name === "Publish the immutable GitHub release").run;
+  const notes = publish.slice(publish.indexOf("version="), publish.indexOf("draft_created=false"));
+  const dir = mkdtempSync(join(tmpdir(), "pin-notes-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "release"));
+  const repository = "https://github.com/example/original";
+  writeFileSync(join(dir, "release", "provenance.json"), JSON.stringify({ repository }));
+  writeFileSync(join(dir, "release", "module-trust.yaml"), "module-trust: {}\n");
+  const result = spawnSync("bash", ["-ec", notes], {
+    cwd: REPOSITORY_ROOT, encoding: "utf8",
+    env: { PATH: process.env.PATH, RUNNER_TEMP: dir, GITHUB_REF_NAME: "module-package/v1.2.3", GITHUB_REPOSITORY: "example/renamed" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const body = readFileSync(join(dir, "release-notes.md"), "utf8");
+  assert.ok(body.includes("`source: example/original`"));
+  assert.ok(body.includes('`version: "1.2.3"`'));
 });
