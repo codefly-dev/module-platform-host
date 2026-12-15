@@ -1,7 +1,7 @@
 {
   "schema": "codefly/module-api-contracts/v1",
   "package": "codefly/saas-starter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "endpoints": [
     {
       "service": "accounts",

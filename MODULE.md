@@ -691,7 +691,7 @@ names the source repository and a package version rather than a path:
 modules:
   - name: host
     source: codefly-dev/module-platform-host
-    version: "0.2.0"
+    version: "0.3.0"
 ```
 
 Resolution fails closed, so the workspace must also say who it trusts to have
