@@ -251,7 +251,7 @@ test('every quality phase replays the plan published for its own invocation', ()
       `ci run --head head --base base --plan /runner-temp/ci-plan/${id}.json --phase ${phase} --output .codefly/ci/${id}`
         // Only the test phase asks the agents for a longer budget: the host
         // suite's forty-minute ceiling is cut at the Go agent's thirty otherwise.
-        + (phase === 'test' ? ' --test-timeout 45m' : ''),
+        + (phase === 'test' ? ' --test-timeout 45m --temporary-ports' : ''),
     ]);
   }
 });
