@@ -1457,6 +1457,10 @@ jobs:
             "${RUNNER_TEMP}/release/module.tar" \
             --repo "${GITHUB_REPOSITORY}"
           version="${GITHUB_REF_NAME#module-package/v}"
+          # The signed repository remains the consumer's trust identity even
+          # if the project has since moved to a different GitHub name.
+          source=$(jq -er '.repository | capture("^https://github[.]com/(?<source>[^/]+/[^/]+)$").source' \
+            "${RUNNER_TEMP}/release/provenance.json")
           {
             echo "## Pinning this package"
             echo
@@ -1466,7 +1470,7 @@ jobs:
             cat "${RUNNER_TEMP}/release/module-trust.yaml"
             echo '```'
             echo
-            echo "Then reference the module with \`source: codefly-dev/module-platform-host\`" \
+            echo "Then reference the module with \`source: ${source}\`" \
               "and \`version: \"${version}\"\`."
             echo
             node scripts/ci/release-record.mjs
@@ -1501,6 +1505,17 @@ jobs:
             --remote-refs "${RUNNER_TEMP}/remote-refs-before-publish"
           gh release edit "${GITHUB_REF_NAME}" --draft=false --latest=false
           draft_created=false
+          # GitHub signs the immutable release asynchronously. Only repeat
+          # the read for a missing attestation, never the publication.
+          for delay in 1 2 4 8 16 32; do
+            if result=$(gh release verify "${GITHUB_REF_NAME}" 2>&1); then
+              echo "$result"
+              exit 0
+            fi
+            echo "$result" >&2
+            [[ "$result" == "no attestations for tag ${GITHUB_REF_NAME} ("* ]] || exit 1
+            sleep "$delay"
+          done
           gh release verify "${GITHUB_REF_NAME}"
 
   publish-frontend-kit:

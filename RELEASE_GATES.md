@@ -825,6 +825,13 @@ To cut an immutable module-package release:
 2. Commit it as `release: module-package/vX.Y.Z`.
 3. Tag that commit with an annotated `module-package/vX.Y.Z` tag and push it.
 
+GitHub can publish the immutable release before its release attestation is
+readable. The job waits up to 63 seconds between verification attempts only
+when GitHub reports no attestation for that tag. Other verification errors
+fail immediately. If the final check fails after publication, verify the
+existing release with `gh release verify module-package/vX.Y.Z`. The publication
+job rejects repeated releases.
+
 The signing keypair is a one-time setup, and the publication job fails before
 creating a release without it:
 
