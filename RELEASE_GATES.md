@@ -24,7 +24,9 @@ to provider YAML.
 
 Quality phases run in four independent matrix jobs: `sync-drift`, `lint`,
 `compile`, and `test`. Each uses a fresh checkout and the same affected
-service plan. All four must succeed for `codefly-quality` to succeed; matrix
+service plan. The test phase passes `--temporary-ports` so each dependency
+graph gets ports probed by Codefly. Test clients resolve those endpoints
+through the SDK. All four must succeed for `codefly-quality` to succeed; matrix
 fail-fast is disabled so one failed phase does not cancel the other evidence.
 The release aggregate still requires the complete quality result. Disk setup
 checks for 12 GiB free under Docker's storage directory and removes unused

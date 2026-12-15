@@ -992,7 +992,9 @@ jobs:
           # cut at whichever is shorter. 45 minutes leaves the suite its forty
           # and its teardown reserve inside this job's 65.
           if [[ "${CI_PHASE}" == "test" ]]; then
-            run_args+=(--test-timeout 45m)
+            # Dependency-backed suites start a fresh graph. Let Codefly
+            # probe for free ports instead of reusing the workspace hash.
+            run_args+=(--test-timeout 45m --temporary-ports)
           fi
 
           codefly ci run "${selection_args[@]}" "${run_args[@]}"
