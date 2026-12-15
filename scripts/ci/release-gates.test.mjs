@@ -1634,3 +1634,34 @@ test("authorization gate always runs isolated audit SQL regressions", () => {
   assert.equal(step.env.AUDIT_METRICS_REQUIRE_DB, "1");
   assert.match(step.env.AUDIT_METRICS_TEST_DSN, /job\.services\.audit-postgres\.ports/);
 });
+
+test("the published release waits only for a missing attestation and still requires verification", () => {
+  const job = parseWorkflowYaml(readFileSync(CI_WORKFLOW, "utf8")).jobs["publish-module-package"];
+  const publish = job.steps.find(step => step.name === "Publish the immutable GitHub release").run;
+  // Exercise only the read after publication. No publication, network or real waits.
+  const verify = publish.slice(publish.lastIndexOf("draft_created=false"));
+  const run = (failure, misses) => spawnSync("bash", ["-ec", `
+    gh() {
+      [[ "$*" == "release verify $GITHUB_REF_NAME" ]] || return 2
+      if (( waits < misses )); then
+        echo "$failure" >&2
+        return 1
+      fi
+      echo verified
+    }
+    waits=0
+    sleep() { waits=$((waits + 1)); echo waiting; }
+    ${verify}
+  `], { encoding: "utf8", env: { PATH: process.env.PATH, GITHUB_REF_NAME: "module-package/v1.0.0", failure, misses } });
+  const missing = "no attestations for tag module-package/v1.0.0 (sha1:abc)";
+  const delayed = run(missing, 1);
+  assert.equal(delayed.status, 0, delayed.stderr);
+  assert.match(delayed.stdout, /waiting\nverified/);
+  const absent = run(missing, 100);
+  assert.equal(absent.status, 1);
+  assert.match(absent.stderr, /no attestations/);
+  const invalid = run("invalid signature", 1);
+  assert.equal(invalid.status, 1);
+  assert.doesNotMatch(invalid.stdout, /waiting/);
+  assert.match(invalid.stderr, /invalid signature/);
+});
