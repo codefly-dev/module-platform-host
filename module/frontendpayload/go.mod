@@ -1,4 +1,4 @@
-module github.com/codefly-dev/module-saas-starter/module/frontendpayload
+module github.com/codefly-dev/module-platform-host/module/frontendpayload
 
 go 1.27.4
 
