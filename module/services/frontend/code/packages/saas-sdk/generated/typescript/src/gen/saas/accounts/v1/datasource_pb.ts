@@ -29,7 +29,7 @@ export const file_saas_accounts_v1_datasource: GenFile = /*@__PURE__*/
  */
 export type GitHubDatasourceConfig = Message<"saas.accounts.v1.GitHubDatasourceConfig"> & {
   /**
-   * "owner/name", e.g. "codefly-dev/module-saas-starter".
+   * "owner/name", e.g. "codefly-dev/module-platform-host".
    *
    * @generated from field: string repo = 1;
    */

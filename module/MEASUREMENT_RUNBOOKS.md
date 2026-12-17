@@ -75,7 +75,7 @@ provider responses into an incident channel.
 
 The two authorization instruments accounts exports, both from
 `pkg/adapters/grpc_auth_interceptor.go` and both on the meter
-`github.com/codefly-dev/module-saas-starter/accounts`. They are named here so an
+`github.com/codefly-dev/module-platform-host/accounts`. They are named here so an
 operator — or the cell's alerting, which owns its own rules — can watch them
 without reading the service's source.
 

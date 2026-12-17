@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/codefly-dev/agents/modules/saas-starter/module/tools/modulepackage"
+	"github.com/codefly-dev/module-platform-host/module/tools/modulepackage"
 	protoparser "github.com/yoheimuta/go-protoparser/v4"
 	"github.com/yoheimuta/go-protoparser/v4/parser"
 )
@@ -690,7 +690,7 @@ func renderAsyncAPI(catalog eventCatalog) ([]byte, error) {
 	doc := asyncAPIDoc{
 		AsyncAPI: "3.0.0",
 		Info: asyncAPIInfo{
-			Title:       "SaaS Starter Domain Events",
+			Title:       "Platform Host Domain Events",
 			Version:     asyncAPIVersion,
 			Description: "Generated from event-catalog.json by module-compose. DO NOT EDIT.",
 		},

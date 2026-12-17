@@ -4925,7 +4925,7 @@
           "type": "string"
         },
         "justification": {
-          "description": "Justification — REQUIRED. Without it the grantor has no\nbasis to decide; saas-starter rejects empty/whitespace.",
+          "description": "Justification — REQUIRED. Without it the grantor has no\nbasis to decide; Platform Host rejects empty/whitespace.",
           "type": "string"
         },
         "orgId": {
@@ -5286,7 +5286,7 @@
           "type": "string"
         },
         "module": {
-          "title": "owning module, e.g. \"saas-starter\"",
+          "title": "owning module, e.g. \"host\"",
           "type": "string"
         },
         "name": {
@@ -5664,13 +5664,13 @@
       "type": "object"
     },
     "v1StartSSOSetupRequest": {
-      "description": "StartSSOSetupRequest kicks off the admin portal flow. The backend\n(a) ensures a WorkOS Organization exists for the saas-starter org,\n(b) mints a portal link, (c) returns it for browser redirect.",
+      "description": "StartSSOSetupRequest kicks off the admin portal flow. The backend\n(a) ensures a WorkOS Organization exists for the Platform Host org,\n(b) mints a portal link, (c) returns it for browser redirect.",
       "properties": {
         "orgId": {
           "type": "string"
         },
         "returnUrl": {
-          "description": "return_url is where WorkOS redirects the admin after they\nfinish IdP setup. Typically the saas-starter /admin/sso page.",
+          "description": "return_url is where WorkOS redirects the admin after they\nfinish IdP setup. Typically the Platform Host /admin/sso page.",
           "type": "string"
         }
       },
@@ -6174,7 +6174,7 @@
       "type": "object"
     },
     "v1UserSettings": {
-      "description": "UserSettings — common per-user preferences included in every SaaS Starter.\nAll scalar fields below the section messages are optional so an explicit\nfalse/empty value remains distinct from an unset value that resolves to its\ncatalog default. The API recursively merges typed protobuf patches.",
+      "description": "UserSettings — common per-user preferences included in every Platform Host deployment.\nAll scalar fields below the section messages are optional so an explicit\nfalse/empty value remains distinct from an unset value that resolves to its\ncatalog default. The API recursively merges typed protobuf patches.",
       "properties": {
         "appearance": {
           "$ref": "#/definitions/v1UserAppearanceSettings"
@@ -11704,7 +11704,7 @@
         "operationId": "SSOAdminService_StartSetup",
         "parameters": [
           {
-            "description": "StartSSOSetupRequest kicks off the admin portal flow. The backend\n(a) ensures a WorkOS Organization exists for the saas-starter org,\n(b) mints a portal link, (c) returns it for browser redirect.",
+            "description": "StartSSOSetupRequest kicks off the admin portal flow. The backend\n(a) ensures a WorkOS Organization exists for the Platform Host org,\n(b) mints a portal link, (c) returns it for browser redirect.",
             "in": "body",
             "name": "body",
             "required": true,

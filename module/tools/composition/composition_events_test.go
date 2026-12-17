@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codefly-dev/agents/modules/saas-starter/module/tools/modulepackage"
+	"github.com/codefly-dev/module-platform-host/module/tools/modulepackage"
 )
 
 func eventsProtoRoot(t *testing.T) string {

@@ -594,7 +594,7 @@ export const FrontendNavigationItemSchema: GenMessage<FrontendNavigationItem> = 
  */
 export type ServiceOwner = Message<"saas.catalog.v1.ServiceOwner"> & {
   /**
-   * module is the Codefly module name, for example saas-starter.
+   * module is the Codefly module name, for example host.
    *
    * @generated from field: string module = 1;
    */

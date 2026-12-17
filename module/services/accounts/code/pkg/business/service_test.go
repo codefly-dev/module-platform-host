@@ -171,7 +171,7 @@ func runBusinessTests(m *testing.M) int {
 	minter := newTestMinter(ed25519minter.Config{})
 	service.SetIdentityResolver(resolver)
 	service.SetJWTMinter(minter)
-	webAuthnEngine, err := infra.NewWebAuthnEngine("localhost", "SaaS Starter Test", []string{"http://localhost:21931"})
+	webAuthnEngine, err := infra.NewWebAuthnEngine("localhost", "Platform Host Test", []string{"http://localhost:21931"})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "NewWebAuthnEngine failed: %v\n", err)
 		return 1

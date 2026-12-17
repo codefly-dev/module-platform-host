@@ -1,7 +1,7 @@
 {
   "schema": "codefly/module-api-contracts/v1",
-  "package": "codefly/saas-starter",
-  "version": "0.3.0",
+  "package": "codefly/platform-host",
+  "version": "0.4.0",
   "endpoints": [
     {
       "service": "accounts",
@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contract.binpb",
-      "digest": "sha256:cf25e384dc4016f602e6eeb1f07bfe9cc781c3c4a600eeb53f0b89a8945642a5",
+      "digest": "sha256:644ab9c0733c3f8a2652d8297859e4eccb858eeb60a7920be3f786b4fd01c6d5",
       "services": [
         {
           "name": "AccessibleScopeService",

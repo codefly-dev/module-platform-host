@@ -1,6 +1,6 @@
 // Package business — the module-facing platform capability surface (issue #463).
 //
-// A sibling module on its own database cannot join the saas-starter transaction
+// A sibling module on its own database cannot join the Platform Host transaction
 // or reach the in-process job store, so it uses this surface to enqueue and
 // lease durable jobs, notify users, request approvals, and emit typed audit
 // events. The RPC adapter authenticates the caller from the forwarded Work

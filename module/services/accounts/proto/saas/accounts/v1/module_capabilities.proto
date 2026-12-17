@@ -18,7 +18,7 @@ import "saas/policy/v1/options.proto";
 // Module-facing platform capability surface (issue #463)
 //
 // ModuleCapabilities is the internal-only gRPC surface a sibling module — one
-// running on its own database, not able to join the saas-starter transaction —
+// running on its own database, not able to join the Platform Host transaction —
 // uses to reach platform capabilities it would otherwise rebuild: durable job
 // enqueue and lease, user notification, approval requests, and typed audit
 // emission. A composed module is its first consumer.

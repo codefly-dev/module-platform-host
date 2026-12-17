@@ -619,7 +619,7 @@ export type DecideResponse = Message<"saas.accounts.v1.DecideResponse"> & {
 
   /**
    * approval_request_id is set when decision=REQUIRE_APPROVAL —
-   * identifies the saas-starter delegation_grants row created for
+   * identifies the Platform Host delegation_grants row created for
    * this pending approval. Empty otherwise.
    *
    * @generated from field: string approval_request_id = 4;

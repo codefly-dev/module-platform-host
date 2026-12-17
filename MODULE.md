@@ -691,10 +691,10 @@ names the source repository and a package version rather than a path:
 modules:
   - name: host
     source: codefly-dev/module-platform-host
-    version: "0.3.1"
+    version: "0.4.0"
 ```
 
-For 0.3.0, keep `codefly-dev/module-saas-starter` as the source and retain
+For 0.3.0, keep the package ID `codefly/saas-starter`. Use `codefly-dev/module-saas-starter` as the source and retain
 the repository and signer from that release’s `module-trust.yaml`. Its release notes
 mistakenly name the renamed repository as the source. Codefly compares the
 source against the signed repository before fetching the package, so a
@@ -706,13 +706,13 @@ signed that package:
 ```yaml
 module-trust:
   repositories:
-    codefly/saas-starter: https://github.com/codefly-dev/module-platform-host
+    codefly/platform-host: https://github.com/codefly-dev/module-platform-host
   signers:
-    codefly/saas-starter:
+    codefly/platform-host:
       https://github.com/codefly-dev/module-platform-host/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
 ```
 
-`codefly/saas-starter` is the package id from
+`codefly/platform-host` is the package id from
 `module/module.package.codefly.yaml`; the signer is the workflow identity the
 release was signed under, scoped to that package id so its key vouches for no
 other package. Every `module-package/vX.Y.Z` release publishes both

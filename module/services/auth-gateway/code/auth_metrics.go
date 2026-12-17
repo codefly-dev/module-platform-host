@@ -46,7 +46,7 @@ var authInstruments = sync.OnceValue(func() struct {
 	refresh   otelmetric.Int64Counter
 	rejection otelmetric.Int64Counter
 } {
-	meter := otel.Meter("github.com/codefly-dev/module-saas-starter/auth-gateway")
+	meter := otel.Meter("github.com/codefly-dev/module-platform-host/auth-gateway")
 	refresh, _ := meter.Int64Counter(
 		"auth_gateway.jwks.refresh",
 		otelmetric.WithDescription("JWKS refresh attempts, by key set and outcome."),

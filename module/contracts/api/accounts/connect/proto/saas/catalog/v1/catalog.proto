@@ -265,7 +265,7 @@ message FrontendNavigationItem {
 
 // ServiceOwner locates a service within a reusable Codefly module.
 message ServiceOwner {
-  // module is the Codefly module name, for example saas-starter.
+  // module is the Codefly module name, for example host.
   string module = 1;
 
   // service is the Codefly service name, for example accounts.

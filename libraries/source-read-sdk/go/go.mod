@@ -1,4 +1,4 @@
-module github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go
+module github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go
 
 go 1.27.4
 

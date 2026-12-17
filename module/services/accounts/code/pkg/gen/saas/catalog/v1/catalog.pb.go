@@ -1667,7 +1667,7 @@ func (x *FrontendNavigationItem) GetOrder() uint32 {
 // ServiceOwner locates a service within a reusable Codefly module.
 type ServiceOwner struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// module is the Codefly module name, for example saas-starter.
+	// module is the Codefly module name, for example host.
 	Module string `protobuf:"bytes,1,opt,name=module,proto3" json:"module,omitempty"`
 	// service is the Codefly service name, for example accounts.
 	Service       string `protobuf:"bytes,2,opt,name=service,proto3" json:"service,omitempty"`

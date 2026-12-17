@@ -16,7 +16,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/codefly-dev/agents/modules/saas-starter/module/tools/modulepackage"
+	"github.com/codefly-dev/module-platform-host/module/tools/modulepackage"
 	corecomposition "github.com/codefly-dev/core/composition"
 	"gopkg.in/yaml.v3"
 )

@@ -70,17 +70,17 @@ func TestTelemetryResourceServiceName(t *testing.T) {
 	t.Run("falls back to the Codefly service identity", func(t *testing.T) {
 		t.Setenv("OTEL_SERVICE_NAME", "")
 		t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "")
-		require.Equal(t, "saas-starter/auth-gateway", resolve(t, "saas-starter/auth-gateway"))
+		require.Equal(t, "host/auth-gateway", resolve(t, "host/auth-gateway"))
 	})
 	t.Run("OTEL_SERVICE_NAME wins over the identity", func(t *testing.T) {
 		t.Setenv("OTEL_SERVICE_NAME", "named-by-the-platform")
 		t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "")
-		require.Equal(t, "named-by-the-platform", resolve(t, "saas-starter/auth-gateway"))
+		require.Equal(t, "named-by-the-platform", resolve(t, "host/auth-gateway"))
 	})
 	t.Run("OTEL_RESOURCE_ATTRIBUTES can set it", func(t *testing.T) {
 		t.Setenv("OTEL_SERVICE_NAME", "")
 		t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "service.name=attributed-by-the-platform,deployment.environment=test")
-		require.Equal(t, "attributed-by-the-platform", resolve(t, "saas-starter/auth-gateway"))
+		require.Equal(t, "attributed-by-the-platform", resolve(t, "host/auth-gateway"))
 	})
 	t.Run("without either, the SDK default rather than a literal", func(t *testing.T) {
 		t.Setenv("OTEL_SERVICE_NAME", "")
@@ -96,7 +96,7 @@ func TestCodeflyServiceNameIsTheSDKProviderIdentity(t *testing.T) {
 	carrying := func(unique string) context.Context {
 		return wool.New(t.Context(), &wool.Resource{Kind: "service", Unique: unique}).Inject(t.Context())
 	}
-	require.Equal(t, "saas-starter/auth-gateway", codeflyServiceName(carrying("saas-starter/auth-gateway")))
+	require.Equal(t, "host/auth-gateway", codeflyServiceName(carrying("host/auth-gateway")))
 	require.Equal(t, "auth-gateway", codeflyServiceName(carrying("/auth-gateway")), "an identity with no module")
 	require.Empty(t, codeflyServiceName(carrying("/")), "an identity with neither")
 	require.Empty(t, codeflyServiceName(t.Context()), "no provider: the SDK was not initialised")
@@ -117,7 +117,7 @@ func TestSDKExportsTracesAndFlushesOnShutdown(t *testing.T) {
 		return
 	}
 	isolateOTLPEnvironment(t)
-	t.Setenv(resources.ModulePrefix, "saas-starter")
+	t.Setenv(resources.ModulePrefix, "host")
 	t.Setenv(resources.ServicePrefix, "auth-gateway")
 	t.Setenv("OTEL_SERVICE_NAME", "named-by-the-platform")
 	previousTracer := otel.GetTracerProvider()

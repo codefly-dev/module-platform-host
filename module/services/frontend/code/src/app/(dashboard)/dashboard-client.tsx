@@ -26,7 +26,7 @@ import {
 } from "@/shared/ui";
 
 /**
- * Main dashboard — the hosting app's home. Saas-starter is a module,
+ * Main dashboard — the hosting app's home. Platform Host is a module,
  * not the main app: everything the module adds (users, orgs, teams,
  * billing, audit) lives under /admin and is only reachable if the
  * user is admin-tier.

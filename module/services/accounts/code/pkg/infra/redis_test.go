@@ -38,9 +38,9 @@ func TestAccountsDeclaresTheCacheDependencyItRequires(t *testing.T) {
 // machine running the test can supply one.
 func cacheConnection(t *testing.T, value string) {
 	t.Helper()
-	t.Setenv(resources.ModulePrefix, "saas-starter")
+	t.Setenv(resources.ModulePrefix, "host")
 	t.Setenv(resources.EnvironmentPrefix, "no-such-environment-"+t.Name())
-	unique := resources.ServiceUnique("saas-starter", "cache")
+	unique := resources.ServiceUnique("host", "cache")
 	t.Setenv(resources.ServiceSecretConfigurationKeyFromUnique(unique, "redis", "connection"), value)
 }
 

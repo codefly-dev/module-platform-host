@@ -1,4 +1,4 @@
-title = "SaaS Starter secret scanning"
+title = "Platform Host secret scanning"
 
 [extend]
 useDefault = true

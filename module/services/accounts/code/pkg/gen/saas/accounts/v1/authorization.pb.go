@@ -1152,7 +1152,7 @@ type DecideResponse struct {
 	// or "manifest-ceiling: action not declared" or "no role grants".
 	DecisionPath string `protobuf:"bytes,3,opt,name=decision_path,json=decisionPath,proto3" json:"decision_path,omitempty"`
 	// approval_request_id is set when decision=REQUIRE_APPROVAL —
-	// identifies the saas-starter delegation_grants row created for
+	// identifies the Platform Host delegation_grants row created for
 	// this pending approval. Empty otherwise.
 	ApprovalRequestId string `protobuf:"bytes,4,opt,name=approval_request_id,json=approvalRequestId,proto3" json:"approval_request_id,omitempty"`
 	unknownFields     protoimpl.UnknownFields

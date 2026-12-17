@@ -14,7 +14,7 @@ import "saas/policy/v1/options.proto";
 // API-key scopes it accepts.
 //
 // Module-level view: a module is a collection of services. To
-// answer "what can the saas-starter module do?", an aggregator
+// answer "what can the Platform Host module do?", an aggregator
 // (CLI command, gateway endpoint, aggregating tools, etc.) walks every service
 // in the module and merges each one's GetServiceInfo response.
 // The aggregator is OUT OF SCOPE for this proto — keep cross-
@@ -31,7 +31,7 @@ import "saas/policy/v1/options.proto";
 // codefly module so an aggregator can group across services.
 message ServiceInfo {
   string name = 1; // service name, e.g. "api"
-  string module = 2; // owning module, e.g. "saas-starter"
+  string module = 2; // owning module, e.g. "host"
   string version = 3; // semver of the service's API surface
   string description = 4;
   string repo_url = 5;

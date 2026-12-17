@@ -45,7 +45,7 @@ func (s *Service) GetOrgSSO(ctx context.Context, orgID string) (*OrgSSOConfig, e
 }
 
 // StartSSOSetup either reuses an existing WorkOS Organization for
-// this saas-starter org or creates one, then mints a one-shot
+// this Platform Host org or creates one, then mints a one-shot
 // admin-portal link the FE redirects the browser to. Returns the
 // portal URL.
 //
@@ -187,7 +187,7 @@ type workosClient struct {
 var workosBase = "https://api.workos.com"
 
 // createOrganization mints a WorkOS Organization for the
-// saas-starter org. The `external_id` field stamps our org id on
+// Platform Host org. The `external_id` field stamps our org id on
 // theirs so subsequent webhooks can be routed back. Allowed
 // authentication methods include all OIDC / SAML — the customer
 // picks which IdP they wire in the portal.

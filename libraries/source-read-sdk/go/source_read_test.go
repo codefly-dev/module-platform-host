@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	accounts "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go"
-	v1 "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/accounts/v1"
-	rpc "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/accounts/v1/accountsv1connect"
+	accounts "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go"
+	v1 "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/accounts/v1"
+	rpc "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/accounts/v1/accountsv1connect"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/descriptorpb"
 )

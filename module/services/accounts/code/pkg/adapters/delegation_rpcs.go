@@ -344,7 +344,7 @@ func (s *DelegationServer) ListPendingDelegations(ctx context.Context, req *gen.
 //
 // **Why server-side mint.** The plugin already shares the
 // signing key with the host that spawned it (manager.WithScoped
-// AuthSecret). Saas-starter has the same key; minting here lets
+// AuthSecret). Platform Host has the same key; minting here lets
 // the streaming RPC return a ready-to-use token without a
 // second round-trip through the host.
 // resourceKind extracts the kind prefix of a typed delegation resource. A grant

@@ -17,7 +17,7 @@
 // shouldn't redefine Platform Host's wire types either. Putting
 // the adapter in Platform Host's own go module keeps the wire-
 // type ownership next to the proto and gives the CLI a stable
-// import path: github.com/codefly-dev/agents/modules/saas-starter/host.
+// import path: github.com/codefly-dev/module-platform-host/host.
 //
 // **Authentication.** Calls to privileged Platform Host RPCs
 // (Decide, RequestDelegation, DecideDelegation) require either

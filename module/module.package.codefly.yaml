@@ -1,7 +1,7 @@
 schema: codefly/module-package/v1
 kind: module-package
-id: codefly/saas-starter
-version: 0.3.1
+id: codefly/platform-host
+version: 0.4.0
 minimum-codefly-version: ">=0.1.261-0 <1.0.0"
 artifact-roots:
   - contracts
@@ -18,12 +18,12 @@ services:
         kind: protobuf
         package: saas.accounts.v1
         path: contracts/api/accounts/authority/contract.binpb
-        digest: sha256:b90819b0b9c32c38ce1916b1d7675498f5ebfd9483fc5b0142b17870a36cf84f
+        digest: sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35
       - endpoint: connect
         kind: protobuf
         package: ""
         path: contracts/api/accounts/connect/contract.binpb
-        digest: sha256:b90819b0b9c32c38ce1916b1d7675498f5ebfd9483fc5b0142b17870a36cf84f
+        digest: sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35
   - name: auth-gateway
     endpoints: [grpc, rest]
     api-contracts:
@@ -103,12 +103,16 @@ migrations:
   - id: scope-settings-transition
     from: ">=0.1.0 <0.2.0"
     breaking: true
+  - id: platform-host-identity
+    from: ">=0.3.0 <0.4.0"
+    breaking: true
 breaking-changes:
+  - "Starting at 0.4.0, select codefly/platform-host and bind its repository and signer to codefly-dev/module-platform-host. Older releases retain codefly/saas-starter and their original trust records. The local name remains host."
   - Consumers resolve the immutable package into a disposable projection instead of editing Starter-owned files.
   - "Audit event types are namespaced under `saas.*` (`auth.login` -> `saas.auth.login`). The wire value of `audit_events.event_type`, the `X-Webhook-Event` header, and webhook routing keys all change; migration 116 rewrites stored history and existing subscriptions in place, so a live subscriber keeps firing, but a consumer that re-creates a subscription from a hardcoded pre-namespace name, or emits one through `ModuleEmitAuditEvent`, is now rejected. No alias layer."
   - "The telemetry service and its dependency contract are removed. SDK Init exports traces when OTEL_EXPORTER_OTLP_ENDPOINT is delivered; no endpoint means no tracing, including native local runs. Exporter initialization failures are logged without stopping the service. Accounts and auth-gateway push metrics to the same endpoint and no longer serve /metrics. Telemetry uses standard process variables, not the removed observability configuration group. Deliver standard OTEL variables to every service through the environment telemetry declaration using a compatible CLI. Existing consumers of the telemetry service must migrate to the HTTPS operations intake."
   - "The two transaction-local settings an RLS policy reads are now the platform Postgres library's own, `codefly.current_tenant_id` and `codefly.current_user_id`, not the host's `app.current_org_id` and `app.current_user_id` (store migration 65). A consumer whose own migrations created tenant policies against the retired names must rewrite them: nothing binds those names as the only read any more, so each such table reads as EMPTY for every caller and every INSERT fails its WITH CHECK, with no error raised anywhere. Run `tools/rls-scope-settings-transition.sql` against the database — it is catalog-driven, idempotent, and reaches a consumer's own policies and routine bodies as well as this module's — or rewrite the predicates onto the two library names. Store migration 66 is that same file applied to this module's ledger: for the length of the compatibility window every predicate reads the library's name with the retired one behind it, and the host binds both generations, so the catalog and the fleet can move independently. A later release closes the window by deleting the retired arm; a policy still reading a retired name alone at that point goes silently empty, which accounts refuses to start against and `tools/rls-migration-gate.mjs` refuses to build."
-  - "The module is named `host` in `module.codefly.yaml`; it was `saas-starter` through 0.2.0. Everything derived from that name moves with it: the generated gateway routes, service catalog and policy projections, and the derived runnable operations, whose identity now reads module `host`. A consumer that addresses this module or its services by the retired name must use `host`. The package id `codefly/saas-starter`, the reserved namespaces and the protobuf packages are unchanged, so an existing trust policy keyed on the package id keeps applying."
+  - "The module is named `host` in `module.codefly.yaml`; it was `saas-starter` through 0.2.0. Everything derived from that name moves with it: the generated gateway routes, service catalog and policy projections, and the derived runnable operations, whose identity now reads module `host`. A consumer that addresses this module or its services by the retired name must use `host`."
 reserved-namespaces:
   - "@codefly/saas-"
   - "@codefly-dev/saas-"

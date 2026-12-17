@@ -929,7 +929,7 @@ func (SourceOperation_Effect) EnumDescriptor() ([]byte, []int) {
 // here; they live only as SecretCipher envelopes in the credential store.
 type GitHubDatasourceConfig struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "owner/name", e.g. "codefly-dev/module-saas-starter".
+	// "owner/name", e.g. "codefly-dev/module-platform-host".
 	Repo string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
 	// Repository-relative path prefixes to ingest. Empty means the whole repo.
 	Paths []string `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`

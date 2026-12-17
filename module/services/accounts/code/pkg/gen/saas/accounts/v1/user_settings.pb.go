@@ -331,7 +331,7 @@ func (x *UserNotificationSettings) GetSound() bool {
 	return false
 }
 
-// UserSettings — common per-user preferences included in every SaaS Starter.
+// UserSettings — common per-user preferences included in every Platform Host deployment.
 // All scalar fields below the section messages are optional so an explicit
 // false/empty value remains distinct from an unset value that resolves to its
 // catalog default. The API recursively merges typed protobuf patches.

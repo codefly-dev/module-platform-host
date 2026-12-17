@@ -62,7 +62,7 @@ func enableOTELMetrics(ctx context.Context) (*otelMetrics, error) {
 }
 
 func startGCActivityMetrics(provider *metric.MeterProvider) error {
-	meter := provider.Meter("github.com/codefly-dev/module-saas-starter/go-runtime")
+	meter := provider.Meter("github.com/codefly-dev/module-platform-host/go-runtime")
 	cycleCount, err := meter.Int64ObservableCounter(
 		"go.gc.cycle.count",
 		otelmetric.WithUnit("{cycle}"),
