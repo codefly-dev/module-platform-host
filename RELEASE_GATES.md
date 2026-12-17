@@ -1,6 +1,6 @@
 # Release gates
 
-The SaaS Starter has one canonical **service** gate: `codefly ci run`. It owns
+The Platform Host has one canonical **service** gate: `codefly ci run`. It owns
 every language-, framework- and container-specific command — lint, compile,
 tests, dependency and vulnerability audit, SBOM, artifact build — for every
 service in the graph, and provider YAML never reimplements any of it. That
@@ -794,7 +794,7 @@ A consumer pins an **immutable semver tag** of this module. Consumers advance
 only when they deliberately re-pin, so this repository's tag rhythm bounds every
 consumer's update rhythm.
 
-Tags are cut by the saas-starter maintainers **on demand** — whenever
+Tags are cut by the Platform Host maintainers **on demand** — whenever
 consumer-relevant base changes have landed on `main` and pass `codefly ci run`.
 There is no fixed calendar; a release is a
 maintainer decision that the current base tree is a good pin, not a scheduled
@@ -861,7 +861,7 @@ from the key it verified the signature against. There is no separate step, and
 nothing to copy by hand. What a consumer does with it is in
 [MODULE.md § Pinning the package by identity](./MODULE.md#pinning-the-package-by-identity).
 
-[#405]: https://github.com/codefly-dev/module-saas-starter/issues/405
+[#405]: https://github.com/codefly-dev/module-platform-host/issues/405
 
 ### Agent release resolution in CI
 

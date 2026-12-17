@@ -305,7 +305,7 @@ func TestInvitationEmailRunsThroughTransactionalGenericEmailWorker(t *testing.T)
 	outbox, err := email.NewOutbox(
 		testStore,
 		infra.NewPostgresTemplateStore(testStore),
-		"SaaS Starter <no-reply@example.com>",
+		"Platform Host <no-reply@example.com>",
 	)
 	require.NoError(t, err)
 	service, err := business.NewService(testStore)

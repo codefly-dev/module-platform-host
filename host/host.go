@@ -1,25 +1,25 @@
 // Package host implements policy.PermissionsBackend and
-// policy.EscalationGrantor backed by a saas-starter API
+// policy.EscalationGrantor backed by a Platform Host API
 // instance. Hosts (codefly CLI, aggregating tools) use this to wire the
 // abstract policy interfaces in core/policy to their concrete
-// saas-starter deployment.
+// Platform Host deployment.
 //
 // **Why HTTP/JSON instead of gRPC.** Plain HTTP keeps this
-// package free of the saas-starter proto codegen (which lives
+// package free of the Platform Host proto codegen (which lives
 // behind a local-only "api" import path). The request/response
 // shapes are stable — they're tied to the proto definitions
 // via grpc-gateway annotations — but redefined here as Go
 // structs so the host can build without depending on the API
 // service's internal module.
 //
-// **Why this lives in the saas-starter agent module.** Core has
-// no dependency on saas-starter (one-way arrow), and the CLI
-// shouldn't redefine saas-starter's wire types either. Putting
-// the adapter in saas-starter's own go module keeps the wire-
+// **Why this lives in the Platform Host agent module.** Core has
+// no dependency on Platform Host (one-way arrow), and the CLI
+// shouldn't redefine Platform Host's wire types either. Putting
+// the adapter in Platform Host's own go module keeps the wire-
 // type ownership next to the proto and gives the CLI a stable
-// import path: github.com/codefly-dev/agents/modules/saas-starter/host.
+// import path: github.com/codefly-dev/module-platform-host/host.
 //
-// **Authentication.** Calls to privileged saas-starter RPCs
+// **Authentication.** Calls to privileged Platform Host RPCs
 // (Decide, RequestDelegation, DecideDelegation) require either
 // a JWT bearer or the X-Codefly-Internal-Token shared-secret
 // header. Configure via Auth in the constructor; the adapter
@@ -49,22 +49,22 @@ import (
 )
 
 // Auth bundles the credentials the host uses when calling
-// saas-starter. Exactly one of BearerToken / InternalToken
+// Platform Host. Exactly one of BearerToken / InternalToken
 // SHOULD be set; if both are, BearerToken wins (the JWT
 // carries the strongest identity claim).
 type Auth struct {
 	// BearerToken is the host's service-account JWT, set when
-	// codefly authenticates as a user/service to saas-starter.
+	// codefly authenticates as a user/service to Platform Host.
 	BearerToken string
 
-	// InternalToken is the shared-secret matching saas-starter's
+	// InternalToken is the shared-secret matching Platform Host's
 	// CODEFLY_INTERNAL_TOKEN env var. Used for privileged-internal
 	// RPCs the host invokes on behalf of the platform itself
 	// (no user identity to delegate from). MUST stay out of logs.
 	InternalToken string
 }
 
-// Backend is the saas-starter-backed implementation of
+// Backend is the Platform Host-backed implementation of
 // policy.PermissionsBackend. Build via NewBackend; configure via
 // the With* helpers.
 //
@@ -82,7 +82,7 @@ type Backend struct {
 	Timeout time.Duration
 }
 
-// NewBackend constructs a Backend. baseURL is the saas-starter
+// NewBackend constructs a Backend. baseURL is the Platform Host
 // API base reported by the running host. auth supplies the
 // credentials the host calls with.
 func NewBackend(baseURL string, auth Auth) *Backend {
@@ -107,7 +107,7 @@ func (b *Backend) WithHTTPClient(c *http.Client) *Backend {
 // PermissionsBackend
 // =====================================================================
 //
-// Decide calls POST /v1/permissions:decide. The saas-starter
+// Decide calls POST /v1/permissions:decide. The Platform Host
 // adapter answers with (allowed, reason, decision_path). On
 // transport / 5xx error we surface the error so SaasPDP's
 // fail-closed path engages — the policy layer's invariant is
@@ -183,9 +183,9 @@ func (b *Backend) Decide(ctx context.Context, principalID, action, resource, org
 //      (verifies the scoped-auth token via the global
 //      TokenVerifier so callers get a ready-to-use Authorization).
 
-// Grantor is the saas-starter-backed EscalationGrantor.
+// Grantor is the Platform Host-backed EscalationGrantor.
 //
-// Reuses Backend's transport + auth (the same saas-starter
+// Reuses Backend's transport + auth (the same Platform Host
 // instance handles both surfaces). Construct via NewGrantor.
 type Grantor struct {
 	backend *Backend

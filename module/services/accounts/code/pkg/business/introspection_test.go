@@ -37,7 +37,7 @@ func authedCtx() context.Context {
 // shape. The RPC list derives from gRPC service descriptors at
 // runtime; this test asserts:
 //
-//   - Service info (name="api", module="saas-starter", version) set.
+//   - Service info (name="accounts", module="host", version) set.
 //   - Every RLS-protected table has fail_closed = true.
 //   - Public RPCs are advertised as such.
 //   - Built-in 'admin' role holds the wildcard permission.
@@ -50,7 +50,8 @@ func TestIntrospection_GetServiceInfo(t *testing.T) {
 	require.NotNil(t, caps.Info)
 
 	require.Equal(t, "accounts", caps.Info.Name)
-	require.Equal(t, "saas-starter", caps.Info.Module)
+	require.Equal(t, "host", caps.Info.Module)
+	require.Equal(t, "https://github.com/codefly-dev/module-platform-host", caps.Info.RepoUrl)
 	require.NotEmpty(t, caps.Info.Version)
 	require.NotEmpty(t, caps.Rpcs)
 	require.NotEmpty(t, caps.Permissions)

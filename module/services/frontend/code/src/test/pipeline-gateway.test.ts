@@ -17,7 +17,7 @@ function frontendHTTP(
 	overrides: Partial<ServiceEndpoint> = {},
 ): ServiceEndpoint {
 	return {
-		module: "saas-starter",
+		module: "host",
 		service: "frontend",
 		name: "http",
 		protocol: "HTTP",
@@ -43,7 +43,7 @@ function runtime(
 	overrides: Partial<PipelineRuntimeReader> = {},
 ): PipelineRuntimeReader {
 	return {
-		currentModule: () => "saas-starter",
+		currentModule: () => "host",
 		currentService: () => "frontend",
 		endpoints: () => [],
 		resolveAddress: () => null,
@@ -70,7 +70,7 @@ function gatewayRuntime(
 	overrides: Partial<CodeflyRuntimeReader> = {},
 ): CodeflyRuntimeReader {
 	return {
-		currentModule: () => "saas-starter",
+		currentModule: () => "host",
 		currentService: () => "frontend",
 		endpoints: () => [authGatewayREST()],
 		workspaceSecret: () => "internal-test-token",

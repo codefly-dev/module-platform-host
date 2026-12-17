@@ -25,7 +25,7 @@ message RequestDelegationRequest {
   string resource = 4;
   string resource_id = 5;
   // Justification — REQUIRED. Without it the grantor has no
-  // basis to decide; saas-starter rejects empty/whitespace.
+  // basis to decide; Platform Host rejects empty/whitespace.
   string justification = 6 [(buf.validate.field).string.min_len = 1];
   google.protobuf.Struct context = 7;
   // risk_level: low|medium|high|critical. Empty defaults to low.

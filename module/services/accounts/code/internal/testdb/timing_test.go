@@ -40,26 +40,26 @@ func TestTimingSeparatesSetupFailureFromExecution(t *testing.T) {
 func TestSetupTimeoutNamesTheServicesStillStarting(t *testing.T) {
 	var out bytes.Buffer
 	timeout := &sdk.ReadinessTimeout{Timeout: time.Minute, Services: []*cliv1.ServiceReadiness{
-		{Service: "saas-starter/store", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_READY},
-		{Service: "saas-starter/vault", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_STARTING},
+		{Service: "host/store", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_READY},
+		{Service: "host/vault", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_STARTING},
 	}}
 	measureSetup(&out, "business-db", []string{"store", "vault"}, time.Minute)(fmt.Errorf("start: %w", timeout))
 	var record timingRecord
 	require.NoError(t, json.Unmarshal(out.Bytes(), &record))
 	require.True(t, record.Failed)
-	require.Equal(t, []string{"saas-starter/vault"}, record.Pending)
+	require.Equal(t, []string{"host/vault"}, record.Pending)
 	require.Empty(t, record.FailedToStart)
 }
 
 func TestSetupFailureNamesTheServicesThatCannotStart(t *testing.T) {
 	var out bytes.Buffer
 	failure := &sdk.ReadinessFailure{Services: []*cliv1.ServiceReadiness{
-		{Service: "saas-starter/store", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_FAILED},
+		{Service: "host/store", Lifecycle: cliv1.ServiceLifecycle_SERVICE_LIFECYCLE_FAILED},
 	}}
 	measureSetup(&out, "infra-db", []string{"store"}, time.Minute)(failure)
 	var record timingRecord
 	require.NoError(t, json.Unmarshal(out.Bytes(), &record))
 	require.True(t, record.Failed)
-	require.Equal(t, []string{"saas-starter/store"}, record.FailedToStart)
+	require.Equal(t, []string{"host/store"}, record.FailedToStart)
 	require.Empty(t, record.Pending)
 }

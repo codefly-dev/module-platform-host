@@ -12,9 +12,9 @@ import (
 	unsafe "unsafe"
 
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	v11 "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/events/v1"
-	v1 "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/jobs/v1"
-	_ "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/policy/v1"
+	v11 "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/events/v1"
+	v1 "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/jobs/v1"
+	_ "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/policy/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	durationpb "google.golang.org/protobuf/types/known/durationpb"

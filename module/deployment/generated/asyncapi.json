@@ -1,7 +1,7 @@
 {
   "asyncapi": "3.0.0",
   "info": {
-    "title": "SaaS Starter Domain Events",
+    "title": "Platform Host Domain Events",
     "version": "1.0.0",
     "description": "Generated from event-catalog.json by module-compose. DO NOT EDIT."
   },

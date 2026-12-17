@@ -6,7 +6,7 @@ import (
 
 	"accounts/pkg/business"
 
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 )
 
 // solution_generation_history is a control-plane-owned platform relation, and the

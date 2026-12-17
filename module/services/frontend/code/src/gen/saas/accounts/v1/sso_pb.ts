@@ -93,7 +93,7 @@ export const GetOrgSSORequestSchema: GenMessage<GetOrgSSORequest> = /*@__PURE__*
 
 /**
  * StartSSOSetupRequest kicks off the admin portal flow. The backend
- * (a) ensures a WorkOS Organization exists for the saas-starter org,
+ * (a) ensures a WorkOS Organization exists for the Platform Host org,
  * (b) mints a portal link, (c) returns it for browser redirect.
  *
  * @generated from message saas.accounts.v1.StartSSOSetupRequest
@@ -106,7 +106,7 @@ export type StartSSOSetupRequest = Message<"saas.accounts.v1.StartSSOSetupReques
 
   /**
    * return_url is where WorkOS redirects the admin after they
-   * finish IdP setup. Typically the saas-starter /admin/sso page.
+   * finish IdP setup. Typically the Platform Host /admin/sso page.
    *
    * @generated from field: string return_url = 2;
    */

@@ -5,7 +5,7 @@ import {
 } from "@/lib/codefly-gateway-context";
 
 const loopbackEndpoint = {
-	module: "saas-starter",
+	module: "host",
 	service: "frontend",
 	name: "http",
 	protocol: "HTTP" as const,
@@ -18,7 +18,7 @@ function runtime(
 	overrides: Partial<CodeflyRuntimeReader> = {},
 ): CodeflyRuntimeReader {
 	return {
-		currentModule: () => "saas-starter",
+		currentModule: () => "host",
 		currentService: () => "frontend",
 		endpoints: () => [loopbackEndpoint],
 		workspaceSecret: () => "internal-test-token",

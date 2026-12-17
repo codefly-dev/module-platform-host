@@ -17,13 +17,21 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// A GitHub redirect cannot fix a byte mismatch in a signed source or signer.
+func TestPlatformHostReleaseOrigin(t *testing.T) {
+	const repository = "https://github.com/codefly-dev/module-platform-host"
+	if PackageRepository != repository || ReleaseSignatureIdentity != repository+"/.github/workflows/ci.yml@refs/heads/main" {
+		t.Fatalf("unexpected release origin %q or signer %q", PackageRepository, ReleaseSignatureIdentity)
+	}
+}
+
 func TestStarterManifestIsTheCoreV2Contract(t *testing.T) {
 	moduleRoot := findModuleRoot(t)
 	manifest, err := ReadManifest(moduleRoot)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.ID != "codefly/saas-starter" || manifest.Version != "0.3.0" {
+	if manifest.ID != "codefly/platform-host" || manifest.Version != "0.4.0" {
 		t.Fatalf("unexpected package identity: %s@%s", manifest.ID, manifest.Version)
 	}
 	// THE SERVICE SET IS DERIVED, NOT COUNTED. This pinned the number 8, and a

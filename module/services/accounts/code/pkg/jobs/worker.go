@@ -168,7 +168,7 @@ func NewWorker(config WorkerConfig) (*Worker, error) {
 		config.RetryDelay = defaultRetryDelay
 	}
 	if config.Meter == nil {
-		config.Meter = otel.Meter("github.com/codefly-dev/module-saas-starter/jobs")
+		config.Meter = otel.Meter("github.com/codefly-dev/module-platform-host/jobs")
 	}
 	telemetry, err := newWorkerTelemetry(config.Meter)
 	if err != nil {

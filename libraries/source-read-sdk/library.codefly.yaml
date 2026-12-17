@@ -5,14 +5,14 @@ languages:
     - name: go
       path: go/
       exports:
-        - github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go
+        - github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go
 sources:
     - package: local
       version: 0.0.0
       module: host
       service: accounts
       endpoint: authority
-      contract-digest: sha256:b90819b0b9c32c38ce1916b1d7675498f5ebfd9483fc5b0142b17870a36cf84f
+      contract-digest: sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35
       services:
         - ModuleCapabilitiesService
 generated-by:

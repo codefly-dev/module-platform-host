@@ -324,7 +324,7 @@ sign-off from those PRs' authors, whose code #330–#332 change.
 *defines, saves, and shares* dashboards — surfaces three decisions that are
 **deliberately deferred to their own issues**, because they are architecture, not
 authoring-API polish. All live under epic
-[#369](https://github.com/codefly-dev/module-saas-starter/issues/369).
+[#369](https://github.com/codefly-dev/module-platform-host/issues/369).
 
 ### 4.1 Storage & ownership — where dashboards + preferences live (#375)
 
@@ -348,7 +348,7 @@ aggregates (gated on membership; `audit:read` is an API-key scope ceiling, not a
 RBAC gate; no per-actor/row-level restriction). So the "show all team logins"
 case works now. **Definer's rights** — a dashboard running under its *author's*
 authority so a *restricted* viewer sees owner-computed aggregates — is **new**:
-saas-starter's authority primitives only *attenuate* (`≤ delegator`), impersonation
+Platform Host's authority primitives only *attenuate* (`≤ delegator`), impersonation
 is admin-only/not-artifact-bound, and record-share governs the *definition* not the
 *data*. Build on a **service principal + API-key `audit:read` scope** bound to the
 dashboard, minted via the **delegation-grant** machinery (time-boxed, revocable,

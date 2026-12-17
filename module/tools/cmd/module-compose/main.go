@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/codefly-dev/agents/modules/saas-starter/module/tools/composition"
+	"github.com/codefly-dev/module-platform-host/module/tools/composition"
 )
 
 type paths []string

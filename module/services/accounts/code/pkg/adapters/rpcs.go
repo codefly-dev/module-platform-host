@@ -640,7 +640,7 @@ func (s *PermServer) DeleteRole(ctx context.Context, req *gen.DeleteRoleRequest)
 	// DeleteRole only carries the role id — we can't resolve its org scope
 	// cheaply here, so require platform super admin as the safe default. Org-scoped
 	// role deletion can be added once the proto is extended with org_id.
-	// TODO(saas-starter): add org_id to DeleteRoleRequest + regen for finer
+	// TODO(host): add org_id to DeleteRoleRequest + regen for finer
 	// authz.
 	if err := requirePlatformRole(ctx, actorID, "super_admin"); err != nil {
 		return nil, err

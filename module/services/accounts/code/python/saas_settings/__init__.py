@@ -1,4 +1,4 @@
-"""Schema-agnostic settings runtime owned by the SaaS Starter.
+"""Schema-agnostic settings runtime owned by the Platform Host.
 
 Products define or override their Settings protobuf, generate the normal
 Python bindings, and build a concrete typed catalog with ``must_string`` /

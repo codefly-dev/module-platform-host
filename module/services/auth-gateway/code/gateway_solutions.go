@@ -11,7 +11,7 @@ import (
 
 	accountsv1 "auth-gateway/pkg/gen/saas/accounts/v1"
 
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 	carrier "github.com/codefly-dev/sdk-go/workcontext"
 	"google.golang.org/grpc/metadata"
 )

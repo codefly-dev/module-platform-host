@@ -95,7 +95,7 @@ func (p *Principal) AllowsResourceKind(kind string) bool {
 // Validate checks the in-memory invariants that the SQL constraints
 // also enforce. Run before INSERT for a friendly error vs the SQL
 // CHECK violation. Mirrors policy/principal.go's Validate but for
-// the saas-starter side of the wire.
+// the Platform Host side of the wire.
 func (p *Principal) Validate() error {
 	if p == nil {
 		return errors.New("principal: nil")

@@ -54,7 +54,7 @@ func (e *deterministicWebAuthnEngine) FinishLogin(_ context.Context, user busine
 
 func restoreProductionWebAuthnEngine(t *testing.T) {
 	t.Helper()
-	engine, err := infra.NewWebAuthnEngine("localhost", "SaaS Starter Test", []string{"http://localhost:21931"})
+	engine, err := infra.NewWebAuthnEngine("localhost", "Platform Host Test", []string{"http://localhost:21931"})
 	require.NoError(t, err)
 	testService.SetWebAuthnEngine(engine)
 }

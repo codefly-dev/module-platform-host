@@ -11,7 +11,7 @@ import (
 const (
 	acceptHeader     = "application/vnd.github+json"
 	apiVersion       = "2022-11-28"
-	userAgent        = "saas-starter-github-connector"
+	userAgent        = "platform-host-github-connector"
 	maxResponseBytes = 25 << 20 // GitHub caps file responses at 1MB and dir listings at 1000 entries; this bounds a hostile body.
 )
 

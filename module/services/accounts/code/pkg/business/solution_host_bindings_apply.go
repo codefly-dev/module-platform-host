@@ -7,7 +7,7 @@ import (
 	"time"
 
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 )
 
 // Reconciling an admitted generation into the durable registry (issue #952).

@@ -2,11 +2,16 @@
 
 Composition v2 changes ownership, not application behavior. A consumer keeps its
 composition descriptor, contribution sources, and generated lock. Codefly resolves
-the exact `codefly/saas-starter` release into its content-addressed cache and renders
+the exact `codefly/platform-host` release into its content-addressed cache and renders
 the runnable module into a disposable projection.
 
-Consumers migrating from a copied Starter classify each existing divergence as
-Starter-owned, product contribution, generated output, or blocked on a new generic
+From 0.4.0, replace `codefly/saas-starter` with `codefly/platform-host` and use the repository and signer in the release's
+`module-trust.yaml`. The repository is `https://github.com/codefly-dev/module-platform-host`.
+A redirect cannot change signed provenance. Keep the original trust record with
+each historical release.
+
+Consumers migrating from a copied host classify each existing divergence as
+host-owned, product contribution, generated output, or blocked on a new generic
 contract. The copied tree is removed only after the v1 and v2 projections produce
 the same service catalog, endpoint graph, frontend inventory, permissions, settings,
 fixtures, and runtime smoke results.
@@ -14,7 +19,7 @@ fixtures, and runtime smoke results.
 The `0.1.x` and `0.2.x` package lines support migration from Starter `0.0.32` and later. Earlier
 copies must first update to a release the package line supports.
 
-The v2 descriptor points directly at contribution sources; Starter does not
+The v2 descriptor points directly at contribution sources; Platform Host does not
 require adapter manifests around frontend directories, protobuf files, or
 fixture YAML. The permission document retains its versioned permission schema:
 
@@ -22,8 +27,8 @@ fixture YAML. The permission document retains its versioned permission schema:
 kind: composed-module
 name: my-product
 base:
-  id: codefly/saas-starter
-  version: ">=0.3.0 <0.4.0"
+  id: codefly/platform-host
+  version: ">=0.4.0 <0.5.0"
 contributions:
   frontend:
     - {path: frontend, export: productPlugin}
@@ -35,7 +40,7 @@ contributions:
     - {path: fixtures/local.yml}
 ```
 
-Codefly hashes these declared inputs, copies the immutable Starter into a fresh
+Codefly hashes these declared inputs, copies the immutable host into a fresh
 projection, and passes `.codefly/composition.input.json` to the package
 generators. The generators stage source files, update the real npm install
 graph, regenerate typed settings clients, and emit

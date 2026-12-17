@@ -38,8 +38,8 @@ const (
 	// declares, and Core then byte-compares that against the repository the
 	// provenance was signed with, so a suffix here is one no workspace could
 	// ever spell back.
-	PackageRepository        = "https://github.com/codefly-dev/module-saas-starter"
-	ReleaseSignatureIdentity = "https://github.com/codefly-dev/module-saas-starter/.github/workflows/ci.yml@refs/heads/main"
+	PackageRepository        = "https://github.com/codefly-dev/module-platform-host"
+	ReleaseSignatureIdentity = PackageRepository + "/.github/workflows/ci.yml@refs/heads/main"
 	// ReleaseTagPrefix namespaces immutable module-package releases onto a track
 	// independent of the repository's v0.0.x deploy counter. The package semver
 	// is owned by module.package.codefly.yaml, a different axis than the deploy

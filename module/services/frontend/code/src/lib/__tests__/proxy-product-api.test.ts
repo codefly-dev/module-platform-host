@@ -31,7 +31,7 @@ vi.mock("codefly", () => ({
 	getEndpoints,
 }));
 
-const MODULE = "saas-starter";
+const MODULE = "host";
 
 // The proxy keeps module-level state (the listing cache, the dedup flags for
 // failure logging), so each test imports a fresh module graph.

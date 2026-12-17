@@ -19,7 +19,7 @@ cd "$repo_root"
 # still fails.
 codefly generate client --from host/accounts/authority --name source-read-sdk \
   --language go --services ModuleCapabilitiesService \
-  --go-module github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go \
+  --go-module github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go \
   --output libraries/source-read-sdk --force
 
 # The TypeScript SDK, through its own generator script (both steps).

@@ -274,13 +274,13 @@ describe("proxy solution CSP", () => {
 		// the gateway context also made it depend on PUBLIC ORIGIN resolution,
 		// which fails on a malformed `x-forwarded-host` — silently narrowing the
 		// policy to self-only and reporting a missing secret that was present.
-		getCurrentModule.mockReturnValue("saas-starter");
+		getCurrentModule.mockReturnValue("host");
 		getCurrentService.mockReturnValue("frontend");
 		// The render bakes the own HTTP endpoint as a loopback placeholder, so
 		// the public origin comes from the request's forwarded host.
 		getEndpoints.mockReturnValue([
 			{
-				module: "saas-starter",
+				module: "host",
 				service: "frontend",
 				name: "http",
 				protocol: "HTTP",

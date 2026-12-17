@@ -45,7 +45,7 @@ import (
 	"github.com/codefly-dev/authority/libraries/solutionhost/go/workloadidentity/native"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/wool"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 	codefly "github.com/codefly-dev/sdk-go"
 	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
 	"github.com/google/uuid"
@@ -609,7 +609,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 
 	// Permissions plugin: configure signing keys before NewServer builds the
 	// generated gRPC registrations. The ed25519 key is
-	// the SAME one we use for JWT minting (saas-starter's cluster
+	// the SAME one we use for JWT minting (Platform Host's cluster
 	// identity); plugins running in this cluster verify both with
 	// the matching public key. The HMAC fallback is read through the Codefly
 	// SDK; the host populates it when spawning plugins. In
@@ -1277,7 +1277,7 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	// retention period. A run that fails in any part is an error, and sets
 	// saas.retention.failing, which the alert pack watches: nobody reads the
 	// log of a job that runs once a day.
-	retentionMetrics, err := newRetentionTelemetry(otel.Meter("github.com/codefly-dev/module-saas-starter/accounts"))
+	retentionMetrics, err := newRetentionTelemetry(otel.Meter("github.com/codefly-dev/module-platform-host/accounts"))
 	if err != nil {
 		return nil, fmt.Errorf("register retention metrics: %w", err)
 	}
@@ -1921,7 +1921,7 @@ func configuredWebAuthn() (rpID, displayName string, origins []string, err error
 	}
 	displayName = strings.TrimSpace(workspaceEnv("security", "WEBAUTHN_RP_DISPLAY_NAME"))
 	if displayName == "" {
-		displayName = "SaaS Starter"
+		displayName = "Platform Host"
 	}
 	for _, raw := range strings.Split(workspaceEnv("security", "WEBAUTHN_RP_ORIGINS"), ",") {
 		origin := strings.TrimSpace(raw)
@@ -2233,7 +2233,7 @@ func newDurableJobMetricsMonitor(metricsEnabled bool, source jobs.Operations) (*
 	}
 	return jobs.NewOperationsMonitor(
 		source,
-		otel.Meter("github.com/codefly-dev/module-saas-starter/job-operations"),
+		otel.Meter("github.com/codefly-dev/module-platform-host/job-operations"),
 		30*time.Second,
 	)
 }
@@ -3235,14 +3235,14 @@ func registerMembershipCacheHealth(c *membership.Cache) {
 		Name:  "membership-cache",
 		Check: func(context.Context) error { return c.StoreOnly() },
 	})
-	gauge, err := otel.Meter("github.com/codefly-dev/module-saas-starter/accounts").Int64ObservableGauge(
+	gauge, err := otel.Meter("github.com/codefly-dev/module-platform-host/accounts").Int64ObservableGauge(
 		"saas.accounts.membership_cache.store_only",
 		otelmetric.WithDescription("1 while org membership reads bypass the cache and go to the store because Redis was unreachable at boot."),
 	)
 	if err != nil {
 		return
 	}
-	_, _ = otel.Meter("github.com/codefly-dev/module-saas-starter/accounts").RegisterCallback(
+	_, _ = otel.Meter("github.com/codefly-dev/module-platform-host/accounts").RegisterCallback(
 		func(_ context.Context, o otelmetric.Observer) error {
 			var storeOnly int64
 			if c.StoreOnly() != nil {

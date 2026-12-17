@@ -45,10 +45,10 @@ and the [v0.137.0 release notes](https://github.com/SigNoz/signoz/releases/tag/v
 
 Provisioning can be reconsidered only after all of these are true:
 
-1. The [capability ownership decision](https://github.com/codefly-dev/module-saas-starter/issues/126)
+1. The [capability ownership decision](https://github.com/codefly-dev/module-platform-host/issues/126)
    is merged with SigNoz limited to APM traces, metrics, logs, dashboards, and
    alerts.
-2. [`service-signoz`](https://github.com/codefly-dev/module-saas-starter/issues/129)
+2. [`service-signoz`](https://github.com/codefly-dev/module-platform-host/issues/129)
    is released with an immutable SigNoz version, a module-visible semantic
    query endpoint, and a host-held management credential.
 3. Sanitized HTTP fixtures from that exact deployment prove authentication,

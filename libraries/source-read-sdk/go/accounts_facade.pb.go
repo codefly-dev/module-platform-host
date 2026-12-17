@@ -7,8 +7,8 @@ import (
 	http "net/http"
 
 	connect "connectrpc.com/connect"
-	v1 "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/accounts/v1"
-	accountsv1connect "github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go/gen/saas/accounts/v1/accountsv1connect"
+	v1 "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/accounts/v1"
+	accountsv1connect "github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go/gen/saas/accounts/v1/accountsv1connect"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 

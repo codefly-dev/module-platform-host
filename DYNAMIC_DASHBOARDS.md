@@ -67,17 +67,17 @@ agent-runtime module owned by a consuming organization; the goal is
 the consumer's own design repository, not here. Dependency direction stays
 consumer→codefly.
 
-[#289]: https://github.com/codefly-dev/module-saas-starter/issues/289
-[#317]: https://github.com/codefly-dev/module-saas-starter/issues/317
-[#318]: https://github.com/codefly-dev/module-saas-starter/issues/318
-[#319]: https://github.com/codefly-dev/module-saas-starter/issues/319
-[#320]: https://github.com/codefly-dev/module-saas-starter/issues/320
-[#321]: https://github.com/codefly-dev/module-saas-starter/issues/321
-[#364]: https://github.com/codefly-dev/module-saas-starter/issues/364
-[#365]: https://github.com/codefly-dev/module-saas-starter/issues/365
-[#366]: https://github.com/codefly-dev/module-saas-starter/issues/366
-[#367]: https://github.com/codefly-dev/module-saas-starter/issues/367
-[#368]: https://github.com/codefly-dev/module-saas-starter/issues/368
-[#369]: https://github.com/codefly-dev/module-saas-starter/issues/369
-[#375]: https://github.com/codefly-dev/module-saas-starter/issues/375
-[#382]: https://github.com/codefly-dev/module-saas-starter/issues/382
+[#289]: https://github.com/codefly-dev/module-platform-host/issues/289
+[#317]: https://github.com/codefly-dev/module-platform-host/issues/317
+[#318]: https://github.com/codefly-dev/module-platform-host/issues/318
+[#319]: https://github.com/codefly-dev/module-platform-host/issues/319
+[#320]: https://github.com/codefly-dev/module-platform-host/issues/320
+[#321]: https://github.com/codefly-dev/module-platform-host/issues/321
+[#364]: https://github.com/codefly-dev/module-platform-host/issues/364
+[#365]: https://github.com/codefly-dev/module-platform-host/issues/365
+[#366]: https://github.com/codefly-dev/module-platform-host/issues/366
+[#367]: https://github.com/codefly-dev/module-platform-host/issues/367
+[#368]: https://github.com/codefly-dev/module-platform-host/issues/368
+[#369]: https://github.com/codefly-dev/module-platform-host/issues/369
+[#375]: https://github.com/codefly-dev/module-platform-host/issues/375
+[#382]: https://github.com/codefly-dev/module-platform-host/issues/382

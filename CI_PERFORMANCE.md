@@ -15,8 +15,8 @@ the installer rejects it on a release tag.
 
 Two successful runs sampled on 2026-09-11 UTC:
 
-- [Main run](https://github.com/codefly-dev/module-saas-starter/actions/runs/34550580028): 11m00s.
-- [Pull request run](https://github.com/codefly-dev/module-saas-starter/actions/runs/34551079489): 9m25s.
+- [Main run](https://github.com/codefly-dev/module-platform-host/actions/runs/34550580028): 11m00s.
+- [Pull request run](https://github.com/codefly-dev/module-platform-host/actions/runs/34551079489): 9m25s.
 
 Durations below come from GitHub job/step timestamps and Codefly phase logs,
 not local estimates. Jobs overlap; their durations must not be summed.
@@ -116,9 +116,9 @@ match a reused record. On a cold runner that is a release fetch per agent, in
 every job, on every run, including runs where nothing executes.
 
 Measured on two successful runs of `main`,
-[35277937608](https://github.com/codefly-dev/module-saas-starter/actions/runs/35277937608)
+[35277937608](https://github.com/codefly-dev/module-platform-host/actions/runs/35277937608)
 and
-[35255201609](https://github.com/codefly-dev/module-saas-starter/actions/runs/35255201609):
+[35255201609](https://github.com/codefly-dev/module-platform-host/actions/runs/35255201609):
 20 and 26 downloads, 70s and 89s in total. The per-agent cost is not the mean
 but its spread — 0.5s at best, 30.6s for one `go-grpc` fetch in the supply-chain
 job, which spent 39s and 57s resolving agents in the two runs, and 22s for the
@@ -145,7 +145,7 @@ not absent.
 ## Hosted result
 
 One complete hosted run on commit `b0b521e4`,
-[run 34553269981](https://github.com/codefly-dev/module-saas-starter/actions/runs/34553269981),
+[run 34553269981](https://github.com/codefly-dev/module-platform-host/actions/runs/34553269981),
 succeeded in **6m19s** from workflow creation to the release gate, with every
 mandatory gate green. This is a single run, not a repeated benchmark, and it
 does not establish cold-versus-warm cache behaviour or the disk peak of a

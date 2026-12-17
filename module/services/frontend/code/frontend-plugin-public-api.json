@@ -4,7 +4,7 @@
 	"packages": {
 		"@codefly-dev/saas-plugin-contract": {
 			"status": "active",
-			"packageVersion": "2.4.4",
+			"packageVersion": "2.4.5",
 			"entrypoints": [".", "./capabilities"],
 			"entrypointExports": {
 				".": [
@@ -122,7 +122,7 @@
 		},
 		"@codefly-dev/saas-plugin-react": {
 			"status": "active",
-			"packageVersion": "0.4.5",
+			"packageVersion": "0.4.6",
 			"entrypoints": [".", "./runtime", "./ui"],
 			"entrypointExports": {
 				".": [

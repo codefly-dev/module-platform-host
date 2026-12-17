@@ -11,7 +11,7 @@ import (
 )
 
 // ServiceVersion is the semver of THIS service's API surface (the
-// api service of the saas-starter module). Bump on proto-breaking
+// api service of the Platform Host module). Bump on proto-breaking
 // changes; clients can branch on it via GetServiceInfo.
 //
 // Module-level version is a separate concern owned by the module
@@ -23,7 +23,7 @@ const ServiceVersion = "0.4.0"
 // and accepted API-key scopes.
 //
 // Each codefly service owns its own proto and exposes its own
-// IntrospectionService. A "module-level" view of saas-starter is an
+// IntrospectionService. A "module-level" view of Platform Host is an
 // AGGREGATION concern: a CLI/gateway/aggregating host walks every service in
 // the module and merges each service's GetServiceInfo response.
 // That aggregator is intentionally out of scope here.
@@ -62,10 +62,10 @@ func (s *Service) GetServiceInfo(ctx context.Context, _ *gen.GetServiceInfoReque
 
 var serviceInfo = &gen.ServiceInfo{
 	Name:        "accounts",
-	Module:      "saas-starter",
+	Module:      "host",
 	Version:     ServiceVersion,
-	Description: "Tenant-facing API for saas-starter: auth, orgs, teams, RBAC, billing, webhooks, audit. Three-layer authz (handler gates + RBAC + Postgres RLS).",
-	RepoUrl:     "https://github.com/codefly-dev/saas-starter",
+	Description: "Tenant-facing API for Platform Host: auth, orgs, teams, RBAC, billing, webhooks, audit. Three-layer authz (handler gates + RBAC + Postgres RLS).",
+	RepoUrl:     "https://github.com/codefly-dev/module-platform-host",
 }
 
 // rpcDescriptions is the only hand-maintained per-method catalog data.

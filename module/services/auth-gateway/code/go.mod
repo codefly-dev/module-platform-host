@@ -10,7 +10,7 @@ require (
 	github.com/codefly-dev/authority/libraries/hop/go v0.4.0
 	github.com/codefly-dev/authority/libraries/solutionhost/go v0.0.0-20261129221927-5b22badfc724
 	github.com/codefly-dev/core v0.20.5
-	github.com/codefly-dev/module-saas-starter/module/frontendpayload v0.0.0-20261129223714-56d0e4f1bd9d
+	github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16
 	github.com/envoyproxy/go-control-plane/envoy v1.39.1-0.20260819172001-e6e3fd93e4be

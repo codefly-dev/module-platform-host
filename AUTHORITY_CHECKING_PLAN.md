@@ -358,10 +358,10 @@ to.
 - Each workstream is scheduled as its own child issue ([#415]–[#419], plus
   [#420] for `SINGLE_USE`); this document is the decision record they build from.
 
-[#414]: https://github.com/codefly-dev/module-saas-starter/issues/414
-[#415]: https://github.com/codefly-dev/module-saas-starter/issues/415
-[#416]: https://github.com/codefly-dev/module-saas-starter/issues/416
-[#417]: https://github.com/codefly-dev/module-saas-starter/issues/417
-[#418]: https://github.com/codefly-dev/module-saas-starter/issues/418
-[#419]: https://github.com/codefly-dev/module-saas-starter/issues/419
-[#420]: https://github.com/codefly-dev/module-saas-starter/issues/420
+[#414]: https://github.com/codefly-dev/module-platform-host/issues/414
+[#415]: https://github.com/codefly-dev/module-platform-host/issues/415
+[#416]: https://github.com/codefly-dev/module-platform-host/issues/416
+[#417]: https://github.com/codefly-dev/module-platform-host/issues/417
+[#418]: https://github.com/codefly-dev/module-platform-host/issues/418
+[#419]: https://github.com/codefly-dev/module-platform-host/issues/419
+[#420]: https://github.com/codefly-dev/module-platform-host/issues/420

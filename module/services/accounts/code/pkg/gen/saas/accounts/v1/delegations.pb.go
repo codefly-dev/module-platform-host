@@ -35,7 +35,7 @@ type RequestDelegationRequest struct {
 	Resource         string                 `protobuf:"bytes,4,opt,name=resource,proto3" json:"resource,omitempty"`
 	ResourceId       string                 `protobuf:"bytes,5,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
 	// Justification — REQUIRED. Without it the grantor has no
-	// basis to decide; saas-starter rejects empty/whitespace.
+	// basis to decide; Platform Host rejects empty/whitespace.
 	Justification string           `protobuf:"bytes,6,opt,name=justification,proto3" json:"justification,omitempty"`
 	Context       *structpb.Struct `protobuf:"bytes,7,opt,name=context,proto3" json:"context,omitempty"`
 	// risk_level: low|medium|high|critical. Empty defaults to low.

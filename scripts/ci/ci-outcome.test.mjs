@@ -26,11 +26,11 @@ function render(report, { summaryFile } = {}) {
 }
 
 const executedTask = {
-  resource: 'saas-starter/accounts', status: 'passed', duration_ms: 352000,
+  resource: 'host/accounts', status: 'passed', duration_ms: 352000,
   cache: { status: 'miss', stored: true },
 };
 const reusedTask = {
-  resource: 'saas-starter/frontend', status: 'passed',
+  resource: 'host/frontend', status: 'passed',
   cache: {
     status: 'hit', stored: false,
     reuse: { reference: 'main', run: '42/1', revision: 'abcdef1234567890', recorded_at: new Date().toISOString() },
@@ -43,23 +43,23 @@ test('a reused task is reported as not run, with the evidence it stood on', () =
   const { stdout, status } = render({ phase: 'test', tasks: [executedTask, reusedTask] });
   assert.equal(status, 0);
   assert.match(stdout, /\*\*1 executed\*\*, \*\*1 reused\*\*/);
-  assert.match(stdout, /verified now[\s\S]*saas-starter\/accounts/);
-  assert.match(stdout, /NOT run — reused prior evidence[\s\S]*saas-starter\/frontend/);
+  assert.match(stdout, /verified now[\s\S]*host\/accounts/);
+  assert.match(stdout, /NOT run — reused prior evidence[\s\S]*host\/frontend/);
   assert.match(stdout, /main @ 42\/1 \(abcdef12\)/, 'the reused row must name the run that signed it');
   assert.match(stdout, /0m ago/, 'a reader judges reuse by how stale the evidence is');
-  assert.doesNotMatch(stdout, /saas-starter\/frontend \| passed/, 'a reused task must not read as verified now');
+  assert.doesNotMatch(stdout, /host\/frontend \| passed/, 'a reused task must not read as verified now');
 });
 
 // The failure this whole report exists to expose: passing, green, and storing
 // nothing, so every later run repeats the work.
 test('a passing task that published nothing is called out with its reason', () => {
   const withheld = {
-    resource: 'saas-starter/store', status: 'passed',
+    resource: 'host/store', status: 'passed',
     cache: { status: 'miss', stored: false, reason: 'the resolved agent binary is unbound' },
   };
   const { stdout } = render({ phase: 'test', tasks: [withheld] });
   assert.match(stdout, /Results were not published/);
-  assert.match(stdout, /saas-starter\/store.*the resolved agent binary is unbound/);
+  assert.match(stdout, /host\/store.*the resolved agent binary is unbound/);
 });
 
 // Codefly marks the task `ineligible` but records no sentence for it, so the
@@ -68,7 +68,7 @@ test('a passing task that published nothing is called out with its reason', () =
 // digest empty, nothing publishable, and nothing saying why.
 test('an ineligible task names the input that was unbound', () => {
   const ineligible = {
-    resource: 'saas-starter/accounts', status: 'passed',
+    resource: 'host/accounts', status: 'passed',
     cache: {
       status: 'ineligible', stored: false,
       inputs: {
@@ -81,12 +81,12 @@ test('an ineligible task names the input that was unbound', () => {
   };
   const { stdout } = render({ phase: 'test', tasks: [ineligible] });
   assert.match(stdout, /Results were not published/);
-  assert.match(stdout, /saas-starter\/accounts.*the resolved agent binary is unbound/);
+  assert.match(stdout, /host\/accounts.*the resolved agent binary is unbound/);
 });
 
 test('an unbound environment is named ahead of the agent', () => {
   const noEnvironment = {
-    resource: 'saas-starter/store', status: 'passed',
+    resource: 'host/store', status: 'passed',
     cache: { status: 'ineligible', stored: false, inputs: { agent: { digest: '' } } },
   };
   const { stdout } = render({ phase: 'test', tasks: [noEnvironment] });
@@ -97,7 +97,7 @@ test('an unbound environment is named ahead of the agent', () => {
 // so it must not be reported as one.
 test('identity_only is not reported as a withheld result', () => {
   const identityOnly = {
-    resource: 'saas-starter-dev', status: 'passed',
+    resource: 'host-dev', status: 'passed',
     cache: { status: 'identity_only', stored: false, inputs: { agent: { digest: '' } } },
   };
   const { stdout } = render({ phase: 'verify', tasks: [identityOnly] });
@@ -113,9 +113,9 @@ test('services outside the plan are reported as untested, with the reason', () =
   const { stdout } = render({
     phase: 'test',
     tasks: [executedTask],
-    not_selected: [{ service: 'saas-starter/marketing', reason: 'nothing it depends on changed' }],
+    not_selected: [{ service: 'host/marketing', reason: 'nothing it depends on changed' }],
   });
-  assert.match(stdout, /NOT tested — outside this plan[\s\S]*saas-starter\/marketing/);
+  assert.match(stdout, /NOT tested — outside this plan[\s\S]*host\/marketing/);
   assert.match(stdout, /nothing it depends on changed/);
 });
 

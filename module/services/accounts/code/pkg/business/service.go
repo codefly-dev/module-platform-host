@@ -26,7 +26,7 @@ import (
 	"github.com/codefly-dev/sdk-go/receipts"
 
 	"github.com/codefly-dev/core/wool"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 	"github.com/google/uuid"
 )
 

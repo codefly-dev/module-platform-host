@@ -94,7 +94,7 @@ export const DEFAULT_FRONTEND_APPEARANCE: FrontendAppearance = deepFreeze({
 	defaultTheme: "system",
 	datePattern: "parts",
 	radius: "0.625rem",
-	// Preserve the original SaaS Starter typography as the application
+	// Preserve the original Platform Host typography as the application
 	// default. Applications may opt into a bundled/web font explicitly, but
 	// the reusable Starter must not depend on an undeclared CSS variable.
 	fontSans:

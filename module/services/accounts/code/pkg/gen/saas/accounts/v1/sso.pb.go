@@ -163,13 +163,13 @@ func (x *GetOrgSSORequest) GetOrgId() string {
 }
 
 // StartSSOSetupRequest kicks off the admin portal flow. The backend
-// (a) ensures a WorkOS Organization exists for the saas-starter org,
+// (a) ensures a WorkOS Organization exists for the Platform Host org,
 // (b) mints a portal link, (c) returns it for browser redirect.
 type StartSSOSetupRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	OrgId string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
 	// return_url is where WorkOS redirects the admin after they
-	// finish IdP setup. Typically the saas-starter /admin/sso page.
+	// finish IdP setup. Typically the Platform Host /admin/sso page.
 	ReturnUrl     string `protobuf:"bytes,2,opt,name=return_url,json=returnUrl,proto3" json:"return_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/codefly-dev/agents/modules/saas-starter/module/tools/modulepackage"
+	"github.com/codefly-dev/module-platform-host/module/tools/modulepackage"
 	corecomposition "github.com/codefly-dev/core/composition"
 )
 
@@ -385,7 +385,7 @@ permissions:
 	descriptor := &corecomposition.Descriptor{
 		Kind: corecomposition.DescriptorKind,
 		Name: "reference-product",
-		Base: corecomposition.Base{ID: "codefly/saas-starter", Version: ">=0.1.0 <1.0.0"},
+		Base: corecomposition.Base{ID: "codefly/platform-host", Version: ">=0.1.0 <1.0.0"},
 		Contributions: corecomposition.Contributions{
 			Frontend:    []corecomposition.FrontendContribution{{Path: "contributions/frontend", Export: "referenceFrontendPlugin"}},
 			Settings:    []corecomposition.SettingsContribution{{Path: "contributions/settings/reference.proto", Message: "example.settings.v1.ReferenceSettings"}},
@@ -419,7 +419,7 @@ func writeCoreInput(t *testing.T, fixture *coreCompositionFixture) {
 	input := corecomposition.CompositionInput{
 		Schema:       "codefly/composition-input/v1",
 		Module:       fixture.descriptor.Name,
-		Package:      "codefly/saas-starter",
+		Package:      "codefly/platform-host",
 		Version:      manifest.Version,
 		ConsumerRoot: fixture.consumerRoot,
 		Projection:   fixture.projection,

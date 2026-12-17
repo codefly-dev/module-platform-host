@@ -57,7 +57,7 @@ const sampleSource: DatasourceView = {
 	id: "ds-1",
 	orgId: "org-1",
 	provider: "github",
-	repo: "codefly-dev/module-saas-starter",
+	repo: "codefly-dev/module-platform-host",
 	paths: ["docs/"],
 	branch: "main",
 	boundaryNodeId: "11111111-1111-1111-1111-111111111111",
@@ -79,7 +79,7 @@ async function openConnectForm(client: DatasourceClient) {
 	renderWithClient(<DatasourcesPanel client={client} orgId="org-1" />);
 	fireEvent.click(await screen.findByRole("radio", { name: "GitHub" }));
 	fireEvent.change(screen.getByLabelText("Repository"), {
-		target: { value: "codefly-dev/module-saas-starter" },
+		target: { value: "codefly-dev/module-platform-host" },
 	});
 	fireEvent.change(screen.getByLabelText("Collection"), {
 		target: { value: "docs" },
@@ -97,7 +97,7 @@ describe("DatasourcesPanel", () => {
 		renderWithClient(<DatasourcesPanel client={client} orgId="org-1" />);
 
 		expect(
-			await screen.findByText("codefly-dev/module-saas-starter"),
+			await screen.findByText("codefly-dev/module-platform-host"),
 		).toBeTruthy();
 		expect(client.listSources).toHaveBeenCalledWith("org-1");
 	});
@@ -313,7 +313,7 @@ describe("DatasourcesPanel", () => {
 		});
 		renderWithClient(<DatasourcesPanel client={client} orgId="org-1" />);
 
-		await screen.findByText("codefly-dev/module-saas-starter");
+		await screen.findByText("codefly-dev/module-platform-host");
 		expect(screen.queryByText(/^Synced/)).toBeNull();
 		expect(screen.getByText(/Not synced yet/)).toBeTruthy();
 	});
@@ -371,7 +371,7 @@ describe("DatasourcesPanel", () => {
 		expect(client.addGitHubSource).toHaveBeenCalledWith(
 			expect.objectContaining({
 				orgId: "org-1",
-				repo: "codefly-dev/module-saas-starter",
+				repo: "codefly-dev/module-platform-host",
 				paths: ["docs/", "src/api/"],
 				fileExtensions: [".md"],
 				targetCollection: "docs",
@@ -482,9 +482,9 @@ describe("DatasourcesPanel", () => {
 		});
 		renderWithClient(<DatasourcesPanel client={client} orgId="org-1" />);
 
-		await screen.findByText("codefly-dev/module-saas-starter");
+		await screen.findByText("codefly-dev/module-platform-host");
 		const first = screen.getByRole("button", {
-			name: "Sync now codefly-dev/module-saas-starter",
+			name: "Sync now codefly-dev/module-platform-host",
 		});
 		const second = screen.getByRole("button", {
 			name: "Sync now codefly-dev/other-repo",
@@ -810,7 +810,7 @@ it("reconnects with a replacement PAT through the reconnect call when the client
 describe("GitHub App onboarding", () => {
 	const appRepositories = [
 		{
-			repo: "codefly-dev/module-saas-starter",
+			repo: "codefly-dev/module-platform-host",
 			defaultBranch: "main",
 			alreadyConnected: false,
 		},
@@ -982,7 +982,7 @@ describe("GitHub App onboarding", () => {
 		fireEvent.click(await screen.findByLabelText("Repository"));
 		expect(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 		).toBeTruthy();
 	});
@@ -1007,13 +1007,13 @@ describe("GitHub App onboarding", () => {
 		fireEvent.click(await screen.findByLabelText("Repository"));
 		fireEvent.pointerDown(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 			{ pointerType: "mouse" },
 		);
 		fireEvent.click(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 		);
 		fireEvent.change(screen.getByLabelText("Collection"), {
@@ -1024,7 +1024,7 @@ describe("GitHub App onboarding", () => {
 		await waitFor(() => expect(client.addGitHubSource).toHaveBeenCalled());
 		const input = vi.mocked(client.addGitHubSource).mock.calls[0][0];
 		expect(input.accessToken).toBeUndefined();
-		expect(input.repo).toBe("codefly-dev/module-saas-starter");
+		expect(input.repo).toBe("codefly-dev/module-platform-host");
 		// Picking a repository adopts the branch GitHub reported for it.
 		expect(input.branch).toBe("main");
 	});
@@ -1312,13 +1312,13 @@ describe("GitHub App onboarding", () => {
 		fireEvent.click(await screen.findByLabelText("Repository"));
 		fireEvent.pointerDown(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 			{ pointerType: "mouse" },
 		);
 		fireEvent.click(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 		);
 		fireEvent.change(screen.getByLabelText("Collection"), {
@@ -1334,7 +1334,7 @@ describe("GitHub App onboarding", () => {
 
 		fireEvent.click(await screen.findByLabelText("Repository"));
 		const option = await screen.findByRole("option", {
-			name: /module-saas-starter/,
+			name: /module-platform-host/,
 		});
 		expect(option.getAttribute("aria-disabled")).toBe("true");
 		expect(option.textContent).toContain("already connected");
@@ -1350,13 +1350,13 @@ describe("GitHub App onboarding", () => {
 		fireEvent.click(await screen.findByLabelText("Repository"));
 		fireEvent.pointerDown(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 			{ pointerType: "mouse" },
 		);
 		fireEvent.click(
 			await screen.findByRole("option", {
-				name: "codefly-dev/module-saas-starter · main",
+				name: "codefly-dev/module-platform-host · main",
 			}),
 		);
 		expect((screen.getByLabelText(/^Branch/) as HTMLInputElement).value).toBe(
@@ -1452,7 +1452,7 @@ describe("DatasourcesPanel for a viewer who manages nothing", () => {
 		renderWithClient(
 			<DatasourcesPanel client={client} orgId="org-1" canManage={false} />,
 		);
-		await screen.findByText("codefly-dev/module-saas-starter");
+		await screen.findByText("codefly-dev/module-platform-host");
 		expect(
 			screen.queryByRole("region", { name: "Connect a source" }),
 		).toBeNull();
@@ -1483,7 +1483,7 @@ describe("DatasourcesPanel for a viewer who manages nothing", () => {
 		renderWithClient(
 			<DatasourcesPanel client={client} orgId="org-1" canManage={false} />,
 		);
-		await screen.findByText("codefly-dev/module-saas-starter");
+		await screen.findByText("codefly-dev/module-platform-host");
 		expect(screen.queryByRole("button", { name: /^More for / })).toBeNull();
 	});
 

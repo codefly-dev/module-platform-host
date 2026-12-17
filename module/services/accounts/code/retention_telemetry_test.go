@@ -125,7 +125,7 @@ func TestTheRetentionAlertReadsTheGaugeExportedOverOTLP(t *testing.T) {
 	metricsProvider, err := enableOTELMetrics(t.Context())
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = metricsProvider.Shutdown(context.Background()) })
-	telemetry, err := newRetentionTelemetry(metricsProvider.provider.Meter("github.com/codefly-dev/module-saas-starter/accounts"))
+	telemetry, err := newRetentionTelemetry(metricsProvider.provider.Meter("github.com/codefly-dev/module-platform-host/accounts"))
 	require.NoError(t, err)
 	telemetry.report(context.Background(), &business.RetentionError{Failures: []business.RetentionFailure{
 		{Resource: "audit_events", Step: business.RetentionStepRemove, Err: errors.New("lock not available")},

@@ -31,7 +31,7 @@ func stubServer(t *testing.T, caps moduleinfo.ServiceCapabilities) *httptest.Ser
 // concatenated, plus the per-service breakdown is preserved.
 func TestAggregate_MergesAcrossServices(t *testing.T) {
 	svcA := stubServer(t, moduleinfo.ServiceCapabilities{
-		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "saas-starter", Version: "0.1.0"},
+		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "host", Version: "0.1.0"},
 		RPCs: []moduleinfo.RPCInfo{
 			{Service: "UserService", Method: "GetSelf", HandlerAuthz: "auth"},
 		},
@@ -43,7 +43,7 @@ func TestAggregate_MergesAcrossServices(t *testing.T) {
 	defer svcA.Close()
 
 	svcB := stubServer(t, moduleinfo.ServiceCapabilities{
-		Info: moduleinfo.ServiceInfo{Name: "auth-gateway", Module: "saas-starter", Version: "0.0.5"},
+		Info: moduleinfo.ServiceInfo{Name: "auth-gateway", Module: "host", Version: "0.0.5"},
 		RPCs: []moduleinfo.RPCInfo{
 			{Service: "VerifyService", Method: "VerifyToken", HandlerAuthz: "public"},
 		},
@@ -60,7 +60,7 @@ func TestAggregate_MergesAcrossServices(t *testing.T) {
 	}, 2*time.Second)
 	require.Empty(t, errs)
 	require.NotNil(t, view)
-	require.Equal(t, "saas-starter", view.ModuleName)
+	require.Equal(t, "host", view.ModuleName)
 	require.Len(t, view.Services, 2)
 	require.Len(t, view.Aggregate.RPCs, 2)
 	require.Len(t, view.Aggregate.Permissions, 2)
@@ -76,7 +76,7 @@ func TestAggregate_MergesAcrossServices(t *testing.T) {
 // (without aborting — partial view still useful).
 func TestAggregate_DetectsModuleMismatch(t *testing.T) {
 	svcA := stubServer(t, moduleinfo.ServiceCapabilities{
-		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "saas-starter"},
+		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "host"},
 	})
 	defer svcA.Close()
 	svcB := stubServer(t, moduleinfo.ServiceCapabilities{
@@ -97,7 +97,7 @@ func TestAggregate_DetectsModuleMismatch(t *testing.T) {
 // healthy services still appear in the view.
 func TestAggregate_PartialFailure(t *testing.T) {
 	svcA := stubServer(t, moduleinfo.ServiceCapabilities{
-		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "saas-starter"},
+		Info: moduleinfo.ServiceInfo{Name: "accounts", Module: "host"},
 	})
 	defer svcA.Close()
 

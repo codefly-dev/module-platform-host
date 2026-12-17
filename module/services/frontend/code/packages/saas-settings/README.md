@@ -1,6 +1,6 @@
 # `@codefly/saas-settings`
 
-Schema-agnostic settings helpers owned by the SaaS Starter.
+Schema-agnostic settings helpers owned by the Platform Host.
 
 Products define or override their Settings protobuf, generate the normal
 TypeScript bindings, and build a concrete typed catalog with

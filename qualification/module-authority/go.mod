@@ -1,4 +1,4 @@
-module github.com/codefly-dev/module-saas-starter/qualification/module-authority
+module github.com/codefly-dev/module-platform-host/qualification/module-authority
 
 go 1.27.4
 

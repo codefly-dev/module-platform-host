@@ -37,7 +37,7 @@ import (
 // An omitted operation binding is reported by comparing the applied manifest's
 // asks against the derived registry — the two published facts — rather than by
 // re-running the derivation. The reconcile pass owns the derivation and names
-// each omission in its own log (codefly-dev/module-saas-starter#1165); this read
+// each omission in its own log (codefly-dev/module-platform-host#1165); this read
 // owns the comparison, so the page states what is missing even when nobody was
 // watching the boot log.
 

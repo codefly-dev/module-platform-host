@@ -197,7 +197,7 @@ boundary retry performs a fresh probe. A clean plugin with no declared backend
 service performs no probe.
 
 The public UI entry point deliberately provides containment, not a component
-library or product styling. SaaS Starter owns the canonical visual fallback;
+library or product styling. Platform Host owns the canonical visual fallback;
 product packages may use the error type/response converter and keep their own
 domain-specific empty, stale, and authorization states.
 

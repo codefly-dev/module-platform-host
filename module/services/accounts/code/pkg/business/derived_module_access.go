@@ -10,7 +10,7 @@ import (
 )
 
 // A solution's grant CARRIES the module access the solution declares it consumes
-// (codefly-dev/module-saas-starter#1167).
+// (codefly-dev/module-platform-host#1167).
 //
 // A solution reaches other modules on the ASKING PERSON'S OWN SESSION: the
 // consumer-invoke ceiling bounds what the solution may do there, but the person

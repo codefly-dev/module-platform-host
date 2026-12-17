@@ -185,7 +185,7 @@ func NewExportHandler(config ExportHandlerConfig) (jobs.Handler, error) {
 		return nil, errors.New("analytics: delivery recorder is required")
 	}
 	if config.Meter == nil {
-		config.Meter = otel.Meter("github.com/codefly-dev/module-saas-starter/analytics")
+		config.Meter = otel.Meter("github.com/codefly-dev/module-platform-host/analytics")
 	}
 	if config.Now == nil {
 		config.Now = time.Now

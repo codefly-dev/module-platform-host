@@ -1,7 +1,7 @@
 [project]
 name = "saas-settings"
 version = "0.1.0"
-description = "Schema-agnostic typed-settings runtime owned by the SaaS Starter."
+description = "Schema-agnostic typed-settings runtime owned by the Platform Host."
 requires-python = ">=3.10"
 # Floor matches the protoc-gen-python:v29.3 pin in buf.gen.composition.python.yaml:
 # generated *_pb2.py carry a runtime-version guard that rejects an older runtime.

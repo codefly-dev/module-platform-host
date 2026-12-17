@@ -48,7 +48,7 @@ export type RequestDelegationRequest = Message<"saas.accounts.v1.RequestDelegati
 
   /**
    * Justification — REQUIRED. Without it the grantor has no
-   * basis to decide; saas-starter rejects empty/whitespace.
+   * basis to decide; Platform Host rejects empty/whitespace.
    *
    * @generated from field: string justification = 6;
    */

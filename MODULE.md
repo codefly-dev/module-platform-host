@@ -1,10 +1,10 @@
-# saas-starter — Module Reference
+# Platform Host — Module Reference
 
 Multi-tenant SaaS backend with three-layer authorization (handler gates + RBAC
 + Postgres RLS), a Next.js authenticated product, a separately deployable
 public marketing site, and per-service introspection endpoints.
 
-A codefly **module** is a collection of **services**; each service owns its own proto. The accounts service of saas-starter exposes a self-describing catalog of its OWN RPCs / RBAC vocabulary / RLS-protected tables / scopes. A "module-level" view = aggregation across every service's catalog and is a separate concern (CLI / gateway / a downstream aggregator) — not encoded in any single proto.
+A codefly **module** is a collection of **services**; each service owns its own proto. The accounts service of Platform Host exposes a self-describing catalog of its OWN RPCs / RBAC vocabulary / RLS-protected tables / scopes. A "module-level" view = aggregation across every service's catalog and is a separate concern (CLI / gateway / a downstream aggregator) — not encoded in any single proto.
 
 ## Quick links
 
@@ -654,7 +654,7 @@ Client-side gating uses `<RoleGate>` (`src/components/auth/role-gate.tsx`) — d
 
 ## Composing this module into a workspace
 
-A downstream workspace does not fork or copy saas-starter. It **composes** the
+A downstream workspace does not fork or copy Platform Host. It **composes** the
 module: Codefly resolves a pinned, content-addressed release into the consumer
 under `modules/<name>/`, and the consumer only ever ADDS files beside the base —
 never edits the base in place. All paths below are relative to that composed
@@ -663,7 +663,7 @@ module root (the `modules/<name>/` directory).
 ### Composing
 
 ```bash
-codefly add module --agent saas-starter <name>
+codefly add module --agent host <name>
 ```
 
 That creates the consumer's module shell; the base itself is never copied by
@@ -690,11 +690,12 @@ names the source repository and a package version rather than a path:
 ```yaml
 modules:
   - name: host
-    source: codefly-dev/module-saas-starter
-    version: "0.3.0"
+    source: codefly-dev/module-platform-host
+    version: "0.4.0"
 ```
 
-For 0.3.0, use the historical repository name above. The release notes
+For 0.3.0, keep the package ID `codefly/saas-starter`. Use `codefly-dev/module-saas-starter` as the source and retain
+the repository and signer from that release’s `module-trust.yaml`. Its release notes
 mistakenly name the renamed repository as the source. Codefly compares the
 source against the signed repository before fetching the package, so a
 GitHub redirect alone cannot establish trust.
@@ -705,13 +706,13 @@ signed that package:
 ```yaml
 module-trust:
   repositories:
-    codefly/saas-starter: https://github.com/codefly-dev/module-saas-starter
+    codefly/platform-host: https://github.com/codefly-dev/module-platform-host
   signers:
-    codefly/saas-starter:
-      https://github.com/codefly-dev/module-saas-starter/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
+    codefly/platform-host:
+      https://github.com/codefly-dev/module-platform-host/.github/workflows/ci.yml@refs/heads/main: <base64 Ed25519 public key>
 ```
 
-`codefly/saas-starter` is the package id from
+`codefly/platform-host` is the package id from
 `module/module.package.codefly.yaml`; the signer is the workflow identity the
 release was signed under, scoped to that package id so its key vouches for no
 other package. Every `module-package/vX.Y.Z` release publishes both
@@ -738,7 +739,7 @@ release ships, and the base only moves via a new tag. A consumer composes by
 ADDING files on the side — a product plugin package, extra services,
 integration tests — never by editing a base file in place; the next compose
 replaces an in-place edit with the base's copy. A change a base file genuinely
-needs goes upstream: land it in canonical saas-starter, cut a new tag, and pin
+needs goes upstream: land it in canonical Platform Host, cut a new tag, and pin
 it. The base gets stronger and every consumer benefits.
 
 ### Composing a subset of services

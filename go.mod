@@ -1,4 +1,4 @@
-module github.com/codefly-dev/agents/modules/saas-starter
+module github.com/codefly-dev/module-platform-host
 
 go 1.27.4
 

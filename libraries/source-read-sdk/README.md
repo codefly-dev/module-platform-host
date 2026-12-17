@@ -5,7 +5,7 @@ the `authority` endpoint): the connected-source seams (ClaimJobs, HeartbeatJob,
 AckJob, NackJob, FetchDatasourceBlob, FetchDatasourceFiles,
 MintSourceOperationContext, ListReadableSourceCollections) and the rest of the
 module capability surface. Import
-`github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go` at the
+`github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go` at the
 reviewed commit.
 
 The bindings and the facade are `codefly generate client` output and are never
@@ -64,7 +64,7 @@ Requires released Codefly CLI **v0.1.219** (the CI pin). From the repository roo
 ```sh
 codefly generate client --from host/accounts/authority --name source-read-sdk \
   --language go --services ModuleCapabilitiesService \
-  --go-module github.com/codefly-dev/module-saas-starter/libraries/source-read-sdk/go \
+  --go-module github.com/codefly-dev/module-platform-host/libraries/source-read-sdk/go \
   --output libraries/source-read-sdk
 ```
 

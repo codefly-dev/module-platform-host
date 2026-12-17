@@ -30,7 +30,7 @@ export type ServiceInfo = Message<"saas.accounts.v1.ServiceInfo"> & {
   name: string;
 
   /**
-   * owning module, e.g. "saas-starter"
+   * owning module, e.g. "host"
    *
    * @generated from field: string module = 2;
    */

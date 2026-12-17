@@ -23,7 +23,7 @@
 		"test": "vitest run --config vitest.config.ts"
 	},
 	"dependencies": {
-		"@codefly-dev/saas-plugin-contract": "2.4.4"
+		"@codefly-dev/saas-plugin-contract": "2.4.5"
 	},
 	"devDependencies": {
 		"ajv": "^8.17.1",

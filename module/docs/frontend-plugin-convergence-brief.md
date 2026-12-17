@@ -1,7 +1,7 @@
 # Frontend plugin convergence brief
 
 Date: 2026-07-15
-Authority: canonical SaaS starter frontend-plugin direction
+Authority: canonical Platform Host frontend-plugin direction
 
 This repository is the source of truth for the generic host and public SDK.
 Product repositories — consuming solutions and Codefly-owned applications — are
@@ -56,7 +56,7 @@ Read before changing the plugin boundary:
    tier and places a vetted first-party Module Federation tier at the consumer
    boundary.
 11. The generic Next.js service agent supplies the workspace-capable Next.js
-   substrate. SaaS Starter remains the only source of truth for the SaaS plugin
+   substrate. Platform Host remains the only source of truth for the SaaS plugin
    SDK, host shell, composition, BFF, and product installation contract.
 12. Backend compatibility is a protobuf-defined fixed REST/Connect handshake.
    The host compares its strict normalized response with the installed

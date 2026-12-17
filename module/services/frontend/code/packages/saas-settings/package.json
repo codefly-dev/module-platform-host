@@ -1,7 +1,7 @@
 {
 	"name": "@codefly/saas-settings",
 	"version": "0.1.0",
-	"description": "Schema-agnostic typed settings helpers for SaaS Starter frontends and plugins.",
+	"description": "Schema-agnostic typed settings helpers for Platform Host frontends and plugins.",
 	"type": "module",
 	"sideEffects": false,
 	"files": [

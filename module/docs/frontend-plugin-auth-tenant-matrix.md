@@ -5,7 +5,7 @@ Applies to: every backend reached through the generic frontend plugin BFF
 
 This is the canonical security matrix for every consuming solution, Codefly-owned products,
 and future frontend plugins. It separates the guarantees owned by the browser
-runtime and SaaS Starter BFF from authorization decisions that only the product
+runtime and Platform Host BFF from authorization decisions that only the product
 backend can make. A frontend visibility test, fetch mock, or decoded browser JWT
 is never evidence that a product endpoint is authorized correctly.
 
@@ -15,7 +15,7 @@ is never evidence that a product endpoint is authorized correctly.
 host auth provider
   -> current opaque access token
   -> public plugin runtime
-  -> same-origin SaaS Starter BFF
+  -> same-origin Platform Host BFF
   -> Codefly-resolved private endpoint
   -> gateway/backend token validation
   -> declared method policy
@@ -82,7 +82,7 @@ records:
 
 The product test owns token minting and backend fixtures because only that
 repository knows its issuer, method policy, resource vocabulary, and storage
-boundary. The SaaS Starter test owns the opaque-token and spoofed-header rows at
+boundary. The Platform Host test owns the opaque-token and spoofed-header rows at
 the BFF. Both halves are required; a mocked backend decision cannot certify the
 product half.
 

@@ -18,7 +18,7 @@ import (
 	"github.com/codefly-dev/authority/libraries/authority-client/go/host"
 	"github.com/codefly-dev/core/standards"
 	wooltel "github.com/codefly-dev/core/wool/otel"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 	codefly "github.com/codefly-dev/sdk-go"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"

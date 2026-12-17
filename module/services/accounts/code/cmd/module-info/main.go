@@ -8,7 +8,7 @@
 //	    --service api=${API_ORIGIN}/v1/.well-known/service-info \
 //	    [--service auth-gateway=${WEB_ORIGIN}/v1/.well-known/service-info]
 //
-// Today saas-starter has only the accounts service exposing
+// Today Platform Host has only the accounts service exposing
 // IntrospectionService — the loop below works on a single endpoint.
 // As other services gain their own IntrospectionService, add
 // --service entries.

@@ -65,7 +65,7 @@ const refusedPublicOriginVectors: string[] = [
 // canonicalization and nothing about the resolution order.
 function configuredWith(appBaseUrl: string): CodeflyRuntimeReader {
 	return {
-		currentModule: () => "saas-starter",
+		currentModule: () => "host",
 		currentService: () => "frontend",
 		endpoints: () => [],
 		workspaceSecret: () => "internal-test-token",

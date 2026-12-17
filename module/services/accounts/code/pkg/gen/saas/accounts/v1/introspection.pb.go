@@ -30,7 +30,7 @@ const (
 type ServiceInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`       // service name, e.g. "api"
-	Module        string                 `protobuf:"bytes,2,opt,name=module,proto3" json:"module,omitempty"`   // owning module, e.g. "saas-starter"
+	Module        string                 `protobuf:"bytes,2,opt,name=module,proto3" json:"module,omitempty"`   // owning module, e.g. "host"
 	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"` // semver of the service's API surface
 	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	RepoUrl       string                 `protobuf:"bytes,5,opt,name=repo_url,json=repoUrl,proto3" json:"repo_url,omitempty"`

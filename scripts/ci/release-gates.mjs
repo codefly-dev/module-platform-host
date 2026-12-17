@@ -1075,7 +1075,7 @@ if (resolve(process.argv[1] ?? "") === resolve(SCRIPT_PATH)) {
   const command = process.argv[2];
   if (command === "check") check();
   else if (command === "decide") decide();
-  else if (command === "contexts") contexts(process.argv[3] ?? "codefly-dev/module-saas-starter");
+  else if (command === "contexts") contexts(process.argv[3] ?? "codefly-dev/module-platform-host");
   else if (command === "fleet") fleet(process.argv[3] ?? "codefly-dev");
   else {
     console.error("usage: release-gates.mjs check | decide | contexts [owner/repo] | fleet [owner]");

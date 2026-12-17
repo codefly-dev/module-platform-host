@@ -171,7 +171,7 @@ func isPolicyRefusal(err error) bool {
 // does not reach its caller.
 func rpcPolicyDeniedCounter() metric.Int64Counter {
 	denialCounterOnce.Do(func() {
-		counter, err := otel.Meter("github.com/codefly-dev/module-saas-starter/accounts").Int64Counter(
+		counter, err := otel.Meter("github.com/codefly-dev/module-platform-host/accounts").Int64Counter(
 			"saas.accounts.rpc_policy.denied",
 			metric.WithDescription("Authorization refusals per RPC, by the gate that refused."),
 		)
@@ -214,7 +214,7 @@ func recordPolicyDenial(ctx context.Context, fullMethod, reason string, err erro
 // request.
 func rpcPolicyCoverageCounter() metric.Int64Counter {
 	coverageCounterOnce.Do(func() {
-		counter, err := otel.Meter("github.com/codefly-dev/module-saas-starter/accounts").Int64Counter(
+		counter, err := otel.Meter("github.com/codefly-dev/module-platform-host/accounts").Int64Counter(
 			"saas.accounts.rpc_policy.coverage",
 			metric.WithDescription("Central authorization coverage classification per admitted RPC call."),
 		)

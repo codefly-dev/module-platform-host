@@ -14,7 +14,7 @@ import "saas/policy/v1/options.proto";
 // ============================================================================
 // Datasource — a tenant-declared external source (a GitHub repo + paths) whose
 // contents are pulled and kept fresh, then ingested into the documents store as
-// versioned Entries. saas-starter owns "connection": the datasource record, the
+// versioned Entries. Platform Host owns "connection": the datasource record, the
 // per-source credential + webhook-signing secret (SecretCipher envelopes), the
 // pull trigger, and inbound webhook receipt. The ingest engine that projects the
 // enqueued deliveries into Entry/Version lives in the documents module and
@@ -81,7 +81,7 @@ enum DatasourceLiveDelivery {
 // datasource. The access token and webhook signing secret are never carried
 // here; they live only as SecretCipher envelopes in the credential store.
 message GitHubDatasourceConfig {
-  // "owner/name", e.g. "codefly-dev/module-saas-starter".
+  // "owner/name", e.g. "codefly-dev/module-platform-host".
   string repo = 1;
   // Repository-relative path prefixes to ingest. Empty means the whole repo.
   repeated string paths = 2;
