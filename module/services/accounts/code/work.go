@@ -45,7 +45,7 @@ import (
 	"github.com/codefly-dev/authority/libraries/solutionhost/go/workloadidentity/native"
 	"github.com/codefly-dev/core/resources"
 	"github.com/codefly-dev/core/wool"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 	codefly "github.com/codefly-dev/sdk-go"
 	storagev1 "github.com/codefly-dev/service-object-storage/gen/codefly/storage/v1"
 	"github.com/google/uuid"

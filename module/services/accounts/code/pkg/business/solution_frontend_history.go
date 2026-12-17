@@ -6,7 +6,7 @@ import (
 	"time"
 
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 )
 
 // A retained identity grants no installation or API authority.

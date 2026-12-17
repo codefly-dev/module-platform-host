@@ -12,7 +12,7 @@ import (
 	accountsv1 "auth-gateway/pkg/gen/saas/accounts/v1"
 
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
-	"github.com/codefly-dev/module-saas-starter/module/frontendpayload"
+	"github.com/codefly-dev/module-platform-host/module/frontendpayload"
 )
 
 type preparedFrontend struct {
