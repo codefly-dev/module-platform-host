@@ -1,6 +1,6 @@
 # `saas_settings`
 
-Schema-agnostic typed-settings runtime owned by the SaaS Starter, mirroring
+Schema-agnostic typed-settings runtime owned by the Platform Host, mirroring
 the Go `pkg/settings` and TypeScript `@codefly/saas-settings` runtimes.
 
 Products define or override their Settings protobuf, generate the normal Python

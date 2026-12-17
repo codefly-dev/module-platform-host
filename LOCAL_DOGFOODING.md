@@ -1,6 +1,6 @@
 # Local SaaS dogfooding
 
-This profile runs the SaaS starter as an actual local product. It is not a
+This profile runs Platform Host as an actual local product. It is not a
 test suite: Codefly starts the product ingress, frontend, Accounts, PostgreSQL,
 Vault, cache, object storage, durable jobs, and the integration adapter for the
 configured external identity provider.

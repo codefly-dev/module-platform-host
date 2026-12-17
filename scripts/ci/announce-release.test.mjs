@@ -65,7 +65,7 @@ test("a fully provisioned handbook dispatches the announced commit", (t) => {
     {
       HANDBOOK_REPOSITORY: "owner/handbook",
       GH_TOKEN: "t",
-      GITHUB_REPOSITORY: "codefly-dev/module-saas-starter",
+      GITHUB_REPOSITORY: "codefly-dev/module-platform-host",
       GITHUB_REF_NAME: "v0.0.58",
       GITHUB_SHA: "cafe1234",
     },
@@ -77,7 +77,7 @@ test("a fully provisioned handbook dispatches the announced commit", (t) => {
     "-f",
     "event_type=surface-bump",
     "-f",
-    "client_payload[repository]=codefly-dev/module-saas-starter",
+    "client_payload[repository]=codefly-dev/module-platform-host",
     "-f",
     "client_payload[release]=v0.0.58",
     "-f",

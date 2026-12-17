@@ -1,4 +1,4 @@
-# Security review — module-saas-starter
+# Security review — module-platform-host
 
 Verified findings from the deep security review of this module, tracked by the
 hardening epic (#215). Each finding lists its **location** (file + symbol),

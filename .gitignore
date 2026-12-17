@@ -51,7 +51,7 @@ module/services/*/nix/
 /configurations/local-dogfood/legal.env
 go.work*
 # Built agent binary (rebuilt by `codefly agent build`).
-module-saas-starter
+module-platform-host
 
 # Stray Rust build output. No Cargo project lives in this repository; a
 # `target/` here is a scratch build some tool left behind, and 1.1MB of it was

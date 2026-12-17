@@ -126,7 +126,7 @@ must not be inferred from a row here. See
 ## Handbook and interface surfaces
 
 Generated interface documentation and story tracing are **not** owned here.
-[#516](https://github.com/codefly-dev/module-saas-starter/issues/516) owns the
+[#516](https://github.com/codefly-dev/module-platform-host/issues/516) owns the
 handbook surface generation and the story-trace pipeline, and its gates
 (`interface-docs-gate.mjs`, `story-trace-gate.mjs`) run in the `docs-sync` job.
 This file deliberately adds no second pipeline and no second interface artifact;

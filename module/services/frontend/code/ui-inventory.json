@@ -34,7 +34,7 @@
       ],
       "owner": "@codefly-dev/ui/board",
       "disposition": "already canonical",
-      "reason": "Owner package implementation: a collection in columns by a field, whose cards move between them. Replaces the board a consuming solution wrote for itself (module-saas-starter#1010).",
+      "reason": "Owner package implementation: a collection in columns by a field, whose cards move between them. Replaces the board a consuming solution wrote for itself (module-platform-host#1010).",
       "stories": [
         {
           "file": "packages/codefly-ui/stories/board.stories.tsx",

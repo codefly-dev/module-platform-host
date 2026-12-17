@@ -1,7 +1,7 @@
-# saas-starter — Features
+# Platform Host — Features
 
 > What this module ships with, what's stubbed, and how it stacks up against
-> a world-class SaaS starter. Source-of-truth checklist for both end users
+> a multi-tenant SaaS platform. Source-of-truth checklist for both end users
 > picking a starter and contributors deciding what to build next.
 
 Last updated: 2026-07-28
@@ -636,7 +636,7 @@ extraction contracts.
 
 ---
 
-## Comparison: world-class SaaS starter
+## Comparison: multi-tenant SaaS platform
 
 A reference set ("absolute must" features for a top-tier starter) and where
 this module currently sits. Sources of comparison: Cal.com, Trigger.dev,

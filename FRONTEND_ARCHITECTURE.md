@@ -1,4 +1,4 @@
-# saas-starter — frontend architecture
+# Platform Host — frontend architecture
 
 **Pattern**: feature-sliced functional core. Not MVC (legacy term, maps poorly to React).
 

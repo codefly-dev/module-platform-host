@@ -1,4 +1,4 @@
-# Getting Started with saas-starter
+# Getting Started with Platform Host
 
 This module provides a complete SaaS foundation.
 
@@ -84,7 +84,7 @@ registration keep their own controls. Configure the network entry separately.
 ## Adding this module to a workspace
 
 ```bash
-codefly add module --agent saas-starter <your-module-name>
+codefly add module --agent host <your-module-name>
 ```
 
 ### Development fixture cast

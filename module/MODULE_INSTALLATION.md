@@ -424,7 +424,7 @@ owner of record is still an organisation administrator, its standing grant at th
 authority root is there. It does not answer whether the module will do its job,
 and conflating the two is how a deployment reports ten healthy installations over
 a host that had silently dropped four operation bindings
-(codefly-dev/module-saas-starter#1167).
+(codefly-dev/module-platform-host#1167).
 
 `ListOrganizationInstallations` therefore carries an `InstallationReadiness`
 beside the health: `ready`, and one `ReadinessCondition` per unmet condition.
@@ -487,7 +487,7 @@ consumer-invoke ceiling bounds what it may do there, but the person still has to
 hold authority on the reached module or the call is refused. On a validation cell
 a team granted one solution was then refused by the FOUR modules that solution
 reaches, in turn — four dialogs, each discovered by hitting a `Forbidden`. (The
-modules are named in codefly-dev/module-saas-starter#1167, not here: this host
+modules are named in codefly-dev/module-platform-host#1167, not here: this host
 has no build-time knowledge of a solution or of what it composes with.)
 
 `GrantInstallationToTeam` now carries that access. Per module the solution

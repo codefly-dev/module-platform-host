@@ -105,7 +105,7 @@ const oneSource = {
 			id: "ds-1",
 			orgId: "org-1",
 			provider: "DATASOURCE_PROVIDER_GITHUB",
-			github: { repo: "codefly-dev/module-saas-starter", paths: ["docs/"] },
+			github: { repo: "codefly-dev/module-platform-host", paths: ["docs/"] },
 			boundaryNodeId: "11111111-1111-1111-1111-111111111111",
 			boundaryLabel: "handbook",
 			status: "DATASOURCE_STATUS_ACTIVE",
@@ -373,7 +373,7 @@ describe("createDatasourceClient", () => {
 				id: "ds-1",
 				orgId: "org-1",
 				provider: "github",
-				repo: "codefly-dev/module-saas-starter",
+				repo: "codefly-dev/module-platform-host",
 				paths: ["docs/"],
 				branch: "",
 				fileExtensions: [],
@@ -629,7 +629,7 @@ describe("DatasourcesPanel gateway binding", () => {
 					}}
 				/>,
 			);
-			await screen.findByText("codefly-dev/module-saas-starter");
+			await screen.findByText("codefly-dev/module-platform-host");
 			if (manages)
 				await screen.findByRole("region", { name: "Connect a source" });
 			expect(!!screen.queryByRole("region", { name: "Connect a source" })).toBe(
@@ -659,7 +659,7 @@ describe("DatasourcesPanel gateway binding", () => {
 		);
 
 		expect(
-			await screen.findByText("codefly-dev/module-saas-starter"),
+			await screen.findByText("codefly-dev/module-platform-host"),
 		).toBeTruthy();
 	});
 
@@ -845,7 +845,7 @@ it("never tells an undeclared deployment's viewer they were refused", async () =
 	);
 
 	expect(
-		await screen.findByText("codefly-dev/module-saas-starter"),
+		await screen.findByText("codefly-dev/module-platform-host"),
 	).toBeTruthy();
 	expect(screen.queryByText(/can’t read any collection/)).toBeNull();
 	expect(screen.queryByText(/No readable collection/)).toBeNull();

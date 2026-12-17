@@ -4,7 +4,7 @@ Date: 2026-07-16
 Status: canonical ownership policy
 Task: FP-011
 
-The SaaS Starter owns the generic host and public SDK. Each product repository
+The Platform Host owns the generic host and public SDK. Each product repository
 owns its compile-time product package. Ownership follows source responsibility;
 installing a product does not transfer its domain code to the Starter team.
 
@@ -12,8 +12,8 @@ installing a product does not transfer its domain code to the Starter team.
 
 | Surface | Repository/path | Maintainer | Required responsibility |
 | --- | --- | --- | --- |
-| Contract and composition | `module-saas-starter/module/services/frontend/code/packages/saas-plugin-contract` | Starter maintainers | Contract major, SemVer, validation, public export map, migration impact. |
-| React composition/runtime | `module-saas-starter/module/services/frontend/code/packages/saas-plugin-react` | Starter maintainers | Component-registration integrity, React peer line, injected runtime safety, public hooks, package contents. |
+| Contract and composition | `module-platform-host/module/services/frontend/code/packages/saas-plugin-contract` | Starter maintainers | Contract major, SemVer, validation, public export map, migration impact. |
+| React composition/runtime | `module-platform-host/module/services/frontend/code/packages/saas-plugin-react` | Starter maintainers | Component-registration integrity, React peer line, injected runtime safety, public hooks, package contents. |
 | Generic host boundary | Starter composition, plugin BFF, service dependency compiler, and canonical frontend-plugin docs | Starter maintainers | Host isolation, auth/tenant transport, install lifecycle, consumer-neutral behavior. |
 | First-party consumer package | The consuming solution's own frontend plugin package, in that consumer's repository | The consumer's product team | Consumer domain contract, generated client, repository/controller/UI, backend compatibility, product tests. |
 

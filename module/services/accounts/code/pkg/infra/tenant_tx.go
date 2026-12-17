@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -129,20 +130,11 @@ func recordControlPlane(ctx context.Context) {
 }
 
 func trimToProjectPath(file string) string {
-	const marker = "/saas-starter/"
-	if i := lastIndex(file, marker); i >= 0 {
+	const marker = "/services/accounts/code/"
+	if i := strings.LastIndex(file, marker); i >= 0 {
 		return file[i+len(marker):]
 	}
 	return file
-}
-
-func lastIndex(s, sub string) int {
-	for i := len(s) - len(sub); i >= 0; i-- {
-		if s[i:i+len(sub)] == sub {
-			return i
-		}
-	}
-	return -1
 }
 
 func itoa(n int) string {

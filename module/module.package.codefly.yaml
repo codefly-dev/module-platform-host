@@ -1,7 +1,7 @@
 schema: codefly/module-package/v1
 kind: module-package
 id: codefly/saas-starter
-version: 0.3.0
+version: 0.3.1
 minimum-codefly-version: ">=0.1.261-0 <1.0.0"
 artifact-roots:
   - contracts

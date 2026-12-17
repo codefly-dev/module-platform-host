@@ -1,5 +1,5 @@
 // Package githubconnector authenticates to GitHub on behalf of a datasource
-// and pulls repository contents. saas-starter owns "connection"; the Source
+// and pulls repository contents. Platform Host owns "connection"; the Source
 // this operates against is defined by the Datasource/Connector contract, so
 // callers pass their own source-scoped credential (stored encrypted by the
 // business layer) into every operation here.

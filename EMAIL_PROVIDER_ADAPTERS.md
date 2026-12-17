@@ -10,7 +10,7 @@
 ## The question
 
 Production email is **Gmail-based** (domain-wide delegation, as in
-a consuming platform). The saas-starter ships **Resend only**. We want a clean seam
+a consuming platform). Platform Host ships **Resend only**. We want a clean seam
 so the transport is swappable — Gmail API, Resend, SMTP — without touching
 triggers, templates, dedup, or authz, and we want each adapter to *declare what
 it supports* rather than forcing a lowest-common-denominator interface.

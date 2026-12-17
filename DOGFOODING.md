@@ -1,4 +1,4 @@
-# Dogfooding the saas-starter
+# Dogfooding Platform Host
 
 > A scripted walk-through of every shipped feature, organized by what
 > you need wired (nothing → fixture → real Stripe → real identity).
@@ -18,7 +18,7 @@ current source.
 
 ```bash
 # 1. Enter the standalone starter repository
-cd ~/Development/deus/codefly/module-saas-starter
+cd ~/Development/deus/codefly/module-platform-host
 
 # 2. Boot the product ingress and its complete dependency graph
 codefly run service --fixture dev-admin

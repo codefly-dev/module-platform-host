@@ -3,7 +3,7 @@
 //
 // In codefly's architecture: a module is a collection of services;
 // each service owns its own proto and exposes its own introspection.
-// To answer "what can the saas-starter module do?", a consumer
+// To answer "what can the Platform Host module do?", a consumer
 // (CLI / gateway / an aggregating host) walks every service in module.codefly.yaml
 // and merges each service's GetServiceInfo response.
 //
@@ -12,7 +12,7 @@
 // stay where they are (in each service's own proto/) — this
 // aggregator just consumes the JSON shape.
 //
-// Today saas-starter has only the accounts service exposing
+// Today Platform Host has only the accounts service exposing
 // IntrospectionService. As other services (auth-gateway, etc.) gain
 // it, add their endpoints to the input list.
 package moduleinfo

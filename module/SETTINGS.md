@@ -2,7 +2,7 @@
 
 ## Ownership and product override
 
-Settings are a SaaS Starter capability, not a Codefly SDK capability.
+Settings are a Platform Host capability, not a Codefly SDK capability.
 
 - `services/accounts/code/pkg/settings` is the schema-agnostic Go runtime.
 - `services/frontend/code/packages/saas-settings` is the schema-agnostic
@@ -16,13 +16,13 @@ Settings are a SaaS Starter capability, not a Codefly SDK capability.
 
 A consuming product owns the concrete proto at that same module overlay
 path and generates its Go and TypeScript bindings from the product's actual
-settings. The generic runtimes are copied from SaaS Starter unchanged. They
+settings. The generic runtimes are copied from Platform Host unchanged. They
 accept generated protobuf message types and contain no import of a generated
 Starter or consumer schema. Product-specific fields belong in the product proto
 and its typed field catalog; they must never be added to Codefly SDK or to the
 generic runtime.
 
-Every SaaS Starter includes one common per-user settings contract:
+Every Platform Host includes one common per-user settings contract:
 
 - `appearance.theme`
 - `regional.locale`, `regional.timezone`, `regional.date_format`, `regional.time_format`

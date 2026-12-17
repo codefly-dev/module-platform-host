@@ -1,6 +1,6 @@
 # @codefly-dev/saas-sdk
 
-The TypeScript SDK a saas-starter consumer imports to reach the saas public API
+The TypeScript SDK a Platform Host consumer imports to reach the saas public API
 — the TS twin of the Go `saas-sdk`. Two layers:
 
 1. **Generated Connect client** — `connect-es` clients generated from the public

@@ -1,6 +1,6 @@
 {
 	"name": "@codefly-dev/saas-plugin-contract",
-	"version": "2.4.4",
+	"version": "2.4.5",
 	"description": "React-free serializable frontend plugin metadata and composition for the Codefly SaaS host.",
 	"type": "module",
 	"sideEffects": false,
@@ -41,7 +41,7 @@
 	"license": "Apache-2.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/codefly-dev/module-saas-starter.git",
+		"url": "git+https://github.com/codefly-dev/module-platform-host.git",
 		"directory": "module/services/frontend/code/packages/saas-plugin-contract"
 	}
 }

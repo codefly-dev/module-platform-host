@@ -1,4 +1,4 @@
-# saas-starter — path to production
+# Platform Host — path to production
 
 Scope of this document: **Tier 1 (ship-blockers)** only. Observability, Sentry, backups, Directory Sync, Admin Portal are out of scope here — separate docs later.
 

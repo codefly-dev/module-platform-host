@@ -1,6 +1,6 @@
 {
 	"name": "@codefly-dev/saas-plugin-react",
-	"version": "0.4.5",
+	"version": "0.4.6",
 	"description": "Product-neutral React contribution composition and runtime adapters for the Codefly SaaS frontend plugin host.",
 	"type": "module",
 	"sideEffects": false,
@@ -37,7 +37,7 @@
 		"react": ">=19.2 <20"
 	},
 	"devDependencies": {
-		"@codefly-dev/saas-plugin-contract": "2.4.4",
+		"@codefly-dev/saas-plugin-contract": "2.4.5",
 		"@testing-library/react": "^16.1.0",
 		"@types/react": "19.2.17",
 		"happy-dom": "^20.8.9",
@@ -51,7 +51,7 @@
 	"license": "Apache-2.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/codefly-dev/module-saas-starter.git",
+		"url": "git+https://github.com/codefly-dev/module-platform-host.git",
 		"directory": "module/services/frontend/code/packages/saas-plugin-react"
 	}
 }

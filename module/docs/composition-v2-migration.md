@@ -5,6 +5,11 @@ composition descriptor, contribution sources, and generated lock. Codefly resolv
 the exact `codefly/saas-starter` release into its content-addressed cache and renders
 the runnable module into a disposable projection.
 
+For new Platform Host releases, use the repository and signer in the release's
+`module-trust.yaml`. The repository is `https://github.com/codefly-dev/module-platform-host`.
+A redirect cannot change signed provenance. Keep the original trust record with
+each historical release.
+
 Consumers migrating from a copied Starter classify each existing divergence as
 Starter-owned, product contribution, generated output, or blocked on a new generic
 contract. The copied tree is removed only after the v1 and v2 projections produce

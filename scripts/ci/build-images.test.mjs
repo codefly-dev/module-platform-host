@@ -67,8 +67,8 @@ test('exported images are read from the record, and a build that exported nothin
 // `naming to <ref> done` on an idle one. Reading that field as part of the
 // reference left one service per run unattributable, at random.
 test('an export line carrying its elapsed time names the same image as one without', () => {
-  assert.deepEqual(buildImages('#11 naming to docker.io/codefly-dev/saas-starter-dev/saas-starter/store:0.0.0 0.0s done\n'),
-    ['codefly-dev/saas-starter-dev/saas-starter/store:0.0.0']);
+  assert.deepEqual(buildImages('#11 naming to docker.io/codefly-dev/host-dev/host/store:0.0.0 0.0s done\n'),
+    ['codefly-dev/host-dev/host/store:0.0.0']);
   assert.deepEqual(buildImages('#9 naming to docker.io/library/alpine:3.21, ghcr.io/example/app:1 12.5s done\r\n'),
     ['alpine:3.21', 'ghcr.io/example/app:1']);
   // The field is BuildKit's, not part of a reference a recipe could name.

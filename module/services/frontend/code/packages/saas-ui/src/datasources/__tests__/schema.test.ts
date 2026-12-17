@@ -3,7 +3,7 @@ import { connectGitHubSchema } from "../schema.js";
 
 const valid = {
 	method: "pat" as const,
-	repo: "codefly-dev/module-saas-starter",
+	repo: "codefly-dev/module-platform-host",
 	paths: "docs/\nsrc/",
 	branch: "main",
 	targetCollection: "docs",
