@@ -1,5 +1,9 @@
 # Host frontend bundles
 
+Import `github.com/codefly-dev/module-platform-host/module/frontendpayload`
+from a revision that declares that path. Earlier revisions still use their
+original Go module path.
+
 Accounts and the gateway share this preparer. It reads the complete signed
 `application/x-tar` payload, verifies its digest, uses Core's bounded archive
 extractor and snapshots private bytes before exposing a file. An unavailable or
