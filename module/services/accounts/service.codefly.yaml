@@ -40,6 +40,7 @@ workspace-configuration-dependencies:
     # The daily audit archive's destination prefix. Unset means no archive is
     # configured and none is scheduled (configurations/local/audit-archive.env).
     - audit-archive
+    - audit-warehouse
     - billing
     - datasource-keys
     - datasource-oauth

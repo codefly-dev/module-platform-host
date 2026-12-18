@@ -462,3 +462,4 @@ protocol	module/services/frontend/code/src/proxy.ts	literal-endpoint	Private CSP
 transport	module/services/frontend/code/src/proxy.ts	fetch	Server middleware loads the protected frontend-local solution listing to derive per-document CSP.
 transport	module/services/frontend/code/src/solutions/entitlements.ts	fetch	Server entitlement adapter forwards viewer credentials to the composed gateway and distinguishes upstream error classes.
 transport	module/services/frontend/code/src/solutions/registry.ts	fetch	Registry adapter reads the gateway registry snapshot using its internal credential and validates the result.
+transport	module/services/accounts/code/work_audit_warehouse.go	google.golang.org/grpc.NewClient	The generated warehouse client connects to the separately configured append and read gateways using the authority SDK transport and Codefly caller token.
