@@ -7,6 +7,7 @@ import {
 	type DelayedLoadingOptions,
 	useLoadingPhase,
 } from "../layout/delayed-loading.js";
+import { VirtualTableBody } from "../layout/infinite-scroll.js";
 import { Skeleton } from "../layout/skeleton.js";
 import {
 	Table,
@@ -17,12 +18,14 @@ import {
 	TableRow,
 } from "../layout/table.js";
 
-const tableFrame = "overflow-hidden rounded-lg border bg-card text-card-foreground";
+const tableFrame =
+	"overflow-hidden rounded-lg border bg-card text-card-foreground";
 
 interface DataTableProps<T> extends DelayedLoadingOptions {
 	table: TanStackTable<T>;
 	isLoading?: boolean;
 	/** Accessible name, retained while loading. */
+	infinite?: boolean;
 	ariaLabel?: string;
 	emptyMessage?: string;
 	onRowClick?: (row: T) => void;
@@ -32,6 +35,7 @@ export function DataTable<T>({
 	table,
 	isLoading,
 	ariaLabel,
+	infinite = false,
 	emptyMessage = "No results.",
 	onRowClick,
 	// Inherited from `DelayedLoadingOptions`, and overridden for the same reason
@@ -121,9 +125,12 @@ export function DataTable<T>({
 							</TableRow>
 						))}
 					</TableHeader>
-					<TableBody>
-						{table.getRowModel().rows.length ? (
-							table.getRowModel().rows.map((row) => (
+					{table.getRowModel().rows.length ? (
+						<VirtualTableBody
+							enabled={infinite}
+							rows={table.getRowModel().rows}
+							columnCount={table.getVisibleLeafColumns().length}
+							render={(row) => (
 								<TableRow
 									key={row.id}
 									data-state={row.getIsSelected() && "selected"}
@@ -154,8 +161,10 @@ export function DataTable<T>({
 										</TableCell>
 									))}
 								</TableRow>
-							))
-						) : (
+							)}
+						/>
+					) : (
+						<TableBody>
 							<TableRow>
 								<TableCell
 									colSpan={table.getAllColumns().length}
@@ -164,13 +173,13 @@ export function DataTable<T>({
 									{emptyMessage}
 								</TableCell>
 							</TableRow>
-						)}
-					</TableBody>
+						</TableBody>
+					)}
 				</Table>
 			</div>
 
 			{/* Pagination */}
-			{table.getPageCount() > 1 && (
+			{!infinite && table.getPageCount() > 1 && (
 				<div className="flex items-center justify-between px-2 py-4">
 					<p className="type-body text-muted-foreground">
 						Page {table.getState().pagination.pageIndex + 1} of{" "}

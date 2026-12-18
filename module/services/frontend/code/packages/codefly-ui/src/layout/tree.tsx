@@ -12,6 +12,7 @@ import {
 } from "react";
 import { cn } from "./cn.js";
 import { DelayedLoading } from "./delayed-loading.js";
+import { nearScrollEnd } from "./infinite-scroll.js";
 
 export interface TreeNode {
 	id: string;
@@ -36,6 +37,7 @@ export interface TreeProps {
 	onExpandedChange?: (ids: string[]) => void;
 	onLoadChildren?: (node: TreeNode) => void;
 	/** Window large trees with an explicit fixed row height. Omit to render all rows. */
+	onReachEnd?: (() => void) | undefined;
 	virtualize?: { height: number; rowHeight: number; overscan?: number };
 	className?: string;
 	style?: CSSProperties;
@@ -86,6 +88,7 @@ export function Tree({
 	onExpandedChange,
 	onLoadChildren,
 	virtualize,
+	onReachEnd,
 	className,
 	style,
 }: TreeProps) {
@@ -284,7 +287,10 @@ export function Tree({
 				...(windowed ? { height: windowed.height, overflow: "auto" } : {}),
 			}}
 			onKeyDown={keyDown}
-			onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+			onScroll={(event) => {
+				setScrollTop(event.currentTarget.scrollTop);
+				if (nearScrollEnd(event.currentTarget)) onReachEnd?.();
+			}}
 		>
 			<div
 				role="presentation"
