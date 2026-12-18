@@ -722,6 +722,8 @@ jobs:
         run: node scripts/ci/build-images.mjs check
       - name: Install Codefly
         run: bash scripts/ci/install-codefly.sh
+      - name: Verify warehouse gateways require explicit product composition
+        run: python3 scripts/ci/test-audit-warehouse-composition.py
       - name: Resolve affected services
         id: plan
         shell: bash
