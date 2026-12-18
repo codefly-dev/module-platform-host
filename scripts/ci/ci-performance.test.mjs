@@ -178,6 +178,32 @@ test('every Codefly selection passes its change bounds, however wide the selecti
   assert.match(plan.run, /integrity_error/);
 });
 
+test('the planner checks the whole topology for build image changes and refuses a failed diff', () => {
+  const { run } = workflow.jobs['codefly-plan'].steps.find(step => (step.run ?? '').includes('codefly ci plan'));
+  const selection = run.slice(run.indexOf('release_tag=false'), run.indexOf('plan_json='));
+  for (const [diff, expected] of [['unchanged', 'false'], ['changed', 'true'], ['failed', null]]) {
+    const result = spawnSync('bash', ['-euo', 'pipefail', '-c', `
+      git() {
+        case "$DIFF" in
+          unchanged) return 0 ;;
+          changed) echo scripts/ci/build-images.json ;;
+          failed) return 128 ;;
+        esac
+      }
+      ${selection}
+      echo "$all"
+    `], {
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_REF: 'refs/heads/test', GITHUB_SHA: 'head', CODEFLY_BASE: 'base', DIFF: diff },
+    });
+    if (expected === null) assert.notEqual(result.status, 0);
+    else {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), expected);
+    }
+  }
+});
+
 test('the CLI scope guard includes inherited workflow and job environments', () => {
   const workflowOverride = structuredClone(workflow);
   workflowOverride.env = { ...workflowOverride.env, CODEFLY_VERSION: '0.1.151' };
