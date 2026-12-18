@@ -1,0 +1,17 @@
+name: audit-read
+version: 0.0.0
+agent:
+    kind: codefly:service
+    name: warehouse
+    version: 0.0.5
+    publisher: codefly.dev
+endpoints:
+    - name: grpc
+      api: grpc
+spec:
+    backend: mem
+    deployment:
+        endpoint-ports:
+            grpc: 9465
+        public-egress-ports:
+            - 443

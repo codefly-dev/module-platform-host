@@ -1,0 +1,14 @@
+kind: module
+name: audit-warehouse
+description: Dedicated BigQuery audit gateways for warehouse-mode hosts
+interface:
+    endpoints:
+        - service: audit-read
+          endpoint: grpc
+          visibility: internal
+        - service: audit-write
+          endpoint: grpc
+          visibility: internal
+services:
+    - name: audit-read
+    - name: audit-write
