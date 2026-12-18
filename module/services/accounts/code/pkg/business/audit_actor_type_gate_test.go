@@ -179,28 +179,28 @@ func actorTypeLocals(decl *ast.FuncDecl) map[string]bool {
 	return locals
 }
 
-// auditMigrationsDir locates the store migrations by walking up from this test
-// file until it finds them. Anchoring on the file (rather than the working
-// directory) and searching (rather than hard-coding how deep this package sits)
-// keeps the gate from silently passing its own path arithmetic instead of the
-// CHECK constraint.
+// Walk up from the test source. With -trimpath, Caller returns an import path.
+// Use the package directory where this test already reads the emit sites.
 func auditMigrationsDir(t *testing.T) string {
 	t.Helper()
 	_, thisFile, _, ok := runtime.Caller(0)
 	require.True(t, ok, "cannot locate this test file")
-	dir := filepath.Dir(thisFile)
-	for range 12 {
+	start := filepath.Dir(thisFile)
+	if !filepath.IsAbs(start) {
+		dir, err := os.Getwd()
+		require.NoError(t, err)
+		start = dir
+	}
+	for dir := start; ; dir = filepath.Dir(dir) {
 		candidate := filepath.Join(dir, "services", "store", "migrations")
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
 			return candidate
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
+		if filepath.Dir(dir) == dir {
 			break
 		}
-		dir = parent
 	}
-	t.Fatalf("cannot find services/store/migrations above %s", filepath.Dir(thisFile))
+	t.Fatalf("cannot find services/store/migrations above %s", start)
 	return ""
 }
 
