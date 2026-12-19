@@ -1,5 +1,9 @@
 # Optional audit gateways
 
+Source CI runs both gateway agents in the repository's `local` environment
+using their in-memory backend. This leaves the default Accounts sink on
+PostgreSQL. The `local-dogfood` and `aws` environments exclude both gateways.
+
 The host module uses PostgreSQL by default. To deploy warehouse audit, add the following entry to the consuming product's workspace modules alongside its existing host. Use the same released Git revision for both modules.
 
 ```yaml

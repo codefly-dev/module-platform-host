@@ -41,10 +41,9 @@ environments:
     # Local k3d cluster for dev/smoke. Image push is unnecessary —
     # LocalApplyManager imports built images into k3d directly. URL is
     # still set so manifests reference predictable image names.
+    # Source CI executes the planned modules in local, including the two
+    # in-memory gateways. Accounts still defaults to PostgreSQL.
     - name: local
-      exclude-services:
-          - service: audit-warehouse/audit-read
-          - service: audit-warehouse/audit-write
       description: Local k3d cluster for development
       # The default local product graph is deterministic fake-auth. Codefly
       # injects this fixture into every runtime; local-dogfood intentionally

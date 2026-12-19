@@ -3,7 +3,6 @@ package main
 import (
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -16,11 +15,9 @@ func TestDogfoodExampleCopyTargetsAreGitIgnored(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not available")
 	}
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate repository root")
-	}
-	root := filepath.Dir(file)
+	// Go runs this package's tests at the repository root. With -trimpath
+	// runtime.Caller reports an import path instead of a directory on disk.
+	const root = "."
 	examples, err := filepath.Glob(
 		filepath.Join(root, "configurations", "local-dogfood", "*.env.example"),
 	)
