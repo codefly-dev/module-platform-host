@@ -917,6 +917,20 @@
       "remaining": "Verify explorer rendering, interactive accessibility and visual baselines under external skins."
     },
     {
+      "source": "packages/codefly-ui/src/layout/infinite-scroll.tsx",
+      "imports": [
+        "react",
+        "./button.js",
+        "./table.js"
+      ],
+      "owner": "@codefly-dev/ui",
+      "disposition": "already canonical",
+      "reason": "The shared kit owns scroll observation and table row virtualization.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Verify keyboard navigation and scrolling in a browser."
+    },
+    {
       "source": "packages/codefly-ui/src/layout/input.tsx",
       "imports": [
         "@base-ui/react/input",

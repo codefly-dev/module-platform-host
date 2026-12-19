@@ -133,6 +133,11 @@ export { ErrorState, type ErrorStateProps } from "./error-state.js";
 export type { EscapeProps } from "./escape.js";
 export { Field, type FieldControlProps, type FieldProps } from "./field.js";
 export { Fieldset, FieldsetLegend } from "./fieldset.js";
+export {
+	nearScrollEnd,
+	useInfiniteScroll,
+	VirtualTableBody,
+} from "./infinite-scroll.js";
 // Forms
 export { Input } from "./input.js";
 export {
@@ -275,7 +280,6 @@ export {
 } from "./tooltip.js";
 export { Tree, type TreeNode, type TreeProps } from "./tree.js";
 export { useIsMobile } from "./use-mobile.js";
-
 export {
 	ViewportOverlay,
 	type ViewportOverlayAttributes,
