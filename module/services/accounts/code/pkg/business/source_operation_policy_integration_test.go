@@ -60,13 +60,18 @@ func TestHostSourceOperationPolicy(t *testing.T) {
 // Only the caller is installed. The target policy must come from Accounts boot.
 func sourceOperationCaller(t *testing.T) (orgID, sourceID, principalID string, mint func(authority.IssueRequest) (authority.Issued, error), revoke func()) {
 	t.Helper()
+	return sourceOperationCallerWith(t, func(_, _ string) string { return business.NewIDString() })
+}
+
+func sourceOperationCallerWith(t *testing.T, provision func(owner, org string) string) (orgID, sourceID, principalID string, mint func(authority.IssueRequest) (authority.Issued, error), revoke func()) {
+	t.Helper()
 	clearData(t)
 	withAuthorityCore(t)
 	core, err := testService.AuthorityCore()
 	require.NoError(t, err)
 	alias := uniqueAlias("reader")
 	owner, org := mustUserAndOrg(t, testCtx, alias+"@example.test", alias, "Source Reader")
-	source := business.NewIDString()
+	source := provision(owner, org)
 	const kind = business.SourceOperationResourceKind
 	const target = business.SourceOperationAudience
 	own := authority.Scopes{{ResourceKind: alias + ".note", Actions: []string{"read"}}}

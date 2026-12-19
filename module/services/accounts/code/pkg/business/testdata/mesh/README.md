@@ -18,6 +18,36 @@ credential handling, removal of the bearer, trusted decision IDs, revocation,
 and refusal when the audit write fails. The live test below also verifies
 which requests reach the backend.
 
+### Check the boundary at the real datasource handler
+
+Run these checks without a cluster. The fixture creates a source with one
+declared operation in PostgreSQL and grants the person access to it.
+
+```sh
+GOWORK=off go test -tags meshproof -count=1 -v ./pkg/business -run '^TestMesh(DecisionIDCannotAuthenticateDatasourceRead|OrdinaryModuleConsentDoesNotGrantPersonAccess|VerifiedDatasourceReadStillRequiresSourceAccess)$'
+```
+
+- **Direct Connect request.** The method check admits a signed solution
+  child credential. The Connect interceptor rejects the decision ID alone
+  and the credential with or without that ID. The solution is installed in
+  `authority_core_installations`. The interceptor checks its seal against
+  `installations`, where the person has no corresponding installation.
+- **Ordinary module.** The administrator installs a module with a source
+  binding. Accounts recognizes the installation. Neither the module nor
+  the datasource target declares a role for the person, so Authority
+  refuses to issue a personal credential through that binding.
+- **In-process read.** After the audit commit, the test passes the verified
+  identity of a single solution hop directly to the real
+  `ListSourceOperations` handler, below the transport interceptor. The
+  handler enforces the tenant and source, then checks the person's live
+  access. Removing the source grant after admission must stop the read.
+  A failed audit commit or a revoked solution role withholds the identity.
+
+The in-process test constructs the request context inside the test binary.
+No HTTP header carries that identity. A successful read through Istio and
+the real handler still requires an authenticated handoff that preserves
+delegation, replay and session constraints. Keep service checks in place.
+
 ## Reproduce with Istio
 
 Use a disposable single-server k3d cluster with a loopback Kubernetes API,

@@ -74,12 +74,17 @@ func meshReader(t *testing.T) (alias, org, token, listOnly string, revoke func()
 
 func meshRecords(t *testing.T, org, alias string) map[string]string {
 	t.Helper()
+	return meshMethodRecords(t, org, alias, meshRead)
+}
+
+func meshMethodRecords(t *testing.T, org, alias, method string) map[string]string {
+	t.Helper()
 	rows, _, _, err := testService.QueryAuditLog(testCtx, business.AuditQuery{OrgID: org, PlatformEventsOnly: org == "", EventType: string(business.EventAuthorityMeshDecision), PayloadContains: map[string]any{"audience": alias}, PageSize: 50})
 	require.NoError(t, err)
 	result := map[string]string{}
 	for _, row := range rows {
 		require.Equal(t, row.ResourceID, row.Payload["decision_id"])
-		require.Equal(t, meshRead, row.Payload["method"])
+		require.Equal(t, method, row.Payload["method"])
 		require.NotContains(t, row.Payload, "token")
 		if org == "" {
 			require.NotContains(t, row.Payload, "owner")

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
+	"github.com/codefly-dev/core/workcontext"
 	"github.com/google/uuid"
 )
 
@@ -15,21 +16,30 @@ type meshDecisionKey struct{}
 // the configured destination and method, never an audience from the bearer.
 // An allow is returned only after its independent audit transaction commits.
 func (s *Service) CheckMeshMethod(ctx context.Context, token, audience, method string) (string, bool, error) {
+	id, verified, err := s.verifiedMeshMethod(ctx, token, audience, method)
+	return id, verified != nil, err
+}
+
+// Keep the verified identity inside Accounts. A refusal or failed audit
+// must never release a verified context, even if the signature was valid.
+func (s *Service) verifiedMeshMethod(ctx context.Context, token, audience, method string) (string, *workcontext.Verified, error) {
 	if audience == "" || method == "" {
-		return "", false, errors.New("mesh check requires a destination and method")
+		return "", nil, errors.New("mesh check requires a destination and method")
 	}
 	core, err := s.AuthorityCore()
 	if err != nil {
-		return "", false, err
+		return "", nil, err
 	}
 	id := uuid.NewString()
 	d := authority.Decision{ID: id}
+	var verified *workcontext.Verified
 	err = s.WithAuthoritySnapshot(ctx, func(ctx context.Context) error {
 		ctx = context.WithValue(ctx, meshDecisionKey{}, &d)
-		_, _, refusal, err := core.CheckMethod(authority.WithDecisionID(ctx, id), token, audience, method, false)
-		return errors.Join(refusal, err)
+		var refusal, checkErr error
+		verified, _, refusal, checkErr = core.CheckMethod(authority.WithDecisionID(ctx, id), token, audience, method, false)
+		return errors.Join(refusal, checkErr)
 	})
-	allow := err == nil && d.Outcome == authority.Admitted && !d.Claimed && !d.Advisory
+	allow := err == nil && verified != nil && d.Outcome == authority.Admitted && !d.Claimed && !d.Advisory
 	if !allow && d.Outcome != authority.Refused {
 		d.Outcome, d.Code = authority.Refused, authority.CodeInternal
 	}
@@ -37,9 +47,12 @@ func (s *Service) CheckMeshMethod(ctx context.Context, token, audience, method s
 	auditCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 	defer cancel()
 	if err := s.writeMeshDecision(auditCtx, d, audience, method); err != nil {
-		return "", false, errors.Join(ErrAuthorityDecisionUnrecorded, err)
+		return "", nil, errors.Join(ErrAuthorityDecisionUnrecorded, err)
 	}
-	return id, allow, nil
+	if !allow {
+		return id, nil, nil
+	}
+	return id, verified, nil
 }
 
 func (s *Service) writeMeshDecision(ctx context.Context, d authority.Decision, audience, method string) error {
