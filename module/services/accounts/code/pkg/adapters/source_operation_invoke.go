@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -116,23 +117,31 @@ func (h *datasourceConnectHandler) InvokeSourceOperation(ctx context.Context, re
 	if err != nil {
 		return nil, translateGRPCError(err)
 	}
+	if declaration.Effect == operations.ReadOnly {
+		if err = requireSourceOperationScope(ctx, tenant, req.Msg.SourceId, "read"); err != nil {
+			return nil, err
+		}
+	}
 	store, guard := h.svc.SourceOperationReceipts()
 	if store == nil || guard == nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("source receipts unavailable"))
 	}
+	// Freeze the exact effect whose scopes we just verified, even for a
+	// legacy caller that omitted a digest. Preserve the original wire body
+	// for the SDK receipt fingerprint.
 	ctx = business.WithSourceOperationRecheck(ctx, func(ctx context.Context) error {
 		if _, present := ctx.Value(sourceOperationContextKey{}).(*basev1.WorkContextV1); present {
 			if _, err := authenticateSourceOperationContext(ctx, req.Header()); err != nil {
 				return err
 			}
 		}
-		_, _, err := h.svc.SourceOperationAuthority(ctx, holder, actor, req.Msg.OrgId, req.Msg.SourceId, req.Msg.Operation, effect, req.Msg.GetExpectedDeclarationDigest(), false)
+		_, _, err := h.svc.SourceOperationAuthority(ctx, holder, actor, req.Msg.OrgId, req.Msg.SourceId, req.Msg.Operation, effect, declaration.Digest, false)
 		return translateGRPCError(err)
 	})
 	return connecttransport.WrapUnary(guard, business.SourceOperationMethod, func(ctx context.Context, r *connect.Request[gen.InvokeSourceOperationRequest]) (*connect.Response[gen.InvokeSourceOperationResponse], error) {
 		dispatched = true
 		var out *gen.InvokeSourceOperationResponse
-		_, err := h.svc.InvokeSourceOperation(ctx, holder, actor, r.Msg.OrgId, r.Msg.SourceId, r.Msg.Operation, r.Msg.GetExpectedDeclarationDigest(), []byte(r.Msg.InputJson), func(ctx context.Context, result *business.SourceOperationResult) error {
+		_, err := h.svc.InvokeSourceOperation(ctx, holder, actor, r.Msg.OrgId, r.Msg.SourceId, r.Msg.Operation, declaration.Digest, []byte(r.Msg.InputJson), func(ctx context.Context, result *business.SourceOperationResult) error {
 			var err error
 			out, err = sourceOperationResponse(result)
 			if err != nil {
@@ -181,7 +190,8 @@ func (h *datasourceConnectHandler) LookupInvokeSourceOperation(ctx context.Conte
 	if err != nil {
 		return nil, translateGRPCError(err)
 	}
-	if _, _, err = h.svc.SourceOperationAuthority(ctx, holder, actor, org, attempt.SourceID, attempt.Operation, effect, "", true); err != nil {
+	_, live, err := h.svc.SourceOperationAuthority(ctx, holder, actor, org, attempt.SourceID, attempt.Operation, effect, "", true)
+	if err != nil {
 		return nil, translateGRPCError(err)
 	}
 	store, _ := h.svc.SourceOperationReceipts()
@@ -195,9 +205,24 @@ func (h *datasourceConnectHandler) LookupInvokeSourceOperation(ctx context.Conte
 	if !found {
 		return connect.NewResponse(sourceUnknownResponse(effect)), nil
 	}
+	// A receipt-free read may have promoted its legacy attempt while we
+	// were looking up the receipt. Never apply stale disclosure rules.
+	current, err := h.svc.SourceOperationAttemptForActor(ctx, actor, org, effect)
+	if err != nil {
+		return nil, translateGRPCError(err)
+	}
+	if current == nil || current.SourceID != attempt.SourceID || current.Operation != attempt.Operation || current.DeclarationDigest != attempt.DeclarationDigest || !bytes.Equal(current.RequestDigest, saved.RequestDigest) || !bytes.Equal(current.RequestDigest, attempt.RequestDigest) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("source receipt binding changed"))
+	}
 	out := &gen.InvokeSourceOperationResponse{}
 	if proto.Unmarshal(saved.Response, out) != nil || !sourceWireFits(out, sourceOutputEnvelopeBytes) {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("source receipt invalid"))
+	}
+	if (current.ProtectOutput || attempt.ProtectOutput) && (live.Digest == "" || live.Digest != attempt.DeclarationDigest) {
+		out.OutputJson = "{}"
+		if out.Receipt != nil {
+			out.Receipt.OutputJson = "{}"
+		}
 	}
 	return connect.NewResponse(out), nil
 }

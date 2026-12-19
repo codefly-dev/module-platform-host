@@ -6,7 +6,6 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -43,9 +42,8 @@ var trustControlHeaders = map[string]bool{
 // one escape it cannot afford: the whole point is that a header the interceptor
 // trusts is a header the interceptor strips.
 func TestUntrustedHeaders_SupersetOfTrustedHeaders(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	source := filepath.Join(filepath.Dir(thisFile), "connect_auth_interceptor.go")
+	// go test runs in this package even when -trimpath strips source paths.
+	const source = "connect_auth_interceptor.go"
 
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, source, nil, 0)
@@ -58,7 +56,7 @@ func TestUntrustedHeaders_SupersetOfTrustedHeaders(t *testing.T) {
 
 	// Package-level string consts in this file and its siblings, so a
 	// headers.Get(someHeaderConst) read is held to the same rule as a literal.
-	constants := packageStringConstants(t, filepath.Dir(thisFile))
+	constants := packageStringConstants(t, ".")
 
 	var offenders []string
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -108,9 +106,7 @@ var forwarderFactsStillRead = map[string]bool{
 // spellings a transport reads a header with. Who is calling comes from
 // authenticatePresentedCredential and nowhere else.
 func TestNoTransportReadsAForwardedIdentityHeader(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	dir := filepath.Dir(thisFile)
+	dir := "."
 	constants := packageStringConstants(t, dir)
 
 	identity := map[string]bool{}

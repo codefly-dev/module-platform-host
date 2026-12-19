@@ -117,7 +117,7 @@ func (g *Gateway) serveFrontendBundle(w http.ResponseWriter, r *http.Request, ro
 		return
 	}
 	entry := &RouteEntry{Service: "frontend:" + routing.BindingID, RateLimitClass: edgeRateLimitClassPublic}
-	g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	g.servePublicSolution(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case g.solutions.serving <- struct{}{}:
 			defer func() { <-g.solutions.serving }()

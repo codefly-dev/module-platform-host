@@ -69,6 +69,8 @@ var appTenantRelationPrivileges = map[string]relationPrivileges{
 	"authority_core_delegations":      {},
 	"authority_core_grant_epochs":     {},
 	"authority_core_installations":    {},
+	"authority_core_app_policies":     {},
+	"authority_core_app_grants":       {},
 	"authority_core_module_revisions": {},
 	"authority_core_modules":          {},
 	"authority_core_approved_modules": {},
@@ -478,7 +480,7 @@ func TestControlPlaneRelationGrantsAreExact(t *testing.T) {
 				want = relationPrivileges{selectRows: true, insertRows: true, updateRows: true}
 			case "authority_core_approved_modules", "authority_core_role_views":
 				want = relationPrivileges{selectRows: true, insertRows: true}
-			case "authority_core_role_grants", "authority_core_replay", "hop_admission_proofs":
+			case "authority_core_role_grants", "authority_core_app_grants", "authority_core_replay", "hop_admission_proofs":
 				want = relationPrivileges{selectRows: true, insertRows: true, deleteRows: true}
 			}
 			// solution_targets is never row-deleted either: a CLOSED target is the

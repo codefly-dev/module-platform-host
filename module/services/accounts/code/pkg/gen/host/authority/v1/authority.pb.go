@@ -2663,6 +2663,629 @@ func (x *ListSuspensionsResponse) GetSuspensions() []*Suspension {
 	return nil
 }
 
+// App selectors never supply a destination, binding, procedure, input, or scopes.
+// Each request requires the module edge workload and a signed-in person's bearer.
+type AppAccessRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	EdgeCredential string                 `protobuf:"bytes,1,opt,name=edge_credential,json=edgeCredential,proto3" json:"edge_credential,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	InstallationId string                 `protobuf:"bytes,3,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AppAccessRequest) Reset() {
+	*x = AppAccessRequest{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppAccessRequest) ProtoMessage() {}
+
+func (x *AppAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppAccessRequest.ProtoReflect.Descriptor instead.
+func (*AppAccessRequest) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *AppAccessRequest) GetEdgeCredential() string {
+	if x != nil {
+		return x.EdgeCredential
+	}
+	return ""
+}
+
+func (x *AppAccessRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *AppAccessRequest) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+type ChangeAppAccessRequest struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	EdgeCredential       string                 `protobuf:"bytes,1,opt,name=edge_credential,json=edgeCredential,proto3" json:"edge_credential,omitempty"`
+	OrganizationId       string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	InstallationId       string                 `protobuf:"bytes,3,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	Kind                 string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"` // activate, grant, revoke, suspend or resume
+	Digest               string                 `protobuf:"bytes,5,opt,name=digest,proto3" json:"digest,omitempty"`
+	Revision             uint64                 `protobuf:"varint,6,opt,name=revision,proto3" json:"revision,omitempty"`
+	InstallationRevision uint64                 `protobuf:"varint,7,opt,name=installation_revision,json=installationRevision,proto3" json:"installation_revision,omitempty"` // Required for activation only.
+	App                  string                 `protobuf:"bytes,8,opt,name=app,proto3" json:"app,omitempty"`
+	TeamId               string                 `protobuf:"bytes,9,opt,name=team_id,json=teamId,proto3" json:"team_id,omitempty"`
+	Role                 string                 `protobuf:"bytes,10,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ChangeAppAccessRequest) Reset() {
+	*x = ChangeAppAccessRequest{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeAppAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeAppAccessRequest) ProtoMessage() {}
+
+func (x *ChangeAppAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeAppAccessRequest.ProtoReflect.Descriptor instead.
+func (*ChangeAppAccessRequest) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ChangeAppAccessRequest) GetEdgeCredential() string {
+	if x != nil {
+		return x.EdgeCredential
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *ChangeAppAccessRequest) GetInstallationRevision() uint64 {
+	if x != nil {
+		return x.InstallationRevision
+	}
+	return 0
+}
+
+func (x *ChangeAppAccessRequest) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetTeamId() string {
+	if x != nil {
+		return x.TeamId
+	}
+	return ""
+}
+
+func (x *ChangeAppAccessRequest) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+type AppAccessResponse struct {
+	state                protoimpl.MessageState     `protogen:"open.v1"`
+	InstallationId       string                     `protobuf:"bytes,1,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	InstallationRevision uint64                     `protobuf:"varint,2,opt,name=installation_revision,json=installationRevision,proto3" json:"installation_revision,omitempty"`
+	Revision             uint64                     `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	Digest               string                     `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
+	AvailableDigest      string                     `protobuf:"bytes,5,opt,name=available_digest,json=availableDigest,proto3" json:"available_digest,omitempty"`
+	Manager              bool                       `protobuf:"varint,6,opt,name=manager,proto3" json:"manager,omitempty"`
+	Apps                 []*AppAccessResponse_App   `protobuf:"bytes,7,rep,name=apps,proto3" json:"apps,omitempty"`
+	Grants               []*AppAccessResponse_Grant `protobuf:"bytes,8,rep,name=grants,proto3" json:"grants,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *AppAccessResponse) Reset() {
+	*x = AppAccessResponse{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppAccessResponse) ProtoMessage() {}
+
+func (x *AppAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppAccessResponse.ProtoReflect.Descriptor instead.
+func (*AppAccessResponse) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *AppAccessResponse) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+func (x *AppAccessResponse) GetInstallationRevision() uint64 {
+	if x != nil {
+		return x.InstallationRevision
+	}
+	return 0
+}
+
+func (x *AppAccessResponse) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *AppAccessResponse) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *AppAccessResponse) GetAvailableDigest() string {
+	if x != nil {
+		return x.AvailableDigest
+	}
+	return ""
+}
+
+func (x *AppAccessResponse) GetManager() bool {
+	if x != nil {
+		return x.Manager
+	}
+	return false
+}
+
+func (x *AppAccessResponse) GetApps() []*AppAccessResponse_App {
+	if x != nil {
+		return x.Apps
+	}
+	return nil
+}
+
+func (x *AppAccessResponse) GetGrants() []*AppAccessResponse_Grant {
+	if x != nil {
+		return x.Grants
+	}
+	return nil
+}
+
+type IssueForAppRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	EdgeCredential string                 `protobuf:"bytes,1,opt,name=edge_credential,json=edgeCredential,proto3" json:"edge_credential,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	InstallationId string                 `protobuf:"bytes,3,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	Digest         string                 `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
+	Revision       uint64                 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	App            string                 `protobuf:"bytes,6,opt,name=app,proto3" json:"app,omitempty"`
+	Operation      string                 `protobuf:"bytes,7,opt,name=operation,proto3" json:"operation,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *IssueForAppRequest) Reset() {
+	*x = IssueForAppRequest{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueForAppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueForAppRequest) ProtoMessage() {}
+
+func (x *IssueForAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueForAppRequest.ProtoReflect.Descriptor instead.
+func (*IssueForAppRequest) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *IssueForAppRequest) GetEdgeCredential() string {
+	if x != nil {
+		return x.EdgeCredential
+	}
+	return ""
+}
+
+func (x *IssueForAppRequest) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *IssueForAppRequest) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+func (x *IssueForAppRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *IssueForAppRequest) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *IssueForAppRequest) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *IssueForAppRequest) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+// Returned only to the trusted edge. Never send a token to a page.
+type IssueForAppResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Token          string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	OrganizationId string                 `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
+	InstallationId string                 `protobuf:"bytes,3,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
+	Digest         string                 `protobuf:"bytes,4,opt,name=digest,proto3" json:"digest,omitempty"`
+	Revision       uint64                 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	App            string                 `protobuf:"bytes,6,opt,name=app,proto3" json:"app,omitempty"`
+	Operation      string                 `protobuf:"bytes,7,opt,name=operation,proto3" json:"operation,omitempty"`
+	Audience       string                 `protobuf:"bytes,8,opt,name=audience,proto3" json:"audience,omitempty"`
+	Procedure      string                 `protobuf:"bytes,9,opt,name=procedure,proto3" json:"procedure,omitempty"`
+	Input          string                 `protobuf:"bytes,10,opt,name=input,proto3" json:"input,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *IssueForAppResponse) Reset() {
+	*x = IssueForAppResponse{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IssueForAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IssueForAppResponse) ProtoMessage() {}
+
+func (x *IssueForAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IssueForAppResponse.ProtoReflect.Descriptor instead.
+func (*IssueForAppResponse) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *IssueForAppResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetOrganizationId() string {
+	if x != nil {
+		return x.OrganizationId
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetInstallationId() string {
+	if x != nil {
+		return x.InstallationId
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetRevision() uint64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *IssueForAppResponse) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetAudience() string {
+	if x != nil {
+		return x.Audience
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetProcedure() string {
+	if x != nil {
+		return x.Procedure
+	}
+	return ""
+}
+
+func (x *IssueForAppResponse) GetInput() string {
+	if x != nil {
+		return x.Input
+	}
+	return ""
+}
+
+type AppAccessResponse_App struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	User          bool                   `protobuf:"varint,2,opt,name=user,proto3" json:"user,omitempty"`
+	Admin         bool                   `protobuf:"varint,3,opt,name=admin,proto3" json:"admin,omitempty"`
+	Suspended     bool                   `protobuf:"varint,4,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	Operations    []string               `protobuf:"bytes,5,rep,name=operations,proto3" json:"operations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppAccessResponse_App) Reset() {
+	*x = AppAccessResponse_App{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppAccessResponse_App) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppAccessResponse_App) ProtoMessage() {}
+
+func (x *AppAccessResponse_App) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppAccessResponse_App.ProtoReflect.Descriptor instead.
+func (*AppAccessResponse_App) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{38, 0}
+}
+
+func (x *AppAccessResponse_App) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AppAccessResponse_App) GetUser() bool {
+	if x != nil {
+		return x.User
+	}
+	return false
+}
+
+func (x *AppAccessResponse_App) GetAdmin() bool {
+	if x != nil {
+		return x.Admin
+	}
+	return false
+}
+
+func (x *AppAccessResponse_App) GetSuspended() bool {
+	if x != nil {
+		return x.Suspended
+	}
+	return false
+}
+
+func (x *AppAccessResponse_App) GetOperations() []string {
+	if x != nil {
+		return x.Operations
+	}
+	return nil
+}
+
+type AppAccessResponse_Grant struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	App           string                 `protobuf:"bytes,1,opt,name=app,proto3" json:"app,omitempty"`
+	TeamId        string                 `protobuf:"bytes,2,opt,name=team_id,json=teamId,proto3" json:"team_id,omitempty"`
+	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppAccessResponse_Grant) Reset() {
+	*x = AppAccessResponse_Grant{}
+	mi := &file_host_authority_v1_authority_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppAccessResponse_Grant) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppAccessResponse_Grant) ProtoMessage() {}
+
+func (x *AppAccessResponse_Grant) ProtoReflect() protoreflect.Message {
+	mi := &file_host_authority_v1_authority_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppAccessResponse_Grant.ProtoReflect.Descriptor instead.
+func (*AppAccessResponse_Grant) Descriptor() ([]byte, []int) {
+	return file_host_authority_v1_authority_proto_rawDescGZIP(), []int{38, 1}
+}
+
+func (x *AppAccessResponse_Grant) GetApp() string {
+	if x != nil {
+		return x.App
+	}
+	return ""
+}
+
+func (x *AppAccessResponse_Grant) GetTeamId() string {
+	if x != nil {
+		return x.TeamId
+	}
+	return ""
+}
+
+func (x *AppAccessResponse_Grant) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
 var File_host_authority_v1_authority_proto protoreflect.FileDescriptor
 
 const file_host_authority_v1_authority_proto_rawDesc = "" +
@@ -2845,15 +3468,74 @@ const file_host_authority_v1_authority_proto_rawDesc = "" +
 	"\x16ListSuspensionsRequest\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\"Z\n" +
 	"\x17ListSuspensionsResponse\x12?\n" +
-	"\vsuspensions\x18\x01 \x03(\v2\x1d.host.authority.v1.SuspensionR\vsuspensions*\xdb\x01\n" +
+	"\vsuspensions\x18\x01 \x03(\v2\x1d.host.authority.v1.SuspensionR\vsuspensions\"\x8d\x01\n" +
+	"\x10AppAccessRequest\x12'\n" +
+	"\x0fedge_credential\x18\x01 \x01(\tR\x0eedgeCredential\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12'\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\"\xcf\x02\n" +
+	"\x16ChangeAppAccessRequest\x12'\n" +
+	"\x0fedge_credential\x18\x01 \x01(\tR\x0eedgeCredential\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12'\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06digest\x18\x05 \x01(\tR\x06digest\x12\x1a\n" +
+	"\brevision\x18\x06 \x01(\x04R\brevision\x123\n" +
+	"\x15installation_revision\x18\a \x01(\x04R\x14installationRevision\x12\x10\n" +
+	"\x03app\x18\b \x01(\tR\x03app\x12\x17\n" +
+	"\ateam_id\x18\t \x01(\tR\x06teamId\x12\x12\n" +
+	"\x04role\x18\n" +
+	" \x01(\tR\x04role\"\xb8\x04\n" +
+	"\x11AppAccessResponse\x12'\n" +
+	"\x0finstallation_id\x18\x01 \x01(\tR\x0einstallationId\x123\n" +
+	"\x15installation_revision\x18\x02 \x01(\x04R\x14installationRevision\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x04R\brevision\x12\x16\n" +
+	"\x06digest\x18\x04 \x01(\tR\x06digest\x12)\n" +
+	"\x10available_digest\x18\x05 \x01(\tR\x0favailableDigest\x12\x18\n" +
+	"\amanager\x18\x06 \x01(\bR\amanager\x12<\n" +
+	"\x04apps\x18\a \x03(\v2(.host.authority.v1.AppAccessResponse.AppR\x04apps\x12B\n" +
+	"\x06grants\x18\b \x03(\v2*.host.authority.v1.AppAccessResponse.GrantR\x06grants\x1a\x81\x01\n" +
+	"\x03App\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04user\x18\x02 \x01(\bR\x04user\x12\x14\n" +
+	"\x05admin\x18\x03 \x01(\bR\x05admin\x12\x1c\n" +
+	"\tsuspended\x18\x04 \x01(\bR\tsuspended\x12\x1e\n" +
+	"\n" +
+	"operations\x18\x05 \x03(\tR\n" +
+	"operations\x1aF\n" +
+	"\x05Grant\x12\x10\n" +
+	"\x03app\x18\x01 \x01(\tR\x03app\x12\x17\n" +
+	"\ateam_id\x18\x02 \x01(\tR\x06teamId\x12\x12\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\"\xf3\x01\n" +
+	"\x12IssueForAppRequest\x12'\n" +
+	"\x0fedge_credential\x18\x01 \x01(\tR\x0eedgeCredential\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12'\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\x12\x16\n" +
+	"\x06digest\x18\x04 \x01(\tR\x06digest\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x04R\brevision\x12\x10\n" +
+	"\x03app\x18\x06 \x01(\tR\x03app\x12\x1c\n" +
+	"\toperation\x18\a \x01(\tR\toperation\"\xb1\x02\n" +
+	"\x13IssueForAppResponse\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\x12'\n" +
+	"\x0forganization_id\x18\x02 \x01(\tR\x0eorganizationId\x12'\n" +
+	"\x0finstallation_id\x18\x03 \x01(\tR\x0einstallationId\x12\x16\n" +
+	"\x06digest\x18\x04 \x01(\tR\x06digest\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x04R\brevision\x12\x10\n" +
+	"\x03app\x18\x06 \x01(\tR\x03app\x12\x1c\n" +
+	"\toperation\x18\a \x01(\tR\toperation\x12\x1a\n" +
+	"\baudience\x18\b \x01(\tR\baudience\x12\x1c\n" +
+	"\tprocedure\x18\t \x01(\tR\tprocedure\x12\x14\n" +
+	"\x05input\x18\n" +
+	" \x01(\tR\x05input*\xdb\x01\n" +
 	"\x15SuspensionSubjectKind\x12'\n" +
 	"#SUSPENSION_SUBJECT_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSUSPENSION_SUBJECT_KIND_PERSON\x10\x01\x12(\n" +
 	"$SUSPENSION_SUBJECT_KIND_ORGANIZATION\x10\x02\x12!\n" +
 	"\x1dSUSPENSION_SUBJECT_KIND_AGENT\x10\x03\x12(\n" +
-	"$SUSPENSION_SUBJECT_KIND_INSTALLATION\x10\x042\xee\n" +
-	"\n" +
-	"\x10AuthorityService\x12j\n" +
+	"$SUSPENSION_SUBJECT_KIND_INSTALLATION\x10\x042\x8e\r\n" +
+	"\x10AuthorityService\x12X\n" +
+	"\tAppAccess\x12#.host.authority.v1.AppAccessRequest\x1a$.host.authority.v1.AppAccessResponse\"\x00\x12d\n" +
+	"\x0fChangeAppAccess\x12).host.authority.v1.ChangeAppAccessRequest\x1a$.host.authority.v1.AppAccessResponse\"\x00\x12^\n" +
+	"\vIssueForApp\x12%.host.authority.v1.IssueForAppRequest\x1a&.host.authority.v1.IssueForAppResponse\"\x00\x12j\n" +
 	"\x05Issue\x12\x1f.host.authority.v1.IssueRequest\x1a .host.authority.v1.IssueResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/authority:issue\x12j\n" +
 	"\x05Check\x12\x1f.host.authority.v1.CheckRequest\x1a .host.authority.v1.CheckResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/authority:check\x12G\n" +
 	"\x04Keys\x12\x1e.host.authority.v1.KeysRequest\x1a\x1f.host.authority.v1.KeysResponse\x12w\n" +
@@ -2883,7 +3565,7 @@ func file_host_authority_v1_authority_proto_rawDescGZIP() []byte {
 }
 
 var file_host_authority_v1_authority_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_host_authority_v1_authority_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_host_authority_v1_authority_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_host_authority_v1_authority_proto_goTypes = []any{
 	(SuspensionSubjectKind)(0),           // 0: host.authority.v1.SuspensionSubjectKind
 	(*IssueRequest)(nil),                 // 1: host.authority.v1.IssueRequest
@@ -2922,8 +3604,15 @@ var file_host_authority_v1_authority_proto_goTypes = []any{
 	(*ResumeResponse)(nil),               // 34: host.authority.v1.ResumeResponse
 	(*ListSuspensionsRequest)(nil),       // 35: host.authority.v1.ListSuspensionsRequest
 	(*ListSuspensionsResponse)(nil),      // 36: host.authority.v1.ListSuspensionsResponse
-	(*WorkScopeV1)(nil),                  // 37: host.authority.v1.WorkScopeV1
-	(*WorkContextV1)(nil),                // 38: host.authority.v1.WorkContextV1
+	(*AppAccessRequest)(nil),             // 37: host.authority.v1.AppAccessRequest
+	(*ChangeAppAccessRequest)(nil),       // 38: host.authority.v1.ChangeAppAccessRequest
+	(*AppAccessResponse)(nil),            // 39: host.authority.v1.AppAccessResponse
+	(*IssueForAppRequest)(nil),           // 40: host.authority.v1.IssueForAppRequest
+	(*IssueForAppResponse)(nil),          // 41: host.authority.v1.IssueForAppResponse
+	(*AppAccessResponse_App)(nil),        // 42: host.authority.v1.AppAccessResponse.App
+	(*AppAccessResponse_Grant)(nil),      // 43: host.authority.v1.AppAccessResponse.Grant
+	(*WorkScopeV1)(nil),                  // 44: host.authority.v1.WorkScopeV1
+	(*WorkContextV1)(nil),                // 45: host.authority.v1.WorkContextV1
 }
 var file_host_authority_v1_authority_proto_depIdxs = []int32{
 	8,  // 0: host.authority.v1.IssueRequest.person:type_name -> host.authority.v1.PersonSession
@@ -2931,14 +3620,14 @@ var file_host_authority_v1_authority_proto_depIdxs = []int32{
 	10, // 2: host.authority.v1.IssueRequest.installation:type_name -> host.authority.v1.InstallationRef
 	2,  // 3: host.authority.v1.IssueRequest.delegation:type_name -> host.authority.v1.DelegationRef
 	11, // 4: host.authority.v1.IssueRequest.synthetic:type_name -> host.authority.v1.SyntheticIdentityRef
-	37, // 5: host.authority.v1.IssueRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
+	44, // 5: host.authority.v1.IssueRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
 	9,  // 6: host.authority.v1.IssueRequest.actor:type_name -> host.authority.v1.WorkloadCredential
-	37, // 7: host.authority.v1.DelegateRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
-	37, // 8: host.authority.v1.Delegation.scopes:type_name -> host.authority.v1.WorkScopeV1
+	44, // 7: host.authority.v1.DelegateRequest.scopes:type_name -> host.authority.v1.WorkScopeV1
+	44, // 8: host.authority.v1.Delegation.scopes:type_name -> host.authority.v1.WorkScopeV1
 	9,  // 9: host.authority.v1.GetDelegationRequest.actor:type_name -> host.authority.v1.WorkloadCredential
 	4,  // 10: host.authority.v1.RevokeDelegationResponse.delegation:type_name -> host.authority.v1.Delegation
-	38, // 11: host.authority.v1.IssueResponse.context:type_name -> host.authority.v1.WorkContextV1
-	38, // 12: host.authority.v1.CheckResponse.context:type_name -> host.authority.v1.WorkContextV1
+	45, // 11: host.authority.v1.IssueResponse.context:type_name -> host.authority.v1.WorkContextV1
+	45, // 12: host.authority.v1.CheckResponse.context:type_name -> host.authority.v1.WorkContextV1
 	17, // 13: host.authority.v1.KeysResponse.keys:type_name -> host.authority.v1.PublicKey
 	17, // 14: host.authority.v1.KeysResponse.admission_keys:type_name -> host.authority.v1.PublicKey
 	9,  // 15: host.authority.v1.RegisterAdmissionKeyRequest.actor:type_name -> host.authority.v1.WorkloadCredential
@@ -2954,39 +3643,47 @@ var file_host_authority_v1_authority_proto_depIdxs = []int32{
 	29, // 25: host.authority.v1.ResumeRequest.subject:type_name -> host.authority.v1.SuspensionSubject
 	30, // 26: host.authority.v1.ResumeResponse.suspension:type_name -> host.authority.v1.Suspension
 	30, // 27: host.authority.v1.ListSuspensionsResponse.suspensions:type_name -> host.authority.v1.Suspension
-	1,  // 28: host.authority.v1.AuthorityService.Issue:input_type -> host.authority.v1.IssueRequest
-	13, // 29: host.authority.v1.AuthorityService.Check:input_type -> host.authority.v1.CheckRequest
-	15, // 30: host.authority.v1.AuthorityService.Keys:input_type -> host.authority.v1.KeysRequest
-	18, // 31: host.authority.v1.AuthorityService.RegisterAdmissionKey:input_type -> host.authority.v1.RegisterAdmissionKeyRequest
-	20, // 32: host.authority.v1.AuthorityService.ListResources:input_type -> host.authority.v1.ListResourcesRequest
-	22, // 33: host.authority.v1.AuthorityService.AttachResource:input_type -> host.authority.v1.AttachResourceRequest
-	24, // 34: host.authority.v1.AuthorityService.DetachResource:input_type -> host.authority.v1.DetachResourceRequest
-	26, // 35: host.authority.v1.AuthorityService.AuthorizeTransfer:input_type -> host.authority.v1.AuthorizeTransferRequest
-	3,  // 36: host.authority.v1.AuthorityService.Delegate:input_type -> host.authority.v1.DelegateRequest
-	6,  // 37: host.authority.v1.AuthorityService.RevokeDelegation:input_type -> host.authority.v1.RevokeDelegationRequest
-	5,  // 38: host.authority.v1.AuthorityService.GetDelegation:input_type -> host.authority.v1.GetDelegationRequest
-	31, // 39: host.authority.v1.AuthorityService.Suspend:input_type -> host.authority.v1.SuspendRequest
-	33, // 40: host.authority.v1.AuthorityService.Resume:input_type -> host.authority.v1.ResumeRequest
-	35, // 41: host.authority.v1.AuthorityService.ListSuspensions:input_type -> host.authority.v1.ListSuspensionsRequest
-	12, // 42: host.authority.v1.AuthorityService.Issue:output_type -> host.authority.v1.IssueResponse
-	14, // 43: host.authority.v1.AuthorityService.Check:output_type -> host.authority.v1.CheckResponse
-	16, // 44: host.authority.v1.AuthorityService.Keys:output_type -> host.authority.v1.KeysResponse
-	19, // 45: host.authority.v1.AuthorityService.RegisterAdmissionKey:output_type -> host.authority.v1.RegisterAdmissionKeyResponse
-	21, // 46: host.authority.v1.AuthorityService.ListResources:output_type -> host.authority.v1.ListResourcesResponse
-	23, // 47: host.authority.v1.AuthorityService.AttachResource:output_type -> host.authority.v1.AttachResourceResponse
-	25, // 48: host.authority.v1.AuthorityService.DetachResource:output_type -> host.authority.v1.DetachResourceResponse
-	27, // 49: host.authority.v1.AuthorityService.AuthorizeTransfer:output_type -> host.authority.v1.AuthorizeTransferResponse
-	4,  // 50: host.authority.v1.AuthorityService.Delegate:output_type -> host.authority.v1.Delegation
-	7,  // 51: host.authority.v1.AuthorityService.RevokeDelegation:output_type -> host.authority.v1.RevokeDelegationResponse
-	4,  // 52: host.authority.v1.AuthorityService.GetDelegation:output_type -> host.authority.v1.Delegation
-	32, // 53: host.authority.v1.AuthorityService.Suspend:output_type -> host.authority.v1.SuspendResponse
-	34, // 54: host.authority.v1.AuthorityService.Resume:output_type -> host.authority.v1.ResumeResponse
-	36, // 55: host.authority.v1.AuthorityService.ListSuspensions:output_type -> host.authority.v1.ListSuspensionsResponse
-	42, // [42:56] is the sub-list for method output_type
-	28, // [28:42] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	42, // 28: host.authority.v1.AppAccessResponse.apps:type_name -> host.authority.v1.AppAccessResponse.App
+	43, // 29: host.authority.v1.AppAccessResponse.grants:type_name -> host.authority.v1.AppAccessResponse.Grant
+	37, // 30: host.authority.v1.AuthorityService.AppAccess:input_type -> host.authority.v1.AppAccessRequest
+	38, // 31: host.authority.v1.AuthorityService.ChangeAppAccess:input_type -> host.authority.v1.ChangeAppAccessRequest
+	40, // 32: host.authority.v1.AuthorityService.IssueForApp:input_type -> host.authority.v1.IssueForAppRequest
+	1,  // 33: host.authority.v1.AuthorityService.Issue:input_type -> host.authority.v1.IssueRequest
+	13, // 34: host.authority.v1.AuthorityService.Check:input_type -> host.authority.v1.CheckRequest
+	15, // 35: host.authority.v1.AuthorityService.Keys:input_type -> host.authority.v1.KeysRequest
+	18, // 36: host.authority.v1.AuthorityService.RegisterAdmissionKey:input_type -> host.authority.v1.RegisterAdmissionKeyRequest
+	20, // 37: host.authority.v1.AuthorityService.ListResources:input_type -> host.authority.v1.ListResourcesRequest
+	22, // 38: host.authority.v1.AuthorityService.AttachResource:input_type -> host.authority.v1.AttachResourceRequest
+	24, // 39: host.authority.v1.AuthorityService.DetachResource:input_type -> host.authority.v1.DetachResourceRequest
+	26, // 40: host.authority.v1.AuthorityService.AuthorizeTransfer:input_type -> host.authority.v1.AuthorizeTransferRequest
+	3,  // 41: host.authority.v1.AuthorityService.Delegate:input_type -> host.authority.v1.DelegateRequest
+	6,  // 42: host.authority.v1.AuthorityService.RevokeDelegation:input_type -> host.authority.v1.RevokeDelegationRequest
+	5,  // 43: host.authority.v1.AuthorityService.GetDelegation:input_type -> host.authority.v1.GetDelegationRequest
+	31, // 44: host.authority.v1.AuthorityService.Suspend:input_type -> host.authority.v1.SuspendRequest
+	33, // 45: host.authority.v1.AuthorityService.Resume:input_type -> host.authority.v1.ResumeRequest
+	35, // 46: host.authority.v1.AuthorityService.ListSuspensions:input_type -> host.authority.v1.ListSuspensionsRequest
+	39, // 47: host.authority.v1.AuthorityService.AppAccess:output_type -> host.authority.v1.AppAccessResponse
+	39, // 48: host.authority.v1.AuthorityService.ChangeAppAccess:output_type -> host.authority.v1.AppAccessResponse
+	41, // 49: host.authority.v1.AuthorityService.IssueForApp:output_type -> host.authority.v1.IssueForAppResponse
+	12, // 50: host.authority.v1.AuthorityService.Issue:output_type -> host.authority.v1.IssueResponse
+	14, // 51: host.authority.v1.AuthorityService.Check:output_type -> host.authority.v1.CheckResponse
+	16, // 52: host.authority.v1.AuthorityService.Keys:output_type -> host.authority.v1.KeysResponse
+	19, // 53: host.authority.v1.AuthorityService.RegisterAdmissionKey:output_type -> host.authority.v1.RegisterAdmissionKeyResponse
+	21, // 54: host.authority.v1.AuthorityService.ListResources:output_type -> host.authority.v1.ListResourcesResponse
+	23, // 55: host.authority.v1.AuthorityService.AttachResource:output_type -> host.authority.v1.AttachResourceResponse
+	25, // 56: host.authority.v1.AuthorityService.DetachResource:output_type -> host.authority.v1.DetachResourceResponse
+	27, // 57: host.authority.v1.AuthorityService.AuthorizeTransfer:output_type -> host.authority.v1.AuthorizeTransferResponse
+	4,  // 58: host.authority.v1.AuthorityService.Delegate:output_type -> host.authority.v1.Delegation
+	7,  // 59: host.authority.v1.AuthorityService.RevokeDelegation:output_type -> host.authority.v1.RevokeDelegationResponse
+	4,  // 60: host.authority.v1.AuthorityService.GetDelegation:output_type -> host.authority.v1.Delegation
+	32, // 61: host.authority.v1.AuthorityService.Suspend:output_type -> host.authority.v1.SuspendResponse
+	34, // 62: host.authority.v1.AuthorityService.Resume:output_type -> host.authority.v1.ResumeResponse
+	36, // 63: host.authority.v1.AuthorityService.ListSuspensions:output_type -> host.authority.v1.ListSuspensionsResponse
+	47, // [47:64] is the sub-list for method output_type
+	30, // [30:47] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_host_authority_v1_authority_proto_init() }
@@ -3015,7 +3712,7 @@ func file_host_authority_v1_authority_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_host_authority_v1_authority_proto_rawDesc), len(file_host_authority_v1_authority_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   36,
+			NumMessages:   43,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

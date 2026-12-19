@@ -1,5 +1,9 @@
 # The host interfaces, served by accounts
 
+The [solution app experiment](../frontend/code/SOLUTION_APPS.md) uses a
+private native gateway route and a dedicated issuer request. It has no
+published interface version and requires separate qualification on both hosts.
+
 accounts implements the host interfaces published by `codefly-dev/authority`:
 `codefly.dev/access@0.1.0`, `codefly.dev/artifact@0.1.0`,
 `codefly.dev/audit@0.1.0`, `codefly.dev/authority@0.3.7`,

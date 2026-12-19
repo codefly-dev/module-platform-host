@@ -32,6 +32,8 @@ var eventsEmittedOutsideRPC = []EventType{
 	// method's own event: a method policy declares what a call records when it
 	// succeeds, and this is what the core records when it says no.
 	EventAuthorityDecisionRefused,
+	// The mesh authorizer records its decision before admitting the call.
+	EventAuthorityMeshDecision,
 	// The daily audit archive's receipt: written by a leased job the host's own
 	// sweep enqueues, with no request behind it. There is deliberately no RPC
 	// that archives a day — a scheduled, idempotent export is not something a

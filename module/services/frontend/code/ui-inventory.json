@@ -917,6 +917,20 @@
       "remaining": "Verify explorer rendering, interactive accessibility and visual baselines under external skins."
     },
     {
+      "source": "packages/codefly-ui/src/layout/infinite-scroll.tsx",
+      "imports": [
+        "react",
+        "./button.js",
+        "./table.js"
+      ],
+      "owner": "@codefly-dev/ui",
+      "disposition": "already canonical",
+      "reason": "The shared kit owns scroll observation and table row virtualization.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Verify keyboard navigation and scrolling in a browser."
+    },
+    {
       "source": "packages/codefly-ui/src/layout/input.tsx",
       "imports": [
         "@base-ui/react/input",
@@ -2327,6 +2341,19 @@
       "owner": "SaaS application",
       "disposition": "keep feature-local",
       "reason": "Next.js route or layout entry; owns host routing and server/provider composition. Full-page preview coverage is still pending.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Owner stories or a reviewed nonvisual exclusion still required."
+    },
+    {
+      "source": "src/app/(dashboard)/solution-apps/[installationId]/page.tsx",
+      "imports": [
+        "@/shared/ui",
+        "@/solutions/SolutionApps"
+      ],
+      "owner": "SaaS application",
+      "disposition": "keep feature-local",
+      "reason": "The dashboard route shows the signed-in viewer the apps available for one installation.",
       "stories": [],
       "coverage": "missing",
       "remaining": "Owner stories or a reviewed nonvisual exclusion still required."

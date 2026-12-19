@@ -15,7 +15,22 @@ import (
 // a rollback of accounts, which the ledger's forward-only rule allows). The
 // lockstep test fails when a migration is added without moving this number, so
 // a binary can never be released that does not know the schema it needs.
-const requiredSchemaVersion = 91
+const requiredSchemaVersion = 93
+
+// RequireOrdinaryInstallations prevents restarting a disposable app store
+// with a binary that would skip enforcement. A mixed fleet is unsupported.
+func (s *PostgresStore) RequireOrdinaryInstallations(ctx context.Context) error {
+	return s.WithControlPlane(ctx, func(ctx context.Context) error {
+		var protected bool
+		if err := s.getQueryExecutor(ctx).QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.authority_core_app_policies)`).Scan(&protected); err != nil {
+			return fmt.Errorf("verify installed app protections: %w", err)
+		}
+		if protected {
+			return errors.New("protected installations require the hosted app issuer and gateway")
+		}
+		return nil
+	})
+}
 
 // schemaVersionReadMigration is the migration that lets the control plane read
 // the version table; a store that refuses the read has not applied it.

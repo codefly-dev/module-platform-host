@@ -1,0 +1,8 @@
+# Disposable local namespace only. Require mTLS for all Host dependencies.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: accounts-conformance
+spec:
+  mtls:
+    mode: STRICT

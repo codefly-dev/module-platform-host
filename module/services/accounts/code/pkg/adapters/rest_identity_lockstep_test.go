@@ -4,8 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -27,9 +25,7 @@ import (
 // actually being passed to runtime.NewServeMux, which is the only fact that
 // makes the REST path behave like the direct transports.
 func TestRESTServeMuxKeepsTheIdentityHeaderMatcher(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	source := filepath.Join(filepath.Dir(thisFile), "rest_gen.go")
+	const source = "rest_gen.go"
 
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, source, nil, 0)

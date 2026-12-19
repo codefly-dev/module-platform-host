@@ -36,8 +36,6 @@ import (
 	"testing"
 	"time"
 
-	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
-	"github.com/codefly-dev/core/network"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 )
@@ -149,9 +147,9 @@ func (h *restartableHost) startReplica(t *testing.T) *replicaProcess {
 
 	select {
 	case port := <-ready:
-		conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, uint16(port)), nil)
-		require.NoError(t, err)
-		return &replicaProcess{conn: conn, stop: func() { _ = conn.Close(); stop() }}
+		conn, closeConn := dialHostFixture(t, uint16(port))
+		t.Cleanup(closeConn)
+		return &replicaProcess{conn: conn, stop: func() { closeConn(); stop() }}
 	case err := <-exited:
 		exited <- err
 		t.Fatalf("the second process ended before it served (%v):\n%s", err, output.tail())

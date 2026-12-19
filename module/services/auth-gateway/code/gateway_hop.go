@@ -161,19 +161,29 @@ func browserPage(r *http.Request) string {
 
 var browserProcedure = regexp.MustCompile(`^/(?:[A-Za-z_][A-Za-z0-9_]*\.)+[A-Za-z_][A-Za-z0-9_]*/[A-Za-z_][A-Za-z0-9_]*$`)
 
+func (g *Gateway) browserModuleProcedure(path string) bool {
+	return browserProcedure.MatchString(path) && !strings.HasPrefix(path, "/host.") &&
+		!strings.HasPrefix(path, "/saas.") && g.matcher.Match(http.MethodPost, path) == nil
+}
+
 // serveBrowserModule is an explicit, public-only door into serveBrowser. The
 // marker is not a credential. No outcome can enter another gateway handler.
 // The same-origin frontend proxy reaches this entry server-side. It deliberately
 // precedes CORS handling: direct cross-origin browser preflights are not served.
 func (g *Gateway) serveBrowserModule(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, browserModulePrefix)
-	if r.Method != http.MethodPost || r.URL.EscapedPath() != r.URL.Path || !browserProcedure.MatchString(path) ||
-		strings.HasPrefix(path, "/host.") || strings.HasPrefix(path, "/saas.") || g.matcher.Match(r.Method, path) != nil {
+	if r.Method != http.MethodPost || r.URL.EscapedPath() != r.URL.Path || !g.browserModuleProcedure(path) {
 		hopBrowserError(w, r, http.StatusNotFound, codes.NotFound, "module procedure not exposed")
 		return
 	}
 	page := r.Header.Get(browserPageHeader)
-	if g.authz == nil || !g.authz.acceptsInternalToken(r.Header.Get("X-Codefly-Internal-Token")) || !browserPageAlias.MatchString(page) {
+	trusted := g.authz != nil && g.authz.acceptsInternalToken(r.Header.Get("X-Codefly-Internal-Token")) && browserPageAlias.MatchString(page)
+	if g.solutionApps && len(r.Header.Values(browserPageHeader)) != 0 &&
+		(!trusted || len(r.Header.Values(browserPageHeader)) != 1 || len(r.Header.Values("X-Codefly-Internal-Token")) != 1) {
+		appError(w, http.StatusForbidden)
+		return
+	}
+	if !trusted {
 		page = ""
 	}
 	out := r.Clone(context.WithValue(r.Context(), browserPageContextKey{}, page))
@@ -230,6 +240,9 @@ func (g *Gateway) serveBrowser(w http.ResponseWriter, r *http.Request) bool {
 	// route's do.
 	entry := &RouteEntry{Service: hopServicePrefix + module, Protected: true}
 	g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if page := browserPage(r); page != "" && !g.allowLegacySolution(w, r.Context(), page, r.Header.Values("Authorization")) {
+			return
+		}
 		token, err := h.workContext(r.Context(), bearer, module, browserPage(r))
 		if err != nil {
 			httpStatus, code, reason := personContextRefusal(r.Context(), err, module)
@@ -353,10 +366,10 @@ func (h *hopRole) workContextAttested(ctx context.Context, bearer, module, page 
 
 // newPersonContexts is the holder of people's Work Contexts on its own: the
 // authority's Issue over accounts and nothing of the hop's (no modules, no
-// faces, no workload credential, so it names no page). The solution proxy
+// faces). It can also attest a legacy check without a module hop. The solution proxy
 // mints with it whether or not this gateway stands as a hop.
 func newPersonContexts(accounts grpc.ClientConnInterface) *hopRole {
-	return &hopRole{issuer: authorityv1.NewAuthorityServiceClient(accounts)}
+	return &hopRole{issuer: authorityv1.NewAuthorityServiceClient(accounts), credential: hop.RunCredential}
 }
 
 // standHop stands this gateway as the hop when the composition names modules

@@ -1,7 +1,9 @@
 package adapters
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -13,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -480,25 +483,40 @@ func isSigningMethod(fn *types.Func) bool {
 // variable and a method expression all count.
 func signingFunctions(t *testing.T) map[string]bool {
 	t.Helper()
-	// Export data for every dependency, from the go command, so the check
-	// resolves imports exactly as the build does.
-	cmd := exec.Command("go", "list", "-export", "-deps", "-f", "{{.ImportPath}}\t{{.Export}}", ".")
-	cmd.Env = append(os.Environ(), "GOWORK=off")
+	// Use the same workspace and build tags for the source inventory and
+	// dependency exports. Globbing all files would type-check mutually
+	// exclusive implementations together and miss the actual build.
+	infoBuild, ok := debug.ReadBuildInfo()
+	require.True(t, ok)
+	args := []string{"list", "-export", "-deps", "-json=ImportPath,Export,GoFiles,DepOnly"}
+	for _, setting := range infoBuild.Settings {
+		if setting.Key == "-tags" {
+			args = append(args, "-tags="+setting.Value)
+		}
+	}
+	cmd := exec.Command("go", append(args, ".")...)
 	listed, err := cmd.Output()
 	require.NoError(t, err, "go list -export")
 	exports := map[string]string{}
-	for _, line := range strings.Split(strings.TrimSpace(string(listed)), "\n") {
-		path, export, _ := strings.Cut(line, "\t")
-		exports[path] = export
+	var paths []string
+	dec := json.NewDecoder(bytes.NewReader(listed))
+	for dec.More() {
+		var pkg struct {
+			ImportPath, Export string
+			GoFiles            []string
+			DepOnly            bool
+		}
+		require.NoError(t, dec.Decode(&pkg))
+		exports[pkg.ImportPath] = pkg.Export
+		if !pkg.DepOnly {
+			require.Equal(t, "accounts/pkg/adapters", pkg.ImportPath)
+			paths = pkg.GoFiles
+		}
 	}
+	require.NotEmpty(t, paths)
 	fset := token.NewFileSet()
-	paths, err := filepath.Glob("*.go")
-	require.NoError(t, err)
 	var files []*ast.File
 	for _, path := range paths {
-		if strings.HasSuffix(path, "_test.go") {
-			continue
-		}
 		file, err := parser.ParseFile(fset, path, nil, 0)
 		require.NoError(t, err)
 		files = append(files, file)

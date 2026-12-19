@@ -707,12 +707,20 @@ func blankNonCode(source string) (string, []string) {
 
 func closingDelimiter(buffer []byte, start int) int {
 	delimiter := buffer[start]
+	inClass := false
 	for index := start + 1; index < len(buffer); index++ {
 		switch buffer[index] {
 		case '\\':
 			index++
+		case '[':
+			inClass = delimiter == '/'
+		case ']':
+			inClass = false
 		case delimiter:
-			return index + 1
+			// A slash inside a regexp character class is a literal.
+			if !inClass {
+				return index + 1
+			}
 		}
 	}
 	return len(buffer)

@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -179,28 +178,25 @@ func actorTypeLocals(decl *ast.FuncDecl) map[string]bool {
 	return locals
 }
 
-// Walk up from the test source. With -trimpath, Caller returns an import path.
-// Use the package directory where this test already reads the emit sites.
+// Start where this gate already reads the package sources. With -trimpath
+// the stack holds a module-relative name, not the on-disk package directory.
 func auditMigrationsDir(t *testing.T) string {
 	t.Helper()
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok, "cannot locate this test file")
-	start := filepath.Dir(thisFile)
-	if !filepath.IsAbs(start) {
-		dir, err := os.Getwd()
-		require.NoError(t, err)
-		start = dir
-	}
-	for dir := start; ; dir = filepath.Dir(dir) {
+	root, err := os.Getwd()
+	require.NoError(t, err)
+	dir := root
+	for range 12 {
 		candidate := filepath.Join(dir, "services", "store", "migrations")
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
 			return candidate
 		}
-		if filepath.Dir(dir) == dir {
+		parent := filepath.Dir(dir)
+		if parent == dir {
 			break
 		}
+		dir = parent
 	}
-	t.Fatalf("cannot find services/store/migrations above %s", start)
+	t.Fatalf("cannot find services/store/migrations above %s", root)
 	return ""
 }
 

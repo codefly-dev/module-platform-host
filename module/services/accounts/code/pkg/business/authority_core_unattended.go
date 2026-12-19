@@ -392,5 +392,10 @@ func (s *Service) tellAuthorityDecision(ctx context.Context, d authority.Decisio
 	if observe := s.authorityCoreState().observer.Load(); observe != nil {
 		(*observe)(d)
 	}
+	// Capture the core's verified identity, including on a refused call.
+	// The mesh admission record commits after the read snapshot closes.
+	if dst, ok := ctx.Value(meshDecisionKey{}).(*authority.Decision); ok && d.Kind == authority.DecisionCheck && d.ID == dst.ID {
+		*dst = d
+	}
 	return s.recordAuthorityDecision(ctx, d)
 }

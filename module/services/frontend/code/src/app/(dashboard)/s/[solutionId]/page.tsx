@@ -72,6 +72,7 @@ export default async function SolutionPage({
 
 	return (
 		<SolutionLivePage
+			kind={solution.kind ?? "solution"}
 			id={solution.id}
 			assetVersion={solution.assetVersion}
 			denied={<PageNotAdmitted title={solution.nav.title} kind={solution.kind} />}

@@ -71,6 +71,24 @@ func residueBindings() []solutionhost.AuthorityBinding {
 	}
 }
 
+// prepareResiduePage is shared by the mint and read-binding cases.
+// Either case can run first when selecting a single regression.
+func prepareResiduePage(h residueHarness) {
+	turn := wireScope(residueTurn, "read", "run")
+	for _, alias := range []string{residueRelay, residueSibling} {
+		h.deliver(conformanceModule{alias: alias, ceilings: []*authorityv1.WorkScopeV1{turn}})
+	}
+	note := wireScope(residuePage+".note", "read")
+	h.deliver(conformanceModule{alias: residuePage, ceilings: []*authorityv1.WorkScopeV1{note}, page: h.page, installationRole: domain.NoInstallationRole,
+		// The admin holds the relay's turn at the relay, and nowhere else;
+		// the user holds the page's notes alone.
+		roles:     map[string][]*authorityv1.WorkScopeV1{"admin": {note}, "user": {note}},
+		audiences: map[string]map[string][]*authorityv1.WorkScopeV1{"admin": {residueRelay: {turn}}},
+		bindings:  residueBindings()})
+	h.seat(residuePage, domain.AdminRole, h.adminID)
+	h.seat(residuePage, domain.UserRole, h.userID)
+}
+
 // testAudienceGrantResidue: what testAudienceGrantOwnSession left open on
 // accounts' own Work Context mints, each held to what the shared core issues.
 // The core holds a role's grant on another module's kind at the module it is
@@ -88,18 +106,6 @@ func residueBindings() []solutionhost.AuthorityBinding {
 // holds.
 func testAudienceGrantResidue(t *testing.T, h residueHarness) {
 	turn := wireScope(residueTurn, "read", "run")
-	for _, alias := range []string{residueRelay, residueSibling} {
-		h.deliver(conformanceModule{alias: alias, ceilings: []*authorityv1.WorkScopeV1{turn}})
-	}
-	note := wireScope(residuePage+".note", "read")
-	h.deliver(conformanceModule{alias: residuePage, ceilings: []*authorityv1.WorkScopeV1{note}, page: h.page, installationRole: domain.NoInstallationRole,
-		// The admin holds the relay's turn at the relay, and nowhere else;
-		// the user holds the page's notes alone.
-		roles:     map[string][]*authorityv1.WorkScopeV1{"admin": {note}, "user": {note}},
-		audiences: map[string]map[string][]*authorityv1.WorkScopeV1{"admin": {residueRelay: {turn}}},
-		bindings:  residueBindings()})
-	h.seat(residuePage, domain.AdminRole, h.adminID)
-	h.seat(residuePage, domain.UserRole, h.userID)
 
 	// An organisation role names the relays' kind and the pages' notes, held
 	// by both people and by the agent that acts for them: organization RBAC
@@ -466,9 +472,8 @@ func moduleReadExchange(t *testing.T, credential func(string) string, module, bi
 // now carries what the core issues the person at that module through the
 // page's operation bindings addressed to it.
 //
-// It runs after testAudienceGrantResidue, on the page that delivered, and
-// among the harness's last cases: the envelope it writes becomes every
-// module's ceiling.
+// Run this late on the shared residue page. The envelope it writes
+// becomes every module's ceiling.
 func testReadBindingHeldToTheRole(t *testing.T, h residueHarness) {
 	scopes := fmt.Sprintf(`[{"resource_kind":%q,"actions":["read","run"]}]`, residueTurn)
 	read := func(audience string) string {

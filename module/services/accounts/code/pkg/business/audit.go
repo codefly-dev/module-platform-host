@@ -718,6 +718,21 @@ func (s *Service) emit(ctx context.Context, actorID, actorType string, eventType
 	s.audit.Emit(ctx, s.buildAuditEntry(ctx, actorID, actorType, eventType, resource, resourceID, orgID, payload...))
 }
 
+// emitObservation commits independently like emit, but propagates failures
+// to callers that must withhold admission until the record is durable.
+func (s *Service) emitObservation(ctx context.Context, actorID, actorType string, eventType EventType, resource, resourceID, orgID string, payload ...map[string]any) error {
+	store, ok := s.store.(IndependentTransactions)
+	if !ok || s.auditTx == nil {
+		return fmt.Errorf("audit: independent writer required for %q", eventType)
+	}
+	entry := s.buildAuditEntry(ctx, actorID, actorType, eventType, resource, resourceID, orgID, payload...)
+	write := func(ctx context.Context) error { return s.emitEntryTx(ctx, entry) }
+	if orgID == "" {
+		return store.WithIndependentControlPlane(ctx, write)
+	}
+	return store.WithIndependentOrgTx(ctx, orgID, write)
+}
+
 // emitTx records an audit event using the caller's ambient transaction, so the
 // audit trail commits atomically with the business mutation. It MUST be called
 // inside a Within/WithOrgTx block, and its error MUST be propagated: a failed

@@ -463,3 +463,17 @@ transport	module/services/frontend/code/src/proxy.ts	fetch	Server middleware loa
 transport	module/services/frontend/code/src/solutions/entitlements.ts	fetch	Server entitlement adapter forwards viewer credentials to the composed gateway and distinguishes upstream error classes.
 transport	module/services/frontend/code/src/solutions/registry.ts	fetch	Registry adapter reads the gateway registry snapshot using its internal credential and validates the result.
 transport	module/services/accounts/code/work_audit_warehouse.go	google.golang.org/grpc.NewClient	The generated warehouse client connects to the separately configured append and read gateways using the authority SDK transport and Codefly caller token.
+
+# Hosted application protocol boundaries.
+transport	module/services/auth-gateway/code/gateway_solution_apps.go	net/http.NewRequestWithContext	The private app broker posts once through the host SDK transport to the resolved Accounts REST endpoint.
+transport	module/services/auth-gateway/code/gateway_solution_apps_run.go	net/http.NewRequestWithContext	The gateway builds an in-process request for its Connect handler and verifies the published procedure and audience before dispatch.
+transport	module/services/frontend/code/src/app/api/solution-apps/route.ts	fetch	The server route relays the validated browser selection and internal token to the configured private gateway.
+transport	module/services/frontend/code/src/solutions/use-app-session.ts	fetch	The browser sends a single-use action to the same-origin route without authentication retries or redirects.
+
+# Isolated mesh transport probes and their protocol fixtures.
+transport	module/services/accounts/code/pkg/adapters/host_interface_mesh_dial_test.go	google.golang.org/grpc.NewClient	The generated Authority client probes the ephemeral port forwarded to the mesh and supplies the service authority for policy evaluation.
+transport	module/services/accounts/code/qualification/deployedhost/deployed_test.go	google.golang.org/grpc.NewClient	The deployed probe uses Accounts service links from the pod to distinguish an Istio denial from a receiver refusal.
+vector	module/services/accounts/code/pkg/business/testdata/mesh/fixture.yaml	15008	The fixture waypoint exposes the Istio HBONE listener.
+vector	module/services/accounts/code/pkg/business/testdata/mesh/fixture.yaml	80	The fixture Service maps HTTP to the isolated backend listener.
+vector	module/services/accounts/code/pkg/business/testdata/mesh/fixture.yaml	8080	The test Service target and container port must match the fixture nginx listener.
+vector	module/services/accounts/code/pkg/business/testdata/mesh/istiod-values.yaml	80	The fixture authorization provider uses the HTTP service port of the test Accounts adapter.

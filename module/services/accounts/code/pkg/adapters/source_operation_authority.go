@@ -10,6 +10,7 @@ import (
 	"accounts/pkg/auth"
 	"accounts/pkg/business"
 	"accounts/pkg/datasource/operations"
+	gen "accounts/pkg/gen/saas/accounts/v1"
 
 	"connectrpc.com/connect"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
@@ -36,8 +37,8 @@ type sourceOperationDelegationKey struct{}
 func sourceOperationProcedure(method string) bool {
 	switch method {
 	case business.SourceOperationMethod,
-		"/saas.accounts.v1.DatasourceService/ListSourceOperations",
-		"/saas.accounts.v1.DatasourceService/LookupInvokeSourceOperation",
+		gen.DatasourceService_ListSourceOperations_FullMethodName,
+		gen.DatasourceService_LookupInvokeSourceOperation_FullMethodName,
 		business.SourceReceiptRetentionMethod,
 		"/saas.accounts.v1.DatasourceService/LookupPruneSourceOperationReceipts",
 		business.ReconcileSourceMethod,
@@ -52,7 +53,18 @@ func sourceOperationProcedure(method string) bool {
 // accepts only this owner's audience, then rechecks its live chain and revision.
 // The module-capabilities identity token has no source scope and is never a call.
 func authenticateSourceOperationContext(ctx context.Context, headers http.Header) (context.Context, error) {
-	return authenticateOwnerWorkContext(ctx, headers, business.SourceOperationAudience, "source")
+	verified, err := authenticateOwnerWorkContext(ctx, headers, business.SourceOperationAudience, "source")
+	if err != nil {
+		return ctx, err
+	}
+	// Only the verified chain supplies audit attribution. The last hop is
+	// the acting workload, while the request identity remains the person.
+	claims, _ := verified.Value(sourceOperationContextKey{}).(*basev1.WorkContextV1)
+	var actor *auth.Actor
+	for _, hop := range claims.GetActorChain() {
+		actor = &auth.Actor{Subject: hop.GetPrincipalId(), Act: actor}
+	}
+	return auth.WithVerifiedActor(verified, actor), nil
 }
 
 // authenticateOwnerWorkContext is the owner admission shared by source
@@ -147,7 +159,7 @@ func requireSourceOperationScope(ctx context.Context, org, source, action string
 	if err := requireDelegatedSourceMatch(ctx, source); err != nil {
 		return err
 	}
-	if !workContextGrants(claims, "datasource.sources", action, source) {
+	if !workContextGrants(claims, business.SourceOperationResourceKind, action, source) {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("source scope required"))
 	}
 	// An unconstrained kind is not an installation-selected source slot.
@@ -156,7 +168,7 @@ func requireSourceOperationScope(ctx context.Context, org, source, action string
 		scopes = chain[len(chain)-1].GetGrantedScopes()
 	}
 	for _, scope := range scopes {
-		if scope.GetResourceKind() == "datasource.sources" && len(scope.GetResourceIds()) == 0 {
+		if scope.GetResourceKind() == business.SourceOperationResourceKind && len(scope.GetResourceIds()) == 0 {
 			return connect.NewError(connect.CodePermissionDenied, errors.New("explicit source scope required"))
 		}
 	}

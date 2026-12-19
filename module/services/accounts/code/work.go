@@ -122,6 +122,15 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	if err != nil {
 		return nil, err
 	}
+	hostedApps := os.Getenv("CODEFLY_HOST_SOLUTION_APPS") == "1"
+	if hostedApps && (!codefly.IsLocal() || infra.InCluster()) {
+		return nil, fmt.Errorf("solution apps are restricted to native local runs")
+	}
+	if !hostedApps {
+		if err := store.RequireOrdinaryInstallations(ctx); err != nil {
+			return nil, err
+		}
+	}
 
 	service, err := business.NewService(store)
 	if err != nil {
@@ -219,6 +228,9 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	service.SetModuleCapabilities(store, jobStore, nil)
 	// codefly:gateway-route-exempt Internal install consumer protocol; only the gateway calls accounts directly with the internal credential.
 	adapters.RegisterHTTPRoute(adapters.InstallationStepPath, adapters.NewInstallationStepHandler(service))
+	if hostedApps {
+		adapters.RegisterSolutionApps(service)
+	}
 	// The envelope's persistence, wired whether or not this host receives
 	// deliveries: a platform super_admin can write the ceiling before the first
 	// document arrives.

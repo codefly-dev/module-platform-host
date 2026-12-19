@@ -111,6 +111,10 @@ publishes:
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
+  - type: saas.authority.app_access_changed
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
   - type: saas.authority.decision_refused
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
@@ -148,6 +152,10 @@ publishes:
     visibility: external
     retention: 30d
   - type: saas.authority.installation_upgraded
+    schema: saas/events/v1/events.proto#EventEnvelope
+    visibility: external
+    retention: 30d
+  - type: saas.authority.mesh_decision
     schema: saas/events/v1/events.proto#EventEnvelope
     visibility: external
     retention: 30d
