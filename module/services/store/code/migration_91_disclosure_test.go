@@ -34,7 +34,11 @@ func TestMigration91ProtectsReceiptsUnderForcedRLS(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer tx.Rollback()
+		defer func() {
+			if err := tx.Rollback(); err != nil {
+				t.Errorf("roll back migration probe: %v", err)
+			}
+		}()
 		if _, err = tx.Exec("SET LOCAL ROLE migration_owner"); err != nil {
 			t.Fatal(err)
 		}

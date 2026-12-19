@@ -135,5 +135,4 @@ func (s *Service) SolutionAppProjection(ctx context.Context, target string) (dom
 
 // EnableSolutionApps opens the app RPCs for this host instance. Call only
 // during startup after checking the host's storage and deployment mode.
-func (s *Service) EnableSolutionApps()       { s.solutionAppsEnabled = true }
-func (s *Service) SolutionAppsEnabled() bool { return s.solutionAppsEnabled }
+func (s *Service) EnableSolutionApps() { s.solutionAppsEnabled = true }

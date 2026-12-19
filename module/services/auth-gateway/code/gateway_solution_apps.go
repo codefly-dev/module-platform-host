@@ -170,7 +170,7 @@ func (g *Gateway) askSolutionApps(ctx context.Context, auth, actor string, body 
 	if err != nil {
 		return nil, http.StatusServiceUnavailable
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if !appJSON(res.Header) {
 		return nil, http.StatusServiceUnavailable
 	}

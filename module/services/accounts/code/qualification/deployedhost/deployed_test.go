@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"accounts/pkg/auth/dev"
+	devvalidator "accounts/pkg/auth/dev"
 	session "accounts/pkg/gen/host/session/v1"
 	gen "accounts/pkg/gen/saas/accounts/v1"
 

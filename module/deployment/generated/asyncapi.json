@@ -416,6 +416,17 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.authority.mesh_decision": {
+      "address": "saas.authority.mesh_decision",
+      "title": "saas.authority.mesh_decision",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.mesh_decision"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.authority.resource_attached": {
       "address": "saas.authority.resource_attached",
       "title": "saas.authority.resource_attached",
@@ -2799,6 +2810,13 @@
       },
       "title": "saas publishes saas.authority.installation_upgraded"
     },
+    "send:saas.authority.mesh_decision": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.mesh_decision"
+      },
+      "title": "saas publishes saas.authority.mesh_decision"
+    },
     "send:saas.authority.resource_attached": {
       "action": "send",
       "channel": {
@@ -4401,6 +4419,13 @@
       "saas.authority.installation_upgraded": {
         "name": "saas.authority.installation_upgraded",
         "title": "saas.authority.installation_upgraded",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.mesh_decision": {
+        "name": "saas.authority.mesh_decision",
+        "title": "saas.authority.mesh_decision",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }

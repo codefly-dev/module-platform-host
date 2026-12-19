@@ -47,7 +47,7 @@ func (s *operationStore) GetOrgMembership(context.Context, string, string) (*gen
 	return &gen.OrgMembership{Role: gen.OrgRole_ORG_ROLE_ADMIN}, nil
 }
 func (s *operationStore) CanReadScopeNode(_ context.Context, _, _ string, _ gen.SubjectKind, _ string, action, _ string) (bool, error) {
-	return s.allowed && !(s.denyRead && action == "read"), nil
+	return s.allowed && (!s.denyRead || action != "read"), nil
 }
 func (s *operationStore) ListSourceOperations(context.Context, string, string) ([]operations.Declaration, error) {
 	return s.declarations, nil

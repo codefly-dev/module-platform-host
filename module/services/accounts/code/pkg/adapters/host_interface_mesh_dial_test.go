@@ -17,6 +17,7 @@ import (
 	"time"
 
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
+
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"

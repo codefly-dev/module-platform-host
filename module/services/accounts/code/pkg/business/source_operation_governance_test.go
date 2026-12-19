@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	gen "accounts/pkg/gen/saas/accounts/v1"
+
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
