@@ -116,7 +116,7 @@ function Block<T>({ rows, render, columnCount }: BodyProps<T>) {
 	}, [rows.length]);
 	return (
 		<TableBody ref={ref}>
-			{height ? (
+			{height && rows.length >= size ? (
 				<TableRow aria-hidden>
 					<TableCell colSpan={columnCount} style={{ height, padding: 0 }} />
 				</TableRow>

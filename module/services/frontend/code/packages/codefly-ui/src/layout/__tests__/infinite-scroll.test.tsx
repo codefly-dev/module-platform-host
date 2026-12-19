@@ -109,3 +109,25 @@ it("preserves focus and measured space when windowing rows", () => {
 	trigger(true);
 	expect(screen.getAllByRole("button")).toHaveLength(60);
 });
+
+it("shows filtered rows even when the previous block was offscreen", () => {
+	const trigger = observe();
+	const table = (rows: number[]) => (
+		<table>
+			<VirtualTableBody
+				columnCount={1}
+				rows={rows}
+				render={(i) => (
+					<tr key={i}>
+						<td>{i}</td>
+					</tr>
+				)}
+			/>
+		</table>
+	);
+	const view = render(table(Array.from({ length: 60 }, (_, i) => i)));
+	trigger(false);
+	expect(screen.queryByText("42")).toBeNull();
+	view.rerender(table([42]));
+	expect(screen.getByText("42")).toBeTruthy();
+});
