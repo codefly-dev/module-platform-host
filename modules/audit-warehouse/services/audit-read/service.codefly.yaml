@@ -10,6 +10,7 @@ endpoints:
       api: grpc
 spec:
     backend: mem
+    ingress-policy-owner: cell
     deployment:
         endpoint-ports:
             grpc: 9465
