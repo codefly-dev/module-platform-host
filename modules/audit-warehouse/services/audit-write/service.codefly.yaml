@@ -3,7 +3,7 @@ version: 0.0.0
 agent:
     kind: codefly:service
     name: warehouse
-    version: 0.0.5
+    version: 0.0.6
     publisher: codefly.dev
 endpoints:
     - name: grpc
