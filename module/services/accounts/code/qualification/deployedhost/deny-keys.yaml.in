@@ -16,4 +16,8 @@ spec:
         - operation:
             methods: ["POST"]
             ports: ["@CONNECT_PORT@"]
-            paths: ["/host.authority.v1.AuthorityService/Keys"]
+            paths:
+              - /host.authority.v1.AuthorityService/Keys
+              - /saas.accounts.v1.DatasourceService/ListSourceOperations
+              - /saas.accounts.v1.DatasourceService/InvokeSourceOperation
+              - /saas.accounts.v1.DatasourceService/LookupInvokeSourceOperation

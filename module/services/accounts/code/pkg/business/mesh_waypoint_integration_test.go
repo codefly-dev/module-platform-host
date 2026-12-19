@@ -47,6 +47,15 @@ next:
 	return false
 }
 
+func loggedDecision(access, id, result string) bool {
+	for _, line := range strings.Split(access, "\n") {
+		if strings.Contains(line, "decision="+id) && strings.Contains(line, result) {
+			return true
+		}
+	}
+	return false
+}
+
 func TestMeshLogRollover(t *testing.T) {
 	const event = " reader reports policy rejection"
 	before := "01:00" + event + "\n01:01 ready"
@@ -187,17 +196,9 @@ func TestAccountsWaypoint(t *testing.T) {
 	require.Contains(t, log, "arrival="+admitted+" token_present=no")
 	waitFor(15*time.Second, func() bool {
 		access := waypoint()
-		logged := func(id, result string) bool {
-			for _, line := range strings.Split(access, "\n") {
-				if strings.Contains(line, "decision="+id) && strings.Contains(line, result) {
-					return true
-				}
-			}
-			return false
-		}
-		return logged(admitted, "status=200 detail=via_upstream") &&
-			logged(limited, "status=403 detail=ext_authz_denied") &&
-			logged(refused, "status=403 detail=ext_authz_denied") && newMeshEvent(initial, access, "status=403 detail=ext_authz_error")
+		return loggedDecision(access, admitted, "status=200 detail=via_upstream") &&
+			loggedDecision(access, limited, "status=403 detail=ext_authz_denied") &&
+			loggedDecision(access, refused, "status=403 detail=ext_authz_denied") && newMeshEvent(initial, access, "status=403 detail=ext_authz_error")
 	})
 	t.Log("audit outage blocked a valid call, one backend arrival after recovery, admission, scope refusal and post-removal refusal correlated to Accounts audit")
 }
@@ -236,6 +237,7 @@ func TestDatasourceWaypoint(t *testing.T) {
 	read, err := issue(authority.IssueRequest{Binding: "source", Operation: "lookup"})
 	require.NoError(t, err)
 	var arrivals []string
+	results := map[string]string{}
 	seen := map[string]bool{}
 	for _, row := range records("") {
 		seen[row.ResourceID] = true
@@ -258,8 +260,10 @@ func TestDatasourceWaypoint(t *testing.T) {
 			require.Equal(t, "admitted", row.Payload["outcome"])
 			require.Equal(t, org, row.OrgID)
 			arrivals = append(arrivals, row.ResourceID)
+			results[row.ResourceID] = "status=200 detail=via_upstream"
 		} else {
 			require.Equal(t, "refused", row.Payload["outcome"])
+			results[row.ResourceID] = "status=403 detail=ext_authz_denied"
 		}
 	}
 	check(list, read.Token, "200")
@@ -276,5 +280,15 @@ func TestDatasourceWaypoint(t *testing.T) {
 	for _, id := range arrivals {
 		require.Contains(t, log, "arrival="+id+" token_present=no")
 	}
+	require.Len(t, results, 7)
+	waitFor(15*time.Second, func() bool {
+		access := kube("", "logs", "deployment/admission", "--timestamps")
+		for id, result := range results {
+			if !loggedDecision(access, id, result) {
+				return false
+			}
+		}
+		return true
+	})
 	t.Log("all three datasource paths admitted, lookup-only invocation refused, all three refused after revocation")
 }

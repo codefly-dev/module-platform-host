@@ -12,6 +12,12 @@ kube() { kubectl --context "$context" --namespace "$namespace" "$@"; }
 kube get peerauthentication accounts-conformance -o json |
   jq -e '.spec.mtls.mode == "STRICT" and .spec.selector == null' >/dev/null
 kube rollout status deploy/accounts --timeout=90s
+# A successful rollout can leave a draining pod visible to both the
+# single-replica check and the proxy log selector.
+draining=$(kube get pods -l app=accounts -o json | jq -r '.items[] | select(.metadata.deletionTimestamp) | .metadata.name')
+while IFS= read -r pod; do
+  if [[ -n $pod ]]; then kube wait --for=delete "pod/$pod" --timeout=60s; fi
+done <<< "$draining"
 kube wait --for=condition=Ready pod/conformance --timeout=60s
 kube get pod -l app=accounts -o json |
   jq -e '.items | length == 1 and .[0].metadata.labels["security.istio.io/tlsMode"] == "istio"' >/dev/null
@@ -43,12 +49,17 @@ cases=(
 probe() {
   kube exec conformance -c probe -- ./probe -test.v -test.timeout=90s -test.run "^TestDeployedHost$/^($1)$"
 }
+datasource() {
+  kube exec conformance -c probe -- ./probe -test.v -test.timeout=30s -test.run '^TestDeployedDatasource$' "$@" | tee "$work/datasource"
+  grep -Fq -- '--- PASS: TestDeployedDatasource (' "$work/datasource"
+}
 suite() {
   local IFS='|'
   probe "${cases[*]}" | tee "$work/result"
   for name in "${cases[@]}"; do
     grep -Fq -- "--- PASS: TestDeployedHost/$name (" "$work/result" || { echo "Missing case $name" >&2; return 1; }
   done
+  datasource
 }
 suite
 # Give Envoy time to receive the policy. Require both a specific refusal
@@ -65,16 +76,19 @@ for i in {1..20}; do
   sleep 1
 done
 grep -Fq 'AuthorityService/Keys: rpc error: code = PermissionDenied desc = RBAC: access denied' "$work/denied" || { cat "$work/denied" >&2; exit 1; }
+datasource -expect-mesh-denial -await-policy
+datasource -expect-mesh-denial
 for i in {1..20}; do
-  if (( $(denials) > before )); then break; fi
-  if [[ $i == 20 ]]; then echo "No fresh Envoy denial" >&2; exit 1; fi
+  if (( $(denials) >= before + 7 )); then break; fi
+  if [[ $i == 20 ]]; then echo "Missing fresh Envoy denials" >&2; exit 1; fi
   sleep 1
 done
-echo "Confirmed Istio denied Keys for the probe"
+echo "Confirmed Istio denied Keys and all three datasource RPCs"
 kube delete authorizationpolicy conformance-deny-keys
 created=false
 for i in {1..20}; do
   if probe "$keys" >"$work/restored"; then break; fi
   sleep 1
 done
+datasource -await-policy
 suite

@@ -10,7 +10,7 @@ All 210 shared cases passed through Istio sidecars with Accounts running in a lo
 | --- | --- | --- |
 | Does Istio enforce an application permission independently of client and handler code? | [Ambient waypoint](../../pkg/business/testdata/mesh/README.md) | One reports arrival and three datasource arrivals, each without credentials and with a matching decision ID. Revocation must stop subsequent calls. A failed audit write also blocks a valid request. |
 | Does the complete Host contract work over Istio? | [Shared tests through sidecars](#shared-tests-through-sidecars) | A fresh allow and named policy denial at every new listener, then an unfiltered pass with all seven profiles. |
-| Does the deployed Accounts image answer through Istio? | [In-cluster probe](#deployed-accounts) | Seven shared cases, a deliberate Keys denial by the inbound proxy, then seven passes again. |
+| Does the deployed Accounts image answer through Istio? | [In-cluster probe](#deployed-accounts) | Seven shared cases, separate datasource refusals, deliberate inbound denials on four RPCs, then recovery. |
 
 The probes overlap. Never add these counts together. Only the waypoint test uses
 Accounts as the external authorizer for an application request.
@@ -90,9 +90,10 @@ sessions and the state of spent credentials isolated between cases.
 
 ## Deployed Accounts
 
-On 2026-12-18 the workspace builds of Host (base `1ab3a2eef`) and CLI
+On 2026-12-19 the workspace builds of Host (`8b824dafc`) and CLI
 (base `291c2af8`) passed the sequence on one ARM64 k3d v5.9.0 node,
-K3s v1.35.5+k3s1 and Istio 1.32.2. Both builds included local changes.
+K3s v1.35.5+k3s1 and Istio 1.32.2. The CLI included local deployment changes.
+The probe also checked the three datasource methods described below.
 The conformance library was the Accounts pin v0.4.1 with `GOWORK=off`.
 PostgreSQL migrations completed. The separate object storage service lacked
 S3 credentials and was unhealthy. These cases need no object storage,
@@ -112,6 +113,18 @@ the exported Connect descriptor set and a gRPC connection to the shared
 | Session identity, invalid bearer and display names | 2 |
 | Installation inventory for administrator, member, anonymous and foreign organization | 1 |
 | Refusal status codes for Issue and Check | 1 |
+
+The probe also calls the deployed datasource discovery, invocation and
+receipt lookup RPCs with an invalid SDK Work Context. Accounts must return
+`Unauthenticated` for the source credential. While the temporary policy is
+active, the same RPCs and Keys must return Istio's `PermissionDenied` and
+the proxy must log at least seven fresh denials (Keys and two passes
+over the three methods). During a policy change only the preceding
+refusal is retryable. An accepted call or unrelated error fails at once.
+A fresh connection must then reproduce all three refusals without retries.
+After policy removal, require the original Accounts responses again. This tests the boundary on the
+actual handlers. It does not demonstrate a successful invocation or
+Accounts-driven external authorization on that deployment.
 
 The four inventory assertions belong to one case. The deny and recovery
 steps add no cases to the count. The negative control uses the probe's

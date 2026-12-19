@@ -64,8 +64,8 @@ ServiceEntry. The fixture stays available for inspection until cluster deletion.
   expected paths. It uses a real installation and child credentials. A
   read-only credential permits discovery and receipt lookup and fails on
   invocation. A credential with invoke permission succeeds. Removing the
-  role must immediately block all three paths. Each decision must appear
-  in Accounts audit. Nginx must receive exactly the three authorized calls.
+  role must immediately block all three paths. All seven decisions must match by ID and outcome
+  across Accounts audit and the waypoint log. Nginx must receive exactly the three authorized calls.
 - The waypoint calls Envoy external authorization. The adapter binds an
   exact host and allowed POST paths to a configured audience. It rejects
   requests carrying both credentials. It strips both authentication headers
