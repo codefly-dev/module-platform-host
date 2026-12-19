@@ -210,3 +210,15 @@ func (h *hostNotificationConnectHandler) NotifyUser(ctx context.Context, req *co
 func (h *hostNotificationConnectHandler) NotifyOrgAdmins(ctx context.Context, req *connect.Request[notificationv1.NotifyOrgAdminsRequest]) (*connect.Response[notificationv1.NotifyResponse], error) {
 	return unary(ctx, req, h.server().NotifyOrgAdmins)
 }
+
+func (h *hostAuthorityConnectHandler) AppAccess(ctx context.Context, req *connect.Request[authorityv1.AppAccessRequest]) (*connect.Response[authorityv1.AppAccessResponse], error) {
+	return unary(ctx, req, h.inner.AppAccess)
+}
+
+func (h *hostAuthorityConnectHandler) ChangeAppAccess(ctx context.Context, req *connect.Request[authorityv1.ChangeAppAccessRequest]) (*connect.Response[authorityv1.AppAccessResponse], error) {
+	return unary(ctx, req, h.inner.ChangeAppAccess)
+}
+
+func (h *hostAuthorityConnectHandler) IssueForApp(ctx context.Context, req *connect.Request[authorityv1.IssueForAppRequest]) (*connect.Response[authorityv1.IssueForAppResponse], error) {
+	return unary(ctx, req, h.inner.IssueForApp)
+}

@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file host/authority/v1/authority.proto.
  */
 export const file_host_authority_v1_authority: GenFile = /*@__PURE__*/
-  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIrkECgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABI8CglzeW50aGV0aWMYDiABKAsyJy5ob3N0LmF1dGhvcml0eS52MS5TeW50aGV0aWNJZGVudGl0eVJlZkgAEhAKCGF1ZGllbmNlGAUgASgJEi4KBnNjb3BlcxgGIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEhMKC3R0bF9zZWNvbmRzGAcgASgDEhwKFG9wZXJhdGlvbl9iaW5kaW5nX2lkGAggASgJEhcKD29yZ2FuaXphdGlvbl9pZBgJIAEoCRI0CgVhY3RvchgKIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIRCglvcGVyYXRpb24YDCABKAkSEwoLcGFnZV90YXJnZXQYDSABKAlCBAoCYXMiJgoNRGVsZWdhdGlvblJlZhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIncKD0RlbGVnYXRlUmVxdWVzdBIOCgZtb2R1bGUYASABKAkSLgoGc2NvcGVzGAIgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgDIAEoCRITCgt0dGxfc2Vjb25kcxgEIAEoAyLHAQoKRGVsZWdhdGlvbhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIPCgdncmFudG9yGAMgASgJEg4KBm1vZHVsZRgEIAEoCRIuCgZzY29wZXMYBSADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRIPCgdwdXJwb3NlGAYgASgJEg4KBmFjdGl2ZRgHIAEoCBIXCg9leHBpcmVzX2F0X3VuaXgYCCABKAMiYwoUR2V0RGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbCIwChdSZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIk0KGFJldm9rZURlbGVnYXRpb25SZXNwb25zZRIxCgpkZWxlZ2F0aW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbiIhCg1QZXJzb25TZXNzaW9uSgQIARACUgpzZXNzaW9uX2lkIigKEldvcmtsb2FkQ3JlZGVudGlhbBISCgpjcmVkZW50aWFsGAEgASgJIjkKD0luc3RhbGxhdGlvblJlZhIXCg9pbnN0YWxsYXRpb25faWQYASABKAkSDQoFdG9vbHMYAiADKAkiKwoUU3ludGhldGljSWRlbnRpdHlSZWYSEwoLaWRlbnRpdHlfaWQYASABKAkifQoNSXNzdWVSZXNwb25zZRINCgV0b2tlbhgBIAEoCRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMSMQoHY29udGV4dBgDIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESEQoJc3ludGhldGljGAQgASgIIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgitgEKDUNoZWNrUmVzcG9uc2USMQoHY29udGV4dBgBIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESHgoWYXV0aG9yaXphdGlvbl9yZXZpc2lvbhgCIAEoBBIPCgdyZWZ1c2FsGAMgASgJEhEKCXN5bnRoZXRpYxgEIAEoCBIZChFmcmVzaG5lc3Nfc2Vjb25kcxgFIAEoDRITCgtkZWNpc2lvbl9pZBgGIAEoCSINCgtLZXlzUmVxdWVzdCKAAQoMS2V5c1Jlc3BvbnNlEg4KBmlzc3VlchgBIAEoCRIqCgRrZXlzGAIgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5EjQKDmFkbWlzc2lvbl9rZXlzGAMgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5IlMKCVB1YmxpY0tleRIOCgZrZXlfaWQYASABKAkSEQoJYWxnb3JpdGhtGAIgASgJEhIKCnB1YmxpY19rZXkYAyABKAwSDwoHcHVycG9zZRgEIAEoCSJ2ChtSZWdpc3RlckFkbWlzc2lvbktleVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEgoKcHVibGljX2tleRgCIAEoDBINCgVwcm9vZhgDIAEoCSJiChxSZWdpc3RlckFkbWlzc2lvbktleVJlc3BvbnNlEikKA2tleRgBIAEoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMiXgoUTGlzdFJlc291cmNlc1JlcXVlc3QSDQoFdG9rZW4YASABKAkSEAoIYXVkaWVuY2UYAiABKAkSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkiSQoVTGlzdFJlc291cmNlc1Jlc3BvbnNlEjAKBmdyYW50cxgBIAMoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLlJlc291cmNlR3JhbnQiiAEKFUF0dGFjaFJlc291cmNlUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkF0dGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIpIBChVEZXRhY2hSZXNvdXJjZVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSEwoLcmVzb3VyY2VfaWQYBCABKAkiMQoWRGV0YWNoUmVzb3VyY2VSZXNwb25zZRIXCg9pbnN0YWxsYXRpb25faWQYASABKAkiuwEKGEF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJEhUKDWZyb21fb3duZXJfaWQYBSABKAkSFwoPdG9fcHJpbmNpcGFsX2lkGAYgASgJIkgKGUF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USFAoMcHJpbmNpcGFsX2lkGAEgASgJEhUKDWF1dGhvcml6ZWRfYnkYAiABKAkidQoNUmVzb3VyY2VHcmFudBINCgNhbGwYASABKAhIABIMCgJpZBgCIAEoCUgAEhAKBnByZWZpeBgDIAEoCUgAEhEKB3BhdHRlcm4YBCABKAlIABIZChFyZXNvdXJjZV9vd25lcl9pZBgFIAEoCUIHCgVtYXRjaCKEAQoRU3VzcGVuc2lvblN1YmplY3QSNgoEa2luZBgBIAEoDjIoLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0S2luZBIKCgJpZBgCIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAyABKAkSEgoKZ2VuZXJhdGlvbhgEIAEoBCKlAgoKU3VzcGVuc2lvbhIVCg1zdXNwZW5zaW9uX2lkGAEgASgJEjUKB3N1YmplY3QYAiABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAyABKAkSFAoMc3VzcGVuZGVkX2J5GAQgASgJEhkKEXN1c3BlbmRlZF9ieV9ob3N0GAUgASgIEhkKEXN1c3BlbmRlZF9hdF91bml4GAYgASgDEhIKCnJlc3VtZWRfYnkYByABKAkSFwoPcmVzdW1lZF9ieV9ob3N0GAggASgIEhcKD3Jlc3VtZWRfYXRfdW5peBgJIAEoAxIVCg1yZXN1bWVfcmVhc29uGAogASgJEhAKCHN0YW5kaW5nGAsgASgIIlcKDlN1c3BlbmRSZXF1ZXN0EjUKB3N1YmplY3QYASABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAiABKAkiRAoPU3VzcGVuZFJlc3BvbnNlEjEKCnN1c3BlbnNpb24YASABKAsyHS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uIlYKDVJlc3VtZVJlcXVlc3QSNQoHc3ViamVjdBgBIAEoCzIkLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0Eg4KBnJlYXNvbhgCIAEoCSJDCg5SZXN1bWVSZXNwb25zZRIxCgpzdXNwZW5zaW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvbiIxChZMaXN0U3VzcGVuc2lvbnNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCSJNChdMaXN0U3VzcGVuc2lvbnNSZXNwb25zZRIyCgtzdXNwZW5zaW9ucxgBIAMoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb24q2wEKFVN1c3BlbnNpb25TdWJqZWN0S2luZBInCiNTVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9VTlNQRUNJRklFRBAAEiIKHlNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX1BFUlNPThABEigKJFNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX09SR0FOSVpBVElPThACEiEKHVNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX0FHRU5UEAMSKAokU1VTUEVOU0lPTl9TVUJKRUNUX0tJTkRfSU5TVEFMTEFUSU9OEAQy7goKEEF1dGhvcml0eVNlcnZpY2USagoFSXNzdWUSHy5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6aXNzdWUSagoFQ2hlY2sSHy5ob3N0LmF1dGhvcml0eS52MS5DaGVja1JlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5DaGVja1Jlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6Y2hlY2sSRwoES2V5cxIeLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXF1ZXN0Gh8uaG9zdC5hdXRob3JpdHkudjEuS2V5c1Jlc3BvbnNlEncKFFJlZ2lzdGVyQWRtaXNzaW9uS2V5Ei4uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0Gi8uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRJiCg1MaXN0UmVzb3VyY2VzEicuaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1JlcXVlc3QaKC5ob3N0LmF1dGhvcml0eS52MS5MaXN0UmVzb3VyY2VzUmVzcG9uc2USZQoOQXR0YWNoUmVzb3VyY2USKC5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlcXVlc3QaKS5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlc3BvbnNlEmUKDkRldGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXNwb25zZRJuChFBdXRob3JpemVUcmFuc2ZlchIrLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBosLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USTQoIRGVsZWdhdGUSIi5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0ZVJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uEmsKEFJldm9rZURlbGVnYXRpb24SKi5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBorLmhvc3QuYXV0aG9yaXR5LnYxLlJldm9rZURlbGVnYXRpb25SZXNwb25zZRJXCg1HZXREZWxlZ2F0aW9uEicuaG9zdC5hdXRob3JpdHkudjEuR2V0RGVsZWdhdGlvblJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uElAKB1N1c3BlbmQSIS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5kUmVxdWVzdBoiLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbmRSZXNwb25zZRJNCgZSZXN1bWUSIC5ob3N0LmF1dGhvcml0eS52MS5SZXN1bWVSZXF1ZXN0GiEuaG9zdC5hdXRob3JpdHkudjEuUmVzdW1lUmVzcG9uc2USaAoPTGlzdFN1c3BlbnNpb25zEikuaG9zdC5hdXRob3JpdHkudjEuTGlzdFN1c3BlbnNpb25zUmVxdWVzdBoqLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RTdXNwZW5zaW9uc1Jlc3BvbnNlQi9aLWdhdGV3YXkvcGtnL2dlbi9ob3N0L2F1dGhvcml0eS92MTthdXRob3JpdHl2MWIGcHJvdG8z", [file_google_api_annotations, file_host_authority_v1_work_context]);
+  fileDesc("CiFob3N0L2F1dGhvcml0eS92MS9hdXRob3JpdHkucHJvdG8SEWhvc3QuYXV0aG9yaXR5LnYxIrkECgxJc3N1ZVJlcXVlc3QSMgoGcGVyc29uGAEgASgLMiAuaG9zdC5hdXRob3JpdHkudjEuUGVyc29uU2Vzc2lvbkgAEjkKCHdvcmtsb2FkGAIgASgLMiUuaG9zdC5hdXRob3JpdHkudjEuV29ya2xvYWRDcmVkZW50aWFsSAASOgoMaW5zdGFsbGF0aW9uGAMgASgLMiIuaG9zdC5hdXRob3JpdHkudjEuSW5zdGFsbGF0aW9uUmVmSAASFgoMcGFyZW50X3Rva2VuGAQgASgJSAASNgoKZGVsZWdhdGlvbhgLIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLkRlbGVnYXRpb25SZWZIABI8CglzeW50aGV0aWMYDiABKAsyJy5ob3N0LmF1dGhvcml0eS52MS5TeW50aGV0aWNJZGVudGl0eVJlZkgAEhAKCGF1ZGllbmNlGAUgASgJEi4KBnNjb3BlcxgGIAMoCzIeLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtTY29wZVYxEhMKC3R0bF9zZWNvbmRzGAcgASgDEhwKFG9wZXJhdGlvbl9iaW5kaW5nX2lkGAggASgJEhcKD29yZ2FuaXphdGlvbl9pZBgJIAEoCRI0CgVhY3RvchgKIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIRCglvcGVyYXRpb24YDCABKAkSEwoLcGFnZV90YXJnZXQYDSABKAlCBAoCYXMiJgoNRGVsZWdhdGlvblJlZhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIncKD0RlbGVnYXRlUmVxdWVzdBIOCgZtb2R1bGUYASABKAkSLgoGc2NvcGVzGAIgAygLMh4uaG9zdC5hdXRob3JpdHkudjEuV29ya1Njb3BlVjESDwoHcHVycG9zZRgDIAEoCRITCgt0dGxfc2Vjb25kcxgEIAEoAyLHAQoKRGVsZWdhdGlvbhIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIPCgdncmFudG9yGAMgASgJEg4KBm1vZHVsZRgEIAEoCRIuCgZzY29wZXMYBSADKAsyHi5ob3N0LmF1dGhvcml0eS52MS5Xb3JrU2NvcGVWMRIPCgdwdXJwb3NlGAYgASgJEg4KBmFjdGl2ZRgHIAEoCBIXCg9leHBpcmVzX2F0X3VuaXgYCCABKAMiYwoUR2V0RGVsZWdhdGlvblJlcXVlc3QSFQoNZGVsZWdhdGlvbl9pZBgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbCIwChdSZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBIVCg1kZWxlZ2F0aW9uX2lkGAEgASgJIk0KGFJldm9rZURlbGVnYXRpb25SZXNwb25zZRIxCgpkZWxlZ2F0aW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuRGVsZWdhdGlvbiIhCg1QZXJzb25TZXNzaW9uSgQIARACUgpzZXNzaW9uX2lkIigKEldvcmtsb2FkQ3JlZGVudGlhbBISCgpjcmVkZW50aWFsGAEgASgJIjkKD0luc3RhbGxhdGlvblJlZhIXCg9pbnN0YWxsYXRpb25faWQYASABKAkSDQoFdG9vbHMYAiADKAkiKwoUU3ludGhldGljSWRlbnRpdHlSZWYSEwoLaWRlbnRpdHlfaWQYASABKAkifQoNSXNzdWVSZXNwb25zZRINCgV0b2tlbhgBIAEoCRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMSMQoHY29udGV4dBgDIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESEQoJc3ludGhldGljGAQgASgIIlEKDENoZWNrUmVxdWVzdBINCgV0b2tlbhgBIAEoCRIQCghhdWRpZW5jZRgCIAEoCRIOCgZtZXRob2QYAyABKAkSEAoIYWR2aXNvcnkYBCABKAgitgEKDUNoZWNrUmVzcG9uc2USMQoHY29udGV4dBgBIAEoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtDb250ZXh0VjESHgoWYXV0aG9yaXphdGlvbl9yZXZpc2lvbhgCIAEoBBIPCgdyZWZ1c2FsGAMgASgJEhEKCXN5bnRoZXRpYxgEIAEoCBIZChFmcmVzaG5lc3Nfc2Vjb25kcxgFIAEoDRITCgtkZWNpc2lvbl9pZBgGIAEoCSINCgtLZXlzUmVxdWVzdCKAAQoMS2V5c1Jlc3BvbnNlEg4KBmlzc3VlchgBIAEoCRIqCgRrZXlzGAIgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5EjQKDmFkbWlzc2lvbl9rZXlzGAMgAygLMhwuaG9zdC5hdXRob3JpdHkudjEuUHVibGljS2V5IlMKCVB1YmxpY0tleRIOCgZrZXlfaWQYASABKAkSEQoJYWxnb3JpdGhtGAIgASgJEhIKCnB1YmxpY19rZXkYAyABKAwSDwoHcHVycG9zZRgEIAEoCSJ2ChtSZWdpc3RlckFkbWlzc2lvbktleVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSEgoKcHVibGljX2tleRgCIAEoDBINCgVwcm9vZhgDIAEoCSJiChxSZWdpc3RlckFkbWlzc2lvbktleVJlc3BvbnNlEikKA2tleRgBIAEoCzIcLmhvc3QuYXV0aG9yaXR5LnYxLlB1YmxpY0tleRIXCg9leHBpcmVzX2F0X3VuaXgYAiABKAMiXgoUTGlzdFJlc291cmNlc1JlcXVlc3QSDQoFdG9rZW4YASABKAkSEAoIYXVkaWVuY2UYAiABKAkSFQoNcmVzb3VyY2Vfa2luZBgDIAEoCRIOCgZhY3Rpb24YBCABKAkiSQoVTGlzdFJlc291cmNlc1Jlc3BvbnNlEjAKBmdyYW50cxgBIAMoCzIgLmhvc3QuYXV0aG9yaXR5LnYxLlJlc291cmNlR3JhbnQiiAEKFUF0dGFjaFJlc291cmNlUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJIjEKFkF0dGFjaFJlc291cmNlUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJIpIBChVEZXRhY2hSZXNvdXJjZVJlcXVlc3QSNAoFYWN0b3IYASABKAsyJS5ob3N0LmF1dGhvcml0eS52MS5Xb3JrbG9hZENyZWRlbnRpYWwSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhUKDXJlc291cmNlX2tpbmQYAyABKAkSEwoLcmVzb3VyY2VfaWQYBCABKAkiMQoWRGV0YWNoUmVzb3VyY2VSZXNwb25zZRIXCg9pbnN0YWxsYXRpb25faWQYASABKAkiuwEKGEF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBINCgV0b2tlbhgBIAEoCRI0CgVhY3RvchgCIAEoCzIlLmhvc3QuYXV0aG9yaXR5LnYxLldvcmtsb2FkQ3JlZGVudGlhbBIVCg1yZXNvdXJjZV9raW5kGAMgASgJEhMKC3Jlc291cmNlX2lkGAQgASgJEhUKDWZyb21fb3duZXJfaWQYBSABKAkSFwoPdG9fcHJpbmNpcGFsX2lkGAYgASgJIkgKGUF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USFAoMcHJpbmNpcGFsX2lkGAEgASgJEhUKDWF1dGhvcml6ZWRfYnkYAiABKAkidQoNUmVzb3VyY2VHcmFudBINCgNhbGwYASABKAhIABIMCgJpZBgCIAEoCUgAEhAKBnByZWZpeBgDIAEoCUgAEhEKB3BhdHRlcm4YBCABKAlIABIZChFyZXNvdXJjZV9vd25lcl9pZBgFIAEoCUIHCgVtYXRjaCKEAQoRU3VzcGVuc2lvblN1YmplY3QSNgoEa2luZBgBIAEoDjIoLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0S2luZBIKCgJpZBgCIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAyABKAkSEgoKZ2VuZXJhdGlvbhgEIAEoBCKlAgoKU3VzcGVuc2lvbhIVCg1zdXNwZW5zaW9uX2lkGAEgASgJEjUKB3N1YmplY3QYAiABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAyABKAkSFAoMc3VzcGVuZGVkX2J5GAQgASgJEhkKEXN1c3BlbmRlZF9ieV9ob3N0GAUgASgIEhkKEXN1c3BlbmRlZF9hdF91bml4GAYgASgDEhIKCnJlc3VtZWRfYnkYByABKAkSFwoPcmVzdW1lZF9ieV9ob3N0GAggASgIEhcKD3Jlc3VtZWRfYXRfdW5peBgJIAEoAxIVCg1yZXN1bWVfcmVhc29uGAogASgJEhAKCHN0YW5kaW5nGAsgASgIIlcKDlN1c3BlbmRSZXF1ZXN0EjUKB3N1YmplY3QYASABKAsyJC5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uU3ViamVjdBIOCgZyZWFzb24YAiABKAkiRAoPU3VzcGVuZFJlc3BvbnNlEjEKCnN1c3BlbnNpb24YASABKAsyHS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5zaW9uIlYKDVJlc3VtZVJlcXVlc3QSNQoHc3ViamVjdBgBIAEoCzIkLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb25TdWJqZWN0Eg4KBnJlYXNvbhgCIAEoCSJDCg5SZXN1bWVSZXNwb25zZRIxCgpzdXNwZW5zaW9uGAEgASgLMh0uaG9zdC5hdXRob3JpdHkudjEuU3VzcGVuc2lvbiIxChZMaXN0U3VzcGVuc2lvbnNSZXF1ZXN0EhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCSJNChdMaXN0U3VzcGVuc2lvbnNSZXNwb25zZRIyCgtzdXNwZW5zaW9ucxgBIAMoCzIdLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbnNpb24iXQoQQXBwQWNjZXNzUmVxdWVzdBIXCg9lZGdlX2NyZWRlbnRpYWwYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCSLeAQoWQ2hhbmdlQXBwQWNjZXNzUmVxdWVzdBIXCg9lZGdlX2NyZWRlbnRpYWwYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCRIMCgRraW5kGAQgASgJEg4KBmRpZ2VzdBgFIAEoCRIQCghyZXZpc2lvbhgGIAEoBBIdChVpbnN0YWxsYXRpb25fcmV2aXNpb24YByABKAQSCwoDYXBwGAggASgJEg8KB3RlYW1faWQYCSABKAkSDAoEcm9sZRgKIAEoCSKaAwoRQXBwQWNjZXNzUmVzcG9uc2USFwoPaW5zdGFsbGF0aW9uX2lkGAEgASgJEh0KFWluc3RhbGxhdGlvbl9yZXZpc2lvbhgCIAEoBBIQCghyZXZpc2lvbhgDIAEoBBIOCgZkaWdlc3QYBCABKAkSGAoQYXZhaWxhYmxlX2RpZ2VzdBgFIAEoCRIPCgdtYW5hZ2VyGAYgASgIEjYKBGFwcHMYByADKAsyKC5ob3N0LmF1dGhvcml0eS52MS5BcHBBY2Nlc3NSZXNwb25zZS5BcHASOgoGZ3JhbnRzGAggAygLMiouaG9zdC5hdXRob3JpdHkudjEuQXBwQWNjZXNzUmVzcG9uc2UuR3JhbnQaVwoDQXBwEgwKBG5hbWUYASABKAkSDAoEdXNlchgCIAEoCBINCgVhZG1pbhgDIAEoCBIRCglzdXNwZW5kZWQYBCABKAgSEgoKb3BlcmF0aW9ucxgFIAMoCRozCgVHcmFudBILCgNhcHAYASABKAkSDwoHdGVhbV9pZBgCIAEoCRIMCgRyb2xlGAMgASgJIqEBChJJc3N1ZUZvckFwcFJlcXVlc3QSFwoPZWRnZV9jcmVkZW50aWFsGAEgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgCIAEoCRIXCg9pbnN0YWxsYXRpb25faWQYAyABKAkSDgoGZGlnZXN0GAQgASgJEhAKCHJldmlzaW9uGAUgASgEEgsKA2FwcBgGIAEoCRIRCglvcGVyYXRpb24YByABKAkizAEKE0lzc3VlRm9yQXBwUmVzcG9uc2USDQoFdG9rZW4YASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJEhcKD2luc3RhbGxhdGlvbl9pZBgDIAEoCRIOCgZkaWdlc3QYBCABKAkSEAoIcmV2aXNpb24YBSABKAQSCwoDYXBwGAYgASgJEhEKCW9wZXJhdGlvbhgHIAEoCRIQCghhdWRpZW5jZRgIIAEoCRIRCglwcm9jZWR1cmUYCSABKAkSDQoFaW5wdXQYCiABKAkq2wEKFVN1c3BlbnNpb25TdWJqZWN0S2luZBInCiNTVVNQRU5TSU9OX1NVQkpFQ1RfS0lORF9VTlNQRUNJRklFRBAAEiIKHlNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX1BFUlNPThABEigKJFNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX09SR0FOSVpBVElPThACEiEKHVNVU1BFTlNJT05fU1VCSkVDVF9LSU5EX0FHRU5UEAMSKAokU1VTUEVOU0lPTl9TVUJKRUNUX0tJTkRfSU5TVEFMTEFUSU9OEAQyjg0KEEF1dGhvcml0eVNlcnZpY2USWAoJQXBwQWNjZXNzEiMuaG9zdC5hdXRob3JpdHkudjEuQXBwQWNjZXNzUmVxdWVzdBokLmhvc3QuYXV0aG9yaXR5LnYxLkFwcEFjY2Vzc1Jlc3BvbnNlIgASZAoPQ2hhbmdlQXBwQWNjZXNzEikuaG9zdC5hdXRob3JpdHkudjEuQ2hhbmdlQXBwQWNjZXNzUmVxdWVzdBokLmhvc3QuYXV0aG9yaXR5LnYxLkFwcEFjY2Vzc1Jlc3BvbnNlIgASXgoLSXNzdWVGb3JBcHASJS5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZUZvckFwcFJlcXVlc3QaJi5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZUZvckFwcFJlc3BvbnNlIgASagoFSXNzdWUSHy5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5Jc3N1ZVJlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6aXNzdWUSagoFQ2hlY2sSHy5ob3N0LmF1dGhvcml0eS52MS5DaGVja1JlcXVlc3QaIC5ob3N0LmF1dGhvcml0eS52MS5DaGVja1Jlc3BvbnNlIh6C0+STAhg6ASoiEy92MS9hdXRob3JpdHk6Y2hlY2sSRwoES2V5cxIeLmhvc3QuYXV0aG9yaXR5LnYxLktleXNSZXF1ZXN0Gh8uaG9zdC5hdXRob3JpdHkudjEuS2V5c1Jlc3BvbnNlEncKFFJlZ2lzdGVyQWRtaXNzaW9uS2V5Ei4uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXF1ZXN0Gi8uaG9zdC5hdXRob3JpdHkudjEuUmVnaXN0ZXJBZG1pc3Npb25LZXlSZXNwb25zZRJiCg1MaXN0UmVzb3VyY2VzEicuaG9zdC5hdXRob3JpdHkudjEuTGlzdFJlc291cmNlc1JlcXVlc3QaKC5ob3N0LmF1dGhvcml0eS52MS5MaXN0UmVzb3VyY2VzUmVzcG9uc2USZQoOQXR0YWNoUmVzb3VyY2USKC5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlcXVlc3QaKS5ob3N0LmF1dGhvcml0eS52MS5BdHRhY2hSZXNvdXJjZVJlc3BvbnNlEmUKDkRldGFjaFJlc291cmNlEiguaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXF1ZXN0GikuaG9zdC5hdXRob3JpdHkudjEuRGV0YWNoUmVzb3VyY2VSZXNwb25zZRJuChFBdXRob3JpemVUcmFuc2ZlchIrLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVxdWVzdBosLmhvc3QuYXV0aG9yaXR5LnYxLkF1dGhvcml6ZVRyYW5zZmVyUmVzcG9uc2USTQoIRGVsZWdhdGUSIi5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0ZVJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uEmsKEFJldm9rZURlbGVnYXRpb24SKi5ob3N0LmF1dGhvcml0eS52MS5SZXZva2VEZWxlZ2F0aW9uUmVxdWVzdBorLmhvc3QuYXV0aG9yaXR5LnYxLlJldm9rZURlbGVnYXRpb25SZXNwb25zZRJXCg1HZXREZWxlZ2F0aW9uEicuaG9zdC5hdXRob3JpdHkudjEuR2V0RGVsZWdhdGlvblJlcXVlc3QaHS5ob3N0LmF1dGhvcml0eS52MS5EZWxlZ2F0aW9uElAKB1N1c3BlbmQSIS5ob3N0LmF1dGhvcml0eS52MS5TdXNwZW5kUmVxdWVzdBoiLmhvc3QuYXV0aG9yaXR5LnYxLlN1c3BlbmRSZXNwb25zZRJNCgZSZXN1bWUSIC5ob3N0LmF1dGhvcml0eS52MS5SZXN1bWVSZXF1ZXN0GiEuaG9zdC5hdXRob3JpdHkudjEuUmVzdW1lUmVzcG9uc2USaAoPTGlzdFN1c3BlbnNpb25zEikuaG9zdC5hdXRob3JpdHkudjEuTGlzdFN1c3BlbnNpb25zUmVxdWVzdBoqLmhvc3QuYXV0aG9yaXR5LnYxLkxpc3RTdXNwZW5zaW9uc1Jlc3BvbnNlQi9aLWdhdGV3YXkvcGtnL2dlbi9ob3N0L2F1dGhvcml0eS92MTthdXRob3JpdHl2MWIGcHJvdG8z", [file_google_api_annotations, file_host_authority_v1_work_context]);
 
 /**
  * IssueRequest names on whose behalf the capability is issued.
@@ -1434,6 +1434,329 @@ export const ListSuspensionsResponseSchema: GenMessage<ListSuspensionsResponse> 
   messageDesc(file_host_authority_v1_authority, 35);
 
 /**
+ * App selectors never supply a destination, binding, procedure, input, or scopes.
+ * Each request requires the module edge workload and a signed-in person's bearer.
+ *
+ * @generated from message host.authority.v1.AppAccessRequest
+ */
+export type AppAccessRequest = Message<"host.authority.v1.AppAccessRequest"> & {
+  /**
+   * @generated from field: string edge_credential = 1;
+   */
+  edgeCredential: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: string installation_id = 3;
+   */
+  installationId: string;
+};
+
+/**
+ * Describes the message host.authority.v1.AppAccessRequest.
+ * Use `create(AppAccessRequestSchema)` to create a new message.
+ */
+export const AppAccessRequestSchema: GenMessage<AppAccessRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 36);
+
+/**
+ * @generated from message host.authority.v1.ChangeAppAccessRequest
+ */
+export type ChangeAppAccessRequest = Message<"host.authority.v1.ChangeAppAccessRequest"> & {
+  /**
+   * @generated from field: string edge_credential = 1;
+   */
+  edgeCredential: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: string installation_id = 3;
+   */
+  installationId: string;
+
+  /**
+   * activate, grant, revoke, suspend or resume
+   *
+   * @generated from field: string kind = 4;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string digest = 5;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: uint64 revision = 6;
+   */
+  revision: bigint;
+
+  /**
+   * Required for activation only.
+   *
+   * @generated from field: uint64 installation_revision = 7;
+   */
+  installationRevision: bigint;
+
+  /**
+   * @generated from field: string app = 8;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string team_id = 9;
+   */
+  teamId: string;
+
+  /**
+   * @generated from field: string role = 10;
+   */
+  role: string;
+};
+
+/**
+ * Describes the message host.authority.v1.ChangeAppAccessRequest.
+ * Use `create(ChangeAppAccessRequestSchema)` to create a new message.
+ */
+export const ChangeAppAccessRequestSchema: GenMessage<ChangeAppAccessRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 37);
+
+/**
+ * @generated from message host.authority.v1.AppAccessResponse
+ */
+export type AppAccessResponse = Message<"host.authority.v1.AppAccessResponse"> & {
+  /**
+   * @generated from field: string installation_id = 1;
+   */
+  installationId: string;
+
+  /**
+   * @generated from field: uint64 installation_revision = 2;
+   */
+  installationRevision: bigint;
+
+  /**
+   * @generated from field: uint64 revision = 3;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string digest = 4;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: string available_digest = 5;
+   */
+  availableDigest: string;
+
+  /**
+   * @generated from field: bool manager = 6;
+   */
+  manager: boolean;
+
+  /**
+   * @generated from field: repeated host.authority.v1.AppAccessResponse.App apps = 7;
+   */
+  apps: AppAccessResponse_App[];
+
+  /**
+   * @generated from field: repeated host.authority.v1.AppAccessResponse.Grant grants = 8;
+   */
+  grants: AppAccessResponse_Grant[];
+};
+
+/**
+ * Describes the message host.authority.v1.AppAccessResponse.
+ * Use `create(AppAccessResponseSchema)` to create a new message.
+ */
+export const AppAccessResponseSchema: GenMessage<AppAccessResponse> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 38);
+
+/**
+ * @generated from message host.authority.v1.AppAccessResponse.App
+ */
+export type AppAccessResponse_App = Message<"host.authority.v1.AppAccessResponse.App"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool user = 2;
+   */
+  user: boolean;
+
+  /**
+   * @generated from field: bool admin = 3;
+   */
+  admin: boolean;
+
+  /**
+   * @generated from field: bool suspended = 4;
+   */
+  suspended: boolean;
+
+  /**
+   * @generated from field: repeated string operations = 5;
+   */
+  operations: string[];
+};
+
+/**
+ * Describes the message host.authority.v1.AppAccessResponse.App.
+ * Use `create(AppAccessResponse_AppSchema)` to create a new message.
+ */
+export const AppAccessResponse_AppSchema: GenMessage<AppAccessResponse_App> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 38, 0);
+
+/**
+ * @generated from message host.authority.v1.AppAccessResponse.Grant
+ */
+export type AppAccessResponse_Grant = Message<"host.authority.v1.AppAccessResponse.Grant"> & {
+  /**
+   * @generated from field: string app = 1;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string team_id = 2;
+   */
+  teamId: string;
+
+  /**
+   * @generated from field: string role = 3;
+   */
+  role: string;
+};
+
+/**
+ * Describes the message host.authority.v1.AppAccessResponse.Grant.
+ * Use `create(AppAccessResponse_GrantSchema)` to create a new message.
+ */
+export const AppAccessResponse_GrantSchema: GenMessage<AppAccessResponse_Grant> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 38, 1);
+
+/**
+ * @generated from message host.authority.v1.IssueForAppRequest
+ */
+export type IssueForAppRequest = Message<"host.authority.v1.IssueForAppRequest"> & {
+  /**
+   * @generated from field: string edge_credential = 1;
+   */
+  edgeCredential: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: string installation_id = 3;
+   */
+  installationId: string;
+
+  /**
+   * @generated from field: string digest = 4;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: uint64 revision = 5;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string app = 6;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string operation = 7;
+   */
+  operation: string;
+};
+
+/**
+ * Describes the message host.authority.v1.IssueForAppRequest.
+ * Use `create(IssueForAppRequestSchema)` to create a new message.
+ */
+export const IssueForAppRequestSchema: GenMessage<IssueForAppRequest> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 39);
+
+/**
+ * Returned only to the trusted edge. Never send a token to a page.
+ *
+ * @generated from message host.authority.v1.IssueForAppResponse
+ */
+export type IssueForAppResponse = Message<"host.authority.v1.IssueForAppResponse"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: string installation_id = 3;
+   */
+  installationId: string;
+
+  /**
+   * @generated from field: string digest = 4;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: uint64 revision = 5;
+   */
+  revision: bigint;
+
+  /**
+   * @generated from field: string app = 6;
+   */
+  app: string;
+
+  /**
+   * @generated from field: string operation = 7;
+   */
+  operation: string;
+
+  /**
+   * @generated from field: string audience = 8;
+   */
+  audience: string;
+
+  /**
+   * @generated from field: string procedure = 9;
+   */
+  procedure: string;
+
+  /**
+   * @generated from field: string input = 10;
+   */
+  input: string;
+};
+
+/**
+ * Describes the message host.authority.v1.IssueForAppResponse.
+ * Use `create(IssueForAppResponseSchema)` to create a new message.
+ */
+export const IssueForAppResponseSchema: GenMessage<IssueForAppResponse> = /*@__PURE__*/
+  messageDesc(file_host_authority_v1_authority, 40);
+
+/**
  * SuspensionSubjectKind is what a suspension stops.
  *
  * @generated from enum host.authority.v1.SuspensionSubjectKind
@@ -1488,6 +1811,33 @@ export const SuspensionSubjectKindSchema: GenEnum<SuspensionSubjectKind> = /*@__
  * @generated from service host.authority.v1.AuthorityService
  */
 export const AuthorityService: GenService<{
+  /**
+   * The edge asks about one installation, changes one reviewed policy or
+   * obtains a single-use credential for one signed, callable app action.
+   *
+   * @generated from rpc host.authority.v1.AuthorityService.AppAccess
+   */
+  appAccess: {
+    methodKind: "unary";
+    input: typeof AppAccessRequestSchema;
+    output: typeof AppAccessResponseSchema;
+  },
+  /**
+   * @generated from rpc host.authority.v1.AuthorityService.ChangeAppAccess
+   */
+  changeAppAccess: {
+    methodKind: "unary";
+    input: typeof ChangeAppAccessRequestSchema;
+    output: typeof AppAccessResponseSchema;
+  },
+  /**
+   * @generated from rpc host.authority.v1.AuthorityService.IssueForApp
+   */
+  issueForApp: {
+    methodKind: "unary";
+    input: typeof IssueForAppRequestSchema;
+    output: typeof IssueForAppResponseSchema;
+  },
   /**
    * Issue signs a Work Context for one owner shape, one audience and the scopes
    * asked for, bounded by what the owner holds and what the audience declared.

@@ -6,6 +6,7 @@ import (
 	"accounts/pkg/datasource/operations"
 	gen "accounts/pkg/gen/saas/accounts/v1"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -166,6 +167,15 @@ func (s *Service) sourceOperationAccess(ctx context.Context, holder SourceBounda
 	}
 	if !allowed {
 		return nil, status.Error(codes.PermissionDenied, "source permission required")
+	}
+	if src.Governance != nil {
+		if holder.Cast() && holder.CastSessionID == "" {
+			return nil, status.Error(codes.PermissionDenied, "verified cast session required")
+		}
+		person := authority.Person{ID: actor, Organization: org, SessionID: holder.CastSessionID}
+		if err := s.AuthorizeSourceRead(ctx, person, src); err != nil {
+			return nil, err
+		}
 	}
 	return src, nil
 }

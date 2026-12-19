@@ -7,6 +7,7 @@ import (
 
 	"accounts/pkg/auth"
 	"accounts/pkg/business"
+	"accounts/pkg/datasource/operations"
 	gen "accounts/pkg/gen/saas/accounts/v1"
 
 	"connectrpc.com/connect"
@@ -35,6 +36,21 @@ func TestSourceOperationDelegatedRefusalAudited(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, requireSourceOperationScope(ctx, delegationOrg, borrowed, "invoke"))
 
+	t.Run("delegated and interactive observations", func(t *testing.T) {
+		audit := &sourceWireAudit{}
+		svc, err := business.NewService(&sourceWireStore{})
+		require.NoError(t, err)
+		svc.SetAuditEmitter(audit)
+		svc.AuditSourceOperation(ctx, delegationPerson, delegationOrg, borrowed, operations.Declaration{}, "delegated", "committed")
+		svc.AuditSourceOperation(t.Context(), delegationPerson, delegationOrg, borrowed, operations.Declaration{}, "direct", "committed")
+		require.Len(t, audit.events, 2)
+		for _, event := range audit.events {
+			require.NoError(t, business.ValidatePayload(event.EventType, event.Payload))
+		}
+		require.Equal(t, delegationPerson, audit.events[0].ActorID)
+		require.Equal(t, business.ModulePrincipalID("docstore"), audit.events[0].Payload["acting_principal_id"])
+		require.NotContains(t, audit.events[1].Payload, "acting_principal_id")
+	})
 	for _, method := range []string{"invoke", "lookup", "prune", "lookup-prune"} {
 		t.Run(method, func(t *testing.T) {
 			store := &sourceRefusalStore{sourceWireStore: &sourceWireStore{role: gen.OrgRole_ORG_ROLE_ADMIN,
@@ -64,13 +80,14 @@ func TestSourceOperationDelegatedRefusalAudited(t *testing.T) {
 			require.Zero(t, store.prunes)
 			require.Len(t, audit.events, 1, "one attributed refusal must reach the owner audit spine")
 			event := audit.events[0]
+			require.NoError(t, business.ValidatePayload(event.EventType, event.Payload))
 			require.Equal(t, business.EventDatasourceOperationInvoked, event.EventType)
 			require.Equal(t, delegationOrg, event.OrgID)
 			require.Equal(t, delegationPerson, event.ActorID)
 			require.Equal(t, "user", event.ActorType)
 			require.Equal(t, "datasource", event.Resource)
 			require.Equal(t, other, event.ResourceID)
-			require.Equal(t, map[string]any{"operation": "unknown", "effect": "UNKNOWN", "effect_id": "refused-effect", "outcome": "refused"}, event.Payload)
+			require.Equal(t, map[string]any{"operation": "unknown", "effect": "UNKNOWN", "effect_id": "refused-effect", "outcome": "refused", "acting_principal_id": business.ModulePrincipalID("docstore")}, event.Payload)
 		})
 	}
 }

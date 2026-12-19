@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,9 +19,7 @@ import (
 func TestAccountsDependencyUsesGeneratedClientOnly(t *testing.T) {
 	t.Parallel()
 
-	_, currentFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	codeDir := filepath.Dir(currentFile)
+	const codeDir = "."
 
 	goMod, err := os.ReadFile(filepath.Join(codeDir, "go.mod"))
 	require.NoError(t, err)

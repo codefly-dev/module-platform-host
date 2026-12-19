@@ -8,6 +8,7 @@ import {
 import { useTargetTitles } from "@/features/solution-installations/ui/target-name";
 import { Installation_Status } from "@/gen/host/installation/v1/installation_pb";
 import { Badge, Panel, Section, Spinner, Stack } from "@/shared/ui";
+import { SolutionApps } from "@/solutions/SolutionApps";
 
 export interface TeamInstallationRole {
 	installationId: string;
@@ -47,9 +48,11 @@ export function teamInstallationRoles(
 // the solution page listed as its editors.
 export function TeamInstallationAccess({
 	teamId,
+	teamName,
 	orgId,
 }: {
 	teamId: string;
+	teamName: string;
 	orgId: string;
 }) {
 	const installations = useAuthorityInstallations(orgId);
@@ -103,6 +106,20 @@ export function TeamInstallationAccess({
 					</Stack>
 				)}
 			</Panel>
+			{!installations.isError &&
+				[...(installations.data?.values() ?? [])]
+					.filter(
+						(installation) =>
+							installation.status === Installation_Status.ACTIVE &&
+							installation.principalId,
+					)
+					.map((installation) => (
+						<SolutionApps
+							key={installation.id}
+							installationId={installation.id}
+							surface={{ kind: "team", id: teamId, name: teamName }}
+						/>
+					))}
 		</Section>
 	);
 }

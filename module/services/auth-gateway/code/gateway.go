@@ -73,6 +73,7 @@ type Gateway struct {
 	// nil mints nothing, and a solution that declares an authority principal
 	// is then refused rather than handed the session.
 	personContexts *hopRole
+	solutionApps   bool
 }
 
 // NewGateway constructs a gateway with explicit route matching.
@@ -190,6 +191,12 @@ func (g *Gateway) readyHandler(w http.ResponseWriter, _ *http.Request) {
 // Unlisted paths are rejected with 404. Every request must match an explicit
 // entry in the route config.
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Reserve this entry even when disabled. It must never fall through to
+	// a published module, a catalog proxy or cross-origin preflight.
+	if r.URL.Path == solutionAppsPath || strings.HasPrefix(r.URL.Path, solutionAppsPath+"/") {
+		g.serveSolutionApps(w, r)
+		return
+	}
 	// This explicit frontend entry can reach only published person operations.
 	// Even a refusal is terminal; it must never enter internal dispatch below.
 	if r.URL.Path == browserModulePrefix || strings.HasPrefix(r.URL.Path, browserModulePrefix+"/") {
@@ -781,6 +788,7 @@ var untrustedAuthHeaders = []string{
 	"x-acting-as-user-id", "x-act", "x-scopes", "x-credential-kind", "x-mfa-satisfied",
 	"x-authentication-methods", "x-auth-time", "x-assurance-level", "x-mfa-verified-at",
 	"x-codefly-gateway-token", "x-codefly-internal-token", "x-codefly-public-origin",
+	appActorHeader,
 	"x-codefly-module-secret", "x-codefly-solution-secret", "x-codefly-solution-registration",
 	// The gateway's former assertion of which registered solution is minting a
 	// Work Context, and of its publisher. They select the runtime boundary

@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: host-contract
+  labels:
+    istio-injection: enabled
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: caller, namespace: host-contract}
+automountServiceAccountToken: false
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: {name: strict, namespace: host-contract}
+spec:
+  mtls: {mode: STRICT}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: caller-only, namespace: host-contract}
+spec:
+  selector: {matchLabels: {role: destination}}
+  action: ALLOW
+  rules:
+  - from:
+    - source: {serviceAccounts: ["host-contract/caller"]}
+    to:
+    - operation: {methods: ["POST"]}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: contract-control, namespace: host-contract}
+spec:
+  selector: {matchLabels: {role: destination}}
+  action: DENY
+  rules:
+  - to:
+    - operation: {methods: ["POST"], paths: ["/host.authority.v1.AuthorityService/Keys"]}
+    when:
+    - key: request.headers[x-contract-control]
+      values: ["deny"]

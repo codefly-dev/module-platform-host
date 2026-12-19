@@ -118,6 +118,8 @@ var authorities = map[string]Authority{
 	"authority_core_delegations":          {Scope: ScopeGlobal},
 	"authority_core_grant_epochs":         {Scope: ScopeGlobal},
 	"authority_core_installations":        {Scope: ScopeGlobal},
+	"authority_core_app_policies":         {Scope: ScopeGlobal},
+	"authority_core_app_grants":           {Scope: ScopeGlobal},
 	"authority_core_module_revisions":     {Scope: ScopeGlobal},
 	"authority_core_modules":              {Scope: ScopeGlobal},
 	"authority_core_approved_modules":     {Scope: ScopeGlobal},

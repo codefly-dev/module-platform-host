@@ -17,6 +17,14 @@ Released CLI v0.1.185 uses it to derive packages only on Connect. Discovery
 projects individual declaration schemas/effects/digests over this one binding.
 The caller never chooses a destination, HTTP header, credential or method.
 
+At startup Accounts registers the owner-aware `saas-datasource` audience
+with Authority. It reserves the name and principal against external delivery
+and withdrawal. The method policy requires `datasource.sources:read` for
+discovery and receipt lookup, and `datasource.sources:invoke` for invocation.
+The caller's installation supplies the binding and selected source IDs.
+Registration creates no datasource installation or grants. Accounts still
+checks the specific source and any additional read requirement at execution.
+
 `ListSourceOperations` reads the current declarations through the same Connect
 endpoint. Interactive readers retain the membership and source-boundary gates.
 A Work Context reader presents an idempotent `saas-datasource` capability with
@@ -34,7 +42,8 @@ optional `expected_declaration_digest`. A consumer admitting a frozen operation
 supplies its canonical `sha256:` declaration digest. A different live declaration
 is refused with `SOURCE_DECLARATION_CHANGED` before creating an attempt or
 calling the provider, including after waiting for receipt serialization.
-Omitting the precondition retains the existing current-declaration behavior.
+For ordinary HTTP operations, omitting the precondition selects the current
+declaration. The Host pins it for the duration of this invocation.
 The precondition is part of the SDK request fingerprint; adding, removing or
 changing it under an existing effect cannot replay a different request.
 Lookup still takes only the original effect ID and recovers retained evidence
@@ -65,8 +74,11 @@ whitespace is a different request. Use the same request when recovering.
 Interactive callers pass organization membership and the source-boundary role
 gate. Work Context callers present the existing delegated-audience exchange's
 `saas-datasource` capability with an explicit `datasource.sources` source scope.
-The `source` scope slot requires invoke/read and read-only lookup for the same
-IDs. The host checks current delegation/binding/revision, owner membership,
+Every invocation requires invoke. Every READ_ONLY invocation also requires
+read on the same source, including a POST declared as a lookup. Lookup
+requires read. Review invoke-only grants before upgrading. Verify the
+upstream operation has no side effects before declaring it read-only.
+HTTP reads recheck permission before dispatch and after a successful response. The host checks current delegation/binding/revision, owner membership,
 boundary permission and personal ownership. Invoke also fences the current
 declaration, including on replay. Source access is checked before the effect
 binding: a member without boundary access, or a different personal-source owner,
@@ -85,7 +97,7 @@ commits the host result. The receipt SQL adapter reserves pool capacity for that
 transaction while the SDK serialization hold has a connection.
 
 Before sending HTTP, the host commits an attempt marker containing only actor,
-source, operation, declaration digest and request digest. A committed receipt
+source, operation, declaration digest, request digest and disclosure flag. A committed receipt
 replays without a provider request. An effect with a different input is refused.
 The attempt marker survives process death, a lost mutation reply, a provider
 5xx, an invalid mutation output or failure to commit the local result. It never
@@ -93,15 +105,14 @@ expires automatically: a remote mutation cannot be rolled back with Postgres.
 Lookup reports unknown when that marker has no committed receipt and never
 contacts the provider. NotFound `source effect not found` means no attempt
 marker remains; a same-ID retry is safe. Once an attempt exists, Lookup returns its
-retained receipt even if the declaration was removed or replaced; if the output
+retained receipt with protected output hidden if the declaration changed or was removed. If the output
 expired or no receipt committed, it returns `unknown`. The actor still needs
 current source read authority. Removing a declaration never turns an attempted
-effect into NotFound. A read-only local commit failure returns Unavailable and
-allows the same request to retry.
+effect into NotFound. An ordinary HTTP read can retry the same request after a local commit failure.
 
 A trustworthy provider 4xx refusal clears the attempt and reports
 FailedPrecondition; 429 clears it and returns the same `DATASOURCE_RATE_LIMITED`
-ErrorInfo/RetryInfo shape as FetchDatasourceFiles. Read-only transient failures
+ErrorInfo/RetryInfo shape as FetchDatasourceFiles. Transient ordinary HTTP read failures
 can be retried. Unknown mutations use `SOURCE_OPERATION_OUTCOME_UNKNOWN`, a
 non-retryable FailedPrecondition; using the same effect again still cannot send
 another request. A new effect is a new authorized call, not recovery. Provider
@@ -255,9 +266,10 @@ Once the caller and tenant membership are verified, a source scope or delegation
 mismatch on Invoke, Prune, or either receipt Lookup emits one
 `saas.datasource.operation.invoked` refusal through the existing owner emitter.
 It retains the verified person, tenant, requested source and effect ID. Lookup
-gets its source from the actor-owned attempt in that tenant. Because the scope
-refusal precedes declaration admission, its operation is `unknown` and its
-effect is `UNKNOWN`; no declaration, provider credential or receipt is read.
+gets its source from the actor-owned attempt in that tenant. A refusal before declaration admission records `unknown` and `UNKNOWN`.
+For any read-only operation the additional read scope is checked after admission,
+so that refusal records the admitted name and `READ_ONLY`. Neither branch
+reads a provider credential or the receipt body.
 The original refusal code is preserved, with no dispatch or prune. The audit
 write has an independent five-second deadline, so client cancellation does not
 cancel it. Foreign-tenant requests and lookups that cannot resolve an actor-owned
@@ -452,3 +464,19 @@ is not release qualification. The CLI preserves scope
 slots in operation documents and resolves composition selections during
 preparation, checking that the called endpoint serves both Invoke and Lookup.
 A passing generation drift check alone does not qualify the delivery path.
+
+## Read-only receipt rollout
+
+Migration 91 adds a disclosure flag for read-only results.
+Pause callable traffic, migrate the store and upgrade all Accounts readers
+and writers before resuming. This affects existing HTTP sources too.
+New read-only attempts and retries of receipt-free legacy HTTP reads
+protect both output fields. After declaration replacement or removal,
+Lookup returns committed evidence with both fields set to `{}`. Existing
+committed legacy receipts and mutations retain their disclosure rules.
+A retained result cannot reflect independent changes at the provider.
+Revoke Host access when provider access changes.
+
+Once protected attempts exist, recover forward. Retention deletes receipt
+bodies but preserves the attempt markers, and rollback refuses to remove
+their disclosure policy. Never discard attempt markers to roll back.

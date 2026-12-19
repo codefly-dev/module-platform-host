@@ -598,7 +598,7 @@ executable inventory and this table in the same change.
 
 | Scope | Relations | Required database boundary |
 |---|---|---|
-| `global` | `audit_event_types`, `authority_core_access_grants`, `authority_core_access_revisions`, `authority_core_agent_tools`, `authority_core_approved_modules`, `authority_core_clients`, `authority_core_delegations`, `authority_core_grant_epochs`, `authority_core_group_answers`, `authority_core_group_baselines`, `authority_core_installations`, `authority_core_module_revisions`, `authority_core_modules`, `authority_core_owner_aware`, `authority_core_person_epochs`, `authority_core_replay`, `authority_core_role_grants`, `authority_core_role_views`, `authority_core_suspensions`, `authority_core_synthetic_identities`, `authority_core_tombstones`, `bootstrap_state`, `data_retention_policies`, `datasource_credential_budgets`, `email_templates`, `fixture_applications`, `hop_admission_keys`, `hop_admission_proofs`, `host_audit_event_types`, `identity_providers`, `module_envelopes`, `plan_entitlements`, `plans`, `platform_admins`, `solution_delivery_documents`, `solution_generation_history`, `solution_host_bindings`, `solution_registrations`, `solution_targets`, `work_context_signing_keys` | No RLS; exact grants |
+| `global` | `audit_event_types`, `authority_core_access_grants`, `authority_core_access_revisions`, `authority_core_agent_tools`, `authority_core_app_grants`, `authority_core_app_policies`, `authority_core_approved_modules`, `authority_core_clients`, `authority_core_delegations`, `authority_core_grant_epochs`, `authority_core_group_answers`, `authority_core_group_baselines`, `authority_core_installations`, `authority_core_module_revisions`, `authority_core_modules`, `authority_core_owner_aware`, `authority_core_person_epochs`, `authority_core_replay`, `authority_core_role_grants`, `authority_core_role_views`, `authority_core_suspensions`, `authority_core_synthetic_identities`, `authority_core_tombstones`, `bootstrap_state`, `data_retention_policies`, `datasource_credential_budgets`, `email_templates`, `fixture_applications`, `hop_admission_keys`, `hop_admission_proofs`, `host_audit_event_types`, `identity_providers`, `module_envelopes`, `plan_entitlements`, `plans`, `platform_admins`, `solution_delivery_documents`, `solution_generation_history`, `solution_host_bindings`, `solution_registrations`, `solution_targets`, `work_context_signing_keys` | No RLS; exact grants |
 | `tenant` | `actor_chain_journal`, `actor_chain_revocations`, `api_keys`, `approval_decisions`, `approval_requests`, `audit_event_idempotency`, `audit_events`, `codefly_effect_receipts`, `connector_credentials`, `dashboards`, `datasource_account_links`, `datasource_domains`, `datasource_group_bindings`, `datasource_oauth_consumed_states`, `datasource_object_manifests`, `datasource_operation_attempts`, `datasource_source_operations`, `datasource_sources`, `delegation_grants`, `domain_events`, `entitlement_overrides`, `executable_artifact_approvals`, `github_app_installations`, `github_app_setups`, `identity_provider_group_teams`, `installations`, `invitations`, `membership_integrity_findings`, `org_generic_settings`, `org_identity_providers`, `org_key_bindings`, `org_settings`, `organization_activations`, `organization_authorization_revisions`, `organization_members`, `organizations`, `principal_authorization_revisions`, `principals`, `record_shares`, `role_assignments`, `role_permissions`, `roles`, `scope_grants`, `scope_nodes`, `source_delegations`, `source_read_revisions`, `subscriptions`, `team_members`, `team_membership_quarantine`, `teams`, `usage_events`, `usage_totals`, `webhook_deliveries`, `webhook_subscriptions`, `work_context_replay` | Enabled and forced RLS with at least one policy |
 | `user` | `client_authorization_codes`, `gdpr_requests`, `mfa_backup_codes`, `mfa_devices`, `mfa_login_transactions`, `notifications`, `onboarding_progress`, `resource_follows`, `sessions`, `user_consent_events`, `user_consent_preferences`, `user_identities`, `users`, `webauthn_ceremonies`, `webauthn_credentials` | Enabled and forced RLS with at least one policy |
 | `pre_auth` | `waitlist_entries` | Enabled and forced RLS; fail-closed request policy, accessed only by the control-plane role |
@@ -1163,6 +1163,38 @@ because `installations.revision` is lifecycle-owned; any other change to the
 row is refused. The revision the core reads also adds the committed
 envelope revision, so an envelope write ends every capability decided under
 the ceiling it replaced.
+
+Migration 92 adds experimental solution app access. Use only disposable
+installations with every issuer built with `-tags hostedapps`. A binary
+without the adapter cannot enforce an existing policy. Uninstall protected
+installations before reverting to an older issuer.
+
+A deferred trigger rejects deletion of the last policy of an installation
+unless the same transaction revokes the installation. This keeps a missing
+row from accidentally reopening its ordinary page.
+
+Only `app_control_plane` reads and replaces the reviewed generation, digest,
+ordered actions and suspensions in `authority_core_app_policies`. The same
+role reads, inserts and deletes `authority_core_app_grants`. Each grant
+names one app, team and role within a policy. Composite foreign keys bind the
+policy to the installation and target, and the team and policy to the same
+organization. Neither table grants request traffic access. An empty grant
+list still leaves the installation protected.
+
+Authority checks the expected policy revision and advances the installation
+revision in one serializable transaction. Accounts accepts that revision
+once and retains it in `authority_core_installations.app_revision` across
+uninstall. Revocation deletes the policy and its grants even when a writer
+only changes installation status. Reinstalling under the same ID therefore
+requires a fresh policy at a later revision. The down migration refuses to
+remove the tables while any protected installation remains.
+
+Deleting a team advances both revisions on each affected installation
+before the team foreign key removes its grants. The trigger runs as
+`app_control_plane` with a fixed search path. It looks up grants by the
+indexed team and organization pair, so holding two roles still moves the
+installation once. Existing team and membership triggers invalidate the
+organization and person credentials.
 
 The hop's admission keys (migration 55) are pinned one per hop instance
 (`hop_admission_keys.instance`, migration 58), and each registration proof's

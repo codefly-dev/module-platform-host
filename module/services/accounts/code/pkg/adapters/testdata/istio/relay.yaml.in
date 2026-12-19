@@ -1,0 +1,38 @@
+# Each fresh listener gets a distinct route. An old connection must never
+# reach a new Host after restart. The relays copy bytes only.
+apiVersion: v1
+kind: Service
+metadata: {name: @NAME@}
+spec:
+  selector: {route: @NAME@}
+  ports: [{name: grpc, port: @PORT@, targetPort: @PORT@, appProtocol: grpc}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: @NAME@
+  labels: {role: destination, route: @NAME@}
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  containers:
+  - name: relay
+    image: alpine/socat:1.8.0.3
+    args: ["TCP4-LISTEN:@PORT@,reuseaddr,fork", "TCP4:host.docker.internal:@HOST_PORT@"]
+    ports: [{containerPort: @PORT@, name: grpc}]
+    securityContext: {allowPrivilegeEscalation: false, runAsUser: 10001, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: caller-@NAME@
+  labels: {role: caller}
+spec:
+  serviceAccountName: caller
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  containers:
+  - name: relay
+    image: alpine/socat:1.8.0.3
+    args: ["TCP4-LISTEN:@PORT@,bind=127.0.0.1,reuseaddr,fork", "TCP4:@NAME@.host-contract.svc.cluster.local:@PORT@"]
+    securityContext: {allowPrivilegeEscalation: false, runAsUser: 10001, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}

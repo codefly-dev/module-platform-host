@@ -9,6 +9,8 @@ import {
 	Spinner,
 	useLoadingPhase,
 } from "@/shared/ui";
+import { SolutionApps } from "./SolutionApps";
+import { SolutionPlacementGate } from "./SolutionOutlet";
 import {
 	useRegisteredSolutions,
 	useRegisteredSolutionsRead,
@@ -33,11 +35,13 @@ import {
  */
 export function SolutionLivePage({
 	id,
+	kind,
 	assetVersion,
 	denied,
 	children,
 }: {
 	id: string;
+	kind?: "module" | "solution";
 	assetVersion?: string;
 	denied?: ReactNode;
 	children: ReactNode;
@@ -105,6 +109,18 @@ export function SolutionLivePage({
 				<PageHeader title="Updating page" />
 				{loading.indicator && <Spinner label="Updating page" />}
 			</Page>
+		);
+	}
+	if (kind === "solution") {
+		return (
+			<SolutionPlacementGate key={id} id={id} noun="solution">
+				{(placement) => (
+					<SolutionApps
+						installationId={placement.installationId}
+						surface={{ kind: "viewer", ordinary: children }}
+					/>
+				)}
+			</SolutionPlacementGate>
 		);
 	}
 	return children;

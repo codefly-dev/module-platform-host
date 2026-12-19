@@ -7,9 +7,11 @@ import (
 	"strconv"
 	"time"
 
+	"accounts/pkg/auth"
 	"accounts/pkg/datasource/apisource"
 	"accounts/pkg/datasource/connector"
 	"accounts/pkg/datasource/operations"
+	gen "accounts/pkg/gen/saas/accounts/v1"
 
 	"github.com/codefly-dev/sdk-go/receipts"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -17,12 +19,13 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const SourceOperationMethod = "/saas.accounts.v1.DatasourceService/InvokeSourceOperation"
+const SourceOperationMethod = gen.DatasourceService_InvokeSourceOperation_FullMethodName
 
 // SourceOperationAttempt is durable before the outbound request. An attempt
 // with no committed SDK receipt means unknown, including after process death.
 // Neither request nor provider response is retained in this marker.
 type SourceOperationAttempt struct {
+	ProtectOutput                                                    bool
 	OrgID, EffectID, ActorID, SourceID, Operation, DeclarationDigest string
 	RequestDigest                                                    []byte
 }
@@ -88,6 +91,24 @@ func (s *Service) SourceOperationAuthority(ctx context.Context, holder SourceBou
 			if attempt == nil {
 				return operationRefused("SOURCE_EFFECT_BINDING_CHANGED")
 			}
+			// Lookup retains outcome evidence. Only an unchanged declaration
+			// permits disclosure of a protected receipt's result.
+			if attempt.ProtectOutput {
+				all, err := declarations.ListSourceOperations(ctx, org, source)
+				if err != nil {
+					return operationUnavailable()
+				}
+				for _, d := range all {
+					if d.Name == operation && d.Digest == attempt.DeclarationDigest && d.Effect == operations.ReadOnly {
+						checked, err := operations.Admit(d)
+						if err != nil {
+							return operationRefused("SOURCE_DECLARATION_INVALID")
+						}
+						declaration = checked
+						break
+					}
+				}
+			}
 			return nil
 		}
 		if src.Provider != DatasourceProviderAPI || src.API == nil {
@@ -115,6 +136,11 @@ func (s *Service) SourceOperationAuthority(ctx context.Context, holder SourceBou
 			return operationRefused("SOURCE_DECLARATION_INVALID")
 		}
 		declaration = checked
+		if declaration.Effect == operations.ReadOnly {
+			if _, err := s.sourceOperationAccess(ctx, holder, actor, org, source, "read"); err != nil {
+				return err
+			}
+		}
 		if expectedDigest != "" && expectedDigest != declaration.Digest {
 			return operationRefused("SOURCE_DECLARATION_CHANGED")
 		}
@@ -292,12 +318,22 @@ func (s *Service) InvokeSourceOperation(ctx context.Context, holder SourceBounda
 			if !bytes.Equal(prior.RequestDigest, effect.RequestDigest) {
 				return operationRefused("SOURCE_EFFECT_REUSED")
 			}
-			if declaration.Effect == operations.ReadOnly {
-				return nil // Recover the same read under its existing marker.
+			if prior.ActorID != actor || prior.SourceID != source || prior.Operation != operation || prior.DeclarationDigest != declaration.Digest {
+				return operationRefused("SOURCE_EFFECT_BINDING_CHANGED")
 			}
-			return operationUnknown()
+			if declaration.Effect != operations.ReadOnly {
+				return operationUnknown()
+			}
+			if prior.ProtectOutput {
+				return nil
+			}
+			// A receipt-free legacy read can be retried. Replace its marker
+			// atomically under the SDK hold so the new output is protected.
+			if err := attempts.DeleteSourceOperationAttempt(ctx, org, effect.ID); err != nil {
+				return operationUnavailable()
+			}
 		}
-		created, err = attempts.CreateSourceOperationAttempt(ctx, SourceOperationAttempt{OrgID: org, EffectID: effect.ID, ActorID: actor, SourceID: source, Operation: operation, DeclarationDigest: declaration.Digest, RequestDigest: effect.RequestDigest})
+		created, err = attempts.CreateSourceOperationAttempt(ctx, SourceOperationAttempt{ProtectOutput: declaration.Effect == operations.ReadOnly, OrgID: org, EffectID: effect.ID, ActorID: actor, SourceID: source, Operation: operation, DeclarationDigest: declaration.Digest, RequestDigest: effect.RequestDigest})
 		if err != nil {
 			return operationUnavailable()
 		}
@@ -313,7 +349,26 @@ func (s *Service) InvokeSourceOperation(ctx context.Context, holder SourceBounda
 	if s.newAPIOperationClient != nil {
 		client = s.newAPIOperationClient(cfg, credential)
 	}
+	check := func(ctx context.Context) error {
+		if recheck, ok := ctx.Value(sourceOperationRecheckKey{}).(func(context.Context) error); ok {
+			return recheck(ctx)
+		}
+		_, _, err := s.SourceOperationAuthority(ctx, holder, actor, org, source, operation, effect.ID, declaration.Digest, false)
+		return err
+	}
+
+	if declaration.Effect == operations.ReadOnly {
+		if err := check(ctx); err != nil {
+			return nil, err
+		}
+	}
 	result, callErr := client.Do(ctx, declaration.Method, target, body)
+	// Recheck before persisting a read that may have outlived its grant.
+	if callErr == nil && declaration.Effect == operations.ReadOnly {
+		if err := check(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if callErr != nil {
 		var failure *apisource.Failure
 		errors.As(callErr, &failure)
@@ -399,5 +454,9 @@ func SourceOperationAuditPayload(declaration operations.Declaration, effectID, o
 }
 
 func (s *Service) AuditSourceOperation(ctx context.Context, actor, org, source string, declaration operations.Declaration, effectID, outcome string) {
-	s.emit(ctx, actor, "user", EventDatasourceOperationInvoked, "datasource", source, org, SourceOperationAuditPayload(declaration, effectID, outcome))
+	payload := SourceOperationAuditPayload(declaration, effectID, outcome)
+	if acting, ok := auth.VerifiedActorFromContext(ctx); ok && acting.Subject != "" {
+		payload["acting_principal_id"] = acting.Subject
+	}
+	s.emit(ctx, actor, "user", EventDatasourceOperationInvoked, "datasource", source, org, payload)
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { OrganizationInstallation } from "@/gen/saas/accounts/v1/installations_pb";
+import { InstallationStatus } from "@/gen/saas/accounts/v1/installations_pb";
 import { useAuth } from "@/lib/auth";
 import { readOutcome } from "@/shared/lib/read-outcome";
 import {
@@ -17,6 +18,7 @@ import {
 	Spinner,
 	useLoadingPhase,
 } from "@/shared/ui";
+import { SolutionApps } from "@/solutions/SolutionApps";
 import { healthFacts } from "../model/access";
 import { hostRefusal, isModulePage } from "../model/installations";
 import {
@@ -237,6 +239,13 @@ function InstallationSetup({
 
 	return (
 		<div className="space-y-6">
+			{row.target?.kind === "solution" &&
+				row.installation?.status === InstallationStatus.ACTIVE && (
+					<SolutionApps
+						installationId={installationId}
+						surface={{ kind: "setup" }}
+					/>
+				)}
 			<SolutionSetupPanel
 				target={target}
 				conditions={conditions}

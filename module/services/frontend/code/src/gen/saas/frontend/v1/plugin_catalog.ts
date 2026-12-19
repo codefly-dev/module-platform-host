@@ -90,6 +90,7 @@ export const FRONTEND_ROUTES = [
   { path: "/settings/mfa", sourcePath: "src/app/(dashboard)/settings/mfa/page.tsx", match: "exact", access: "authenticated" },
   { path: "/settings/notifications", sourcePath: "src/app/(dashboard)/settings/notifications/page.tsx", match: "exact", access: "authenticated" },
   { path: "/settings/privacy", sourcePath: "src/app/(dashboard)/settings/privacy/page.tsx", match: "exact", access: "authenticated" },
+  { path: "/solution-apps/{installationId}", sourcePath: "src/app/(dashboard)/solution-apps/[installationId]/page.tsx", match: "parameter", access: "authenticated" },
   { path: "/waitlist", sourcePath: "src/app/(auth)/waitlist/page.tsx", match: "exact", access: "public" },
   { path: "/waitlist/verify", sourcePath: "src/app/(auth)/waitlist/verify/page.tsx", match: "exact", access: "public" },
 ] as const satisfies readonly FrontendRouteDefinition[];

@@ -134,18 +134,15 @@ function serve(installationsBody: JsonBodyType, catalogue: unknown[] = []) {
 		http.post(rpc("TeamService", "ListTeams"), () => HttpResponse.json(teams)),
 		// The authority offers nothing an administrator chooses unless a test
 		// says so: a module here is a supporting one.
-		http.post(
-			"/host.installation.v1.OfferService/ListOffers",
-			() => HttpResponse.json({ offers: [] }),
+		http.post("/host.installation.v1.OfferService/ListOffers", () =>
+			HttpResponse.json({ offers: [] }),
 		),
 		// The shared Setup UI's read; a test about it answers it itself.
-		http.post(
-			"/host.installation.v1.OfferService/ReviewOffer",
-			() =>
-				HttpResponse.json(
-					{ code: "not_found", message: '"suite" is not delivered here' },
-					{ status: 404 },
-				),
+		http.post("/host.installation.v1.OfferService/ReviewOffer", () =>
+			HttpResponse.json(
+				{ code: "not_found", message: '"suite" is not delivered here' },
+				{ status: 404 },
+			),
 		),
 		http.post(
 			rpc("InstallationService", "GrantInstallationToTeam"),
@@ -190,6 +187,14 @@ function render() {
 }
 
 beforeEach(() => {
+	server.use(
+		http.post("/api/solution-apps", () =>
+			HttpResponse.json(
+				{ error: "No app declaration." },
+				{ status: 404, headers: { "X-Codefly-App-Access": "ordinary/v1" } },
+			),
+		),
+	);
 	session.organizationId = "org-1";
 	session.isAuthenticated = true;
 	session.orgRole = "owner";
@@ -347,13 +352,10 @@ it("shows the solution's roles, what they grant and who holds them, from the aut
 	});
 	const asked: { procedure: string; body: unknown }[] = [];
 	const host = (procedure: string, answer: JsonBodyType) =>
-		http.post(
-			`/host.installation.v1.${procedure}`,
-			async ({ request }) => {
-				asked.push({ procedure, body: await request.json() });
-				return HttpResponse.json(answer);
-			},
-		);
+		http.post(`/host.installation.v1.${procedure}`, async ({ request }) => {
+			asked.push({ procedure, body: await request.json() });
+			return HttpResponse.json(answer);
+		});
 	server.use(
 		host("OfferService/ReviewOffer", {
 			target: "suite",
@@ -434,40 +436,37 @@ it("names a required module in the ceiling, explains roles that cover no operati
 		installations: [installation({ readiness: { ready: true, unmet: [] } })],
 	});
 	server.use(
-		http.post(
-			"/host.installation.v1.OfferService/ReviewOffer",
-			() =>
-				HttpResponse.json({
+		http.post("/host.installation.v1.OfferService/ReviewOffer", () =>
+			HttpResponse.json({
+				target: "suite",
+				approval: {
+					targetId: "suite",
+					generation: "3",
+					digest: "sha256:suite",
+				},
+				installation: {
+					id: "core-suite",
+					organizationId: "org-1",
 					target: "suite",
-					approval: {
-						targetId: "suite",
-						generation: "3",
-						digest: "sha256:suite",
+					status: "STATUS_ACTIVE",
+					revision: "2",
+					role: "none",
+				},
+				toolsComposed: false,
+				installationRole: "none",
+				ceiling: [],
+				edgeDependencies: [{ module: "records", presence: "required" }],
+				roles: [
+					{
+						name: "assistant",
+						scopes: [{ resourceKind: "suite.assistant", actions: ["use"] }],
+						capabilities: [],
 					},
-					installation: {
-						id: "core-suite",
-						organizationId: "org-1",
-						target: "suite",
-						status: "STATUS_ACTIVE",
-						revision: "2",
-						role: "none",
-					},
-					toolsComposed: false,
-					installationRole: "none",
-					ceiling: [],
-					edgeDependencies: [{ module: "records", presence: "required" }],
-					roles: [
-						{
-							name: "assistant",
-							scopes: [{ resourceKind: "suite.assistant", actions: ["use"] }],
-							capabilities: [],
-						},
-					],
-				}),
+				],
+			}),
 		),
-		http.post(
-			"/host.installation.v1.InstallationService/ListRoleGrants",
-			() => HttpResponse.json({ grants: [] }),
+		http.post("/host.installation.v1.InstallationService/ListRoleGrants", () =>
+			HttpResponse.json({ grants: [] }),
 		),
 	);
 	render();
@@ -670,27 +669,24 @@ it("says what an update asks and what can't be reached, and reviews the update f
 				approvedRoles: [{ name: "admin", reach: [collections(["read"])] }],
 			}),
 		),
-		http.post(
-			"/host.installation.v1.OfferService/ReviewOffer",
-			() =>
-				HttpResponse.json({
-					target: "suite",
-					installationRole: "none",
-					approval: { targetId: "suite", generation: "5", digest: "d" },
-					installation: {
-						id: SUITE_INSTALLATION,
-						status: "STATUS_ACTIVE",
-						upgradeAvailable: true,
-						unreached: [
-							"role user reaches nothing of model.profile:invoke through agent: no module agent reaches consumes it for a person",
-						],
-					},
-					roles: [{ name: "admin", reach: [collections(["read", "create"])] }],
-				}),
+		http.post("/host.installation.v1.OfferService/ReviewOffer", () =>
+			HttpResponse.json({
+				target: "suite",
+				installationRole: "none",
+				approval: { targetId: "suite", generation: "5", digest: "d" },
+				installation: {
+					id: SUITE_INSTALLATION,
+					status: "STATUS_ACTIVE",
+					upgradeAvailable: true,
+					unreached: [
+						"role user reaches nothing of model.profile:invoke through agent: no module agent reaches consumes it for a person",
+					],
+				},
+				roles: [{ name: "admin", reach: [collections(["read", "create"])] }],
+			}),
 		),
-		http.post(
-			"/host.installation.v1.InstallationService/ListRoleGrants",
-			() => HttpResponse.json({ grants: [] }),
+		http.post("/host.installation.v1.InstallationService/ListRoleGrants", () =>
+			HttpResponse.json({ grants: [] }),
 		),
 	);
 	render();
@@ -721,7 +717,9 @@ it("shows a refused installation read without retry or an empty claim", async ()
 	);
 	render();
 	expect(
-		await screen.findByText(/permission to see this installation|Couldn't load this installation/),
+		await screen.findByText(
+			/permission to see this installation|Couldn't load this installation/,
+		),
 	).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 	expect(
@@ -742,11 +740,48 @@ it("keeps recovery available after a temporary installation read failure", async
 	);
 	render();
 	expect(
-		await screen.findByText(/permission to see this installation|Couldn't load this installation/),
+		await screen.findByText(
+			/permission to see this installation|Couldn't load this installation/,
+		),
 	).toBeTruthy();
 	serve({ installations: [] });
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 	expect(
 		await screen.findByText("This organization has no such installation"),
 	).toBeTruthy();
+});
+
+it("offers a signed candidate for review only on its installation setup", async () => {
+	serve({ installations: [installation()] });
+	const reads: unknown[] = [];
+	server.use(
+		http.post("/api/solution-apps", async ({ request }) => {
+			reads.push(await request.json());
+			return HttpResponse.json({
+				installationId: SUITE_INSTALLATION,
+				target: "suite",
+				manager: true,
+				protected: false,
+				revision: 0,
+				digest: "",
+				availableDigest: "reviewed",
+				apps: [
+					{
+						name: "example",
+						title: "Example",
+						user: false,
+						admin: false,
+						suspended: false,
+						actions: [],
+					},
+				],
+				grants: [],
+			});
+		}),
+	);
+	render();
+	expect(await screen.findByText("reviewed")).toBeTruthy();
+	expect(reads).toEqual([
+		{ kind: "inspect", installationId: SUITE_INSTALLATION },
+	]);
 });

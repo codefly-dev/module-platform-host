@@ -55,6 +55,8 @@ var personMintEntryPoints = map[string]map[string]string{
 		"RecordHopRefusal": none,
 	},
 	"AuthorityService": {
+		// The core requires a personal session and rejects role views and casts.
+		"AppAccess": core, "ChangeAppAccess": core, "IssueForApp": core,
 		"Issue": core, "Check": core, "ListResources": core, "Delegate": core, "RevokeDelegation": core, "GetDelegation": core,
 		"AttachResource": core, "DetachResource": core, "AuthorizeTransfer": core,
 		// The kill switches: the core reads the caller through their

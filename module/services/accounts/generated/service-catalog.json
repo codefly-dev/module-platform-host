@@ -41,13 +41,16 @@
       "name": "AuthorityService",
       "full_name": "host.authority.v1.AuthorityService",
       "procedures": [
+        "/host.authority.v1.AuthorityService/AppAccess",
         "/host.authority.v1.AuthorityService/AttachResource",
         "/host.authority.v1.AuthorityService/AuthorizeTransfer",
+        "/host.authority.v1.AuthorityService/ChangeAppAccess",
         "/host.authority.v1.AuthorityService/Check",
         "/host.authority.v1.AuthorityService/Delegate",
         "/host.authority.v1.AuthorityService/DetachResource",
         "/host.authority.v1.AuthorityService/GetDelegation",
         "/host.authority.v1.AuthorityService/Issue",
+        "/host.authority.v1.AuthorityService/IssueForApp",
         "/host.authority.v1.AuthorityService/Keys",
         "/host.authority.v1.AuthorityService/ListResources",
         "/host.authority.v1.AuthorityService/ListSuspensions",
@@ -1135,6 +1138,49 @@
       }
     },
     {
+      "procedure": "/host.authority.v1.AuthorityService/AppAccess",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "AppAccess",
+      "input_type": "host.authority.v1.AppAccessRequest",
+      "output_type": "host.authority.v1.AppAccessResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [],
+          "emission": "AUDIT_EMISSION_NONE"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_OPTIONAL",
+        "rate_limit": "RATE_LIMIT_CLASS_STANDARD_READ",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Read the caller's app roles and reviewed installation through the module edge.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
       "procedure": "/host.authority.v1.AuthorityService/AttachResource",
       "service": "AuthorityService",
       "full_service": "host.authority.v1.AuthorityService",
@@ -1219,6 +1265,51 @@
       },
       "policy_tier": "public",
       "description": "Decide whether an existing resource may join an installed solution's principal, and record it.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.authority.v1.AuthorityService/ChangeAppAccess",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "ChangeAppAccess",
+      "input_type": "host.authority.v1.ChangeAppAccessRequest",
+      "output_type": "host.authority.v1.AppAccessResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.authority.app_access_changed"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Change one app policy under the caller's current administrative rights.",
       "owner": {
         "module": "host",
         "service": "accounts"
@@ -1457,6 +1548,51 @@
       },
       "policy_tier": "org_member",
       "description": "Issue a Work Context for one owner shape, one audience and the scopes asked for, bounded by what the owner holds.",
+      "owner": {
+        "module": "host",
+        "service": "accounts"
+      }
+    },
+    {
+      "procedure": "/host.authority.v1.AuthorityService/IssueForApp",
+      "service": "AuthorityService",
+      "full_service": "host.authority.v1.AuthorityService",
+      "method": "IssueForApp",
+      "input_type": "host.authority.v1.IssueForAppRequest",
+      "output_type": "host.authority.v1.IssueForAppResponse",
+      "client_streaming": false,
+      "server_streaming": false,
+      "deprecated": false,
+      "source_proto": "host/authority/v1/authority.proto",
+      "protocols": [
+        "PROTOCOL_GRPC",
+        "PROTOCOL_CONNECT"
+      ],
+      "http_bindings": [],
+      "policy": {
+        "exposure": "EXPOSURE_AUTHENTICATED",
+        "tenant": "TENANT_REQUIREMENT_NONE",
+        "permissions": [],
+        "scopes": [],
+        "resource_bindings": [],
+        "mfa": "MFA_REQUIREMENT_NONE",
+        "audit": {
+          "events": [
+            "saas.work_context.child_session_started"
+          ],
+          "emission": "AUDIT_EMISSION_SUCCESS"
+        },
+        "idempotency": "IDEMPOTENCY_REQUIREMENT_FORBIDDEN",
+        "rate_limit": "RATE_LIMIT_CLASS_SENSITIVE",
+        "request_sensitivity": "SENSITIVITY_CONFIDENTIAL",
+        "response_sensitivity": "SENSITIVITY_SECRET",
+        "platform_role": "PLATFORM_ROLE_REQUIREMENT_NONE",
+        "authentication_factor_attempt": false,
+        "conditions": [],
+        "impersonation": "IMPERSONATION_REQUIREMENT_FORBIDDEN"
+      },
+      "policy_tier": "auth",
+      "description": "Issue a single-use credential for one approved operation from an app.",
       "owner": {
         "module": "host",
         "service": "accounts"
