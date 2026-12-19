@@ -47,6 +47,7 @@ type appHandler struct {
 // The gateway alone consumes the run response. It contains a credential.
 func RegisterSolutionApps(s *business.Service) {
 	s.EnableSolutionApps()
+	// codefly:gateway-route-exempt Private gateway-to-Accounts exchange returns a credential.
 	RegisterHTTPRoute(solutionAppsPath, newAppHandler(s))
 }
 

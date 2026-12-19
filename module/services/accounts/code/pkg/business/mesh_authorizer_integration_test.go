@@ -8,6 +8,7 @@ import (
 
 	"accounts/pkg/adapters"
 
+	carrier "github.com/codefly-dev/sdk-go/workcontext"
 	corev3 "github.com/envoyproxy/go-control-plane/envoy/config/core/v3"
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
@@ -21,7 +22,7 @@ func TestMeshAuthorizerAdmission(t *testing.T) {
 	alias, org, token, listOnly, revoke := meshReader(t)
 	const host = "reports.example.test"
 	const decisionHeader = "x-accounts-decision-id"
-	authorizer := &adapters.MeshAuthorizer{Accounts: testService, Host: host, Audience: alias, Method: meshRead}
+	authorizer := &adapters.MeshAuthorizer{Accounts: testService, Host: host, Audience: alias, Methods: []string{meshRead}}
 	request := func() *authv3.CheckRequest {
 		return &authv3.CheckRequest{Attributes: &authv3.AttributeContext{
 			Request: &authv3.AttributeContext_Request{Http: &authv3.AttributeContext_HttpRequest{
@@ -41,6 +42,7 @@ func TestMeshAuthorizerAdmission(t *testing.T) {
 	}
 	deny(t, &authv3.CheckRequest{})
 	for name, change := range map[string]func(*authv3.AttributeContext_HttpRequest){
+		"two carriers":         func(r *authv3.AttributeContext_HttpRequest) { r.Headers[carrier.HeaderName] = token },
 		"other service":        func(r *authv3.AttributeContext_HttpRequest) { r.Host = "other.example.test" },
 		"other verb":           func(r *authv3.AttributeContext_HttpRequest) { r.Method = http.MethodGet },
 		"list without read":    func(r *authv3.AttributeContext_HttpRequest) { r.Headers["authorization"] = "Bearer " + listOnly },
@@ -59,7 +61,7 @@ func TestMeshAuthorizerAdmission(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int32(codes.OK), out.GetStatus().GetCode())
 	require.NotNil(t, out.GetOkResponse())
-	require.Contains(t, out.GetOkResponse().GetHeadersToRemove(), "authorization")
+	require.ElementsMatch(t, []string{"authorization", carrier.HeaderName}, out.GetOkResponse().GetHeadersToRemove())
 	headers := out.GetOkResponse().GetHeaders()
 	require.Len(t, headers, 1)
 	require.Equal(t, decisionHeader, headers[0].GetHeader().GetKey())

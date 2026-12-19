@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 
 	"accounts/pkg/business"
@@ -23,24 +24,32 @@ type MeshAuthorizer struct {
 	Accounts *business.Service
 	Host     string
 	Audience string
-	Method   string
+	Methods  []string
 }
 
-// Check admits only this exact RPC. The caller cannot select an alternative
+// Check admits only explicitly configured RPCs. The caller cannot select an alternative
 // audience or method through headers. No bearer reaches the untrusted handler.
 func (m *MeshAuthorizer) Check(ctx context.Context, req *authv3.CheckRequest) (*authv3.CheckResponse, error) {
 	r := req.GetAttributes().GetRequest().GetHttp()
 	denied := &authv3.DeniedHttpResponse{Status: &typev3.HttpStatus{Code: typev3.StatusCode_Forbidden}}
 	no := &authv3.CheckResponse{Status: &status.Status{Code: int32(codes.PermissionDenied)}, HttpResponse: &authv3.CheckResponse_DeniedResponse{DeniedResponse: denied}}
-	if m.Accounts == nil || m.Host == "" || m.Audience == "" || !strings.HasPrefix(m.Method, "/") ||
-		r.GetHost() != m.Host || r.GetMethod() != http.MethodPost || r.GetPath() != m.Method {
+	if m.Accounts == nil || m.Host == "" || m.Audience == "" || !strings.HasPrefix(r.GetPath(), "/") ||
+		r.GetHost() != m.Host || r.GetMethod() != http.MethodPost || !slices.Contains(m.Methods, r.GetPath()) {
 		return no, nil
 	}
-	token, ok := strings.CutPrefix(r.GetHeaders()["authorization"], "Bearer ")
+	// A caller cannot smuggle a second capability to the destination.
+	token, ok := r.GetHeaders()[workContextHeader]
+	if bearer, present := r.GetHeaders()["authorization"]; present {
+		if ok {
+			token, ok = "", false
+		} else {
+			token, ok = strings.CutPrefix(bearer, "Bearer ")
+		}
+	}
 	if !ok || strings.ContainsAny(token, " ,\r\n\t") {
 		token = ""
 	}
-	id, allow, err := m.Accounts.CheckMeshMethod(ctx, token, m.Audience, m.Method)
+	id, allow, err := m.Accounts.CheckMeshMethod(ctx, token, m.Audience, r.GetPath())
 	if err != nil {
 		return no, nil
 	}
@@ -53,6 +62,6 @@ func (m *MeshAuthorizer) Check(ctx context.Context, req *authv3.CheckRequest) (*
 	headers := []*corev3.HeaderValueOption{{Header: &corev3.HeaderValue{Key: "x-accounts-decision-id", Value: id},
 		AppendAction: corev3.HeaderValueOption_OVERWRITE_IF_EXISTS_OR_ADD}}
 	return &authv3.CheckResponse{DynamicMetadata: meta, Status: &status.Status{Code: int32(codes.OK)}, HttpResponse: &authv3.CheckResponse_OkResponse{
-		OkResponse: &authv3.OkHttpResponse{Headers: headers, HeadersToRemove: []string{"authorization"}},
+		OkResponse: &authv3.OkHttpResponse{Headers: headers, HeadersToRemove: []string{"authorization", workContextHeader}},
 	}}, nil
 }

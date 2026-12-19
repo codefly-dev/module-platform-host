@@ -15,6 +15,10 @@ import (
 	"time"
 
 	"accounts/pkg/adapters"
+	"accounts/pkg/business"
+	gen "accounts/pkg/gen/saas/accounts/v1"
+	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
+	carrier "github.com/codefly-dev/sdk-go/workcontext"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	"github.com/stretchr/testify/require"
@@ -50,10 +54,10 @@ func TestMeshLogRollover(t *testing.T) {
 	require.False(t, newMeshEvent(before, before+"\n01:02 reader other policy rejection", "reader", "reports", "policy rejection"))
 }
 
-// TestAccountsWaypoint requires an existing disposable ambient cluster and the
-// testdata/mesh fixture. Accounts and its PostgreSQL and Vault run locally.
-// Only this test listener is exported to the local container network.
-func TestAccountsWaypoint(t *testing.T) {
+const meshProofHost = "reports.mesh-proof.svc.cluster.local"
+
+func waypointFixture(t *testing.T, authorizer *adapters.MeshAuthorizer, headerName string) (func(string, ...string) string, func(string, string, string) string, func(time.Duration, func() bool), *grpc.Server) {
+	t.Helper()
 	contextName := os.Getenv("MESH_PROOF_CONTEXT")
 	require.True(t, strings.HasPrefix(contextName, "k3d-authz-"))
 	kube := func(input string, args ...string) string {
@@ -72,15 +76,12 @@ func TestAccountsWaypoint(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, net.ParseIP(api.Hostname()).IsLoopback())
 	require.Equal(t, contextName+"-server-0", kube("", "get", "nodes", "-o", "jsonpath={.items[*].metadata.name}"))
-	alias, org, token, listOnly, revoke := meshReader(t)
-	svc, audit := meshAuditService(t)
-	const host = "reports.mesh-proof.svc.cluster.local"
 	l, err := net.Listen("tcp4", "127.0.0.1:0")
 	require.NoError(t, err)
 	server := grpc.NewServer()
-	authv3.RegisterAuthorizationServer(server, &adapters.MeshAuthorizer{Accounts: svc, Host: host, Audience: alias, Method: meshRead})
+	authv3.RegisterAuthorizationServer(server, authorizer)
 	go server.Serve(l)
-	defer server.Stop()
+	t.Cleanup(server.Stop)
 	entry := fmt.Sprintf(`apiVersion: networking.istio.io/v1
 kind: ServiceEntry
 metadata: {name: accounts-check}
@@ -97,7 +98,7 @@ spec:
 		t.Helper()
 		var header string
 		if credential != "" {
-			header = "Authorization: Bearer " + credential + "\n"
+			header = headerName + credential + "\n"
 		}
 		// Never put credentials in argv, logs, or the Kubernetes exec URL.
 		return kube(header, "exec", "-i", "reader", "--", "sh", "-c", `curl -s --max-time 5 -X POST -H @- -H "x-accounts-decision-id: forged" -o /dev/null -w "%{http_code}" "$1" || test $? -ne 0`, "curl", "http://"+address+path)
@@ -112,22 +113,32 @@ spec:
 			time.Sleep(500 * time.Millisecond)
 		}
 	}
+	return kube, probe, waitFor, server
+}
+
+// TestAccountsWaypoint requires an existing disposable ambient cluster and the
+// testdata/mesh fixture. Accounts and its PostgreSQL and Vault run locally.
+// Only this test listener is exported to the local container network.
+func TestAccountsWaypoint(t *testing.T) {
+	alias, org, token, listOnly, revoke := meshReader(t)
+	svc, audit := meshAuditService(t)
+	kube, probe, waitFor, server := waypointFixture(t, &adapters.MeshAuthorizer{Accounts: svc, Host: meshProofHost, Audience: alias, Methods: []string{meshRead}}, "Authorization: Bearer ")
 	before := strings.Count(kube("", "logs", "reports"), "arrival=")
 	waitFor(45*time.Second, func() bool {
-		require.Equal(t, "403", probe(host, meshRead, ""))
+		require.Equal(t, "403", probe(meshProofHost, meshRead, ""))
 		return len(meshRecords(t, "", alias)) > 0
 	})
-	require.Equal(t, "403", probe(host, meshRead, "invalid"))
-	require.Equal(t, "403", probe(host, meshRead, token+",additional"))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, "invalid"))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, token+",additional"))
 	unsigned := meshRecords(t, "", alias)
 	// With valid membership and a valid token, an unavailable audit writer
 	// must prevent delivery. Restore just the writer and retry the same call.
 	audit.fail.Store(true)
-	require.Equal(t, "403", probe(host, meshRead, token))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, token))
 	require.Equal(t, int32(1), audit.blocked.Load())
 	require.Empty(t, meshRecords(t, org, alias))
 	audit.fail.Store(false)
-	require.Equal(t, "200", probe(host, meshRead, token))
+	require.Equal(t, "200", probe(meshProofHost, meshRead, token))
 	records := meshRecords(t, org, alias)
 	decision := func(rows map[string]string, outcome string) string {
 		t.Helper()
@@ -143,11 +154,11 @@ spec:
 	admitted := decision(records, "admitted")
 	// Same person, installation, audience and membership. Only the action
 	// carried by this valid capability differs.
-	require.Equal(t, "403", probe(host, meshRead, listOnly))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, listOnly))
 	records = meshRecords(t, org, alias)
 	delete(records, admitted)
 	limited := decision(records, "refused")
-	require.Equal(t, "403", probe(host, "/demo.Reports/Write", token))
+	require.Equal(t, "403", probe(meshProofHost, "/demo.Reports/Write", token))
 	ip := kube("", "get", "pod", "reports", "-o", "jsonpath={.status.podIP}")
 	direct := net.JoinHostPort(ip, "8080")
 	ztunnel := func() string {
@@ -159,7 +170,7 @@ spec:
 		return newMeshEvent(previous, ztunnel(), "policy rejection", "dst.hbone_addr="+direct+" ", `/ns/mesh-proof/sa/reader"`)
 	})
 	revoke()
-	require.Equal(t, "403", probe(host, meshRead, token))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, token))
 	records = meshRecords(t, "", alias)
 	for id := range unsigned {
 		delete(records, id)
@@ -170,7 +181,7 @@ spec:
 	}
 	initial := waypoint()
 	server.Stop()
-	require.Equal(t, "403", probe(host, meshRead, token))
+	require.Equal(t, "403", probe(meshProofHost, meshRead, token))
 	log := kube("", "logs", "reports")
 	require.Equal(t, before+1, strings.Count(log, "arrival="))
 	require.Contains(t, log, "arrival="+admitted+" token_present=no")
@@ -189,4 +200,81 @@ spec:
 			logged(refused, "status=403 detail=ext_authz_denied") && newMeshEvent(initial, access, "status=403 detail=ext_authz_error")
 	})
 	t.Log("audit outage blocked a valid call, one backend arrival after recovery, admission, scope refusal and post-removal refusal correlated to Accounts audit")
+}
+
+// The destination is an unconditional probe. Exercise the actual Host method
+// policy and SDK carrier without relying on any authorization in that probe.
+func TestDatasourceWaypoint(t *testing.T) {
+	org, _, _, issue, revoke := sourceOperationCaller(t)
+	const audience = business.SourceOperationAudience
+	const list = gen.DatasourceService_ListSourceOperations_FullMethodName
+	const lookup = gen.DatasourceService_LookupInvokeSourceOperation_FullMethodName
+	const invoke = business.SourceOperationMethod
+	core, err := testService.AuthorityCore()
+	require.NoError(t, err)
+	policy, err := core.Composed(testCtx, audience)
+	require.NoError(t, err)
+	methods := []string{list, lookup, invoke}
+	require.Len(t, policy.Methods, len(methods))
+	for _, method := range methods {
+		require.Contains(t, policy.Methods, method)
+	}
+	kube, probe, waitFor, _ := waypointFixture(t, &adapters.MeshAuthorizer{Accounts: testService, Host: meshProofHost, Audience: audience, Methods: methods}, carrier.HeaderName+": ")
+	records := func(org string) []business.AuditEntry {
+		rows, _, _, err := testService.QueryAuditLog(testCtx, business.AuditQuery{OrgID: org, PlatformEventsOnly: org == "", EventType: string(business.EventAuthorityMeshDecision), PayloadContains: map[string]any{"audience": audience}, PageSize: 50})
+		require.NoError(t, err)
+		return rows
+	}
+	before := strings.Count(kube("", "logs", "reports"), "arrival=")
+	initial := len(records(""))
+	waitFor(45*time.Second, func() bool {
+		require.Equal(t, "403", probe(meshProofHost, list, ""))
+		return len(records("")) > initial
+	})
+	full, err := issue(authority.IssueRequest{Binding: "source"})
+	require.NoError(t, err)
+	read, err := issue(authority.IssueRequest{Binding: "source", Operation: "lookup"})
+	require.NoError(t, err)
+	var arrivals []string
+	seen := map[string]bool{}
+	for _, row := range records("") {
+		seen[row.ResourceID] = true
+	}
+	check := func(path, credential, want string) {
+		t.Helper()
+		require.Equal(t, want, probe(meshProofHost, path, credential), path)
+		var fresh []business.AuditEntry
+		for _, row := range append(records(org), records("")...) {
+			if !seen[row.ResourceID] {
+				fresh = append(fresh, row)
+			}
+		}
+		require.Len(t, fresh, 1)
+		row := fresh[0]
+		seen[row.ResourceID] = true
+		require.Equal(t, path, row.Payload["method"])
+		require.Equal(t, row.ResourceID, row.Payload["decision_id"])
+		if want == "200" {
+			require.Equal(t, "admitted", row.Payload["outcome"])
+			require.Equal(t, org, row.OrgID)
+			arrivals = append(arrivals, row.ResourceID)
+		} else {
+			require.Equal(t, "refused", row.Payload["outcome"])
+		}
+	}
+	check(list, read.Token, "200")
+	check(lookup, read.Token, "200")
+	check(invoke, read.Token, "403")
+	check(invoke, full.Token, "200")
+	require.Equal(t, "403", probe(meshProofHost, business.ReconcileSourceMethod, full.Token))
+	revoke()
+	for _, method := range methods {
+		check(method, full.Token, "403")
+	}
+	log := kube("", "logs", "reports")
+	require.Equal(t, before+len(arrivals), strings.Count(log, "arrival="))
+	for _, id := range arrivals {
+		require.Contains(t, log, "arrival="+id+" token_present=no")
+	}
+	t.Log("all three datasource paths admitted, lookup-only invocation refused, all three refused after revocation")
 }

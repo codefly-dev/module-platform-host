@@ -9,7 +9,6 @@ namespace=saas-starter
 kube() { kubectl --context "$context" --namespace "$namespace" "$@"; }
 [[ $(kube config view --minify -o jsonpath='{.clusters[0].cluster.server}') =~ ^https://127\.0\.0\.1:[0-9]+$ ]]
 [[ $(kube get nodes -o jsonpath='{.items[*].metadata.name}') == "$context-server-0" ]]
-[[ $(kube get cm cm-accounts -o jsonpath='{.data.CODEFLY__FIXTURE}') == dev-admin ]]
 kube get peerauthentication accounts-conformance -o json |
   jq -e '.spec.mtls.mode == "STRICT" and .spec.selector == null' >/dev/null
 kube rollout status deploy/accounts --timeout=90s
@@ -28,6 +27,7 @@ cleanup() {
 }
 trap cleanup EXIT
 GOWORK=off GOOS=linux GOARCH="$arch" CGO_ENABLED=0 go test -c -tags deployedhost -o "$work/probe" .
+kube cp -c probe ../../fixtures/embedded/dev-admin.yaml conformance:/tmp/dev-admin.yaml
 kube cp -c probe "$work/probe" conformance:/tmp/probe
 kube cp -c probe ../../../../../contracts/api/accounts/connect/contract.binpb conformance:/tmp/contract.binpb
 keys=keys_name_one_Ed25519_key_and_an_issuer

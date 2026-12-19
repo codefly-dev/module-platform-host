@@ -185,6 +185,21 @@ export async function POST(request: Request): Promise<Response> {
 	assertGated(t, scan, "POST")
 }
 
+func TestScanRouteModuleReadsSlashInsideRegexpClass(t *testing.T) {
+	scan := scanRouteModule("route.ts", `
+import { isTrustedInternalCall } from "@/lib/internal-token";
+
+export async function POST(request: Request): Promise<Response> {
+	if (!/^[A-Za-z0-9._~+/-]+=*$/.test("sample") || !isTrustedInternalCall(request)) {
+		return new Response(null, { status: 401 });
+	}
+	return new Response(null, { status: 204 });
+}
+`)
+	assertNoProblems(t, scan)
+	assertGated(t, scan, "POST")
+}
+
 // The other direction of the same judgement: a slash after a value divides.
 // Treating it as a regular expression would blank forward to the next slash and
 // swallow whatever the handler does in between.

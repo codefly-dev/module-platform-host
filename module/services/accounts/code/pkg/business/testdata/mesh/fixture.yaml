@@ -91,7 +91,7 @@ spec:
         fastcgi_temp_path /tmp/fastcgi;
         uwsgi_temp_path /tmp/uwsgi;
         scgi_temp_path /tmp/scgi;
-        map $http_authorization $has_token { "" no; default yes; }
+        map "$http_authorization:$http_x_codefly_work_context" $has_token { ":" no; default yes; }
         log_format evidence 'arrival=$http_x_accounts_decision_id token_present=$has_token';
         access_log /dev/stdout evidence;
         server { listen 8080; return 200 ok; }

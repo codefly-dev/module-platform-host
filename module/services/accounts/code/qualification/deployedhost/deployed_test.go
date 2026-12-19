@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"accounts/pkg/auth/dev"
 	session "accounts/pkg/gen/host/session/v1"
 
 	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
@@ -45,6 +46,18 @@ func TestDeployedHost(t *testing.T) {
 	list, err := session.NewSessionServiceClient(conn).ListFixturePeople(ctx, &session.ListFixturePeopleRequest{})
 	if err != nil {
 		t.Fatal(err)
+	}
+	// Check the live allowlist before signing in or changing mesh policy.
+	expected, err := devvalidator.New("dev-admin.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokens := make([]string, 0, len(list.People))
+	for _, person := range list.People {
+		tokens = append(tokens, person.GetFixtureToken())
+	}
+	if !slices.Equal(tokens, expected.FixtureTokens()) {
+		t.Fatal("deployed fixture roster differs from dev-admin")
 	}
 	f := conformance.Fixture{Audience: "saas-datasource", ReadKind: "datasource.sources"}
 	for _, p := range list.People {

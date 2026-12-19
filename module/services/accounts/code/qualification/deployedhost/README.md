@@ -2,13 +2,13 @@
 
 ## TL;DR
 
-All 210 shared cases passed through Istio sidecars with Accounts running in a local test process. Seven cases also passed against the deployed Accounts image in k3d. A separate waypoint test verified that Istio enforces an Accounts decision before one route reaches a backend with no permission code. Keep existing hop protections until the deployed routes demonstrate equivalent behavior.
+All 210 shared cases passed through Istio sidecars with Accounts running in a local test process. Seven cases also passed against the deployed Accounts image in k3d. Separate waypoint tests exercise a reports RPC and the three datasource methods against an unconditional backend. Keep existing hop protections until the deployed routes demonstrate equivalent behavior.
 
 ## Choose the evidence
 
 | Question | Test | What to inspect |
 | --- | --- | --- |
-| Does Istio enforce an application permission independently of client and handler code? | [Ambient waypoint](../../pkg/business/testdata/mesh/README.md) | One Nginx arrival, no bearer, a matching decision ID, and 403 after team removal. A failed audit write also blocks a valid request. |
+| Does Istio enforce an application permission independently of client and handler code? | [Ambient waypoint](../../pkg/business/testdata/mesh/README.md) | One reports arrival and three datasource arrivals, each without credentials and with a matching decision ID. Revocation must stop subsequent calls. A failed audit write also blocks a valid request. |
 | Does the complete Host contract work over Istio? | [Shared tests through sidecars](#shared-tests-through-sidecars) | A fresh allow and named policy denial at every new listener, then an unfiltered pass with all seven profiles. |
 | Does the deployed Accounts image answer through Istio? | [In-cluster probe](#deployed-accounts) | Seven shared cases, a deliberate Keys denial by the inbound proxy, then seven passes again. |
 
@@ -47,7 +47,7 @@ waypoint job at a time because it owns the external authorization endpoint.
 
 | Make target | Scope |
 | --- | --- |
-| `test-host-mesh-waypoint` | Waypoint, admission, audit correlation, failed audit writes and log rollover |
+| `test-host-mesh-waypoint` | Reports and datasource admission, audit correlation, failed audit writes and log rollover |
 | `test-host-mesh-regressions` | Mint transaction counts, isolated read binding and tool visibility |
 | `test-host-mesh-mint` | Check transaction counts as the composition grows |
 | `test-host-mesh-binding` | Read binding without an earlier grant test |
@@ -98,7 +98,9 @@ PostgreSQL migrations completed. The separate object storage service lacked
 S3 credentials and was unhealthy. These cases need no object storage,
 frontend or auth gateway.
 
-The [probe](deployed_test.go) discovers two fixture identities and passes
+The [probe](deployed_test.go) checks the complete published sign-in roster
+against the embedded dev-admin fixture before any sign-in or policy change.
+It selects two fixture identities and passes
 the exported Connect descriptor set and a gRPC connection to the shared
 `conformance.Run`. There is no client permission evaluator. The
 [runner](run.sh) checks for each named pass, including after policy removal.

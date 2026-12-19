@@ -58,7 +58,8 @@ func TestHostSourceOperationPolicy(t *testing.T) {
 }
 
 // Only the caller is installed. The target policy must come from Accounts boot.
-func TestHostSourceOperationPolicyBinding(t *testing.T) {
+func sourceOperationCaller(t *testing.T) (orgID, sourceID, principalID string, mint func(authority.IssueRequest) (authority.Issued, error), revoke func()) {
+	t.Helper()
 	clearData(t)
 	withAuthorityCore(t)
 	core, err := testService.AuthorityCore()
@@ -105,6 +106,17 @@ func TestHostSourceOperationPolicyBinding(t *testing.T) {
 	issue := func(req authority.IssueRequest) (authority.Issued, error) {
 		return core.IssueChild(testCtx, parent.Token, actor, req)
 	}
+	return org, source, inst.PrincipalID, issue, func() {
+		require.NoError(t, testStore.AuthorityCore().Write(testCtx, func(tx authority.Tx) error { return tx.DeleteRoleGrant(grant) }))
+	}
+}
+
+func TestHostSourceOperationPolicyBinding(t *testing.T) {
+	_, source, principal, issue, revoke := sourceOperationCaller(t)
+	const kind = business.SourceOperationResourceKind
+	const target = business.SourceOperationAudience
+	core, err := testService.AuthorityCore()
+	require.NoError(t, err)
 	check := func(child authority.Issued, method string) error {
 		_, _, _, err := core.CheckMethod(testCtx, child.Token, target, method, false)
 		return err
@@ -124,12 +136,12 @@ func TestHostSourceOperationPolicyBinding(t *testing.T) {
 		require.NotEmpty(t, chain)
 		granted := chain[len(chain)-1].GetGrantedScopes()
 		require.Len(t, granted, 1)
-		require.Equal(t, inst.PrincipalID, granted[0].GetResourceOwnerId())
+		require.Equal(t, principal, granted[0].GetResourceOwnerId())
 		require.Equal(t, []string{source}, granted[0].GetResourceIds())
 	}
-	_, err = issue(authority.IssueRequest{Binding: "source", Scopes: authority.Scopes{{ResourceKind: kind, ResourceOwnerId: inst.PrincipalID, Actions: []string{"read"}, ResourceIds: []string{business.NewIDString()}}}})
+	_, err = issue(authority.IssueRequest{Binding: "source", Scopes: authority.Scopes{{ResourceKind: kind, ResourceOwnerId: principal, Actions: []string{"read"}, ResourceIds: []string{business.NewIDString()}}}})
 	require.Error(t, err)
-	require.NoError(t, testStore.AuthorityCore().Write(testCtx, func(tx authority.Tx) error { return tx.DeleteRoleGrant(grant) }))
+	revoke()
 	require.Error(t, check(child, business.SourceOperationMethod))
 	require.Error(t, check(read, gen.DatasourceService_LookupInvokeSourceOperation_FullMethodName))
 }

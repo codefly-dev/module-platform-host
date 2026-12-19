@@ -13,7 +13,7 @@ case "$1" in
   waypoint)
     pkg=business
     tag=meshproof
-    cases=(TestMeshLogRollover TestAccountsWaypoint TestMeshAuthorizerAdmission TestMeshDecisionAudit TestMeshDecisionRequiresAudit)
+    cases=(TestMeshLogRollover TestAccountsWaypoint TestDatasourceWaypoint TestMeshAuthorizerAdmission TestMeshDecisionAudit TestMeshDecisionRequiresAudit)
     ;;
   regressions) cases=("$mint" "$binding" "$offer") ;;
   grants) cases=("$grants" "$binding") ;;
