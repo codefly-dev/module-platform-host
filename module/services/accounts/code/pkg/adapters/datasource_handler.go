@@ -51,7 +51,9 @@ func sourceCaller(ctx context.Context, actorID, orgID string) (business.SourceBo
 		identity, _ := accountsauth.VerifiedRequestIdentity(ctx)
 		person.SessionID = identity.SessionID.String()
 	}
-	return business.SourceHolderFor(actorID, view.Team), person, nil
+	holder := business.SourceHolderFor(actorID, view.Team)
+	holder.CastSessionID = person.SessionID
+	return holder, person, nil
 }
 
 // authorizeSourceWrite decides a change to source id of orgID: a member of the

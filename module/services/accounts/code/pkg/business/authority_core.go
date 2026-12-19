@@ -297,7 +297,14 @@ func (s *Service) newAuthorityCore(ctx context.Context, issuer, keyID string, ke
 		source := unattendedSource{store: records}
 		cfg.SyntheticIdentities, cfg.AgentTools = source, source
 	}
-	return authority.New(coreStore, cfg)
+	core, err := authority.New(coreStore, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := core.ApplyModule(ctx, sourceOperationPolicy()); err != nil {
+		return nil, fmt.Errorf("register host datasource policy: %w", err)
+	}
+	return core, nil
 }
 
 // journalAuthorityAndAccess is the core's journal: this host's audit record

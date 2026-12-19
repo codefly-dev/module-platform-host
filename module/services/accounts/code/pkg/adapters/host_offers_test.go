@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
@@ -42,6 +43,13 @@ func preparedTool(t *testing.T, endpoint, method, tool string, effect runnablev1
 	}
 	if tool != "" {
 		p.Policy.Tool = &runnablev1.ToolExposure{Name: tool, Description: "A proposals tool.", Effect: effect}
+	}
+	// Core v0.20.5 publishes every runnable. On the newer wire, exposure
+	// metadata alone grants no publication. Set the owner's explicit choice
+	// before encoding, including for published tools using a default name.
+	msg := p.ProtoReflect()
+	if field := msg.Descriptor().Fields().ByName("tool_published"); field != nil {
+		msg.Set(field, protoreflect.ValueOfBool(true))
 	}
 	raw, err := runnable.EncodePrepared(p)
 	require.NoError(t, err)
@@ -86,6 +94,16 @@ func TestAReviewedOfferShowsEachRolesOperationsAndTools(t *testing.T) {
 		"PROPOSALS__API_ALT_GRPC_READ":      preparedTool(t, "grpc", offerRead, "read_item", runnablev1.ToolExposure_EFFECT_READ_ONLY, "read"),
 		"PROPOSALS__API_CONNECT_WRITE":      preparedTool(t, "connect", offerWrite, "write_item", runnablev1.ToolExposure_EFFECT_MUTATION, "write"),
 	}
+	// On a publication-aware wire the same read scopes and explicit
+	// metadata must still leave an unpublished operation invisible.
+	private := preparedTool(t, "connect", offerRead, "workflow_only", runnablev1.ToolExposure_EFFECT_READ_ONLY, "read")
+	if field := private.ProtoReflect().Descriptor().Fields().ByName("tool_published"); field != nil {
+		private.ProtoReflect().Clear(field)
+		encoded, err := runnable.EncodePrepared(private)
+		require.NoError(t, err)
+		bindings["PROPOSALS__API_CONNECT_PRIVATE"], err = runnable.DecodePrepared(encoded)
+		require.NoError(t, err)
+	}
 	approval := domain.ConsentApproval{TargetID: "proposals", Generation: 3, Digest: "sha256:offer"}
 	review, err := reviewedOffer(proposalsOffer(approval), bindings)
 	require.NoError(t, err)
@@ -115,6 +133,7 @@ func TestAReviewedOfferShowsEachRolesOperationsAndTools(t *testing.T) {
 	}, tools["user"], "the user sees explicit and default tools, never Write, private lookup, or an any-caller operation")
 	require.Equal(t, toolInfo{offerWrite, "PROPOSALS__API_CONNECT_WRITE", true}, tools["admin"]["write_item"])
 	require.NotContains(t, tools["admin"], "private_lookup")
+	require.NotContains(t, tools["admin"], "workflow_only")
 
 	require.Len(t, review.GetCeiling(), 1)
 	require.Equal(t, "documents", review.GetCeiling()[0].GetModule())

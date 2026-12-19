@@ -1,0 +1,115 @@
+# Disposable, single-server ambient k3d test only. No production identities.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mesh-proof
+  labels: {istio.io/dataplane-mode: ambient}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: admission
+  namespace: mesh-proof
+  labels: {istio.io/waypoint-for: service}
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+  - {name: mesh, port: 15008, protocol: HBONE}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: {name: strict, namespace: mesh-proof}
+spec:
+  mtls: {mode: STRICT}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: only-waypoint, namespace: mesh-proof}
+spec:
+  selector:
+    matchLabels: {app: reports}
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals: [cluster.local/ns/mesh-proof/sa/admission]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: check-every-request, namespace: mesh-proof}
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: admission}
+  action: CUSTOM
+  provider: {name: accounts-check}
+  rules: [{}]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: only-reader, namespace: mesh-proof}
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: admission}
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals: [cluster.local/ns/mesh-proof/sa/reader]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reports
+  namespace: mesh-proof
+  labels: {istio.io/use-waypoint: admission}
+spec:
+  selector: {app: reports}
+  ports:
+  - {name: http, port: 80, targetPort: 8080, appProtocol: http}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reports
+  namespace: mesh-proof
+  labels: {app: reports}
+spec:
+  automountServiceAccountToken: false
+  containers:
+  - name: reports
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    ports: [{containerPort: 8080}]
+    command: [sh, -ec]
+    args:
+    - |
+      cat >/tmp/nginx.conf <<'NGINX'
+      pid /tmp/nginx.pid;
+      events {}
+      http {
+        client_body_temp_path /tmp/body;
+        proxy_temp_path /tmp/proxy;
+        fastcgi_temp_path /tmp/fastcgi;
+        uwsgi_temp_path /tmp/uwsgi;
+        scgi_temp_path /tmp/scgi;
+        map $http_authorization $has_token { "" no; default yes; }
+        log_format evidence 'arrival=$http_x_accounts_decision_id token_present=$has_token';
+        access_log /dev/stdout evidence;
+        server { listen 8080; return 200 ok; }
+      }
+      NGINX
+      exec nginx -g 'daemon off;' -c /tmp/nginx.conf
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: reader, namespace: mesh-proof}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: reader, namespace: mesh-proof}
+spec:
+  serviceAccountName: reader
+  automountServiceAccountToken: false
+  containers:
+  - name: curl
+    image: curlimages/curl:8.17.0
+    command: [sleep, "3600"]

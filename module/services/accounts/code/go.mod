@@ -23,6 +23,7 @@ require (
 	github.com/codefly-dev/service-postgres/libs/go v0.0.165
 	github.com/codefly-dev/service-redis/cache v0.3.0
 	github.com/codefly-dev/service-warehouse v0.0.4
+	github.com/envoyproxy/go-control-plane/envoy v1.39.1-0.20260819172001-e6e3fd93e4be
 	github.com/go-webauthn/webauthn v0.18.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
@@ -77,6 +78,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
+	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
 	github.com/codefly-dev/authority/libraries/hop/go v0.6.0 // indirect
 	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 // indirect
 	github.com/codefly-dev/gortk v0.2.0 // indirect
@@ -86,6 +88,7 @@ require (
 	github.com/distribution/reference v0.6.0 // indirect
 	github.com/docker/go-connections v0.8.2 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
+	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect

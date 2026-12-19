@@ -1,0 +1,35 @@
+# Only for a disposable local Host namespace with Istio injection enabled.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: conformance
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: conformance
+spec:
+  serviceAccountName: conformance
+  automountServiceAccountToken: false
+  enableServiceLinks: true
+  activeDeadlineSeconds: 1800
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: busybox:1.37.0
+      command: ["sleep", "1800"]
+      workingDir: /tmp
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: work
+          mountPath: /tmp
+  volumes:
+    - name: work
+      emptyDir: {}

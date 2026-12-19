@@ -18,12 +18,12 @@ services:
         kind: protobuf
         package: saas.accounts.v1
         path: contracts/api/accounts/authority/contract.binpb
-        digest: sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35
+        digest: sha256:d6db05c4053f2921e47e222e39dd185f86d4d7dbc57386c658b383f58d68fb95
       - endpoint: connect
         kind: protobuf
         package: ""
         path: contracts/api/accounts/connect/contract.binpb
-        digest: sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35
+        digest: sha256:d6db05c4053f2921e47e222e39dd185f86d4d7dbc57386c658b383f58d68fb95
   - name: auth-gateway
     endpoints: [grpc, rest]
     api-contracts:

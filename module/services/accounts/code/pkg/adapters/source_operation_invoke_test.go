@@ -195,7 +195,7 @@ func testSourceOperationReplayAndCurrentAuthority(t *testing.T, fenced bool) {
 	audit := &sourceWireAudit{}
 	svc.SetAuditEmitter(audit)
 	ctx := stampVerifiedIdentity(t.Context(), actor, org, auth.Assurance{})
-	expected, err := sourceOperationResponse(&business.SourceOperationResult{Output: []byte(`{}`), EffectID: request.EffectId, CommittedAt: time.Now(), ProviderStatus: 200})
+	expected, err := sourceOperationResponse(&business.SourceOperationResult{Output: []byte(`{"items":[{"n":"2"}]}`), EffectID: request.EffectId, CommittedAt: time.Now(), ProviderStatus: 200})
 	require.NoError(t, err)
 	effectCtx := receipts.WithEffect(ctx, receipts.Effect{ID: request.EffectId, Tenant: org, Method: business.SourceOperationMethod, RequestDigest: digest})
 	require.NoError(t, receipts.Record(effectCtx, receiptStore, sourceWireTx{}, expected))
@@ -233,6 +233,40 @@ func testSourceOperationReplayAndCurrentAuthority(t *testing.T, fenced bool) {
 	lookup, err := handler.LookupInvokeSourceOperation(ctx, connect.NewRequest(&gen.LookupInvokeSourceOperationRequest{EffectId: request.EffectId}))
 	require.NoError(t, err)
 	require.True(t, proto.Equal(expected, lookup.Msg))
+	t.Run("protected evidence after withdrawal", func(t *testing.T) {
+		original := *store.attempt
+		defer func() { *store.attempt = original; store.declaration = declaration; store.allowed = true }()
+		store.attempt.ProtectOutput = true
+		var reads []operations.Declaration
+		for _, method := range []string{"GET", "POST"} {
+			d := connectortest.OperationDeclaration()
+			d.Method = method
+			read, err := operations.Admit(d)
+			require.NoError(t, err)
+			reads = append(reads, read)
+		}
+		get := func() (*connect.Response[gen.InvokeSourceOperationResponse], error) {
+			return handler.LookupInvokeSourceOperation(ctx, connect.NewRequest(&gen.LookupInvokeSourceOperationRequest{EffectId: request.EffectId}))
+		}
+		for _, read := range reads {
+			store.attempt.DeclarationDigest = read.Digest
+			store.declaration = read
+			visible, err := get()
+			require.NoError(t, err)
+			require.True(t, proto.Equal(expected, visible.Msg))
+			for _, d := range []operations.Declaration{declaration, {}} {
+				store.declaration = d
+				saved, err := get()
+				require.NoError(t, err)
+				require.Equal(t, "committed", saved.Msg.Receipt.Status)
+				require.Equal(t, "{}", saved.Msg.OutputJson)
+				require.Equal(t, "{}", saved.Msg.Receipt.OutputJson)
+			}
+		}
+		store.allowed = false
+		_, err := get()
+		require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+	})
 	t.Run("removed declaration retains mutation receipt", func(t *testing.T) {
 		store.declaration = operations.Declaration{}
 		defer func() { store.declaration = declaration }()
@@ -331,6 +365,13 @@ func TestSourceOperationDeclarationPreconditionBeforeDispatch(t *testing.T) {
 			_, err = (&datasourceConnectHandler{svc: svc}).InvokeSourceOperation(ctx, connect.NewRequest(request))
 			require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 			require.Nil(t, store.attempt, "a stale declaration must not create a provider attempt")
+			if duringWait {
+				store.declaration = declaration
+				request.ExpectedDeclarationDigest = nil
+				_, err = (&datasourceConnectHandler{svc: svc}).InvokeSourceOperation(ctx, connect.NewRequest(request))
+				require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err), "changing the checked effect during serialization requires a new call")
+				require.Nil(t, store.attempt)
+			}
 		})
 	}
 }

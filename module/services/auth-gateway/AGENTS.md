@@ -179,6 +179,48 @@ mint RPC, a signing entrypoint or an owner kind appears that the table does not
 name. On this side, `TestModuleRoute_TheBearerLessArmAdmitsOnlyWhatTheIssuerAdmits`
 pins every refusal to 401 before anything else is read.
 
+## Solution apps in a disposable native run
+
+The open proposal is a local experiment. Only `CODEFLY_HOST_SOLUTION_APPS=1`
+opts in. The gateway refuses this setting outside native local development.
+Use a compatible Accounts build with the same setting and a configured hop.
+Keep every serving instance compatible for the lifetime of a protected
+installation. Disabling the setting or downgrading a component while such
+installations exist can reopen old paths. Suspend access or dispose of the
+installation instead. There is no production rollout or fleet negotiation.
+
+The frontend checks the browser origin. Its same-origin `/api/solution-apps`
+handler sends a JSON POST to `/_solution-apps` with the internal token and
+person's bearer. The gateway checks both, applies the ordinary person and
+organization budgets, and posts the selection to Accounts at the resolved
+private REST route `/internal/solution-apps`. Only the bearer and gateway's
+workload proof in `X-Codefly-App-Actor` travel with that JSON. Accounts owns
+live identity, signed projection eligibility, manager and team grants,
+revision checks, audit and single-use tickets. Only a manager may activate,
+grant, revoke or resume. App admins can suspend. Reading needs a user grant.
+
+`run` requires the private `team-grants/v1` answer. The gateway compares its
+selection with the request and signed `solution-app:v1` task, verifies the
+session, tenant, installation, binding and scopes, and resolves a single
+published Connect Get or List. It builds either an empty object or the
+authenticated organization input. The existing hop checks the method with
+Authority and signs the admission. The browser receives only the successful
+JSON object. Requests are limited to 16 KiB and replies to 1 MiB. Streaming,
+redirects, credentials, routing details and URLs are refused. The result
+checks cannot sandbox a hostile module or same-origin remote.
+
+Public bundles and discovery use the anonymous surface with no credentials,
+even when another tenant protects the same solution. Their IP budget applies.
+For a named browser page, solution backend, MCP and its
+resource-confined mint, only a fresh `check-legacy` answer with
+`protected: false` permits the old path. Accounts may apply the veto across
+tenants when a credential cannot establish one. Calls without a page,
+workload exchanges and the separate hop listener still require issuer-side
+enforcement. A legacy check is a separate request and cannot serialize
+activation with work already admitted. The gateway tests use a private
+Accounts double and a real signed hop. They do not qualify the composed host,
+persistence, live policy changes or mixed versions.
+
 ## What a runtime-registered upstream receives, and what it does not
 
 A solution receives a credential addressed to it alone, and never the

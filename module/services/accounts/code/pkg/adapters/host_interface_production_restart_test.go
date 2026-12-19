@@ -45,6 +45,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -58,8 +59,6 @@ import (
 	conformance "github.com/codefly-dev/authority/libraries/conformance/go"
 	delivery "github.com/codefly-dev/authority/libraries/delivery/go"
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
-	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
-	"github.com/codefly-dev/core/network"
 	"github.com/codefly-dev/core/sdk"
 	"github.com/codefly-dev/core/workcontext"
 	codefly "github.com/codefly-dev/sdk-go"
@@ -399,12 +398,13 @@ func (h *restartableHost) serve(t *testing.T) *restartProcess {
 	port, closeListener := listenConnect(t, h.ctx, grpcServer)
 	p.port = port
 	p.closers = append(p.closers, closeListener)
-	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
-	require.NoError(t, err)
-	p.conn = conn
+	// The helper process serves only. Its parent dials the published port.
+	if os.Getenv(replicaProcessEnv) != "" {
+		return p
+	}
+	p.conn, p.closeConn = dialHostFixture(t, port)
 	// The connection is the client's side, and is closed with the start
 	// unless a case keeps it to ask a stopped start (stopFirst).
-	p.closeConn = func() { _ = conn.Close() }
 	p.closers = append(p.closers, func() { p.closeConn() })
 	return p
 }

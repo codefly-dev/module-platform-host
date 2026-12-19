@@ -588,11 +588,7 @@ function placementOf(body: Record<string, unknown>): SolutionPlacement {
 	};
 }
 
-export function SolutionOutlet({
-	remote,
-	pageProps,
-	authoring,
-}: {
+type OutletProps = {
 	remote: SolutionRemote;
 	// The server route supplies everything except the client-only capabilities:
 	// the token getters and the dashboard-authoring handle, all injected here so
@@ -605,21 +601,28 @@ export function SolutionOutlet({
 		| "dashboardAuthoring"
 	>;
 	authoring: DashboardAuthoring;
+};
+
+type ResolvedPlacement = SolutionPlacement & { installationId: string };
+const Placement = React.createContext<{
+	id: string;
+	placement: ResolvedPlacement;
+} | null>(null);
+
+// Resolve once, before any legacy workspace, dashboard or remote can mount.
+// A nested ordinary outlet consumes exactly the placement we inspected.
+export function SolutionPlacementGate({
+	id,
+	noun,
+	children,
+}: {
+	id: string;
+	noun: string;
+	children: (placement: ResolvedPlacement) => ReactNode;
 }) {
 	const inBrowser = useInBrowser();
-	const noun = pageNoun(remote.kind);
-	// Resolved once per mounted remote, not on every render. A failed load
-	// evicts its cached component so a REMOUNT retries; a re-render of this same
-	// outlet (the placement answering) must not read that eviction as a reason
-	// to load the failed remote a second time behind the error it already shows.
-	const { id, manifestUrl, exposedModule } = remote;
-	const Remote = useMemo(
-		() =>
-			inBrowser ? remoteComponent({ id, manifestUrl, exposedModule }) : null,
-		[inBrowser, id, manifestUrl, exposedModule],
-	);
 	const { placement, refusal, canRetry, retry } = useSolutionPlacement(
-		inBrowser ? pageProps.solutionId : null,
+		inBrowser ? id : null,
 		noun,
 	);
 	// The host resolved no placement for this viewer. The page would mount with
@@ -641,6 +644,48 @@ export function SolutionOutlet({
 		);
 	if (!placement.installationId) return <Loading noun={noun} />;
 
+	const resolved = { ...placement, installationId: placement.installationId };
+	return (
+		<Placement.Provider value={{ id, placement: resolved }}>
+			{children(resolved)}
+		</Placement.Provider>
+	);
+}
+
+export function SolutionOutlet(props: OutletProps) {
+	const current = React.useContext(Placement);
+	if (current?.id === props.pageProps.solutionId)
+		return <PlacedRemote {...props} placement={current.placement} />;
+	return (
+		<SolutionPlacementGate
+			id={props.pageProps.solutionId}
+			noun={pageNoun(props.remote.kind)}
+		>
+			{(resolved) => <PlacedRemote {...props} placement={resolved} />}
+		</SolutionPlacementGate>
+	);
+}
+
+function PlacedRemote({
+	remote,
+	pageProps,
+	authoring,
+	placement,
+}: OutletProps & {
+	placement: ResolvedPlacement;
+}) {
+	const inBrowser = useInBrowser();
+	const noun = pageNoun(remote.kind);
+	// Resolved once per mounted remote, not on every render. A failed load
+	// evicts its cached component so a REMOUNT retries; a re-render of this same
+	// outlet (the placement answering) must not read that eviction as a reason
+	// to load the failed remote a second time behind the error it already shows.
+	const { id, manifestUrl, exposedModule } = remote;
+	const Remote = useMemo(
+		() =>
+			inBrowser ? remoteComponent({ id, manifestUrl, exposedModule }) : null,
+		[inBrowser, id, manifestUrl, exposedModule],
+	);
 	return (
 		<SolutionErrorBoundary
 			key={`${remote.id}:${remote.manifestUrl}:${remote.exposedModule}`}

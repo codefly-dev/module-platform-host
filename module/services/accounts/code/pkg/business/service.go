@@ -31,6 +31,8 @@ import (
 )
 
 type Service struct {
+	// Set only at startup after the native-host rollout checks in work.go.
+	solutionAppsEnabled bool
 	// redelivery are the bindings whose held generation the core refuses to
 	// read again and that wait for their publisher (authority_core_redelivery.go).
 	redelivery                redeliveryNeeds

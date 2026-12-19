@@ -7,6 +7,10 @@ The gateway reads that state for `/solutions/{id}/…`, and the frontend reads i
 for `/s/{id}`. This document states who may declare presence, what the host
 checks, and how presence differs from a tenant's authority to use a solution.
 
+The [local solution app experiment](services/frontend/code/SOLUTION_APPS.md)
+adds a signed operation list. Delivery makes that list available for review.
+Activation and team grants are separate actions per installation.
+
 An optional **solution group** organises the catalogue and member navigation.
 The composing platform supplies its stable `id`, display `title` and signed
 32-bit `order` on the solution's signed manifest, independently of its frontend.

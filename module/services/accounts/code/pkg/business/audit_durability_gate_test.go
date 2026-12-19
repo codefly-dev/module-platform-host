@@ -20,7 +20,7 @@ import (
 // (DurabilityObservational); this test reads the package's own source and
 // asserts each emit site uses the path its classification demands:
 //
-//   - a transactional event never goes through s.emit, which commits on a
+//   - a transactional event never goes through s.emit or s.emitObservation, which commits on a
 //     transaction of the emitter's own and would leave a security change with no
 //     record when the process dies between the two commits;
 //   - an observational event never goes through s.emitTx, which would make a
@@ -64,7 +64,7 @@ type auditEmitSite struct {
 	file     string
 	function string
 	line     int
-	method   string // emit | emitTx
+	method   string // emit | emitObservation | emitTx
 	event    EventType
 	resolved bool
 }
@@ -100,13 +100,13 @@ func TestAuditDurability_EmitSitesMatchTheirClassification(t *testing.T) {
 		}
 		transactional := IsTransactionalAuditEvent(site.event)
 		switch {
-		case site.method == "emit" && transactional:
+		case (site.method == "emit" || site.method == "emitObservation") && transactional:
 			if _, ok := auditEmitExemptions[key]; ok {
 				usedExemptions[key] = true
 				continue
 			}
 			violations = append(violations, fmt.Sprintf(
-				"%s:%d (%s): %q is a transactional (security-write) event but is emitted with s.emit, which commits on its own transaction; use s.emitTx inside the mutation's transaction",
+				"%s:%d (%s): %q is a transactional (security-write) event but is emitted independently; use s.emitTx inside the mutation's transaction",
 				site.file, site.line, site.function, site.event))
 		case site.method == "emitTx" && !transactional:
 			violations = append(violations, fmt.Sprintf(
@@ -129,7 +129,7 @@ func TestAuditDurability_EmitSitesMatchTheirClassification(t *testing.T) {
 }
 
 // collectAuditEmitSites parses the package's own non-test sources and returns
-// every s.emit / s.emitTx call with the event constant it names.
+// every s.emit / s.emitObservation / s.emitTx call with the event constant it names.
 func collectAuditEmitSites(t *testing.T) []auditEmitSite {
 	t.Helper()
 
@@ -177,7 +177,7 @@ func collectAuditEmitSites(t *testing.T) []auditEmitSite {
 			if _, ok := sel.X.(*ast.Ident); !ok {
 				return true
 			}
-			if sel.Sel.Name != "emit" && sel.Sel.Name != "emitTx" {
+			if sel.Sel.Name != "emit" && sel.Sel.Name != "emitObservation" && sel.Sel.Name != "emitTx" {
 				return true
 			}
 			// emit(ctx, actorID, actorType, eventType, ...)

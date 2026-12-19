@@ -29,6 +29,7 @@ var authorityEvents = map[domain.EventKind]struct {
 	domain.InstallationReachUnreached:   {EventAuthorityInstallationReachUnreached, "installation"},
 	domain.InstallationReachRestored:    {EventAuthorityInstallationReachRestored, "installation"},
 	domain.RoleGranted:                  {EventAuthorityRoleGranted, "installation"},
+	"app.access_changed":                {EventAuthorityAppAccessChanged, "installation"},
 	domain.RoleViewOpened:               {EventAuthorityRoleViewOpened, "installation"},
 	domain.RoleRevoked:                  {EventAuthorityRoleRevoked, "installation"},
 	domain.DelegationGranted:            {EventModuleDelegationGranted, "module_delegation"},
@@ -56,6 +57,9 @@ func (s *Service) journalAuthority(ctx context.Context, tx authority.Tx, e domai
 	mapped, recorded := authorityEvents[e.Kind]
 	if !recorded {
 		return nil
+	}
+	if mapped.event == EventAuthorityAppAccessChanged && s.audit == nil {
+		return ErrAuthorityDecisionUnrecorded
 	}
 	bound, ok := tx.(boundTx)
 	if !ok {
@@ -135,15 +139,21 @@ func authorityActor(actor string) (id, actorType string) {
 func (s *Service) recordAuthorityIssue(ctx context.Context, d authority.Decision) error {
 	event := EventWorkContextTaskStarted
 	pageHop := d.Kind == authority.DecisionIssuePage && d.Actor != d.Owner
-	if d.Kind == authority.DecisionIssueChild || pageHop {
+	if d.Kind == authority.DecisionIssueChild || pageHop || d.Kind == "issue.app" {
 		event = EventWorkContextChildSession
 	}
 	if _, err := uuid.Parse(d.Organization); err != nil {
 		return fmt.Errorf("record %s: organization %q is not one of this host's", event, d.Organization)
 	}
 	payload := map[string]any{"decision": string(d.Kind), "audience": d.Audience}
+	if d.Kind == "issue.app" {
+		if s.audit == nil {
+			return ErrAuthorityDecisionUnrecorded
+		}
+		markAppDecision(payload, d)
+	}
 	actorID, actorType := "", ActorTypeSystem
-	if d.Kind == authority.DecisionIssuePerson || (d.Kind == authority.DecisionIssuePage && !pageHop) {
+	if d.Kind == authority.DecisionIssuePerson || d.Kind == "issue.app" || (d.Kind == authority.DecisionIssuePage && !pageHop) {
 		actorID, actorType = authorityActor(d.Actor)
 	} else if d.Actor != "" {
 		// Installation and client principals may themselves be UUIDs.
@@ -223,6 +233,7 @@ func (s *Service) recordAuthorityDecision(ctx context.Context, d authority.Decis
 		return nil
 	}
 	payload := map[string]any{"decision": string(d.Kind), "code": d.Code, "reason": d.Reason}
+	markAppDecision(payload, d)
 	for name, value := range map[string]string{
 		"owner": d.Owner, "actor": d.Actor, "audience": d.Audience, "binding": d.Binding, "operation": d.Operation,
 		"method": d.Method, "installation": d.Installation, "task": d.Task, "delegation": d.Delegation,

@@ -23,8 +23,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/codefly-dev/core/network"
-
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
 
@@ -81,14 +79,6 @@ const (
 // may take once the suite has stopped.
 const conformanceDestroyBudget = time.Minute
 
-// The released delegation suite reached its final host checks after 25 minutes
-// on hosted Postgres. Leave time for those checks and for runner variation.
-// conformanceContext still reserves teardown time from the Go test deadline,
-// so the ceiling holds only where go test is given more than it: the Makefile
-// and the CI test phase both ask for 45 minutes. Under a shorter -timeout the
-// suite ends ninety seconds before that instead.
-const conformanceCeiling = 40 * time.Minute
-
 // conformanceContext is the suite's context. It ends at the earlier of the
 // ceiling and the point where the test binary's own deadline (go test
 // -timeout) leaves time to tear the dependencies down, so the suite fails by
@@ -106,6 +96,12 @@ func conformanceContext(t *testing.T) (context.Context, context.CancelFunc) {
 }
 
 func runHostInterfaceFixture(t *testing.T) {
+	withHostInterfaceFixture(t, nil)
+}
+
+// An additional isolated scenario can use the same seeded host, signed
+// delivery and real store without changing the shared suite's fixture.
+func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedClosureHarness)) {
 	t.Helper()
 	ctx, cancel := conformanceContext(t)
 	defer cancel()
@@ -130,6 +126,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	faults := &installFaults{PostgresStore: store}
 	svc, err := business.NewService(faults)
 	require.NoError(t, err)
+	enableFixtureApps(svc)
 	// The row-backed Work Context seal reads, as work.go wires them: the host
 	// resolves a module page's installation from the core's record through it.
 	svc.SetWorkContextSealStore(store)
@@ -258,9 +255,8 @@ func runHostInterfaceFixture(t *testing.T) {
 	// The Connect listener is the catalog-complete one and speaks the gRPC
 	// protocol over h2c, so the suite dials it with a plain gRPC client.
 	port := serveConnect(t, ctx, grpcServer)
-	conn, err := network.NativeGRPC(network.Native(&basev1.Endpoint{Api: "grpc"}, port), nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = conn.Close() })
+	conn, closeConn := dialHostFixture(t, port)
+	t.Cleanup(closeConn)
 
 	// The composition, delivered as the CLI delivers it. An organisation role
 	// reaches no module, so every module a person calls on their own session
@@ -447,6 +443,11 @@ func runHostInterfaceFixture(t *testing.T) {
 	installed := func(target string) string { return authority.StableInstallationID(fixtureOrganization, target) }
 	proposals, assistant := installed("conformance-proposals"), installed("conformance-assistant")
 	finance := teamNamed(t, ctx, svc, fixtureOrganization, "Finance")
+	if scenario != nil {
+		scenario(t, reviewedClosureHarness{ctx: ctx, conn: conn, signer: signer, svc: svc, store: store, faults: faults, core: core, pagePayload: pagePayload,
+			edgeCredential: cluster.Run(executiontest.Workload{Namespace: business.HopModule, ServiceAccount: business.ModuleEdgeService, Container: "app"})})
+		return
+	}
 	// Alex explicitly installs for Ivy, a member and no administrator, who
 	// holds the separately granted admin role; Maya's finance team holds A's
 	// user role and nothing of B's.
@@ -518,7 +519,7 @@ func runHostInterfaceFixture(t *testing.T) {
 	const adminToken = "dev-alice"
 	administrator, err := sessionv1.NewSessionServiceClient(conn).SignIn(ctx, &sessionv1.SignInRequest{FixtureToken: adminToken})
 	require.NoError(t, err)
-	conformance.Run(t, conn, registeredDescriptors(t), conformance.Fixture{
+	fixture := conformance.Fixture{
 		Organization:   fixtureOrganization,
 		HostCoordinate: "conformance-host", HostDomain: "acme",
 		SignManifest:       func(doc []byte) ([]byte, error) { return solutionhost.SignEnvelope(doc, signer) },
@@ -669,7 +670,9 @@ func runHostInterfaceFixture(t *testing.T) {
 			{Token: "fixture-alex", Audience: "documents", Kind: "example-records", Action: "read", Allowed: false},
 			{Token: "dev-bob", Audience: "documents", Kind: "example-records", Action: "read", Allowed: false},
 		},
-	})
+	}
+	configureAppFixture(&fixture, svc, finance)
+	conformance.Run(t, conn, registeredDescriptors(t), fixture)
 
 	// The artifact target (conformance RunArtifacts): the one artifact decision
 	// every host makes, the shared core's. Alex administers Acme and holds the
@@ -1884,7 +1887,7 @@ installations:
 	// mints. A capability an agent acts on, a child and a renewal of one
 	// minted before a role was revoked or narrowed, the installation's agent,
 	// and the callee's kind named outright.
-	residue := residueHarness{conn: conn, admin: signIn("fixture-alex"), user: signIn("fixture-dev"), adminID: conformanceAlex, userID: "00000000-0000-7000-8000-0000000000b4",
+	residue := residueHarness{conn: conn, adminID: conformanceAlex, userID: "00000000-0000-7000-8000-0000000000b4",
 		credential: credential,
 		deliver: func(m conformanceModule) {
 			deliverModule(t, ctx, conn, signer, m)
@@ -1911,8 +1914,18 @@ installations:
 			require.NoError(t, reconsentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, module))
 		},
 	}
+	// These cases share the installed modules, but several unrelated
+	// deliveries between them can outlast a bearer. Each case signs in
+	// once and retains those credentials for its own revocation checks.
+	prepareResidue := sync.OnceFunc(func() { prepareResiduePage(residue) })
+	residueSession := func() residueHarness {
+		prepareResidue()
+		h := residue
+		h.admin, h.user = signIn("fixture-alex"), signIn("fixture-dev")
+		return h
+	}
 	t.Run("a role's addressed grant on this host's own mints: agents, revocation, narrowing, the installation's agent", func(t *testing.T) {
-		testAudienceGrantResidue(t, residue)
+		testAudienceGrantResidue(t, residueSession())
 	})
 
 	// An organisation role administers and reaches no module on this host's
@@ -2062,8 +2075,9 @@ installations:
 
 	// Last, for the same reason: a read binding is an envelope's to declare.
 	t.Run("a role-gated module's read binding carries what the person's role holds at its target", func(t *testing.T) {
-		residue.grant = writeEnvelope
-		testReadBindingHeldToTheRole(t, residue)
+		h := residueSession()
+		h.grant = writeEnvelope
+		testReadBindingHeldToTheRole(t, h)
 	})
 	// Last of all, for the same reason: the installed content-read class is
 	// an envelope's to declare, so the access suite, which is given it, runs

@@ -10,7 +10,7 @@
       "kind": "protobuf",
       "package": "saas.accounts.v1",
       "path": "contracts/api/accounts/authority/contract.binpb",
-      "digest": "sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35",
+      "digest": "sha256:d6db05c4053f2921e47e222e39dd185f86d4d7dbc57386c658b383f58d68fb95",
       "services": [
         {
           "name": "ModuleCapabilitiesService",
@@ -66,7 +66,7 @@
       "kind": "protobuf",
       "package": "",
       "path": "contracts/api/accounts/connect/contract.binpb",
-      "digest": "sha256:8c9678f4811b4e50677abdc822703a9193d920107b533fb4c8c17610fa587d35",
+      "digest": "sha256:d6db05c4053f2921e47e222e39dd185f86d4d7dbc57386c658b383f58d68fb95",
       "services": [
         {
           "name": "AccessService",
@@ -102,13 +102,16 @@
           "name": "AuthorityService",
           "fullName": "host.authority.v1.AuthorityService",
           "procedures": [
+            "/host.authority.v1.AuthorityService/AppAccess",
             "/host.authority.v1.AuthorityService/AttachResource",
             "/host.authority.v1.AuthorityService/AuthorizeTransfer",
+            "/host.authority.v1.AuthorityService/ChangeAppAccess",
             "/host.authority.v1.AuthorityService/Check",
             "/host.authority.v1.AuthorityService/Delegate",
             "/host.authority.v1.AuthorityService/DetachResource",
             "/host.authority.v1.AuthorityService/GetDelegation",
             "/host.authority.v1.AuthorityService/Issue",
+            "/host.authority.v1.AuthorityService/IssueForApp",
             "/host.authority.v1.AuthorityService/Keys",
             "/host.authority.v1.AuthorityService/ListResources",
             "/host.authority.v1.AuthorityService/ListSuspensions",

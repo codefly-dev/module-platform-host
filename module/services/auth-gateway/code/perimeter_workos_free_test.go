@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -26,15 +25,6 @@ import (
 // external IdP into the perimeter would break BYOC (an external IdP call
 // inside a tenant's perimeter) and make WorkOS un-swappable; one of these
 // tests must fail before that can land.
-
-// serviceConfigPath returns the absolute path to auth-gateway's
-// service.codefly.yaml (one directory above the code/ package).
-func serviceConfigPath(t *testing.T) string {
-	t.Helper()
-	_, currentFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	return filepath.Join(filepath.Dir(filepath.Dir(currentFile)), "service.codefly.yaml")
-}
 
 // allowedPerimeterConfigDeps is the frozen set of workspace configuration
 // groups the perimeter may depend on: internal-auth carries the Ed25519 trust
@@ -84,7 +74,7 @@ var allowedPerimeterConfigDeps = map[string]bool{
 func TestPerimeter_WorkspaceConfigExcludesIdentity(t *testing.T) {
 	t.Parallel()
 
-	raw, err := os.ReadFile(serviceConfigPath(t))
+	raw, err := os.ReadFile(filepath.Join("..", "service.codefly.yaml"))
 	require.NoError(t, err)
 
 	var cfg struct {
@@ -188,6 +178,11 @@ var httpAllowedPerimeterFiles = map[string]bool{
 	// is unchanged and local — and its only network call is the internal gRPC hop to
 	// accounts for the installation and grant state. It reaches no external IdP.
 	"gateway_solution_entitlements.go": true,
+	// The local app entry uses the same ext_authz and calls only the
+	// resolved Accounts REST origin. Dispatch uses the published authority
+	// keys and the existing in-process hop. Neither contacts an external IdP.
+	"gateway_solution_apps.go":     true,
+	"gateway_solution_apps_run.go": true,
 	// gateway_hop.go is the hop in front of every composed module. It verifies
 	// no token itself: a browser call runs the same ext_authz Check as any
 	// protected route, and its network calls are the authority interface's
@@ -243,9 +238,7 @@ var httpAllowedPerimeterFiles = map[string]bool{
 func TestPerimeter_NoExternalIdPImports(t *testing.T) {
 	t.Parallel()
 
-	_, currentFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	codeDir := filepath.Dir(currentFile)
+	const codeDir = "."
 
 	entries, err := os.ReadDir(codeDir)
 	require.NoError(t, err)

@@ -26,6 +26,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	AuthorityService_AppAccess_FullMethodName            = "/host.authority.v1.AuthorityService/AppAccess"
+	AuthorityService_ChangeAppAccess_FullMethodName      = "/host.authority.v1.AuthorityService/ChangeAppAccess"
+	AuthorityService_IssueForApp_FullMethodName          = "/host.authority.v1.AuthorityService/IssueForApp"
 	AuthorityService_Issue_FullMethodName                = "/host.authority.v1.AuthorityService/Issue"
 	AuthorityService_Check_FullMethodName                = "/host.authority.v1.AuthorityService/Check"
 	AuthorityService_Keys_FullMethodName                 = "/host.authority.v1.AuthorityService/Keys"
@@ -48,6 +51,11 @@ const (
 //
 // AuthorityService is implemented by the host (accounts) and by the local authority.
 type AuthorityServiceClient interface {
+	// The edge asks about one installation, changes one reviewed policy or
+	// obtains a single-use credential for one signed, callable app action.
+	AppAccess(ctx context.Context, in *AppAccessRequest, opts ...grpc.CallOption) (*AppAccessResponse, error)
+	ChangeAppAccess(ctx context.Context, in *ChangeAppAccessRequest, opts ...grpc.CallOption) (*AppAccessResponse, error)
+	IssueForApp(ctx context.Context, in *IssueForAppRequest, opts ...grpc.CallOption) (*IssueForAppResponse, error)
 	// Issue signs a Work Context for one owner shape, one audience and the scopes
 	// asked for, bounded by what the owner holds and what the audience declared.
 	// Served over REST too (POST /v1/authority:issue), for a module with no
@@ -205,6 +213,36 @@ func NewAuthorityServiceClient(cc grpc.ClientConnInterface) AuthorityServiceClie
 	return &authorityServiceClient{cc}
 }
 
+func (c *authorityServiceClient) AppAccess(ctx context.Context, in *AppAccessRequest, opts ...grpc.CallOption) (*AppAccessResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AppAccessResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_AppAccess_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authorityServiceClient) ChangeAppAccess(ctx context.Context, in *ChangeAppAccessRequest, opts ...grpc.CallOption) (*AppAccessResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AppAccessResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_ChangeAppAccess_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authorityServiceClient) IssueForApp(ctx context.Context, in *IssueForAppRequest, opts ...grpc.CallOption) (*IssueForAppResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IssueForAppResponse)
+	err := c.cc.Invoke(ctx, AuthorityService_IssueForApp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authorityServiceClient) Issue(ctx context.Context, in *IssueRequest, opts ...grpc.CallOption) (*IssueResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(IssueResponse)
@@ -351,6 +389,11 @@ func (c *authorityServiceClient) ListSuspensions(ctx context.Context, in *ListSu
 //
 // AuthorityService is implemented by the host (accounts) and by the local authority.
 type AuthorityServiceServer interface {
+	// The edge asks about one installation, changes one reviewed policy or
+	// obtains a single-use credential for one signed, callable app action.
+	AppAccess(context.Context, *AppAccessRequest) (*AppAccessResponse, error)
+	ChangeAppAccess(context.Context, *ChangeAppAccessRequest) (*AppAccessResponse, error)
+	IssueForApp(context.Context, *IssueForAppRequest) (*IssueForAppResponse, error)
 	// Issue signs a Work Context for one owner shape, one audience and the scopes
 	// asked for, bounded by what the owner holds and what the audience declared.
 	// Served over REST too (POST /v1/authority:issue), for a module with no
@@ -508,6 +551,15 @@ type AuthorityServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAuthorityServiceServer struct{}
 
+func (UnimplementedAuthorityServiceServer) AppAccess(context.Context, *AppAccessRequest) (*AppAccessResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AppAccess not implemented")
+}
+func (UnimplementedAuthorityServiceServer) ChangeAppAccess(context.Context, *ChangeAppAccessRequest) (*AppAccessResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangeAppAccess not implemented")
+}
+func (UnimplementedAuthorityServiceServer) IssueForApp(context.Context, *IssueForAppRequest) (*IssueForAppResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IssueForApp not implemented")
+}
 func (UnimplementedAuthorityServiceServer) Issue(context.Context, *IssueRequest) (*IssueResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Issue not implemented")
 }
@@ -569,6 +621,60 @@ func RegisterAuthorityServiceServer(s grpc.ServiceRegistrar, srv AuthorityServic
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&AuthorityService_ServiceDesc, srv)
+}
+
+func _AuthorityService_AppAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).AppAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_AppAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).AppAccess(ctx, req.(*AppAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthorityService_ChangeAppAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangeAppAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).ChangeAppAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_ChangeAppAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).ChangeAppAccess(ctx, req.(*ChangeAppAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthorityService_IssueForApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IssueForAppRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthorityServiceServer).IssueForApp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthorityService_IssueForApp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthorityServiceServer).IssueForApp(ctx, req.(*IssueForAppRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _AuthorityService_Issue_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -830,6 +936,18 @@ var AuthorityService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "host.authority.v1.AuthorityService",
 	HandlerType: (*AuthorityServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "AppAccess",
+			Handler:    _AuthorityService_AppAccess_Handler,
+		},
+		{
+			MethodName: "ChangeAppAccess",
+			Handler:    _AuthorityService_ChangeAppAccess_Handler,
+		},
+		{
+			MethodName: "IssueForApp",
+			Handler:    _AuthorityService_IssueForApp_Handler,
+		},
 		{
 			MethodName: "Issue",
 			Handler:    _AuthorityService_Issue_Handler,
