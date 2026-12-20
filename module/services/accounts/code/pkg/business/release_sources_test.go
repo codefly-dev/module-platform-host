@@ -4,9 +4,10 @@ import (
 	"testing"
 
 	gen "accounts/pkg/gen/saas/accounts/v1"
+
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
-	"github.com/codefly-dev/authority/libraries/solutionhost/go"
+	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 	modulecontract "github.com/codefly-dev/core/contracts/module"
 	"github.com/codefly-dev/core/sourcestats"
 	"github.com/stretchr/testify/require"
