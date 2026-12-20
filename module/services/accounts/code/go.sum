@@ -116,8 +116,8 @@ github.com/codefly-dev/core v0.21.0 h1:TCrzP7POpXmyVJa8PzknTZoDcge8MHwV6GbjM+Q5a
 github.com/codefly-dev/core v0.21.0/go.mod h1:iuSvyW3Dl+d8lZ8vHE1XSt50nNYqWWyFLG0P7zO/cOY=
 github.com/codefly-dev/gortk v0.2.0 h1:7bOlS5valYz2zil+fZctQNcPCYBcPj86abcw9N8h1hQ=
 github.com/codefly-dev/gortk v0.2.0/go.mod h1:dDWUMFgAP063OCGhTEpV7FFUj9+zTcxxO/nV80VKEwg=
-github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b h1:wzwi/SxCOEgwjI+Gr2BcX/DXxtu+PzqvQBhjfl7+nqs=
-github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b/go.mod h1:ki57cBwXnpFLx1uO29KiDY06lzyG/gXXBkqgi5ZNKWQ=
+github.com/codefly-dev/interface-cache/go/cache v0.4.3-0.20261220135635-7ed769a4cb01 h1:kY8YYf3/KkbX0uvgwzK9PK603z+ApSBnHxlu+CX/EV4=
+github.com/codefly-dev/interface-cache/go/cache v0.4.3-0.20261220135635-7ed769a4cb01/go.mod h1:ki57cBwXnpFLx1uO29KiDY06lzyG/gXXBkqgi5ZNKWQ=
 github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce h1:YESpsQ9PlJKg6uAygaCoMGyZMYKZP5x+AuyluJ+2o3o=
 github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce/go.mod h1:dZ+xg3yxJ/aaZU/F+HnhtrDp2v4kw0cbo4dRJTuRaSw=
 github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16 h1:yopl8r7tmEF2imNpbhcCKQCRdY8vMdYybP4CCCrGyuA=
