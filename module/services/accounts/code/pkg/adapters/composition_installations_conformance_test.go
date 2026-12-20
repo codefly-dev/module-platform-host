@@ -81,7 +81,7 @@ func testModulesInstalledByComposition(t *testing.T, h reviewedClosureHarness) {
 
 	t.Run("a restart installs what is missing and nothing twice", func(t *testing.T) {
 		const module = "conformance-composed-restart"
-		h.faults.blockComposition(module)
+		h.faults.blockComposition(t, module)
 		deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: module, ceilings: []*authorityv1.WorkScopeV1{wireScope(module+".item", "read")}})
 		for _, org := range orgs {
 			require.Nil(t, installed(org, module), "held back at %s", org)
@@ -261,6 +261,15 @@ func testModulesInstalledByComposition(t *testing.T, h reviewedClosureHarness) {
 	// delivery cost what the host already composes, and a composition of
 	// seventy modules took a delivery's deadline.
 	t.Run("a delivery and a mint open no more transactions on a host composing more modules", func(t *testing.T) {
+		// The mint needs a records grant even when this case runs alone.
+		// Establish it before either transaction sample.
+		alex := authority.Person{ID: conformanceAlex, Organization: fixtureOrganization}
+		records := installedModule(t, h.ctx, h.core, alex, "records")
+		_, err := h.core.GrantRoleAsHost(h.ctx, authority.RoleRequest{
+			Organization: fixtureOrganization, InstallationID: records, Role: domain.AdminRole, PersonID: conformanceAlex,
+		})
+		require.NoError(t, err)
+
 		counted := func(do func()) (opened int64, sites map[string]int64) {
 			t.Helper()
 			before, orgBefore := infra.ControlPlaneCounters(), infra.OrgTxCount()

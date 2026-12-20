@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/decide"
@@ -284,7 +283,13 @@ func testModulePagesAndReach(t *testing.T, h reviewedClosureHarness) {
 		}
 		deliverStore(1, "admin")
 		solution(target, solutionhost.AuthorityBinding{ID: "store", Audience: store, Operations: map[string][]string{"invoke": {item + ":read", item + ":write"}}})
+		// Bound the first write by the install itself. A pause before the
+		// listing is read must not change what counts as the install time.
+		started, err := h.store.DatabaseNow(h.ctx)
+		require.NoError(t, err)
 		inst := install(target, business.InstallAccess{InstallerRoles: []string{"user"}})
+		finished, err := h.store.DatabaseNow(h.ctx)
+		require.NoError(t, err)
 		upgrade := func() bool {
 			t.Helper()
 			read, _, err := h.svc.GetInstallation(h.ctx, fixtureOrganization, inst.ID)
@@ -295,7 +300,7 @@ func testModulePagesAndReach(t *testing.T, h reviewedClosureHarness) {
 		read, _, err := h.svc.GetInstallation(h.ctx, fixtureOrganization, inst.ID)
 		require.NoError(t, err)
 		require.NotNil(t, read.GetCreatedAt(), "the listing says when it was installed")
-		require.WithinDuration(t, time.Now(), read.GetCreatedAt().AsTime(), 10*time.Minute)
+		require.WithinRange(t, read.GetCreatedAt().AsTime(), started, finished)
 		// The store, not the solution, changes: Purge now needs write, which
 		// the user reaches through the solution's binding.
 		deliverStore(2, "write")

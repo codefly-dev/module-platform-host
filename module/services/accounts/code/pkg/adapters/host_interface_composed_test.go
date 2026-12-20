@@ -44,6 +44,13 @@ func TestAccountsPassesTheHostInterfaceConformanceSuite(t *testing.T) {
 	runHostInterfaceFixture(t)
 }
 
+// TestHostComposition uses a fresh seeded store, with the same signed delivery
+// path and real listener as the shared suite. The two hosts use process-wide
+// service state, so run them serially.
+func TestHostComposition(t *testing.T) {
+	withHostInterfaceFixture(t, testHostComposition)
+}
+
 // TestAccountsPassesTheProductionProfile starts accounts over a store of its
 // own, delivers the host's own targets once, and runs the production
 // profile's cases against it. The profile shares no fixture with the suites
