@@ -89,7 +89,7 @@ func TestCreateReviewedBranch(t *testing.T) {
 					assert.Equal(t, old, data["base_tree"])
 					assert.Equal(t, []any{map[string]any{"path": "src/file.py", "type": "blob", "mode": "100644", "content": "text"}}, data["tree"])
 					if test.name == "redirect" {
-						http.Redirect(w, r, "/unexpected", 307)
+						http.Redirect(w, r, "/unexpected", http.StatusTemporaryRedirect)
 						return
 					}
 					sha := tree
