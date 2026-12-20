@@ -50,6 +50,10 @@ func main() {
 	if err := requirePerimeterCredentials(codefly.IsLocal()); err != nil {
 		panic(err.Error())
 	}
+	solutionApps, err := configuredSolutionApps()
+	if err != nil {
+		panic(err)
+	}
 
 	grpcNetwork, err := codefly.For(ctx).Endpoint("grpc").API(standards.GRPC).ResolveNetworkInstance()
 	if err != nil || grpcNetwork == nil || grpcNetwork.Port == 0 {
@@ -272,6 +276,7 @@ func main() {
 		clientRegistry := &accountsClientRegistry{conn: internalAPIConn, internalToken: authz.internalToken}
 		gateway := NewGateway(authz, matcher, upstreams, rateLimiter, solutionRegistry, clientRegistry)
 		gateway.hop = hopRole
+		gateway.solutionApps = solutionApps
 		// What a solution receives in place of a person's session is the
 		// authority's Issue for that session at the solution, asked over the
 		// same connection the hop asks on.
@@ -412,6 +417,16 @@ func addArtifactUpstreams(
 		upstreams[requirement.Key] = upstream
 	}
 	return nil
+}
+
+func configuredSolutionApps() (bool, error) {
+	if os.Getenv("CODEFLY_HOST_SOLUTION_APPS") != "1" {
+		return false, nil
+	}
+	if !codefly.IsLocal() || os.Getenv("KUBERNETES_SERVICE_HOST") != "" {
+		return false, fmt.Errorf("solution apps are restricted to native local runs")
+	}
+	return true, nil
 }
 
 func canonicalPublicOrigin(candidate string) (string, error) {

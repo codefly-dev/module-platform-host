@@ -1,0 +1,23 @@
+# Negative control for the disposable local fixture only.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: conformance-deny-keys
+spec:
+  selector:
+    matchLabels:
+      app: accounts
+  action: DENY
+  rules:
+    - from:
+        - source:
+            serviceAccounts: ["saas-starter/conformance"]
+      to:
+        - operation:
+            methods: ["POST"]
+            ports: ["@CONNECT_PORT@"]
+            paths:
+              - /host.authority.v1.AuthorityService/Keys
+              - /saas.accounts.v1.DatasourceService/ListSourceOperations
+              - /saas.accounts.v1.DatasourceService/InvokeSourceOperation
+              - /saas.accounts.v1.DatasourceService/LookupInvokeSourceOperation

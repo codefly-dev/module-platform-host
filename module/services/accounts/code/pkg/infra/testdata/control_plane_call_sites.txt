@@ -32,6 +32,7 @@ pkg/business/audit.go: (*DurableAuditEmitter).Emit: WithControlPlane
 pkg/business/audit.go: (*DurableAuditEmitter).Emit: WithIndependentControlPlane
 pkg/business/audit.go: (*Service).AggregateAuditLog: WithControlPlane
 pkg/business/audit.go: (*Service).QueryAuditLog: WithControlPlane
+pkg/business/audit.go: (*Service).emitObservation: WithIndependentControlPlane
 pkg/business/audit_archive.go: (*Service).archiveAuditDay: WithControlPlane
 pkg/business/authority_core_delivery.go: (*Service).deliveredGeneration: WithControlPlane
 pkg/business/authority_delivery.go: (*Service).verifyDeliveredGeneration: WithControlPlane
@@ -242,6 +243,7 @@ pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).ChangeWorkContextKe
 pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).CurrentWorkContextKey: withControlPlaneTx
 pkg/infra/postgres_work_context_keyring.go: (*PostgresStore).PublishedWorkContextKeys: withControlPlaneTx
 pkg/infra/postgres_work_context_seal.go: (*PostgresStore).sealRead: WithControlPlaneReadSnapshot
+pkg/infra/schema_frontier.go: (*PostgresStore).RequireOrdinaryInstallations: WithControlPlane
 pkg/infra/scoped.go: (*Scoped).Within: WithControlPlane
 pkg/infra/tenant_tx.go: (*PostgresStore).WithControlPlane: withControlPlaneTx
 pkg/infra/tenant_tx.go: (*PostgresStore).WithControlPlaneReadSnapshot: withControlPlaneTx

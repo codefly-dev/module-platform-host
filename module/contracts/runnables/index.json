@@ -5,8 +5,8 @@
   "operations": [
     {
       "name": "accounts-connect-invoke-source-operation",
-      "version": "0.4.0",
-      "digest": "be5ba5b7c654ffc5ab8e2b8756d759d38425e521ed61f60a2fe11dd8b5a92765",
+      "version": "0.5.0",
+      "digest": "4456f9fae707562b45030345ae15bfa6f9bd057eeb1fb4f12df6249fbc5a063c",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/InvokeSourceOperation",
@@ -16,8 +16,8 @@
     },
     {
       "name": "accounts-connect-prune-source-operation-receipts",
-      "version": "0.4.0",
-      "digest": "457f42493eb940bda36d3bb4b2e41694068ae0e84d68dfa89f84c4326e8947ec",
+      "version": "0.5.0",
+      "digest": "3d5420d479daed914c2ad3f3b20a722f806e2ba182aac0d6eef59f2c70fce390",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/PruneSourceOperationReceipts",
@@ -27,8 +27,8 @@
     },
     {
       "name": "accounts-connect-reconcile-source",
-      "version": "0.4.0",
-      "digest": "634a609cc930681beea05c3d998df83ade752c4d78cb67c2f93a6d63fac0745a",
+      "version": "0.5.0",
+      "digest": "31f7cc3c96a23a5ddce791cdee07cc872a7b500425a9e3b47c70f4ae9a18ae21",
       "service": "accounts",
       "endpoint": "connect",
       "method": "/saas.accounts.v1.DatasourceService/ReconcileSource",

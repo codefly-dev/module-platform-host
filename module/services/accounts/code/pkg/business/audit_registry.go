@@ -404,6 +404,7 @@ const (
 	EventAuthorityInstallationReachUnreached   EventType = "saas.authority.installation_reach_unreached"
 	EventAuthorityInstallationReachRestored    EventType = "saas.authority.installation_reach_restored"
 	EventAuthorityRoleGranted                  EventType = "saas.authority.role_granted"
+	EventAuthorityAppAccessChanged             EventType = "saas.authority.app_access_changed"
 	EventAuthorityRoleViewOpened               EventType = "saas.authority.role_view_opened"
 	EventAuthorityRoleRevoked                  EventType = "saas.authority.role_revoked"
 	EventAuthoritySessionEnded                 EventType = "saas.authority.session_ended"
@@ -427,6 +428,8 @@ const (
 	EventAuthorityAccessGranted   EventType = "saas.authority.access_granted"
 	EventAuthorityAccessRevoked   EventType = "saas.authority.access_revoked"
 	EventAuthorityAccessForgotten EventType = "saas.authority.access_forgotten"
+	// A durable allow or denial from Accounts for an Istio waypoint.
+	EventAuthorityMeshDecision EventType = "saas.authority.mesh_decision"
 	// A decision the authority core refused (authority_core_audit.go,
 	// recordAuthorityDecision), in the organization it was decided in; under
 	// no tenant when the capability asked about did not verify.
@@ -756,8 +759,8 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventScopeRevoked, CategoryAccess, "A scope grant was revoked.", uid("role_id"), uid("subject_id"), str("scope_path")),
 	mutation(EventInstallationCreated, CategoryAccess, "A solution was installed: an agent principal, solution scope node, standing grant, and installation row were composed.",
 		uid("agent_principal_id"), uid("target_id"), uid("role_id"), uid("owner_principal_id"), strs("allowed_audiences"), strs("allowed_scopes"), str("by")),
-	mutation(EventInstallationRevoked, CategoryAccess, "A solution was uninstalled, or the presence it was installed from was withdrawn: its agent principal and standing grant were revoked and its scope node soft-deleted.",
-		uid("target_id"), str("binding_id"), str("generation"), str("revoked_reason")),
+	revised(mutation(EventInstallationRevoked, CategoryAccess, "A solution was uninstalled, or the presence it was installed from was withdrawn: its agent principal and standing grant were revoked and its scope node soft-deleted.",
+		uid("target_id"), uid("installation_id"), str("binding_id"), PayloadField{Name: "generation", Kind: FieldInt}, str("revoked_reason")), 2),
 	mutation(EventInstallationNarrowed, CategoryAccess, "An installation scope was narrowed and its affected work canceled.", str("scope"), str("revision"), str("binding_id")),
 	mutation(EventInstallationRetried, CategoryAccess, "A failed installation's install step was requested again.", str("revision")),
 	mutation(EventInstallationOwnershipTransferred, CategoryAccess, "An installation's owner of record was reassigned.",
@@ -776,7 +779,9 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityRoleViewOpened, CategoryAccess, "A person fixed a session to act as some of the roles they hold on an installation; the session only narrows and is never widened.", authorityChangeFields()...),
 	mutation(EventAuthoritySessionEnded, CategoryAccess, "A person ended a session (a sign-out, or leaving a role view or a cast), and with it every session opened from it.", authorityChangeFields()...),
 	mutation(EventAuthorityRoleGranted, CategoryAccess, "A solution role was granted on an installation to a person or a team.", authorityChangeFields()...),
-	mutation(EventAuthorityRoleRevoked, CategoryAccess, "A solution role grant was revoked; its subject's capabilities through the installation ended.", authorityChangeFields()...),
+	mutation(EventAuthorityAppAccessChanged, CategoryAccess, "An installation's reviewed app policy, suspension or team grants changed.",
+		append(authorityChangeFields(), str("app"), str("digest"))...),
+	revised(mutation(EventAuthorityRoleRevoked, CategoryAccess, "A solution role grant was revoked; its subject's capabilities through the installation ended.", append(authorityChangeFields(), str("reason"))...), 2),
 	mutation(EventAuthorityResourceAttached, CategoryAccess, "A resource created through an installation was attached to it by the kind's serving module.", authorityChangeFields()...),
 	mutation(EventAuthorityResourceDetached, CategoryAccess, "A deleted resource was released from the installation that owned it.", authorityChangeFields()...),
 	mutation(EventAuthorityAccessGranted, CategoryAccess, "A subject (a person, a team or an installation) was granted actions on one collection, document or exact version, or its grant was refreshed.", authorityAccessFields()...),
@@ -789,13 +794,19 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventAuthorityAgentToolsDeclared, CategoryAccess, "The host's operator stated what the tools of an organization's installation of a solution declare: the agent's capability is capped by it from the next issue and the next check.", authorityUnattendedFields()...),
 	mutation(EventAuthorityAgentToolsWithdrawn, CategoryAccess, "The host's operator withdrew an agent's tool declaration: the agent is bounded by its role, its binding and its approved reach alone again.", authorityUnattendedFields()...),
 	mutation(EventAuthorityResourceTransferred, CategoryAccess, "An existing resource joined an installed solution's principal, authorized by a person administering it.", authorityChangeFields()...),
+	observation(EventAuthorityMeshDecision, CategoryAccess, "A mesh admission decision for a protected method. Unverified requests are recorded without a tenant or actor.",
+		append([]PayloadField{str("decision_id"), str("audience"), str("method"), str("outcome")},
+			optionalFields([]PayloadField{str("code"), str("owner"), str("actor"), str("binding"), str("installation"), str("delegation")})...)...),
 	revised(observation(EventAuthorityDecisionRefused, CategoryAccess, "The authority refused an issue, a check or a resource listing: what was asked, by whom, and why. Filed under no organization when the capability asked about did not verify, with what it claims marked as a claim.",
 		append([]PayloadField{{Name: "decision", Kind: FieldString, Required: true}, {Name: "code", Kind: FieldString, Required: true}, {Name: "reason", Kind: FieldString, Required: true}},
 			optionalFields([]PayloadField{str("organization"), str("owner"), str("actor"), str("audience"), str("binding"), str("operation"), str("method"),
-				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed"), boolean("synthetic"), str("minter")})...)...), 2),
+				str("installation"), str("task"), str("delegation"), boolean("advisory"), boolean("claimed"), boolean("synthetic"), str("minter"),
+				str("app"), str("revision"), str("digest")})...)...), 3),
 	revised(mutation(EventWorkContextTaskStarted, CategoryAccess, "The authority issued a Work Context for a person, a workload or a synthetic identity to access a service. One minted for a synthetic identity is marked synthetic and names the module whose workload minted it.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
 	mutation(EventWorkContextRootSession, CategoryAccess, "A new root agent session was started under an existing task."),
-	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service. A hop of a synthetic identity's capability is marked synthetic.", str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter")), 3),
+	revised(mutation(EventWorkContextChildSession, CategoryAccess, "The authority issued a Work Context to continue existing work through another service. A hop of a synthetic identity's capability is marked synthetic.",
+		str("decision"), str("actor"), str("audience"), boolean("synthetic"), str("minter"),
+		str("installation"), str("app"), str("operation"), str("binding"), str("method"), str("revision"), str("digest")), 4),
 	mutation(EventWorkContextAudienceExch, CategoryAccess, "A Work Context task and session lineage was reissued for another audience."),
 	mutation(EventWorkContextRenewed, CategoryAccess, "A delegated actor renewed its Work Context past the signing TTL cap."),
 
@@ -919,7 +930,7 @@ var auditEventCatalog = []AuditEventDefinition{
 	mutation(EventDatasourceGitHubAppSetupStarted, CategorySystem, "GitHub App setup was started for an organization."),
 	mutation(EventDatasourceReceiptsPruned, CategorySystem, "Expired source receipt responses were pruned.", str("effect_id"), PayloadField{Name: "receipts", Kind: FieldInt}),
 	mutation(EventDatasourceOperationDeclared, CategorySystem, "A source operation set was declared.", strs("operations")),
-	observation(EventDatasourceOperationInvoked, CategorySystem, "A source operation was invoked.", str("operation"), enum("effect", "READ_ONLY", "MUTATION", "UNKNOWN"), enum("outcome", "committed", "refused", "unresolved", "rate_limited"), str("effect_id")),
+	revised(observation(EventDatasourceOperationInvoked, CategorySystem, "A source operation was invoked.", str("operation"), enum("effect", "READ_ONLY", "MUTATION", "UNKNOWN"), enum("outcome", "committed", "refused", "unresolved", "rate_limited"), str("effect_id"), str("acting_principal_id")), 2),
 	observation(EventDatasourceAccountLinkStarted, CategorySystem, "A person started linking a provider account.", str("connector")),
 	mutation(EventDatasourceAccountLinked, CategorySystem, "A person linked a provider account they signed in as.",
 		str("connector"), str("provider_account_id")),

@@ -39,6 +39,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AuthorityServiceAppAccessProcedure is the fully-qualified name of the AuthorityService's
+	// AppAccess RPC.
+	AuthorityServiceAppAccessProcedure = "/host.authority.v1.AuthorityService/AppAccess"
+	// AuthorityServiceChangeAppAccessProcedure is the fully-qualified name of the AuthorityService's
+	// ChangeAppAccess RPC.
+	AuthorityServiceChangeAppAccessProcedure = "/host.authority.v1.AuthorityService/ChangeAppAccess"
+	// AuthorityServiceIssueForAppProcedure is the fully-qualified name of the AuthorityService's
+	// IssueForApp RPC.
+	AuthorityServiceIssueForAppProcedure = "/host.authority.v1.AuthorityService/IssueForApp"
 	// AuthorityServiceIssueProcedure is the fully-qualified name of the AuthorityService's Issue RPC.
 	AuthorityServiceIssueProcedure = "/host.authority.v1.AuthorityService/Issue"
 	// AuthorityServiceCheckProcedure is the fully-qualified name of the AuthorityService's Check RPC.
@@ -81,6 +90,11 @@ const (
 
 // AuthorityServiceClient is a client for the host.authority.v1.AuthorityService service.
 type AuthorityServiceClient interface {
+	// The edge asks about one installation, changes one reviewed policy or
+	// obtains a single-use credential for one signed, callable app action.
+	AppAccess(context.Context, *connect.Request[v1.AppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error)
+	ChangeAppAccess(context.Context, *connect.Request[v1.ChangeAppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error)
+	IssueForApp(context.Context, *connect.Request[v1.IssueForAppRequest]) (*connect.Response[v1.IssueForAppResponse], error)
 	// Issue signs a Work Context for one owner shape, one audience and the scopes
 	// asked for, bounded by what the owner holds and what the audience declared.
 	// Served over REST too (POST /v1/authority:issue), for a module with no
@@ -241,6 +255,24 @@ func NewAuthorityServiceClient(httpClient connect.HTTPClient, baseURL string, op
 	baseURL = strings.TrimRight(baseURL, "/")
 	authorityServiceMethods := v1.File_host_authority_v1_authority_proto.Services().ByName("AuthorityService").Methods()
 	return &authorityServiceClient{
+		appAccess: connect.NewClient[v1.AppAccessRequest, v1.AppAccessResponse](
+			httpClient,
+			baseURL+AuthorityServiceAppAccessProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("AppAccess")),
+			connect.WithClientOptions(opts...),
+		),
+		changeAppAccess: connect.NewClient[v1.ChangeAppAccessRequest, v1.AppAccessResponse](
+			httpClient,
+			baseURL+AuthorityServiceChangeAppAccessProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("ChangeAppAccess")),
+			connect.WithClientOptions(opts...),
+		),
+		issueForApp: connect.NewClient[v1.IssueForAppRequest, v1.IssueForAppResponse](
+			httpClient,
+			baseURL+AuthorityServiceIssueForAppProcedure,
+			connect.WithSchema(authorityServiceMethods.ByName("IssueForApp")),
+			connect.WithClientOptions(opts...),
+		),
 		issue: connect.NewClient[v1.IssueRequest, v1.IssueResponse](
 			httpClient,
 			baseURL+AuthorityServiceIssueProcedure,
@@ -330,6 +362,9 @@ func NewAuthorityServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // authorityServiceClient implements AuthorityServiceClient.
 type authorityServiceClient struct {
+	appAccess            *connect.Client[v1.AppAccessRequest, v1.AppAccessResponse]
+	changeAppAccess      *connect.Client[v1.ChangeAppAccessRequest, v1.AppAccessResponse]
+	issueForApp          *connect.Client[v1.IssueForAppRequest, v1.IssueForAppResponse]
 	issue                *connect.Client[v1.IssueRequest, v1.IssueResponse]
 	check                *connect.Client[v1.CheckRequest, v1.CheckResponse]
 	keys                 *connect.Client[v1.KeysRequest, v1.KeysResponse]
@@ -344,6 +379,21 @@ type authorityServiceClient struct {
 	suspend              *connect.Client[v1.SuspendRequest, v1.SuspendResponse]
 	resume               *connect.Client[v1.ResumeRequest, v1.ResumeResponse]
 	listSuspensions      *connect.Client[v1.ListSuspensionsRequest, v1.ListSuspensionsResponse]
+}
+
+// AppAccess calls host.authority.v1.AuthorityService.AppAccess.
+func (c *authorityServiceClient) AppAccess(ctx context.Context, req *connect.Request[v1.AppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error) {
+	return c.appAccess.CallUnary(ctx, req)
+}
+
+// ChangeAppAccess calls host.authority.v1.AuthorityService.ChangeAppAccess.
+func (c *authorityServiceClient) ChangeAppAccess(ctx context.Context, req *connect.Request[v1.ChangeAppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error) {
+	return c.changeAppAccess.CallUnary(ctx, req)
+}
+
+// IssueForApp calls host.authority.v1.AuthorityService.IssueForApp.
+func (c *authorityServiceClient) IssueForApp(ctx context.Context, req *connect.Request[v1.IssueForAppRequest]) (*connect.Response[v1.IssueForAppResponse], error) {
+	return c.issueForApp.CallUnary(ctx, req)
 }
 
 // Issue calls host.authority.v1.AuthorityService.Issue.
@@ -418,6 +468,11 @@ func (c *authorityServiceClient) ListSuspensions(ctx context.Context, req *conne
 
 // AuthorityServiceHandler is an implementation of the host.authority.v1.AuthorityService service.
 type AuthorityServiceHandler interface {
+	// The edge asks about one installation, changes one reviewed policy or
+	// obtains a single-use credential for one signed, callable app action.
+	AppAccess(context.Context, *connect.Request[v1.AppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error)
+	ChangeAppAccess(context.Context, *connect.Request[v1.ChangeAppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error)
+	IssueForApp(context.Context, *connect.Request[v1.IssueForAppRequest]) (*connect.Response[v1.IssueForAppResponse], error)
 	// Issue signs a Work Context for one owner shape, one audience and the scopes
 	// asked for, bounded by what the owner holds and what the audience declared.
 	// Served over REST too (POST /v1/authority:issue), for a module with no
@@ -574,6 +629,24 @@ type AuthorityServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAuthorityServiceHandler(svc AuthorityServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	authorityServiceMethods := v1.File_host_authority_v1_authority_proto.Services().ByName("AuthorityService").Methods()
+	authorityServiceAppAccessHandler := connect.NewUnaryHandler(
+		AuthorityServiceAppAccessProcedure,
+		svc.AppAccess,
+		connect.WithSchema(authorityServiceMethods.ByName("AppAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authorityServiceChangeAppAccessHandler := connect.NewUnaryHandler(
+		AuthorityServiceChangeAppAccessProcedure,
+		svc.ChangeAppAccess,
+		connect.WithSchema(authorityServiceMethods.ByName("ChangeAppAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
+	authorityServiceIssueForAppHandler := connect.NewUnaryHandler(
+		AuthorityServiceIssueForAppProcedure,
+		svc.IssueForApp,
+		connect.WithSchema(authorityServiceMethods.ByName("IssueForApp")),
+		connect.WithHandlerOptions(opts...),
+	)
 	authorityServiceIssueHandler := connect.NewUnaryHandler(
 		AuthorityServiceIssueProcedure,
 		svc.Issue,
@@ -660,6 +733,12 @@ func NewAuthorityServiceHandler(svc AuthorityServiceHandler, opts ...connect.Han
 	)
 	return "/host.authority.v1.AuthorityService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AuthorityServiceAppAccessProcedure:
+			authorityServiceAppAccessHandler.ServeHTTP(w, r)
+		case AuthorityServiceChangeAppAccessProcedure:
+			authorityServiceChangeAppAccessHandler.ServeHTTP(w, r)
+		case AuthorityServiceIssueForAppProcedure:
+			authorityServiceIssueForAppHandler.ServeHTTP(w, r)
 		case AuthorityServiceIssueProcedure:
 			authorityServiceIssueHandler.ServeHTTP(w, r)
 		case AuthorityServiceCheckProcedure:
@@ -696,6 +775,18 @@ func NewAuthorityServiceHandler(svc AuthorityServiceHandler, opts ...connect.Han
 
 // UnimplementedAuthorityServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAuthorityServiceHandler struct{}
+
+func (UnimplementedAuthorityServiceHandler) AppAccess(context.Context, *connect.Request[v1.AppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.AppAccess is not implemented"))
+}
+
+func (UnimplementedAuthorityServiceHandler) ChangeAppAccess(context.Context, *connect.Request[v1.ChangeAppAccessRequest]) (*connect.Response[v1.AppAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.ChangeAppAccess is not implemented"))
+}
+
+func (UnimplementedAuthorityServiceHandler) IssueForApp(context.Context, *connect.Request[v1.IssueForAppRequest]) (*connect.Response[v1.IssueForAppResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.IssueForApp is not implemented"))
+}
 
 func (UnimplementedAuthorityServiceHandler) Issue(context.Context, *connect.Request[v1.IssueRequest]) (*connect.Response[v1.IssueResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("host.authority.v1.AuthorityService.Issue is not implemented"))

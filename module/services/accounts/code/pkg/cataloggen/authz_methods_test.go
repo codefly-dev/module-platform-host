@@ -180,5 +180,8 @@ func TestImpersonationRestrictionsMatchTheDescriptorsTheInterceptorReads(t *test
 	}
 
 	require.Equal(t, catalogued, enforced)
-	require.Len(t, enforced, 100) // +2: SuspendAuthoritySubject and ResumeAuthoritySubject, the operator's kill switches on PlatformAdminService; +2: AddFixtureTeamMember and RemoveFixtureTeamMember, published with session 0.6.1 and answered Unimplemented here; +3: Suspend, Resume and ListSuspensions, the kill switches of the authority interface; 75 of the API package (56, and the 19 durable grants of impersonation_durable_grant_test.go) + OpenTeamCast, ListCastableTeams, OpenRoleView, Issue, Delegate, RevokeDelegation, GetDelegation, Install, Review, GrantRole, RevokeRole, ListRoleGrants, List, ListHeld, Current, ListOffers, ReviewOffer of the implemented interfaces; Check and ListResources are public, authenticated by the token they check, and End (session 0.6.0)
+	require.Len(t, enforced, 103)
+	for _, method := range []string{"AppAccess", "ChangeAppAccess", "IssueForApp"} {
+		require.Contains(t, enforced, "/host.authority.v1.AuthorityService/"+method)
+	}
 }

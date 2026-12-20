@@ -295,6 +295,17 @@
       "x-visibility": "external",
       "x-retention": "30d"
     },
+    "saas.authority.app_access_changed": {
+      "address": "saas.authority.app_access_changed",
+      "title": "saas.authority.app_access_changed",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.app_access_changed"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
     "saas.authority.decision_refused": {
       "address": "saas.authority.decision_refused",
       "title": "saas.authority.decision_refused",
@@ -400,6 +411,17 @@
       "messages": {
         "envelope": {
           "$ref": "#/components/messages/saas.authority.installation_upgraded"
+        }
+      },
+      "x-visibility": "external",
+      "x-retention": "30d"
+    },
+    "saas.authority.mesh_decision": {
+      "address": "saas.authority.mesh_decision",
+      "title": "saas.authority.mesh_decision",
+      "messages": {
+        "envelope": {
+          "$ref": "#/components/messages/saas.authority.mesh_decision"
         }
       },
       "x-visibility": "external",
@@ -2711,6 +2733,13 @@
       },
       "title": "saas publishes saas.authority.agent_tools_withdrawn"
     },
+    "send:saas.authority.app_access_changed": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.app_access_changed"
+      },
+      "title": "saas publishes saas.authority.app_access_changed"
+    },
     "send:saas.authority.decision_refused": {
       "action": "send",
       "channel": {
@@ -2780,6 +2809,13 @@
         "$ref": "#/channels/saas.authority.installation_upgraded"
       },
       "title": "saas publishes saas.authority.installation_upgraded"
+    },
+    "send:saas.authority.mesh_decision": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/saas.authority.mesh_decision"
+      },
+      "title": "saas publishes saas.authority.mesh_decision"
     },
     "send:saas.authority.resource_attached": {
       "action": "send",
@@ -4310,6 +4346,13 @@
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }
       },
+      "saas.authority.app_access_changed": {
+        "name": "saas.authority.app_access_changed",
+        "title": "saas.authority.app_access_changed",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
       "saas.authority.decision_refused": {
         "name": "saas.authority.decision_refused",
         "title": "saas.authority.decision_refused",
@@ -4376,6 +4419,13 @@
       "saas.authority.installation_upgraded": {
         "name": "saas.authority.installation_upgraded",
         "title": "saas.authority.installation_upgraded",
+        "payload": {
+          "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
+        }
+      },
+      "saas.authority.mesh_decision": {
+        "name": "saas.authority.mesh_decision",
+        "title": "saas.authority.mesh_decision",
         "payload": {
           "$ref": "#/components/schemas/saas_events_v1_events.proto_EventEnvelope"
         }

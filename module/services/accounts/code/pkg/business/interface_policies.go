@@ -80,6 +80,11 @@ const (
 // there and leave only the private listener, which asks the shared internal
 // token.
 var servedInClusterOnly = map[string]struct{}{
+	// Only the module edge holds the workload credential for app calls.
+	"/host.authority.v1.AuthorityService/AppAccess":       {},
+	"/host.authority.v1.AuthorityService/ChangeAppAccess": {},
+	"/host.authority.v1.AuthorityService/IssueForApp":     {},
+
 	HostApplyManifestMethod:        {},
 	HostRegisterAdmissionKeyMethod: {},
 	HostAttachResourceMethod:       {},
@@ -251,6 +256,9 @@ func InterfaceMethodPolicies() map[string]*policyv1.MethodPolicy {
 		"/host.authority.v1.AuthorityService/ListResources": read(policyv1.Exposure_EXPOSURE_PUBLIC, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
 		// A delegation names no organisation: it is the bearer's, so the floor is
 		// the authenticated caller and the organisation is the session's.
+		"/host.authority.v1.AuthorityService/AppAccess":        read(policyv1.Exposure_EXPOSURE_AUTHENTICATED, policyv1.TenantRequirement_TENANT_REQUIREMENT_NONE, policyv1.Sensitivity_SENSITIVITY_CONFIDENTIAL),
+		"/host.authority.v1.AuthorityService/ChangeAppAccess":  sessionMint(string(EventAuthorityAppAccessChanged)),
+		"/host.authority.v1.AuthorityService/IssueForApp":      sessionMint(string(EventWorkContextChildSession)),
 		"/host.authority.v1.AuthorityService/Delegate":         sessionMint(string(EventModuleDelegationGranted)),
 		"/host.authority.v1.AuthorityService/RevokeDelegation": sessionMint(string(EventModuleDelegationRevoked)),
 		// The kill switches. The caller is a signed-in administrator and the
@@ -470,6 +478,9 @@ var interfaceDescriptions = map[string]string{
 	"OfferService/ListOffers":                "List the solutions delivered to this host that one organisation's administrator may install.",
 	"OfferService/ReviewOffer":               "Read one delivered solution's offer as the core holds it: each role's scopes, the operations and tools they reach, and the permission ceiling; the consent tuple for an administrator alone.",
 	"AuthorityService/ListResources":         "Answer which resources of one kind a checked capability covers for one action, from its owner's current grants.",
+	"AuthorityService/AppAccess":             "Read the caller's app roles and reviewed installation through the module edge.",
+	"AuthorityService/ChangeAppAccess":       "Change one app policy under the caller's current administrative rights.",
+	"AuthorityService/IssueForApp":           "Issue a single-use credential for one approved operation from an app.",
 	"AuthorityService/Delegate":              "Record a signed-in person's grant to a module, within what they hold.",
 	"AuthorityService/RevokeDelegation":      "End a delegation; every capability issued from it is refused from then on.",
 	"AuthorityService/GetDelegation":         "Read whether one delegation still stands, for its module or its grantor.",

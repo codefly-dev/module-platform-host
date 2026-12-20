@@ -312,6 +312,12 @@
       "access": "FRONTEND_ROUTE_ACCESS_AUTHENTICATED"
     },
     {
+      "path": "/solution-apps/{installationId}",
+      "source_path": "src/app/(dashboard)/solution-apps/[installationId]/page.tsx",
+      "match": "FRONTEND_ROUTE_MATCH_PARAMETER",
+      "access": "FRONTEND_ROUTE_ACCESS_AUTHENTICATED"
+    },
+    {
       "path": "/waitlist",
       "source_path": "src/app/(auth)/waitlist/page.tsx",
       "match": "FRONTEND_ROUTE_MATCH_EXACT",

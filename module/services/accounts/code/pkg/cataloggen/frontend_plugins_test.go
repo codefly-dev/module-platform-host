@@ -99,9 +99,13 @@ func TestFrontendPageDiscoveryPinsAccessAndMatch(t *testing.T) {
 		"/settings/mfa",
 		"/settings/notifications",
 		"/settings/privacy",
+		"/solution-apps/{installationId}",
 		"/waitlist",
 		"/waitlist/verify",
 	}, paths)
+	app := byPath["/solution-apps/{installationId}"]
+	require.Equal(t, catalogv1.FrontendRouteAccess_FRONTEND_ROUTE_ACCESS_AUTHENTICATED, app.GetAccess())
+	require.Equal(t, catalogv1.FrontendRouteMatch_FRONTEND_ROUTE_MATCH_PARAMETER, app.GetMatch())
 	require.Equal(t, catalogv1.FrontendRouteAccess_FRONTEND_ROUTE_ACCESS_PUBLIC, byPath["/auth/login"].GetAccess())
 	// Public so a user stuck behind a blocking surface can always end the session.
 	require.Equal(t, catalogv1.FrontendRouteAccess_FRONTEND_ROUTE_ACCESS_PUBLIC, byPath["/auth/logout"].GetAccess())

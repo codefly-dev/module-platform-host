@@ -2,7 +2,7 @@
 
 > Generated from protobuf service descriptors and `saas.policy.v1.method_policy`; only the prose description is joined from `pkg/business/introspection.go`. Do not edit by hand. Run `go generate ./pkg/business` from `module/services/accounts/code`.
 
-Inventory: **325 RPCs** across **45 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
+Inventory: **328 RPCs** across **45 services**. Missing, invalid, or unclassified procedures are denied by both Connect and gRPC interceptors.
 
 The compact tier is retained for compatibility. Guards, resource bindings, audit events, limiter class, and data sensitivity are descriptor-authoritative. Domain handlers may enforce stronger state-dependent rules but may not weaken this floor.
 
@@ -20,13 +20,16 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 | `/host.artifact.v1.ArtifactService/Revoke` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.executable_artifact_decision | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Withdraw a person's approval of an artifact, for the person present. |
 | `/host.audit.v1.AuditService/DeclareEventTypes` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.audit_types_declared | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | State the whole set of event types the calling module emits, replacing what it declared before. |
 | `/host.audit.v1.AuditService/Emit` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.module.event_filed | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | File one event of a type the calling module declared in the audit journal of an organization where it is installed. |
+| `/host.authority.v1.AuthorityService/AppAccess` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Read the caller's app roles and reviewed installation through the module edge. |
 | `/host.authority.v1.AuthorityService/AttachResource` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.resource_attached | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Record that one resource created through an installation belongs to it; the kind's serving module asks. |
 | `/host.authority.v1.AuthorityService/AuthorizeTransfer` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.resource_transferred | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Decide whether an existing resource may join an installed solution's principal, and record it. |
+| `/host.authority.v1.AuthorityService/ChangeAppAccess` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | SUCCESS: saas.authority.app_access_changed | FORBIDDEN / SENSITIVE | CONFIDENTIAL → SECRET | Change one app policy under the caller's current administrative rights. |
 | `/host.authority.v1.AuthorityService/Check` | unary | `POST /v1/authority:check` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Verify a presented Work Context for the audience the caller is, re-checking the revision and the seal live. |
 | `/host.authority.v1.AuthorityService/Delegate` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | SUCCESS: saas.module_delegation.granted | FORBIDDEN / SENSITIVE | CONFIDENTIAL → SECRET | Record a signed-in person's grant to a module, within what they hold. |
 | `/host.authority.v1.AuthorityService/DetachResource` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | SUCCESS: saas.authority.resource_detached | OPTIONAL / AUTHENTICATION | SECRET → INTERNAL | Release one deleted resource from the installation that owns it; the kind's serving module asks. |
 | `/host.authority.v1.AuthorityService/GetDelegation` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Read whether one delegation still stands, for its module or its grantor. |
 | `/host.authority.v1.AuthorityService/Issue` | unary | `POST /v1/authority:issue` | `org_member` | exposure=AUTHENTICATED; tenant=ORG_MEMBER; impersonation=FORBIDDEN | — | — | SUCCESS: saas.work_context.task_started, saas.work_context.child_session_started | FORBIDDEN / SENSITIVE | CONFIDENTIAL → SECRET | Issue a Work Context for one owner shape, one audience and the scopes asked for, bounded by what the owner holds. |
+| `/host.authority.v1.AuthorityService/IssueForApp` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | SUCCESS: saas.work_context.child_session_started | FORBIDDEN / SENSITIVE | CONFIDENTIAL → SECRET | Issue a single-use credential for one approved operation from an app. |
 | `/host.authority.v1.AuthorityService/Keys` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / STANDARD_READ | PUBLIC → PUBLIC | Return the issuer and the public keys a verifier pins: the Work Context keys and, apart from them, the hop's admission keys. |
 | `/host.authority.v1.AuthorityService/ListResources` | unary | `—` | `public` | exposure=PUBLIC; tenant=NONE | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | Answer which resources of one kind a checked capability covers for one action, from its owner's current grants. |
 | `/host.authority.v1.AuthorityService/ListSuspensions` | unary | `—` | `auth` | exposure=AUTHENTICATED; tenant=NONE; impersonation=FORBIDDEN | — | — | — | OPTIONAL / STANDARD_READ | CONFIDENTIAL → CONFIDENTIAL | List an organisation's kill-switch history for one of its administrators: every suspension, standing or lifted, oldest first. |
@@ -336,7 +339,7 @@ The compact tier is retained for compatibility. Guards, resource bindings, audit
 
 ## Tier totals
 
-- `auth`: 59
+- `auth`: 62
 - `internal`: 56
 - `mfa`: 5
 - `org_admin`: 62

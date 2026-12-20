@@ -22,9 +22,11 @@ type grantedOnlyTo struct {
 	subject string
 	kind    gen.SubjectKind
 	asked   []string
+	actions []string
 }
 
-func (s *grantedOnlyTo) CanReadScopeNode(_ context.Context, _, subject string, kind gen.SubjectKind, _, _, _ string) (bool, error) {
+func (s *grantedOnlyTo) CanReadScopeNode(_ context.Context, _, subject string, kind gen.SubjectKind, _, action, _ string) (bool, error) {
+	s.actions = append(s.actions, action)
 	s.asked = append(s.asked, kind.String()+":"+subject)
 	return subject == s.subject && kind == s.kind, nil
 }
@@ -79,7 +81,13 @@ func TestASourceOperationIsDecidedByWhoeverAnswersForTheSession(t *testing.T) {
 					svc, err := business.NewService(store)
 					require.NoError(t, err)
 					err = decide(svc, c.holder)
-					require.Equal(t, []string{c.holder.SubjectKind.String() + ":" + c.holder.SubjectID}, store.asked, "only the holder's grants are read")
+					require.NotEmpty(t, store.asked)
+					for _, asked := range store.asked {
+						require.Equal(t, c.holder.SubjectKind.String()+":"+c.holder.SubjectID, asked)
+					}
+					if name == "invoke" && c.refusedAs == "" {
+						require.Equal(t, []string{"invoke", "read"}, store.actions)
+					}
 					if c.refusedAs != "" {
 						require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
 						require.Contains(t, status.Convert(err).Message(), c.refusedAs)

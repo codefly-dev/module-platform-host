@@ -154,7 +154,8 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	// binding it was never installed against, and what refuses the request is the
 	// admission call, not this comparison. Deleting that admission because "the
 	// audience already covers it" would remove the only check that does.
-	if g.rejectInvalidWorkContext(w, r, solutionRouteAudience(routing.BindingID)) {
+	presented, rejected := g.verifiedWorkContext(w, r, solutionRouteAudience(routing.BindingID))
+	if rejected {
 		return true
 	}
 
@@ -181,8 +182,6 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	// proxyTo would make it the one unmetered public proxy in the gateway (#513).
 	if publicPath, ok := solutionPublicUpstreamPath(r.Method, path); ok {
 		if (routing.FrontendRequiresPreparation || r.Header.Get(frontendVersionHeader) != "") && (publicPath == "/assets" || strings.HasPrefix(publicPath, "/assets/")) {
-			stripAllIdentityHeaders(r)
-			removePersonsSessionCredential(r.Header)
 			g.serveFrontendBundle(w, r, routing, publicPath)
 			return true
 		}
@@ -211,30 +210,18 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 			httpError(w, http.StatusForbidden, "solution is not declared on this host")
 			return true
 		}
-		stripAllIdentityHeaders(r)
-		// The person's whole session credential is withheld here as it is on the
-		// authenticated path below (forwardUpstreamCredential).
-		//
-		// This path runs no
-		// ext_authz at all — it is the anonymous module-federation surface, which
-		// the browser's loader fetches with no credential — so a bearer that
-		// arrives on it is one the upstream was never authenticated to receive
-		// and has no use for. A page that happened to attach one would otherwise
-		// hand it to a third-party pod on an unauthenticated fetch, which is a
-		// strictly worse exposure than the authenticated path's.
-		removePersonsSessionCredential(r.Header)
 		entry := &RouteEntry{
 			Service:        "solution:" + id,
 			UpstreamPath:   publicPath,
 			RateLimitClass: edgeRateLimitClassPublic,
 		}
-		if publicPath == protectedResourceMetadataPath {
-			g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		g.servePublicSolution(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if publicPath == protectedResourceMetadataPath {
 				serveProtectedResourceMetadata(w, r, g.authz.publicBase, id)
-			}))
-			return true
-		}
-		g.rateLimitThenProxy(w, r, routing.Upstream, entry)
+				return
+			}
+			g.proxyTo(w, r, routing.Upstream, entry)
+		}))
 		return true
 	}
 
@@ -344,6 +331,18 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	// free. The entitlement LISTING already wrapped its work this way; the proxy
 	// did not.
 	g.rateLimitThenServe(w, r, entry, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Gate the route itself, including a pre-existing Work Context
+		// and a delivery with no principal to exchange credentials for.
+		if !g.allowLegacySolution(w, r.Context(), id, r.Header.Values("Authorization")) {
+			return
+		}
+		// A bearer for an ordinary tenant must not open a route for a
+		// capability sealed to another tenant's protected installation.
+		if g.solutionApps && len(r.Header.Values(carrier.HeaderName)) != 0 &&
+			(len(r.Header.Values(carrier.HeaderName)) != 1 || presented == nil || presented.TenantID() != org) {
+			appError(w, http.StatusForbidden)
+			return
+		}
 		admission, installation := g.admitViewerSolutionInstallation(r.Context(), org, viewer, verifiedSession(r), routing)
 		switch admission {
 		case viewerSolutionNotEntitled:
@@ -390,6 +389,19 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 	return true
 }
 
+// Public bundles and discovery carry no installation authority. A browser
+// fetching a shared chunk anonymously cannot identify an installation.
+// Preserve the existing public IP budget and strip every credential.
+func (g *Gateway) servePublicSolution(w http.ResponseWriter, r *http.Request, entry *RouteEntry, next http.Handler) {
+	stripAllIdentityHeaders(r)
+	removePersonsSessionCredential(r.Header)
+	if g.solutionApps {
+		r.Header.Del(carrier.HeaderName)
+		r.Header.Del(appActorHeader)
+	}
+	g.rateLimitThenServe(w, r, entry, next)
+}
+
 // forwardUpstreamCredential replaces the caller's credential, on a request
 // about to be forwarded to a solution, with one that solution alone can use,
 // and reports whether the request goes on. It is SP-GW-07's positive half.
@@ -402,9 +414,9 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 // at this solution: the authority's Issue, addressed to the principal the
 // solution's applied manifest declares, short lived, and refused everywhere
 // else (this edge refuses it at another solution's route by its audience, and
-// it is no access token at the host's API). It is the mint the hop's browser
-// path already uses for a module, held the same way, so a caller's requests do
-// not each cost an Issue.
+// it is no access token at the host's API). Like the hop's browser path,
+// workContextAttested asks the authority on every exchange so a revoked
+// grant takes effect on the next request.
 //
 // One mint, three credentials, each presented to the authority as itself,
 // which verifies it and decides:
@@ -685,6 +697,9 @@ func (g *Gateway) confineResourceMintToItsConsumer(w http.ResponseWriter, r *htt
 	if !ok {
 		httpError(w, http.StatusUnauthorized,
 			"the token presented names no resource this host issues")
+		return false
+	}
+	if !g.allowLegacySolution(w, r.Context(), solutionID, r.Header.Values("Authorization")) {
 		return false
 	}
 	routing, resolution := g.solutions.resolveRouting(r.Context(), solutionID)

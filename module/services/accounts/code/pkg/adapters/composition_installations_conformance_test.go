@@ -283,16 +283,19 @@ func testModulesInstalledByComposition(t *testing.T, h reviewedClosureHarness) {
 				deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: module, ceilings: []*authorityv1.WorkScopeV1{wireScope(module+".item", "read")}})
 			}
 		}
-		sess, err := sessionv1.NewSessionServiceClient(h.conn).SignIn(h.ctx, &sessionv1.SignInRequest{FixtureToken: "fixture-alex"})
-		require.NoError(t, err)
-		alex := metadata.AppendToOutgoingContext(h.ctx, "authorization", "Bearer "+sess.GetBearer())
-		// The mint is one the suite already makes: Alex's own session at the
-		// records module, which Alex administers.
-		const first = "conformance-cost-first"
-		mint := func() {
-			_, err := authorityv1.NewAuthorityServiceClient(h.conn).Issue(alex, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}},
-				Audience: "records", Scopes: []*authorityv1.WorkScopeV1{wireScope("example-entries", "read")}})
+		// Sign in immediately before each sample. Delivering the filler
+		// modules can outlast a short-lived bearer. Only Issue belongs
+		// inside the transaction counters, with the same person and scope.
+		countMint := func() (int64, map[string]int64) {
+			t.Helper()
+			sess, err := sessionv1.NewSessionServiceClient(h.conn).SignIn(h.ctx, &sessionv1.SignInRequest{FixtureToken: "fixture-alex"})
 			require.NoError(t, err)
+			alex := metadata.AppendToOutgoingContext(h.ctx, "authorization", "Bearer "+sess.GetBearer())
+			return counted(func() {
+				_, err := authorityv1.NewAuthorityServiceClient(h.conn).Issue(alex, &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}},
+					Audience: "records", Scopes: []*authorityv1.WorkScopeV1{wireScope("example-entries", "read")}})
+				require.NoError(t, err)
+			})
 		}
 		grew := func(first, last map[string]int64) map[string]int64 {
 			out := map[string]int64{}
@@ -304,14 +307,15 @@ func testModulesInstalledByComposition(t *testing.T, h reviewedClosureHarness) {
 			return out
 		}
 
+		const first = "conformance-cost-first"
 		firstDelivery, firstDeliverySites := counted(deliver(first))
-		firstMint, firstMintSites := counted(mint)
+		firstMint, firstMintSites := countMint()
 		const more = 12
 		for i := range more {
 			deliver(fmt.Sprintf("conformance-cost-filler-%d", i))()
 		}
 		lastDelivery, lastDeliverySites := counted(deliver("conformance-cost-last"))
-		lastMint, lastMintSites := counted(mint)
+		lastMint, lastMintSites := countMint()
 		for _, org := range orgs {
 			require.NotNil(t, installed(org, first))
 			require.NotNil(t, installed(org, "conformance-cost-last"))

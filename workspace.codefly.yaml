@@ -45,6 +45,8 @@ environments:
       # injects this fixture into every runtime; local-dogfood intentionally
       # omits it and loads the real identity-provider configuration instead.
       fixture: dev-admin
+      in-cluster-services:
+          - host/store
       cluster:
           kind: k3d
           kubeconfig: ~/.kube/config

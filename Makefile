@@ -137,3 +137,12 @@ verify-host:
 	cd $(ACCOUNTS) && CONFORMANCE_REQUIRE_CLAIM=1 $(GOENV) $(GO) test -count=1 -timeout 45m $(GOTESTFLAGS) ./pkg/adapters
 	cd $(ACCOUNTS) && $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/infra \
 	  -run '^TestTheAuthorityCoreStore(MeetsTheStoreContract|KeepsSuspensions|KeepsAccessGrants)$$'
+
+# Local feedback only. Run with -j2 to overlap the independent business
+# and adapters processes. The unfiltered verify-host claim above stays mandatory.
+MESH_GROUPS := waypoint regressions mint binding grants offer
+.PHONY: test-host-mesh $(addprefix test-host-mesh-,$(MESH_GROUPS))
+test-host-mesh: test-host-mesh-waypoint test-host-mesh-regressions
+
+$(addprefix test-host-mesh-,$(MESH_GROUPS)): test-host-mesh-%:
+	cd $(ACCOUNTS) && $(GOENV) bash qualification/mesh-focus.sh $* $(GO) test $(GOTESTFLAGS)

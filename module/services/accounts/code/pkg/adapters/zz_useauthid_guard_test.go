@@ -7,7 +7,6 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -40,9 +39,7 @@ var userAuthIDAllowlist = map[string]bool{
 // the UserAuthIDKey constant (grpc_auth_interceptor.go), and it covers the whole
 // package rather than a filename pattern that a new handler file could sidestep.
 func TestGuard_NoRawUserAuthIDInRPCHandlers(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-	dir := filepath.Dir(thisFile)
+	const dir = "."
 
 	entries, err := os.ReadDir(dir)
 	require.NoError(t, err)

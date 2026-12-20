@@ -1,7 +1,7 @@
 {
   "schema": "codefly/module-api-contracts/v1",
   "package": "codefly/platform-host",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "endpoints": [
     {
       "service": "accounts",

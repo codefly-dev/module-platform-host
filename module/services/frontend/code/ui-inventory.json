@@ -2346,6 +2346,19 @@
       "remaining": "Owner stories or a reviewed nonvisual exclusion still required."
     },
     {
+      "source": "src/app/(dashboard)/solution-apps/[installationId]/page.tsx",
+      "imports": [
+        "@/shared/ui",
+        "@/solutions/SolutionApps"
+      ],
+      "owner": "SaaS application",
+      "disposition": "keep feature-local",
+      "reason": "The dashboard route shows the signed-in viewer the apps available for one installation.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Owner stories or a reviewed nonvisual exclusion still required."
+    },
+    {
       "source": "src/app/admin/[...slug]/page.tsx",
       "imports": [
         "./plugin-route-client"

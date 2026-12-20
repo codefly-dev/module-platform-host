@@ -65,6 +65,7 @@ func wireScope(kind string, actions ...string) *authorityv1.WorkScopeV1 {
 // conformanceSolution is one solution the harness delivers: its own kinds and
 // the actions it serves on them, its roles, its routes and its bindings.
 type conformanceSolution struct {
+	prepare    func(*solutionhost.ModuleManifest)
 	edges      []modulecontract.EdgeDependency
 	alias      string
 	generation uint64
@@ -99,6 +100,9 @@ func deliverSolution(t *testing.T, ctx context.Context, conn grpc.ClientConnInte
 			SourceGovernance: s.governance}}
 	for _, ceiling := range s.ceilings {
 		m.Authority.ResourceKinds = append(m.Authority.ResourceKinds, ceiling.GetResourceKind())
+	}
+	if s.prepare != nil {
+		s.prepare(m)
 	}
 	raw, err := solutionhost.SignedPayload(m)
 	require.NoError(t, err)

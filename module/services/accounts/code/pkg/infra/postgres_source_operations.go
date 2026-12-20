@@ -62,14 +62,14 @@ func (s *PostgresStore) ConsumeDatasourceOAuthState(ctx context.Context, org, ha
 
 func (s *PostgresStore) GetSourceOperationAttempt(ctx context.Context, org, effect string) (*business.SourceOperationAttempt, error) {
 	var a business.SourceOperationAttempt
-	err := s.getQueryExecutor(ctx).QueryRow(ctx, `SELECT org_id,effect_id,actor_id,source_id,operation,declaration_digest,request_digest FROM datasource_operation_attempts WHERE org_id=$1 AND effect_id=$2`, org, effect).Scan(&a.OrgID, &a.EffectID, &a.ActorID, &a.SourceID, &a.Operation, &a.DeclarationDigest, &a.RequestDigest)
+	err := s.getQueryExecutor(ctx).QueryRow(ctx, `SELECT org_id,effect_id,actor_id,source_id,operation,declaration_digest,request_digest,protect_output FROM datasource_operation_attempts WHERE org_id=$1 AND effect_id=$2`, org, effect).Scan(&a.OrgID, &a.EffectID, &a.ActorID, &a.SourceID, &a.Operation, &a.DeclarationDigest, &a.RequestDigest, &a.ProtectOutput)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	return &a, err
 }
 func (s *PostgresStore) CreateSourceOperationAttempt(ctx context.Context, a business.SourceOperationAttempt) (bool, error) {
-	tag, err := s.getQueryExecutor(ctx).Exec(ctx, `INSERT INTO datasource_operation_attempts (org_id,effect_id,actor_id,source_id,operation,declaration_digest,request_digest) VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`, a.OrgID, a.EffectID, a.ActorID, a.SourceID, a.Operation, a.DeclarationDigest, a.RequestDigest)
+	tag, err := s.getQueryExecutor(ctx).Exec(ctx, `INSERT INTO datasource_operation_attempts (org_id,effect_id,actor_id,source_id,operation,declaration_digest,request_digest,protect_output) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`, a.OrgID, a.EffectID, a.ActorID, a.SourceID, a.Operation, a.DeclarationDigest, a.RequestDigest, a.ProtectOutput)
 	return tag.RowsAffected() == 1, err
 }
 func (s *PostgresStore) DeleteSourceOperationAttempt(ctx context.Context, org, effect string) error {

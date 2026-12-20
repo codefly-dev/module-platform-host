@@ -32,6 +32,7 @@ type operationStore struct {
 	declarations []operations.Declaration
 	attempts     map[string]business.SourceOperationAttempt
 	allowed      bool
+	denyRead     bool
 	beforeLock   func()
 }
 
@@ -45,8 +46,8 @@ func (s *operationStore) LockDatasourceSourceCredentialRef(ctx context.Context, 
 func (s *operationStore) GetOrgMembership(context.Context, string, string) (*gen.OrgMembership, error) {
 	return &gen.OrgMembership{Role: gen.OrgRole_ORG_ROLE_ADMIN}, nil
 }
-func (s *operationStore) CanReadScopeNode(context.Context, string, string, gen.SubjectKind, string, string, string) (bool, error) {
-	return s.allowed, nil
+func (s *operationStore) CanReadScopeNode(_ context.Context, _, _ string, _ gen.SubjectKind, _ string, action, _ string) (bool, error) {
+	return s.allowed && (!s.denyRead || action != "read"), nil
 }
 func (s *operationStore) ListSourceOperations(context.Context, string, string) ([]operations.Declaration, error) {
 	return s.declarations, nil
@@ -337,4 +338,42 @@ func TestSourceOperationSDKErrorDetails(t *testing.T) {
 	require.Equal(t, "SOURCE_PROVIDER_REFUSED", info.Reason)
 	require.Equal(t, "403", info.Metadata["provider_status"])
 	require.NotContains(t, err.Error(), "private provider body")
+}
+
+func TestSourceReadProtectionFollowsEffect(t *testing.T) {
+	for _, method := range []string{"GET", "POST"} {
+		t.Run(method, func(t *testing.T) {
+			f := newOperationFixture(t)
+			d := connectortest.OperationDeclaration()
+			d.Method = method
+			f.Declare(t, []operations.Declaration{d})
+			f.store.denyRead = true
+			call := func() error {
+				return f.invokeExpected(t.Context(), d.Name, "read-effect", json.RawMessage(`{"id":"a"}`), f.store.declarations[0].Digest)
+			}
+			require.Equal(t, codes.PermissionDenied, status.Code(call()))
+			require.Zero(t, f.calls)
+			f.store.denyRead = false
+			f.store.beforeLock = func() { f.store.denyRead = true }
+			require.Equal(t, codes.PermissionDenied, status.Code(call()))
+			require.Zero(t, f.calls)
+			f.store.beforeLock = nil
+			f.store.denyRead = false
+			checks := 0
+			ctx := business.WithSourceOperationRecheck(t.Context(), func(context.Context) error {
+				checks++
+				if checks == 2 {
+					return status.Error(codes.PermissionDenied, "read revoked")
+				}
+				return nil
+			})
+			require.Equal(t, codes.PermissionDenied, status.Code(f.invokeExpected(ctx, d.Name, "read-effect", json.RawMessage(`{"id":"a"}`), f.store.declarations[0].Digest)))
+			require.Equal(t, 1, f.calls)
+			legacy := f.store.attempts["read-effect"]
+			legacy.ProtectOutput = false
+			f.store.attempts["read-effect"] = legacy
+			require.NoError(t, call())
+			require.True(t, f.store.attempts["read-effect"].ProtectOutput)
+		})
+	}
 }

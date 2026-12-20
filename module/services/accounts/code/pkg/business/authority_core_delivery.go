@@ -22,6 +22,15 @@ import (
 	compositionv1 "accounts/pkg/gen/host/composition/v1"
 )
 
+// The host composes this audience itself. Reject external replacements and
+// withdrawals both before recording delivery and when replaying held records.
+func checkDeliveryIdentity(manifest *solutionhost.ModuleManifest) error {
+	if manifest.Alias == SourceOperationAudience || (manifest.Authority != nil && manifest.Authority.Principal == SourceOperationAudience) {
+		return domain.NotNow("%q is reserved for host datasource operations", SourceOperationAudience)
+	}
+	return nil
+}
+
 // coreModuleOf is what the core composes from a delivery's manifest and the
 // authority document paired with it, if any, named by the source it was read
 // from (coredelivered.Source): an empty authority document is none, as the
@@ -120,6 +129,9 @@ func (s *Service) precheckCoreModule(ctx context.Context, req *compositionv1.App
 	if err != nil {
 		return nil // the delivery path names a carrier that does not read
 	}
+	if err := checkDeliveryIdentity(manifest); err != nil {
+		return err
+	}
 	if manifest.Removed {
 		return nil
 	}
@@ -145,6 +157,9 @@ func (s *Service) precheckCoreModule(ctx context.Context, req *compositionv1.App
 // built, and a generation the core refused yesterday is admissible to
 // accounts' own admission every pass).
 func (s *Service) applyCoreModule(ctx context.Context, manifest *solutionhost.ModuleManifest, carrierDocument []byte, signed *compositionv1.SignedManifestV1) ([]string, error) {
+	if err := checkDeliveryIdentity(manifest); err != nil {
+		return nil, err
+	}
 	core, err := s.AuthorityCore()
 	if err != nil {
 		return nil, coreUnconfiguredYet(err)
@@ -267,6 +282,9 @@ func (s *Service) composeAppliedDelivery(ctx context.Context, record *SolutionHo
 // the core does not hold the applied generation or the host verifies no
 // inbox: the generation is applied as a delivery is.
 func (s *Service) rereadHeldGeneration(ctx context.Context, record *SolutionHostBindingRecord, manifest *solutionhost.ModuleManifest) (bool, error) {
+	if err := checkDeliveryIdentity(manifest); err != nil {
+		return true, err
+	}
 	if s.deliveryVerifier == nil || manifest.Removed {
 		return false, nil
 	}

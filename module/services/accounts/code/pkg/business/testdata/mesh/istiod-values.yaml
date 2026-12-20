@@ -1,0 +1,12 @@
+profile: ambient
+meshConfig:
+  accessLogFile: /dev/stdout
+  accessLogFormat: |
+    method=%REQ(:METHOD)% status=%RESPONSE_CODE% detail=%RESPONSE_CODE_DETAILS% destination=%UPSTREAM_CLUSTER% decision=%DYNAMIC_METADATA(envoy.filters.http.ext_authz:decision_id)%
+  extensionProviders:
+  - name: accounts-check
+    envoyExtAuthzGrpc:
+      service: accounts-check.test
+      port: 80
+      timeout: 3s
+      failOpen: false

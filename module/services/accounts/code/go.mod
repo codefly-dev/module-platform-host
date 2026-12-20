@@ -8,13 +8,13 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.6.0
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.7.0
-	github.com/codefly-dev/authority/libraries/conformance/go v0.4.1
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.7.0
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.7.2
+	github.com/codefly-dev/authority/libraries/conformance/go v0.4.2
 	github.com/codefly-dev/authority/libraries/delivery/go v0.1.0
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.2.0
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.3.0
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
-	github.com/codefly-dev/core v0.20.5
+	github.com/codefly-dev/core v0.21.0
 	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
 	github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
@@ -23,6 +23,7 @@ require (
 	github.com/codefly-dev/service-postgres/libs/go v0.0.165
 	github.com/codefly-dev/service-redis/cache v0.3.0
 	github.com/codefly-dev/service-warehouse v0.0.4
+	github.com/envoyproxy/go-control-plane/envoy v1.39.1-0.20260819172001-e6e3fd93e4be
 	github.com/go-webauthn/webauthn v0.18.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
@@ -60,6 +61,7 @@ require (
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect
 	cloud.google.com/go/monitoring v1.32.1 // indirect
 	cloud.google.com/go/sql v0.7.0 // indirect
+	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0 // indirect
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0 // indirect
 	github.com/Azure/azure-sdk-for-go/sdk/internal v1.13.0 // indirect
@@ -77,7 +79,8 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
-	github.com/codefly-dev/authority/libraries/hop/go v0.6.0 // indirect
+	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
+	github.com/codefly-dev/authority/libraries/hop/go v0.6.2 // indirect
 	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 // indirect
 	github.com/codefly-dev/gortk v0.2.0 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect
@@ -86,6 +89,7 @@ require (
 	github.com/distribution/reference v0.6.0 // indirect
 	github.com/docker/go-connections v0.8.2 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
+	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
@@ -150,6 +154,7 @@ require (
 	github.com/pierrec/lz4/v4 v4.1.33 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/pkg/errors v0.9.1 // indirect
+	github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10 // indirect
 	github.com/power-devops/perfstat v0.0.0-20260805114148-88456608a4f6 // indirect
 	github.com/shirou/gopsutil/v3 v3.24.5 // indirect
 	github.com/shoenig/go-m1cpu v0.2.2 // indirect

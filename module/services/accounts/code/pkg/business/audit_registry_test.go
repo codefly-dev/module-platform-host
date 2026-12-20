@@ -9,8 +9,34 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	"github.com/stretchr/testify/require"
 )
+
+func TestRevocationAuditPayloads(t *testing.T) {
+	t.Run("withdrawal records the installation and binding generation", func(t *testing.T) {
+		payload := map[string]any{
+			"installation_id": NewIDString(), "target_id": NewIDString(), "binding_id": "binding",
+			"generation": int64(3), "revoked_reason": "target withdrawn",
+		}
+		require.NoError(t, ValidatePayload(EventInstallationRevoked, payload))
+		payload["generation"] = 3.5
+		require.ErrorContains(t, ValidatePayload(EventInstallationRevoked, payload), "generation")
+	})
+	t.Run("an ordinary uninstall needs no withdrawal fields", func(t *testing.T) {
+		require.NoError(t, ValidatePayload(EventInstallationRevoked, map[string]any{"target_id": NewIDString()}))
+	})
+	t.Run("removing a synthetic identity records why its role ended", func(t *testing.T) {
+		payload, err := authorityPayload(nil, domain.Event{
+			Kind: domain.RoleRevoked, Organization: NewIDString(), Subject: NewIDString(),
+			Detail: map[string]string{"role": "user", "person": NewIDString(), "reason": "synthetic identity removed"},
+		})
+		require.NoError(t, err)
+		require.Equal(t, "synthetic identity removed", payload["reason"])
+		require.NoError(t, ValidatePayload(EventAuthorityRoleRevoked, payload))
+		require.ErrorContains(t, ValidatePayload(EventAuthorityRoleGranted, payload), "reason")
+	})
+}
 
 func TestInstallationCreatedAuditCeilingPayload(t *testing.T) {
 	for _, tc := range []struct {

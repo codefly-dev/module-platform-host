@@ -39,8 +39,9 @@ import (
 // under a boundary, changing it there, and every read of and call on a source
 // (sourceOperationAccess).
 type SourceBoundaryHolder struct {
-	SubjectID   string
-	SubjectKind gen.SubjectKind
+	CastSessionID string // Verified session for installation role checks on a team cast.
+	SubjectID     string
+	SubjectKind   gen.SubjectKind
 }
 
 // SourceHolderFor is the holder for person's session: the team it is cast

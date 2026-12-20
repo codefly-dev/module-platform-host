@@ -13,6 +13,11 @@ import "host/authority/v1/work_context.proto";
 
 // AuthorityService is implemented by the host (accounts) and by the local authority.
 service AuthorityService {
+  // The edge asks about one installation, changes one reviewed policy or
+  // obtains a single-use credential for one signed, callable app action.
+  rpc AppAccess(AppAccessRequest) returns (AppAccessResponse) {}
+  rpc ChangeAppAccess(ChangeAppAccessRequest) returns (AppAccessResponse) {}
+  rpc IssueForApp(IssueForAppRequest) returns (IssueForAppResponse) {}
   // Issue signs a Work Context for one owner shape, one audience and the scopes
   // asked for, bounded by what the owner holds and what the audience declared.
   // Served over REST too (POST /v1/authority:issue), for a module with no
@@ -675,4 +680,68 @@ message ListSuspensionsRequest {
 // ListSuspensionsResponse is the history, oldest first.
 message ListSuspensionsResponse {
   repeated Suspension suspensions = 1;
+}
+
+// App selectors never supply a destination, binding, procedure, input, or scopes.
+// Each request requires the module edge workload and a signed-in person's bearer.
+message AppAccessRequest {
+  string edge_credential = 1;
+  string organization_id = 2;
+  string installation_id = 3;
+}
+message ChangeAppAccessRequest {
+  string edge_credential = 1;
+  string organization_id = 2;
+  string installation_id = 3;
+  string kind = 4; // activate, grant, revoke, suspend or resume
+  string digest = 5;
+  uint64 revision = 6;
+  uint64 installation_revision = 7; // Required for activation only.
+  string app = 8;
+  string team_id = 9;
+  string role = 10;
+}
+message AppAccessResponse {
+  message App {
+    string name = 1;
+    bool user = 2;
+    bool admin = 3;
+    bool suspended = 4;
+    repeated string operations = 5;
+  }
+  message Grant {
+    string app = 1;
+    string team_id = 2;
+    string role = 3;
+  }
+  string installation_id = 1;
+  uint64 installation_revision = 2;
+  uint64 revision = 3;
+  string digest = 4;
+  string available_digest = 5;
+  bool manager = 6;
+  repeated App apps = 7;
+  repeated Grant grants = 8;
+}
+message IssueForAppRequest {
+  string edge_credential = 1;
+  string organization_id = 2;
+  string installation_id = 3;
+  string digest = 4;
+  uint64 revision = 5;
+  string app = 6;
+  string operation = 7;
+}
+// Returned only to the trusted edge. Never send a token to a page.
+message IssueForAppResponse {
+  string token = 1;
+  string organization_id = 2;
+  string installation_id = 3;
+  string digest = 4;
+  uint64 revision = 5;
+  string app = 6;
+  string operation = 7;
+  string audience = 8;
+  string procedure = 9;
+  string input = 10;
 }
