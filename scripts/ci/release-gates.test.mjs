@@ -1685,3 +1685,31 @@ test("package pin instructions name the signed repository even after a rename", 
   assert.ok(body.includes("`source: example/original`"));
   assert.ok(body.includes('`version: "1.2.3"`'));
 });
+
+test("authority main resolves unpublished sibling modules without changing the accounts pin", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "authority snapshot "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const prefix = "github.com/codefly-dev/authority/libraries";
+  const env = { ...process.env, GOWORK: "off", GOPROXY: "off" };
+  const run = (cmd, ...args) => {
+    const result = spawnSync(cmd, args, { cwd: root, env, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  const pin = `module example.com/accounts\n\ngo 1.22\n\nrequire ${prefix}/authority-core/go v0.1.0\n`;
+  writeFileSync(join(root, "go.mod"), pin);
+  writeFileSync(join(root, "go.sum"), "");
+  writeFileSync(join(root, "accounts.go"), `package accounts\nimport _ "${prefix}/authority-core/go"\n`);
+  for (const name of ["authority-core", "conformance", "authority-client", "delivery", "resources", "hop", "solutionhost"]) {
+    const dir = join(root, "libraries", name, "go");
+    mkdirSync(dir, { recursive: true });
+    const siblings = name === "authority-core" ? ["hop", "solutionhost"] : [];
+    writeFileSync(join(dir, "go.mod"), `module ${prefix}/${name}/go\n\ngo 1.22\n` +
+      siblings.map(dep => `require ${prefix}/${dep}/go v0.99.0\n`).join(""));
+    writeFileSync(join(dir, "lib.go"), "package lib\n" +
+      siblings.map(dep => `import _ "${prefix}/${dep}/go"\n`).join(""));
+  }
+  run("bash", join(REPOSITORY_ROOT, "scripts/ci/authority-main-modfile.sh"), root);
+  run("go", "test", "-modfile=accounts.mod", ".");
+  assert.equal(readFileSync(join(root, "go.mod"), "utf8"), pin);
+  assert.equal(readFileSync(join(root, "go.sum"), "utf8"), "");
+});
