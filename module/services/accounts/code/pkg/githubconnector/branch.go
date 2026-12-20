@@ -1,9 +1,7 @@
 package githubconnector
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -130,26 +128,8 @@ func (c *Connector) CreateReviewedBranch(ctx context.Context, cred AppCredential
 	if err != nil {
 		return "", err
 	}
-	prefix := c.baseURL + "/repos/" + p.Owner + "/" + p.Repository + "/git/"
 	call := func(path string, data, out any) error {
-		method := http.MethodGet
-		var body bytes.Buffer
-		if data != nil {
-			method = http.MethodPost
-			if err := json.NewEncoder(&body).Encode(data); err != nil {
-				return err
-			}
-		}
-		req, err := http.NewRequestWithContext(ctx, method, prefix+path, &body)
-		if err != nil {
-			return err
-		}
-		setGitHubHeaders(req)
-		req.Header.Set("Authorization", "Bearer "+token.Token)
-		if data != nil {
-			req.Header.Set("Content-Type", "application/json")
-		}
-		return api.do(req, out)
+		return api.repositoryRequest(ctx, token.Token, p.Owner, p.Repository, "git/"+path, data, out)
 	}
 	refPath := "ref/heads/" + p.Branch
 	ref := "refs/heads/" + p.Branch

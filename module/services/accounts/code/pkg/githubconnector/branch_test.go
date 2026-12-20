@@ -57,9 +57,14 @@ func TestCreateReviewedBranch(t *testing.T) {
 				}
 				assert.Equal(t, "Bearer "+installationTokenValue, r.Header.Get("Authorization"))
 				var data map[string]any
-				if r.Method == "POST" {
+				if r.Method == http.MethodPost {
+					assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
 					posts.Add(1)
 					assert.NoError(t, json.NewDecoder(r.Body).Decode(&data))
+				}
+				if r.Method == http.MethodGet {
+					assert.Empty(t, r.Header.Get("Content-Type"))
+					assert.Zero(t, r.ContentLength)
 				}
 				switch r.Method + " " + strings.TrimPrefix(r.URL.Path, "/repos/org/repo/git/") {
 				case "GET ref/heads/main":

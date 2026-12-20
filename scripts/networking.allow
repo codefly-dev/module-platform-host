@@ -33,7 +33,7 @@ transport	module/services/accounts/code/pkg/datasource/crawler/client.go	net/htt
 transport	module/services/accounts/code/pkg/email/resend.go	net/http.Client.Do	The email adapter delivers messages to the configured Resend API.
 transport	module/services/accounts/code/pkg/email/resend.go	net/http.NewRequestWithContext	The email adapter delivers messages to the configured Resend API.
 transport	module/services/accounts/code/pkg/githubconnector/auth.go	net/http.NewRequestWithContext	The GitHub App adapter issues explicitly scoped app and installation requests.
-transport	module/services/accounts/code/pkg/githubconnector/client.go	net/http.NewRequestWithContext	The GitHub connector reads the external GitHub API under its credential and pagination policy.
+transport	module/services/accounts/code/pkg/githubconnector/client.go	net/http.NewRequestWithContext	The GitHub repository client reads contents and creates reviewed Git objects and refs with operation-scoped credentials.
 transport	module/services/accounts/code/pkg/githubconnector/installations.go	net/http.NewRequestWithContext	The GitHub App adapter reads app installations from GitHub.
 transport	module/services/accounts/code/pkg/githubconnector/oauth.go	net/http.NewRequestWithContext	The GitHub OAuth adapter exchanges codes and reads the authenticated GitHub identity.
 transport	module/services/accounts/code/pkg/infra/kubernetes_token_review.go	net/http.Client.Do	The projected-token verifier submits a TokenReview to the Kubernetes control plane.
