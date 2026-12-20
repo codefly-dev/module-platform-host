@@ -72,10 +72,11 @@ mkdir -p "$authority/pinned"
 git -C "$authority/main.git" archive --format=tar "$pinned_commit" interfaces | tar -x -C "$authority/pinned"
 (cd "$repo_root/module/tools" && go run ./cmd/module-package verify-host-interfaces --module .. --interfaces "$authority/pinned/interfaces" --revision "$pinned_commit")
 
-suite_mod="$PWD/go.mod"
+modfile=go.mod
 if [ "$status" = "ahead" ] || [ "$status" = "identical" ]; then
-  bash "$repo_root/scripts/ci/authority-suite-modfile.sh" "$authority/main.git" "$main_sha" "$authority"
-  suite_mod="$authority/accounts.mod"
+  git -C "$authority/main.git" archive --format=tar "$main_sha" libraries | tar -x -C "$authority"
+  bash "$repo_root/scripts/ci/authority-main-modfile.sh" "$authority"
+  modfile="$authority/accounts.mod"
 else
   echo "::notice::authority main does not contain the pinned revision ${pinned_commit:0:12}; the suite runs at the pin"
 fi
@@ -83,4 +84,4 @@ fi
 # profiles this host claims (conformance.Main in its TestMain), and only a run
 # of every test can be held to that claim. CONFORMANCE_REQUIRE_CLAIM makes a
 # run that did not check it a failure, so this job cannot pass on less.
-CONFORMANCE_REQUIRE_CLAIM=1 go test -modfile="$suite_mod" -count=1 -timeout 45m ./pkg/adapters
+CONFORMANCE_REQUIRE_CLAIM=1 go test -modfile="$modfile" -count=1 -timeout 45m ./pkg/adapters

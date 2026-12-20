@@ -323,3 +323,20 @@ const listApprovalDecisionsSQL = `
         WHERE org_id = $1 AND request_id = $2
         ORDER BY decided_at, id
     `
+
+// ReserveBranchCommit grants one attempt to create a ref. Commit this before
+// the external request so concurrent or retried callbacks cannot recreate it.
+func (s *PostgresStore) ReserveBranchCommit(ctx context.Context, org, id, sha string) error {
+	tag, err := s.getQueryExecutor(ctx).Exec(ctx, `
+		UPDATE approval_requests
+		SET resume_ref = jsonb_set(resume_ref, '{branch_commit}', to_jsonb($3::text)), updated_at = CURRENT_TIMESTAMP
+		WHERE org_id = $1 AND id = $2 AND state = 'approved' AND expires_at > CURRENT_TIMESTAMP
+		  AND resume_ref->>'mode' = 'github.branch.v1' AND NOT (resume_ref ? 'branch_commit')`, org, id, sha)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return business.ErrBranchDenied
+	}
+	return nil
+}

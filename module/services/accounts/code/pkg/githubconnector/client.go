@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -61,8 +62,7 @@ func (c *Connector) GetRepoContents(ctx context.Context, token, owner, repo, pat
 		return nil, fmt.Errorf("repo contents require an owner and repo")
 	}
 
-	endpoint := fmt.Sprintf("%s/repos/%s/%s/contents",
-		c.baseURL, url.PathEscape(owner), url.PathEscape(repo))
+	endpoint := "contents"
 	// The repo root is the bare /contents endpoint; a trailing slash (empty path)
 	// is not the canonical form and GitHub can 404 it. Only append a path segment
 	// when there is one.
@@ -73,18 +73,38 @@ func (c *Connector) GetRepoContents(ctx context.Context, token, owner, repo, pat
 		endpoint += "?" + url.Values{"ref": {ref}}.Encode()
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	setGitHubHeaders(req)
-
 	var raw json.RawMessage
-	if err := c.do(req, &raw); err != nil {
+	if err := c.repositoryRequest(ctx, token, owner, repo, endpoint, nil, &raw); err != nil {
 		return nil, fmt.Errorf("get repo contents %s/%s/%s: %w", owner, repo, path, err)
 	}
 	return parseContents(raw)
+}
+
+// repositoryRequest keeps repository reads and Git object creation on the
+// configured GitHub origin. The caller supplies an escaped repository-relative
+// path and the installation token for this operation.
+func (c *Connector) repositoryRequest(ctx context.Context, token, owner, repo, path string, data, out any) error {
+	endpoint := fmt.Sprintf("%s/repos/%s/%s/%s", c.baseURL, url.PathEscape(owner), url.PathEscape(repo), path)
+	method := http.MethodGet
+	var body io.Reader
+	if data != nil {
+		method = http.MethodPost
+		raw, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	setGitHubHeaders(req)
+	if data != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	return c.do(req, out)
 }
 
 // parseContents distinguishes a directory (a JSON array) from a single file or

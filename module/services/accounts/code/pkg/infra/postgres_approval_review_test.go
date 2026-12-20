@@ -4,7 +4,9 @@ package infra_test
 
 import (
 	"context"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -159,4 +161,35 @@ func TestApprovalReview_DecisionsAreAuditedAndReturned(t *testing.T) {
 	got, err := f.svc.ReviewApproval(testCtx, f.org, f.id, f.requester)
 	require.NoError(t, err)
 	require.Len(t, got.Decisions, 2)
+}
+
+func TestReserveBranchCommit(t *testing.T) {
+	actor := seedUser(t)
+	org := seedOrg(t, actor)
+	other := seedOrg(t, actor)
+	id := business.NewIDString()
+	expires := time.Now().Add(time.Hour)
+	sha := strings.Repeat("a", 40)
+	as := func(tenant string, fn func(context.Context) error) error {
+		return testStore.As(business.Identity{OrgID: tenant}).Within(testCtx, fn)
+	}
+	require.NoError(t, as(org, func(ctx context.Context) error {
+		return testStore.InsertApprovalRequest(ctx, &business.ApprovalRequest{
+			ID: id, OrgID: org, Resource: "github.branch", Action: "create", RequestedBy: actor,
+			Quorum: 1, State: business.ApprovalApproved, ExpiresAt: &expires,
+			ResumeRef: business.ResumeRef{Mode: "github.branch.v1"},
+		})
+	}))
+	reserve := func(ctx context.Context) error {
+		return testStore.ReserveBranchCommit(ctx, org, id, sha)
+	}
+	require.ErrorIs(t, as(other, reserve), business.ErrBranchDenied)
+	require.NoError(t, as(org, reserve))
+	require.ErrorIs(t, as(org, reserve), business.ErrBranchDenied)
+	require.NoError(t, as(org, func(ctx context.Context) error {
+		r, err := testStore.GetApprovalRequest(ctx, id, org)
+		require.NoError(t, err)
+		require.Equal(t, sha, r.ResumeRef.BranchCommit)
+		return nil
+	}))
 }
