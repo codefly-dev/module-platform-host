@@ -5040,7 +5040,9 @@
         "@/shared/ui",
         "../model/installations",
         "../model/schemas",
-        "../service/mutations"
+        "../service/mutations",
+        "@/shared/lib/reuse-graph",
+        "@/shared/ui/reuse-graph"
       ],
       "owner": "SaaS application",
       "disposition": "keep feature-local",
@@ -5072,7 +5074,8 @@
         "@/shared/ui",
         "../model/installations",
         "../model/team-assignment",
-        "./installation-team-assignment"
+        "./installation-team-assignment",
+        "./release-graph"
       ],
       "owner": "SaaS application",
       "disposition": "keep feature-local",
@@ -5114,7 +5117,8 @@
         "../service/mutations",
         "../service/queries",
         "./grant-team-dialog",
-        "./solution-installations-page"
+        "./solution-installations-page",
+        "./release-graph"
       ],
       "owner": "SaaS application",
       "disposition": "keep feature-local",
@@ -5807,6 +5811,20 @@
       "remaining": "Verify explorer rendering, interactive accessibility and visual baselines under external skins."
     },
     {
+      "source": "src/shared/ui/reuse-graph.tsx",
+      "imports": [
+        "lucide-react",
+        "react",
+        "@/shared/lib/reuse-graph"
+      ],
+      "owner": "SaaS application",
+      "disposition": "keep feature-local",
+      "reason": "The catalogue and installation review share a host view of release dependencies and measured source counts.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Add stories for shared dependencies, cycles and incomplete measurements."
+    },
+    {
       "source": "packages/saas-ui/src/casting/casting.tsx",
       "imports": [
         "@codefly-dev/ui/layout",
@@ -6158,7 +6176,9 @@
         "@/shared/ui",
         "@/shared/ui/data-table",
         "../model/facts",
-        "./catalogue-facts"
+        "./catalogue-facts",
+        "@/shared/lib/reuse-graph",
+        "@/shared/ui/reuse-graph"
       ],
       "owner": "SaaS application",
       "disposition": "keep feature-local",
@@ -6181,7 +6201,8 @@
         "../service/queries",
         "./catalogue-columns",
         "./list-read-state",
-        "./target-name"
+        "./target-name",
+        "./release-graph"
       ],
       "owner": "SaaS application",
       "disposition": "keep feature-local",
@@ -6350,6 +6371,22 @@
       "stories": [],
       "coverage": "missing",
       "remaining": "Owner stories or a reviewed nonvisual exclusion still required."
+    },
+    {
+      "source": "src/features/solution-installations/ui/release-graph.tsx",
+      "imports": [
+        "@/gen/saas/accounts/v1/installations_pb",
+        "@/shared/lib/reuse-graph",
+        "@/shared/ui",
+        "@/shared/ui/reuse-graph",
+        "../service/queries"
+      ],
+      "owner": "SaaS application",
+      "disposition": "keep feature-local",
+      "reason": "The release dialog and setup panel resolve dependencies through the organization's available solutions.",
+      "stories": [],
+      "coverage": "missing",
+      "remaining": "Add stories for an offered release and an unavailable catalogue."
     },
     {
       "source": "src/features/solution-installations/ui/review-section.tsx",
