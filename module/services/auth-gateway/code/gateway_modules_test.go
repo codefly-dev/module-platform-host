@@ -454,7 +454,7 @@ func TestGateway_ModuleWorkContext_OnlyWorkloadListenerAttestsPresenter(t *testi
 		}
 		res, err := server.Client().Do(req)
 		require.NoError(t, err)
-		defer res.Body.Close()
+		require.NoError(t, res.Body.Close())
 		require.Equal(t, want, res.StatusCode)
 	}
 	send(public, http.StatusNotFound, assertion)

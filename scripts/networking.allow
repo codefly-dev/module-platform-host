@@ -205,6 +205,7 @@ transport	module/services/auth-gateway/code/gateway_hop_test.go	net/http.NewRequ
 transport	module/services/auth-gateway/code/gateway_integration_test.go	net/http.DefaultClient.Do	The gateway wire fixture inspects REST response status, headers and authentication cookies.
 transport	module/services/auth-gateway/code/gateway_integration_test.go	net/http.NewRequest	The gateway wire fixture inspects REST response status, headers and authentication cookies.
 transport	module/services/auth-gateway/code/gateway_mcp_resource_test.go	net/http.NewRequest	The client reads OAuth protected-resource metadata from the test edge over HTTP.
+transport	module/services/auth-gateway/code/gateway_modules_test.go	net/http.NewRequestWithContext	The wire test sends repeated certificate headers to the public and workload test listeners to check presenter rejection before the Accounts RPC.
 transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/http.DefaultClient.Do	The client checks the CORS headers actually forwarded from upstream.
 transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/http.NewRequest	The client checks the CORS headers actually forwarded from upstream.
 transport	module/services/auth-gateway/code/telemetry_metrics_test.go	net/http.Get	The metrics scrape reads the HTTP exposition output and verifies the published series.
