@@ -781,7 +781,9 @@ func stripAllIdentityHeaders(r *http.Request) {
 const grpcMetadataHeaderPrefix = "grpc-metadata-"
 
 var untrustedAuthHeaders = []string{
-	workloadPresenterHeader,
+	// Only the protected listener consumes the waypoint assertion. Neither
+	// that assertion nor a caller's own copy belongs on a proxied request.
+	"x-forwarded-client-cert", workloadPresenterHeader,
 	"x-user-id", "x-org-id", "x-org-role", "x-platform-role", "x-roles",
 	"x-scoped-roles", "x-scoped-roles-truncated",
 	"x-auth-id", "x-user-email", "x-user-name", "x-session-id",
