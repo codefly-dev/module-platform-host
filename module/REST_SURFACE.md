@@ -219,3 +219,11 @@ current organization administrator and use the same handlers as Connect
 `InstallationService.ReviewSolutionInstall` and `InstallReviewedSolution`.
 Retain the review for retries. Setup failure remains pending; the installation
 read exposes its exact durable setup outcome and the required continuation.
+
+### Reviewed GitHub branch publication
+
+Two authenticated Accounts extensions serve a configured requester with an
+organization administrator session. POST `/v1/datasource/github/branches:request`
+opens an ApprovalReviewService review. POST
+`/v1/datasource/github/branches:publish` resumes the exact approved request.
+See [binding, payloads and recovery](services/accounts/TESTING.md#reviewed-git-branches).

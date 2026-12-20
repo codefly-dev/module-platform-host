@@ -68,6 +68,8 @@ func TestGeneratedRESTSurfaceAndExtensions(t *testing.T) {
 	// and each bump the same figure, and the merge of both is a count that is
 	// silently wrong while every test is green.
 	wantExtensions := map[string]bool{
+		"POST /v1/datasource/github/branches:request":    true,
+		"POST /v1/datasource/github/branches:publish":    true,
 		"POST /v1/auth/backchannel-logout":               false,
 		"POST /v1/billing/webhook":                       false,
 		"POST /v1/email/webhook/resend":                  false,

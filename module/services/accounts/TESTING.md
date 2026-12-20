@@ -117,3 +117,64 @@ migrations, migration runners, store configuration, the managed install baseline
 the store image recipe and the migration gates themselves. [`../store/test-targets.json`](../store/test-targets.json) declares
 those two checks as separate planner targets carrying that input scope. A fast
 pure result cannot satisfy either result, and no accounts target claims it.
+
+### Reviewed Git branches
+
+Run `go test ./pkg/githubconnector -run TestCreateReviewedBranch` from
+`code`. A local HTTP fixture verifies installation token scope, branch
+collisions, redirects, unexpected tree or parent IDs and ref readback.
+No live repository is required.
+
+Run `go test -tags pure ./pkg/adapters ./pkg/business -run Branch` for
+authenticated request handling, decision binding and recovery after a lost
+GitHub response. Run `go test ./pkg/infra -run TestReserveBranchCommit` for
+the single-use reservation and tenant boundary on a Codefly-managed store.
+
+#### Enabling publication
+
+By default neither operation is mounted in Accounts. The two protected gateway
+routes accept a session bearer for the configured organization administrator.
+An operator selects one destination in the `github-app` group. Set
+`GITHUB_BRANCH_PRIVATE_KEY` to the signing key of a dedicated write App.
+Keep the sync App read-only. Configure `GITHUB_BRANCH_BINDING` as one JSON
+object with these string fields.
+
+| Fields | Meaning |
+| --- | --- |
+| `id`, `org_id` | Fresh binding UUID on each grant or rotation and organization UUID |
+| `requester`, `reviewer` | Distinct user UUIDs in that organization |
+| `app_id`, `installation_id` | Numeric strings for the write App and selected installation |
+| `owner`, `repository` | Single repository, with owner separate |
+| `base_branch`, `branch_prefix` | Existing base name and allowed new branch namespace ending in a slash |
+
+Use an HTTPS GitHub API origin. The host verifies the installation against the
+repository and mints a fresh token narrowed to that repository and contents
+write. Select only repositories where proposed branches can safely trigger
+automation. Branch creation can run workflows already present on the base.
+
+#### Request, review and callback
+
+See [request and response examples](code/pkg/adapters/testdata/github_branch.json).
+The hashes and IDs in that fixture are synthetic.
+
+1. POST the revision and plan as JSON to
+   `/v1/datasource/github/branches:request`. A plan overlays 1–256 regular
+   UTF-8 files on an exact Git commit, with an 8 MiB combined path and content
+   limit. Use simple ASCII paths without hidden segments. Deletions and
+   executable mode changes are unsupported. Retain the private plan client-side.
+2. The reviewer reads the existing ApprovalReviewService review as themselves.
+   Compare the destination, base, proposed tree, source revision and each
+   file's SHA-256 against the trusted diff before deciding. The request stores
+   digests only. The consumer must verify its source revision independently.
+   Echo the returned subject hash in DecideApprovalReview. Approval lasts
+   until one hour after submission.
+3. As the requester, POST the identical body plus `approval_id` and
+   `subject_hash` to `/v1/datasource/github/branches:publish`. The response
+   gives the verified commit. The host checks the parent, tree and base branch
+   before creating a new ref. GitHub cannot atomically compare a different ref
+   during creation. Recheck the base before merging.
+4. After a lost response, repeat the exact callback. The host reserves the
+   commit in the approval record before attempting ref creation. Once reserved,
+   retries only read the ref, even after expiry. A missing or divergent ref
+   requires investigation and a new review before any further write.
+   Preparation may leave unreferenced Git objects. No callback updates a ref.

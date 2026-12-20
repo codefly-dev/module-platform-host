@@ -1,0 +1,37 @@
+{
+  "request": {
+    "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "plan": {
+      "owner": "org",
+      "repository": "repo",
+      "branch": "review/one",
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tree": "cccccccccccccccccccccccccccccccccccccccc",
+      "files": {
+        "src/file.py": "text"
+      }
+    }
+  },
+  "requested": {
+    "approval_id": "aed39aa1-90a2-422f-b977-e18583deea2e",
+    "subject_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  "publish": {
+    "revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "plan": {
+      "owner": "org",
+      "repository": "repo",
+      "branch": "review/one",
+      "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tree": "cccccccccccccccccccccccccccccccccccccccc",
+      "files": {
+        "src/file.py": "text"
+      }
+    },
+    "approval_id": "aed39aa1-90a2-422f-b977-e18583deea2e",
+    "subject_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  "published": {
+    "commit": "dddddddddddddddddddddddddddddddddddddddd"
+  }
+}

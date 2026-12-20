@@ -424,6 +424,25 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 		workspaceEnv("github-app", "GITHUB_APP_SLUG"),
 		workspaceEnv("github-app", "GITHUB_APP_WEBHOOK_SECRET"),
 	)
+	branchKey := workspaceEnv("github-app", "GITHUB_BRANCH_PRIVATE_KEY")
+	if !isProvisionedCredential(branchKey) {
+		branchKey = ""
+	}
+	branches, err := service.GitHubBranchBinding(workspaceEnv("github-app", "GITHUB_BRANCH_BINDING"), branchKey)
+	if err != nil {
+		return nil, err
+	}
+	if branches != nil {
+		if raw := os.Getenv("GITHUB_API_BASE_URL"); raw != "" {
+			u, parseErr := url.Parse(raw)
+			if parseErr != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+				return nil, fmt.Errorf("GitHub publication requires an HTTPS API origin")
+			}
+		}
+		handler := adapters.NewBranchHandler(service, branches)
+		adapters.RegisterHTTPRoute(adapters.BranchRequestPath, handler)
+		adapters.RegisterHTTPRoute(adapters.BranchPublishPath, handler)
+	}
 	// The OAuth client is what attributes an installation to the person who
 	// installed it. Without it the host could only prove an installation exists,
 	// which is true of every tenant's installation, so onboarding stays off.

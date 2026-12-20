@@ -1,6 +1,16 @@
 # Routes without protobuf RPC ownership remain explicit and finite.
 path: /v1
 routes:
+    - path: /v1/datasource/github/branches:request
+      method: POST
+      extension:
+        exposed: true
+        protected: true
+    - path: /v1/datasource/github/branches:publish
+      method: POST
+      extension:
+        exposed: true
+        protected: true
     - path: /v1/billing/webhook
       method: POST
       extension:
