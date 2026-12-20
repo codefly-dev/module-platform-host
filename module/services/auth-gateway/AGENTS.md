@@ -585,3 +585,5 @@ fall through to the mutable backend. The source comes from the render-owned
 `artifact-cache` group: the native read-only cache `ROOT`, or in a Pod the
 published bundle `REPOSITORY`, read as the workload's identity. A live cell read
 of the published repository has not been qualified yet.
+
+Follow [Upstream first](../../AGENTS.md#upstream-first) for backend, UI and playground changes.

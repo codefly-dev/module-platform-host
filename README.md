@@ -94,3 +94,9 @@ them.
 ```bash
 codefly run service --fixture dev-admin
 ```
+
+## Contributing changes
+
+Reuse the shared API or UI primitive and fix gaps at the owning layer.
+See [Upstream first](AGENTS.md#upstream-first) for implementation and verification.
+The host owns the shared playground shell, controls and theme in `@codefly-dev/ui`. Verify consumer layouts when changing them.

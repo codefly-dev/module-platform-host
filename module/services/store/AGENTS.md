@@ -40,3 +40,5 @@ locally — it is not CI-only. `qualification/managed-database/run.py` enforces
 the same rule a second, independent way, replaying migrations above the
 managed-database baseline as a role whose own `search_path` does not resolve
 `public` either.
+
+Follow [Upstream first](../../AGENTS.md#upstream-first) for backend, UI and playground changes.

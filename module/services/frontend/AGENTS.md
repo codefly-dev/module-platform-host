@@ -580,3 +580,5 @@ The combined review describes Accounts `namespaces` as event publication and
 organization's configured outbound webhook; neither is storage access. Preparing
 access uses the shared delayed-loading component with its default 200 ms delay
 and 300 ms minimum visibility, kept mounted across fetch completion.
+
+Follow [Upstream first](../../AGENTS.md#upstream-first) for backend, UI and playground changes.

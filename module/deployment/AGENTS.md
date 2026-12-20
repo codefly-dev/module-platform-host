@@ -87,3 +87,5 @@ no key with which to override a module's endpoint declaration per environment.
 The key is **dropped** by core v0.8.1 and v0.13.0, so it is inert on any CLI older
 than the v0.14.0 generation and mandatory on that one. See AGENTS.md, "Building,
 testing, and CI", for the CI pin that reads it.
+
+Follow [Upstream first](../AGENTS.md#upstream-first) for backend, UI and playground changes.

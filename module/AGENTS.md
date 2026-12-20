@@ -250,3 +250,13 @@ anywhere is the service inventory, which the agent reads as the same selection.
 Neither route reaches a composition that pins a published release of this
 module — see [deployment/README.md](./deployment/README.md), "Composing no
 Vault".
+
+## Upstream first
+
+Reuse public backend APIs, generated clients, module UI kits and host primitives.
+Fix shared gaps in the lowest layer that owns the behavior. Test there and
+verify through a consumer. Keep domain policy local and explain any duplication.
+Module playgrounds compose real services through Codefly and reuse
+`PlaygroundShell` and `PlaygroundPanelHeader` from `@codefly-dev/ui/playground`.
+Verify the signed-in edge flow and label simulations separately.
+See the composing workspace handbook, `getting-started/development.md`, under Upstream first.
