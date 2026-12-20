@@ -15,7 +15,7 @@ require (
 	github.com/codefly-dev/authority/libraries/solutionhost/go v0.3.0
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
 	github.com/codefly-dev/core v0.21.0
-	github.com/codefly-dev/interface-cache/go/cache v0.4.2-0.20261129204912-691291890f3b
+	github.com/codefly-dev/interface-cache/go/cache v0.4.3-0.20261220135635-7ed769a4cb01
 	github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
 	github.com/codefly-dev/sdk-go/workcontext v0.1.1-0.20261129203255-a159653e8d16

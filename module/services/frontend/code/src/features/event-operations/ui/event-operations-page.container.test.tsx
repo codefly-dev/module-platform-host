@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { delay, HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderInApp, rpc } from "@/test/container";
@@ -85,7 +85,10 @@ describe("EventOperationsPage admin container", () => {
 			http.post(admin("ListEventSubscriptions"), () => delay("infinite")),
 		);
 		renderInApp(<EventOperationsPage />);
-		expect(await screen.findAllByLabelText("Loading table")).toHaveLength(2);
+		// Each table delays its own indicator. The first can appear a render earlier.
+		await waitFor(() =>
+			expect(screen.getAllByLabelText("Loading table")).toHaveLength(2),
+		);
 		expect(screen.queryByText("No event types yet")).toBeNull();
 		expect(screen.queryByText("No active subscriptions")).toBeNull();
 	});

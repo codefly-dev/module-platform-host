@@ -6,10 +6,46 @@ import (
 	"testing"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
+	"github.com/codefly-dev/authority/libraries/authority-core/go/decide"
+	"github.com/codefly-dev/authority/libraries/authority-core/go/delivered"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
+	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"google.golang.org/protobuf/proto"
 )
+
+func TestCanonicalDeclarationStoragePreservesMethodRefusals(t *testing.T) {
+	manifest := &solutionhost.ModuleManifest{Alias: "notes", Kind: solutionhost.KindModule, Generation: 1}
+	for _, tc := range []struct {
+		name string
+		doc  *delivered.Document
+		want domain.Code
+	}{
+		{"no authority document", nil, domain.Denied},
+		{"document with no methods", &delivered.Document{Module: "notes", Generation: 1}, domain.NotFound},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			direct, err := delivered.Module(manifest, tc.doc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			raw, err := encodeModule(direct)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stored := domain.Module{Principal: direct.Principal}
+			if err := decodeModule(&stored, raw); err != nil {
+				t.Fatal(err)
+			}
+			for name, m := range map[string]domain.Module{"direct": direct, "stored": stored} {
+				err := decide.AdmitMethod(m, "/acme.Notes/Read", nil)
+				if code, refused := domain.CodeOf(err); !refused || code != tc.want {
+					t.Fatalf("%s: expected refusal %v, got %v", name, tc.want, err)
+				}
+			}
+		})
+	}
+}
 
 func TestCanonicalDeclarationStorageRetainsOwnerValues(t *testing.T) {
 	for _, role := range []string{"", "none", "reader"} {

@@ -687,7 +687,9 @@ authenticates a hop inside the cell.
 
 **Production mints bind the presenter.** The protected workload listener accepts
 one canonical waypoint XFCC assertion and forwards its SPIFFE principal only with
-the gateway's own provenance credential. Accounts compares it with the applied
+the gateway's own provenance credential. The gateway removes caller-supplied
+XFCC and workload presenter headers before proxying to modules and registered
+solutions. Accounts compares the attested principal with the applied
 workload and reviewed token's namespace/ServiceAccount, then keeps the pod UID,
 running-build and live installation checks. The expected waypoint is supplied
 as `gateway/WORKLOAD_PRESENTER_PRINCIPAL`; an empty value prevents production

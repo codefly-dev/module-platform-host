@@ -122,6 +122,26 @@ func (s stubResolver) LookupIPAddr(_ context.Context, host string) ([]net.IPAddr
 	return addrs, nil
 }
 
+func TestGateway_WorkloadHeadersStrippedFromProxiedRequests(t *testing.T) {
+	gw, apiFake, _, priv := newGatewayHarness(t)
+	req := httptest.NewRequest(http.MethodGet, "/v1/users", nil)
+	req.Header.Set("Authorization", "Bearer "+signValidToken(t, priv))
+	headers := []string{"X-Forwarded-Client-Cert", workloadPresenterHeader}
+	for _, name := range headers {
+		req.Header.Add(name, "first")
+		req.Header.Add(strings.ToLower(name), "second")
+		req.Header.Set("Grpc-Metadata-"+name, "forged")
+	}
+
+	w := httptest.NewRecorder()
+	gw.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+	for _, name := range headers {
+		require.Empty(t, apiFake.lastHeaders.Values(name), name)
+		require.Empty(t, apiFake.lastHeaders.Values("Grpc-Metadata-"+name), name)
+	}
+}
+
 // The module secret header is gone with the secret (#1056) and nothing reads it,
 // but it stays on the strip list, like the other retired credential headers:
 // stripping it is what stops a caller supplying it to an upstream that might.
@@ -173,6 +193,7 @@ func TestGateway_ModuleWorkContext_TakesOnlyTheProjectedTokenBearer(t *testing.T
 // registered under the real service and method name so the test exercises the
 // exact procedure string the generated mesh policy admits.
 type fakeAccountsWorkContextMint struct {
+	lastMetadata     metadata.MD
 	code             codes.Code
 	lastInternal     string
 	lastPrefix       string
@@ -193,10 +214,9 @@ func (f *fakeAccountsWorkContextMint) handle(ctx context.Context, dec func(any) 
 	f.lastOrganization = req.GetOrganizationId()
 	f.lastQueue = req.GetQueue()
 	f.lastToken = req.GetServiceAccountToken()
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if values := md.Get("x-codefly-internal-token"); len(values) > 0 {
-			f.lastInternal = values[0]
-		}
+	f.lastMetadata, _ = metadata.FromIncomingContext(ctx)
+	if values := f.lastMetadata.Get("x-codefly-internal-token"); len(values) > 0 {
+		f.lastInternal = values[0]
 	}
 	if f.code != codes.OK {
 		return nil, status.Error(f.code, "denied")
@@ -408,4 +428,44 @@ func TestGateway_ModuleWorkContext_IdleQueue(t *testing.T) {
 	require.Empty(t, mint.lastOrganization)
 	require.Equal(t, http.StatusNoContent, recorder.Code)
 	require.Empty(t, recorder.Body.String())
+}
+
+// Exercise both actual HTTP listeners and the Accounts RPC boundary. The
+// protected listener relies on the mesh to authenticate and overwrite XFCC.
+func TestGateway_ModuleWorkContext_OnlyWorkloadListenerAttestsPresenter(t *testing.T) {
+	gw, mint := newWorkContextExchangeHarness(t)
+	listener, err := authenticatedWorkloadListener(gw, testWaypoint)
+	require.NoError(t, err)
+	public := httptest.NewServer(gw)
+	defer public.Close()
+	protected := httptest.NewServer(listener)
+	defer protected.Close()
+	assertion := "By=" + testWaypoint + ";URI=" + testPresenter
+	send := func(server *httptest.Server, want int, assertions ...string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+moduleWorkContextPath, strings.NewReader(`{"prefix":"documents"}`))
+		require.NoError(t, err)
+		req.Header.Set("Authorization", "Bearer documents-projected-token")
+		req.Header.Set(workloadPresenterHeader, "forged")
+		req.Header.Set("Grpc-Metadata-"+workloadPresenterHeader, "forged")
+		req.Header.Set("X-Codefly-Gateway-Token", "forged")
+		for _, value := range assertions {
+			req.Header.Add("X-Forwarded-Client-Cert", value)
+		}
+		res, err := server.Client().Do(req)
+		require.NoError(t, err)
+		require.NoError(t, res.Body.Close())
+		require.Equal(t, want, res.StatusCode)
+	}
+	send(public, http.StatusNotFound, assertion)
+	send(protected, http.StatusUnauthorized)
+	send(protected, http.StatusUnauthorized, assertion, assertion)
+	send(protected, http.StatusUnauthorized, "By="+testPresenter+";URI="+testPresenter)
+	require.Zero(t, mint.requestCount)
+	send(protected, http.StatusOK, assertion)
+	require.Equal(t, 1, mint.requestCount)
+	require.Equal(t, []string{testPresenter}, mint.lastMetadata.Get(workloadPresenterHeader))
+	require.Equal(t, []string{gw.authz.gatewayToken}, mint.lastMetadata.Get("x-codefly-gateway-token"))
+	require.Empty(t, mint.lastMetadata.Get("x-forwarded-client-cert"))
+	require.Equal(t, "documents-projected-token", mint.lastToken)
 }
