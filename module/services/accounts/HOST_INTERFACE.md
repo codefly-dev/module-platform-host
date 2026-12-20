@@ -122,7 +122,11 @@ behavior-preserving rollback.
   ([below](#access-grants)).
 - **composition**: `ApplyManifest`. A delivery the core would refuse to compose
   (for example a solution that declares no `admin` role) is refused before it
-  is recorded.
+  is recorded. For a named method on an otherwise valid call, a missing
+  authority document means there is no policy (`PermissionDenied`). A signed
+  document with zero methods serves no such method (`NotFound`). Omitting
+  the repeated methods field in that document is equivalent to an empty list.
+  Accounts preserves this distinction when it stores and reloads a delivery.
 - **installation**: `Current` (a module reads its own active installation in
   the tenant of a current parent addressed to it, proving itself by its
   workload credential), `Review`, `Install` (consent bound to the reviewed target,
