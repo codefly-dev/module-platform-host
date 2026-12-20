@@ -398,12 +398,10 @@ describe("catalogueGaps", () => {
 		};
 		const entries = [entry(shared), entry({ ...shared, name: "other" })];
 		const gaps = catalogueGaps(entries);
-		// Build size is not a gap in the Catalogue's own knowledge — the contract
-		// has no field for it to arrive in — so it is reported apart, once.
-		expect(gaps.filter((g) => g.fact === "Build size")).toEqual([]);
 		expect(
 			unbuiltFacts(entries).filter((g) => g.fact === "Build size"),
-		).toEqual([
+		).toEqual([]);
+		expect(gaps.filter((g) => g.fact === "Build size")).toEqual([
 			{ fact: "Build size", label: "Not recorded", detail: "core#708" },
 		]);
 		expect(gaps.filter((g) => g.fact === "Observed · Running")).toHaveLength(1);

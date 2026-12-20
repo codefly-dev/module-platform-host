@@ -2961,13 +2961,12 @@ type CatalogueEntry struct {
 	Observed       *CatalogueObserved              `protobuf:"bytes,8,opt,name=observed,proto3" json:"observed,omitempty"`
 	Withdrawing    *CatalogueWithdrawing           `protobuf:"bytes,9,opt,name=withdrawing,proto3" json:"withdrawing,omitempty"`
 	Retired        *CatalogueRetired               `protobuf:"bytes,10,opt,name=retired,proto3" json:"retired,omitempty"`
-	// Lines of code, backend and frontend, vendored paths excluded. The value
-	// case is the presence document's build_size section (codefly-dev/core#708)
-	// as delivered; this host counts nothing itself.
+	// Source size declared by the applied release. The host never estimates it.
 	//
 	// Types that are valid to be assigned to BuildSizeValue:
 	//
 	//	*CatalogueEntry_BuildSizeGap
+	//	*CatalogueEntry_BuildSize
 	BuildSizeValue isCatalogueEntry_BuildSizeValue `protobuf_oneof:"build_size_value"`
 	// The solution's self-registration, with deployment topology withheld: the
 	// frontend manifest, backend upstream and service alias are always empty
@@ -2976,6 +2975,10 @@ type CatalogueEntry struct {
 	// its installations.
 	Registration  *SolutionRegistration    `protobuf:"bytes,12,opt,name=registration,proto3,oneof" json:"registration,omitempty"`
 	Installations []*CatalogueInstallation `protobuf:"bytes,13,rep,name=installations,proto3" json:"installations,omitempty"`
+	// Component identities only. No service routes or deployment addresses.
+	Principal     string   `protobuf:"bytes,15,opt,name=principal,proto3" json:"principal,omitempty"`
+	Dependencies  []string `protobuf:"bytes,16,rep,name=dependencies,proto3" json:"dependencies,omitempty"`
+	SourceRelease string   `protobuf:"bytes,17,opt,name=source_release,json=sourceRelease,proto3" json:"source_release,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3107,6 +3110,15 @@ func (x *CatalogueEntry) GetBuildSizeGap() *CatalogueGap {
 	return nil
 }
 
+func (x *CatalogueEntry) GetBuildSize() *SourceLines {
+	if x != nil {
+		if x, ok := x.BuildSizeValue.(*CatalogueEntry_BuildSize); ok {
+			return x.BuildSize
+		}
+	}
+	return nil
+}
+
 func (x *CatalogueEntry) GetRegistration() *SolutionRegistration {
 	if x != nil {
 		return x.Registration
@@ -3119,6 +3131,27 @@ func (x *CatalogueEntry) GetInstallations() []*CatalogueInstallation {
 		return x.Installations
 	}
 	return nil
+}
+
+func (x *CatalogueEntry) GetPrincipal() string {
+	if x != nil {
+		return x.Principal
+	}
+	return ""
+}
+
+func (x *CatalogueEntry) GetDependencies() []string {
+	if x != nil {
+		return x.Dependencies
+	}
+	return nil
+}
+
+func (x *CatalogueEntry) GetSourceRelease() string {
+	if x != nil {
+		return x.SourceRelease
+	}
+	return ""
 }
 
 type isCatalogueEntry_PublisherValue interface {
@@ -3145,7 +3178,13 @@ type CatalogueEntry_BuildSizeGap struct {
 	BuildSizeGap *CatalogueGap `protobuf:"bytes,11,opt,name=build_size_gap,json=buildSizeGap,proto3,oneof"`
 }
 
+type CatalogueEntry_BuildSize struct {
+	BuildSize *SourceLines `protobuf:"bytes,14,opt,name=build_size,json=buildSize,proto3,oneof"`
+}
+
 func (*CatalogueEntry_BuildSizeGap) isCatalogueEntry_BuildSizeValue() {}
+
+func (*CatalogueEntry_BuildSize) isCatalogueEntry_BuildSizeValue() {}
 
 type ListPlatformCatalogueRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4209,7 +4248,7 @@ const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
 	"\rgranted_teams\x18\x06 \x03(\v2%.saas.accounts.v1.CollectionReadGrantR\fgrantedTeams\x12N\n" +
 	"\x0finherited_teams\x18\a \x03(\v2%.saas.accounts.v1.CollectionReadGrantR\x0einheritedTeamsB\x15\n" +
 	"\x13agent_release_valueB\x10\n" +
-	"\x0erevision_value\"\xf1\x06\n" +
+	"\x0erevision_value\"\x9a\b\n" +
 	"\x0eCatalogueEntry\x128\n" +
 	"\x04kind\x18\x01 \x01(\x0e2$.saas.accounts.v1.CatalogueEntryKindR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
@@ -4224,9 +4263,14 @@ const file_saas_accounts_v1_platform_admin_proto_rawDesc = "" +
 	"\vwithdrawing\x18\t \x01(\v2&.saas.accounts.v1.CatalogueWithdrawingR\vwithdrawing\x12<\n" +
 	"\aretired\x18\n" +
 	" \x01(\v2\".saas.accounts.v1.CatalogueRetiredR\aretired\x12F\n" +
-	"\x0ebuild_size_gap\x18\v \x01(\v2\x1e.saas.accounts.v1.CatalogueGapH\x01R\fbuildSizeGap\x12O\n" +
+	"\x0ebuild_size_gap\x18\v \x01(\v2\x1e.saas.accounts.v1.CatalogueGapH\x01R\fbuildSizeGap\x12>\n" +
+	"\n" +
+	"build_size\x18\x0e \x01(\v2\x1d.saas.accounts.v1.SourceLinesH\x01R\tbuildSize\x12O\n" +
 	"\fregistration\x18\f \x01(\v2&.saas.accounts.v1.SolutionRegistrationH\x02R\fregistration\x88\x01\x01\x12M\n" +
-	"\rinstallations\x18\r \x03(\v2'.saas.accounts.v1.CatalogueInstallationR\rinstallationsB\x11\n" +
+	"\rinstallations\x18\r \x03(\v2'.saas.accounts.v1.CatalogueInstallationR\rinstallations\x12\x1c\n" +
+	"\tprincipal\x18\x0f \x01(\tR\tprincipal\x12\"\n" +
+	"\fdependencies\x18\x10 \x03(\tR\fdependencies\x12%\n" +
+	"\x0esource_release\x18\x11 \x01(\tR\rsourceReleaseB\x11\n" +
 	"\x0fpublisher_valueB\x12\n" +
 	"\x10build_size_valueB\x0f\n" +
 	"\r_registration\"M\n" +
@@ -4444,20 +4488,21 @@ var file_saas_accounts_v1_platform_admin_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),              // 64: google.protobuf.Timestamp
 	(*Installation)(nil),                       // 65: saas.accounts.v1.Installation
 	(*CollectionReadGrant)(nil),                // 66: saas.accounts.v1.CollectionReadGrant
-	(*SolutionRegistration)(nil),               // 67: saas.accounts.v1.SolutionRegistration
-	(*v1.GetJobOperationsRequest)(nil),         // 68: saas.jobs.v1.GetJobOperationsRequest
-	(*v1.ListJobsRequest)(nil),                 // 69: saas.jobs.v1.ListJobsRequest
-	(*v1.GetJobRequest)(nil),                   // 70: saas.jobs.v1.GetJobRequest
-	(*v1.ReplayJobRequest)(nil),                // 71: saas.jobs.v1.ReplayJobRequest
-	(*v11.GetEventOperationsRequest)(nil),      // 72: saas.events.v1.GetEventOperationsRequest
-	(*v11.ListEventSubscriptionsRequest)(nil),  // 73: saas.events.v1.ListEventSubscriptionsRequest
-	(*emptypb.Empty)(nil),                      // 74: google.protobuf.Empty
-	(*v1.GetJobOperationsResponse)(nil),        // 75: saas.jobs.v1.GetJobOperationsResponse
-	(*v1.ListJobsResponse)(nil),                // 76: saas.jobs.v1.ListJobsResponse
-	(*v1.GetJobResponse)(nil),                  // 77: saas.jobs.v1.GetJobResponse
-	(*v1.ReplayJobResponse)(nil),               // 78: saas.jobs.v1.ReplayJobResponse
-	(*v11.GetEventOperationsResponse)(nil),     // 79: saas.events.v1.GetEventOperationsResponse
-	(*v11.ListEventSubscriptionsResponse)(nil), // 80: saas.events.v1.ListEventSubscriptionsResponse
+	(*SourceLines)(nil),                        // 67: saas.accounts.v1.SourceLines
+	(*SolutionRegistration)(nil),               // 68: saas.accounts.v1.SolutionRegistration
+	(*v1.GetJobOperationsRequest)(nil),         // 69: saas.jobs.v1.GetJobOperationsRequest
+	(*v1.ListJobsRequest)(nil),                 // 70: saas.jobs.v1.ListJobsRequest
+	(*v1.GetJobRequest)(nil),                   // 71: saas.jobs.v1.GetJobRequest
+	(*v1.ReplayJobRequest)(nil),                // 72: saas.jobs.v1.ReplayJobRequest
+	(*v11.GetEventOperationsRequest)(nil),      // 73: saas.events.v1.GetEventOperationsRequest
+	(*v11.ListEventSubscriptionsRequest)(nil),  // 74: saas.events.v1.ListEventSubscriptionsRequest
+	(*emptypb.Empty)(nil),                      // 75: google.protobuf.Empty
+	(*v1.GetJobOperationsResponse)(nil),        // 76: saas.jobs.v1.GetJobOperationsResponse
+	(*v1.ListJobsResponse)(nil),                // 77: saas.jobs.v1.ListJobsResponse
+	(*v1.GetJobResponse)(nil),                  // 78: saas.jobs.v1.GetJobResponse
+	(*v1.ReplayJobResponse)(nil),               // 79: saas.jobs.v1.ReplayJobResponse
+	(*v11.GetEventOperationsResponse)(nil),     // 80: saas.events.v1.GetEventOperationsResponse
+	(*v11.ListEventSubscriptionsResponse)(nil), // 81: saas.events.v1.ListEventSubscriptionsResponse
 }
 var file_saas_accounts_v1_platform_admin_proto_depIdxs = []int32{
 	61, // 0: saas.accounts.v1.SearchUsersResponse.users:type_name -> saas.accounts.v1.User
@@ -4507,78 +4552,79 @@ var file_saas_accounts_v1_platform_admin_proto_depIdxs = []int32{
 	40, // 44: saas.accounts.v1.CatalogueEntry.withdrawing:type_name -> saas.accounts.v1.CatalogueWithdrawing
 	41, // 45: saas.accounts.v1.CatalogueEntry.retired:type_name -> saas.accounts.v1.CatalogueRetired
 	31, // 46: saas.accounts.v1.CatalogueEntry.build_size_gap:type_name -> saas.accounts.v1.CatalogueGap
-	67, // 47: saas.accounts.v1.CatalogueEntry.registration:type_name -> saas.accounts.v1.SolutionRegistration
-	42, // 48: saas.accounts.v1.CatalogueEntry.installations:type_name -> saas.accounts.v1.CatalogueInstallation
-	43, // 49: saas.accounts.v1.ListPlatformCatalogueResponse.entries:type_name -> saas.accounts.v1.CatalogueEntry
-	60, // 50: saas.accounts.v1.ListPlatformCatalogueResponse.approved_inventories:type_name -> saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
-	64, // 51: saas.accounts.v1.ModuleEnvelope.written_at:type_name -> google.protobuf.Timestamp
-	46, // 52: saas.accounts.v1.GetModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
-	49, // 53: saas.accounts.v1.GetModuleEnvelopeResponse.requested:type_name -> saas.accounts.v1.ModuleAuthorityRequest
-	46, // 54: saas.accounts.v1.PutModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
-	3,  // 55: saas.accounts.v1.AuthoritySuspensionSubject.kind:type_name -> saas.accounts.v1.AuthoritySuspensionSubjectKind
-	52, // 56: saas.accounts.v1.SuspendAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
-	52, // 57: saas.accounts.v1.ResumeAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
-	52, // 58: saas.accounts.v1.AuthoritySuspension.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
-	64, // 59: saas.accounts.v1.AuthoritySuspension.suspended_at:type_name -> google.protobuf.Timestamp
-	64, // 60: saas.accounts.v1.AuthoritySuspension.resumed_at:type_name -> google.protobuf.Timestamp
-	55, // 61: saas.accounts.v1.ListAuthoritySuspensionsResponse.suspensions:type_name -> saas.accounts.v1.AuthoritySuspension
-	4,  // 62: saas.accounts.v1.PlatformAdminService.SearchUsers:input_type -> saas.accounts.v1.SearchUsersRequest
-	11, // 63: saas.accounts.v1.PlatformAdminService.SuspendUser:input_type -> saas.accounts.v1.SuspendUserRequest
-	12, // 64: saas.accounts.v1.PlatformAdminService.UnsuspendUser:input_type -> saas.accounts.v1.UnsuspendUserRequest
-	13, // 65: saas.accounts.v1.PlatformAdminService.ImpersonateUser:input_type -> saas.accounts.v1.ImpersonateUserRequest
-	15, // 66: saas.accounts.v1.PlatformAdminService.StopImpersonation:input_type -> saas.accounts.v1.StopImpersonationRequest
-	17, // 67: saas.accounts.v1.PlatformAdminService.ListActiveSessions:input_type -> saas.accounts.v1.ListActiveSessionsRequest
-	20, // 68: saas.accounts.v1.PlatformAdminService.RevokeSession:input_type -> saas.accounts.v1.RevokeSessionRequest
-	21, // 69: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:input_type -> saas.accounts.v1.GetOrgEntitlementsRequest
-	24, // 70: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:input_type -> saas.accounts.v1.OverrideEntitlementRequest
-	26, // 71: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:input_type -> saas.accounts.v1.GrantPlatformRoleRequest
-	27, // 72: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:input_type -> saas.accounts.v1.RevokePlatformRoleRequest
-	28, // 73: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:input_type -> saas.accounts.v1.ListPlatformAdminsRequest
-	6,  // 74: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:input_type -> saas.accounts.v1.ListAllOrganizationsRequest
-	9,  // 75: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:input_type -> saas.accounts.v1.GetOrganizationRosterRequest
-	68, // 76: saas.accounts.v1.PlatformAdminService.GetJobOperations:input_type -> saas.jobs.v1.GetJobOperationsRequest
-	69, // 77: saas.accounts.v1.PlatformAdminService.ListJobs:input_type -> saas.jobs.v1.ListJobsRequest
-	70, // 78: saas.accounts.v1.PlatformAdminService.GetJob:input_type -> saas.jobs.v1.GetJobRequest
-	71, // 79: saas.accounts.v1.PlatformAdminService.ReplayJob:input_type -> saas.jobs.v1.ReplayJobRequest
-	72, // 80: saas.accounts.v1.PlatformAdminService.GetEventOperations:input_type -> saas.events.v1.GetEventOperationsRequest
-	73, // 81: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:input_type -> saas.events.v1.ListEventSubscriptionsRequest
-	44, // 82: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:input_type -> saas.accounts.v1.ListPlatformCatalogueRequest
-	47, // 83: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:input_type -> saas.accounts.v1.GetModuleEnvelopeRequest
-	50, // 84: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:input_type -> saas.accounts.v1.PutModuleEnvelopeRequest
-	53, // 85: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:input_type -> saas.accounts.v1.SuspendAuthoritySubjectRequest
-	54, // 86: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:input_type -> saas.accounts.v1.ResumeAuthoritySubjectRequest
-	56, // 87: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:input_type -> saas.accounts.v1.ListAuthoritySuspensionsRequest
-	5,  // 88: saas.accounts.v1.PlatformAdminService.SearchUsers:output_type -> saas.accounts.v1.SearchUsersResponse
-	74, // 89: saas.accounts.v1.PlatformAdminService.SuspendUser:output_type -> google.protobuf.Empty
-	74, // 90: saas.accounts.v1.PlatformAdminService.UnsuspendUser:output_type -> google.protobuf.Empty
-	14, // 91: saas.accounts.v1.PlatformAdminService.ImpersonateUser:output_type -> saas.accounts.v1.ImpersonateUserResponse
-	16, // 92: saas.accounts.v1.PlatformAdminService.StopImpersonation:output_type -> saas.accounts.v1.StopImpersonationResponse
-	19, // 93: saas.accounts.v1.PlatformAdminService.ListActiveSessions:output_type -> saas.accounts.v1.ListActiveSessionsResponse
-	74, // 94: saas.accounts.v1.PlatformAdminService.RevokeSession:output_type -> google.protobuf.Empty
-	22, // 95: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:output_type -> saas.accounts.v1.GetOrgEntitlementsResponse
-	25, // 96: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:output_type -> saas.accounts.v1.OverrideEntitlementResponse
-	74, // 97: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:output_type -> google.protobuf.Empty
-	74, // 98: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:output_type -> google.protobuf.Empty
-	30, // 99: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:output_type -> saas.accounts.v1.ListPlatformAdminsResponse
-	8,  // 100: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:output_type -> saas.accounts.v1.ListAllOrganizationsResponse
-	10, // 101: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:output_type -> saas.accounts.v1.GetOrganizationRosterResponse
-	75, // 102: saas.accounts.v1.PlatformAdminService.GetJobOperations:output_type -> saas.jobs.v1.GetJobOperationsResponse
-	76, // 103: saas.accounts.v1.PlatformAdminService.ListJobs:output_type -> saas.jobs.v1.ListJobsResponse
-	77, // 104: saas.accounts.v1.PlatformAdminService.GetJob:output_type -> saas.jobs.v1.GetJobResponse
-	78, // 105: saas.accounts.v1.PlatformAdminService.ReplayJob:output_type -> saas.jobs.v1.ReplayJobResponse
-	79, // 106: saas.accounts.v1.PlatformAdminService.GetEventOperations:output_type -> saas.events.v1.GetEventOperationsResponse
-	80, // 107: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:output_type -> saas.events.v1.ListEventSubscriptionsResponse
-	45, // 108: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:output_type -> saas.accounts.v1.ListPlatformCatalogueResponse
-	48, // 109: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:output_type -> saas.accounts.v1.GetModuleEnvelopeResponse
-	51, // 110: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:output_type -> saas.accounts.v1.PutModuleEnvelopeResponse
-	55, // 111: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
-	55, // 112: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
-	57, // 113: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:output_type -> saas.accounts.v1.ListAuthoritySuspensionsResponse
-	88, // [88:114] is the sub-list for method output_type
-	62, // [62:88] is the sub-list for method input_type
-	62, // [62:62] is the sub-list for extension type_name
-	62, // [62:62] is the sub-list for extension extendee
-	0,  // [0:62] is the sub-list for field type_name
+	67, // 47: saas.accounts.v1.CatalogueEntry.build_size:type_name -> saas.accounts.v1.SourceLines
+	68, // 48: saas.accounts.v1.CatalogueEntry.registration:type_name -> saas.accounts.v1.SolutionRegistration
+	42, // 49: saas.accounts.v1.CatalogueEntry.installations:type_name -> saas.accounts.v1.CatalogueInstallation
+	43, // 50: saas.accounts.v1.ListPlatformCatalogueResponse.entries:type_name -> saas.accounts.v1.CatalogueEntry
+	60, // 51: saas.accounts.v1.ListPlatformCatalogueResponse.approved_inventories:type_name -> saas.accounts.v1.ListPlatformCatalogueResponse.ApprovedInventoriesEntry
+	64, // 52: saas.accounts.v1.ModuleEnvelope.written_at:type_name -> google.protobuf.Timestamp
+	46, // 53: saas.accounts.v1.GetModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
+	49, // 54: saas.accounts.v1.GetModuleEnvelopeResponse.requested:type_name -> saas.accounts.v1.ModuleAuthorityRequest
+	46, // 55: saas.accounts.v1.PutModuleEnvelopeResponse.envelope:type_name -> saas.accounts.v1.ModuleEnvelope
+	3,  // 56: saas.accounts.v1.AuthoritySuspensionSubject.kind:type_name -> saas.accounts.v1.AuthoritySuspensionSubjectKind
+	52, // 57: saas.accounts.v1.SuspendAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	52, // 58: saas.accounts.v1.ResumeAuthoritySubjectRequest.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	52, // 59: saas.accounts.v1.AuthoritySuspension.subject:type_name -> saas.accounts.v1.AuthoritySuspensionSubject
+	64, // 60: saas.accounts.v1.AuthoritySuspension.suspended_at:type_name -> google.protobuf.Timestamp
+	64, // 61: saas.accounts.v1.AuthoritySuspension.resumed_at:type_name -> google.protobuf.Timestamp
+	55, // 62: saas.accounts.v1.ListAuthoritySuspensionsResponse.suspensions:type_name -> saas.accounts.v1.AuthoritySuspension
+	4,  // 63: saas.accounts.v1.PlatformAdminService.SearchUsers:input_type -> saas.accounts.v1.SearchUsersRequest
+	11, // 64: saas.accounts.v1.PlatformAdminService.SuspendUser:input_type -> saas.accounts.v1.SuspendUserRequest
+	12, // 65: saas.accounts.v1.PlatformAdminService.UnsuspendUser:input_type -> saas.accounts.v1.UnsuspendUserRequest
+	13, // 66: saas.accounts.v1.PlatformAdminService.ImpersonateUser:input_type -> saas.accounts.v1.ImpersonateUserRequest
+	15, // 67: saas.accounts.v1.PlatformAdminService.StopImpersonation:input_type -> saas.accounts.v1.StopImpersonationRequest
+	17, // 68: saas.accounts.v1.PlatformAdminService.ListActiveSessions:input_type -> saas.accounts.v1.ListActiveSessionsRequest
+	20, // 69: saas.accounts.v1.PlatformAdminService.RevokeSession:input_type -> saas.accounts.v1.RevokeSessionRequest
+	21, // 70: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:input_type -> saas.accounts.v1.GetOrgEntitlementsRequest
+	24, // 71: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:input_type -> saas.accounts.v1.OverrideEntitlementRequest
+	26, // 72: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:input_type -> saas.accounts.v1.GrantPlatformRoleRequest
+	27, // 73: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:input_type -> saas.accounts.v1.RevokePlatformRoleRequest
+	28, // 74: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:input_type -> saas.accounts.v1.ListPlatformAdminsRequest
+	6,  // 75: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:input_type -> saas.accounts.v1.ListAllOrganizationsRequest
+	9,  // 76: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:input_type -> saas.accounts.v1.GetOrganizationRosterRequest
+	69, // 77: saas.accounts.v1.PlatformAdminService.GetJobOperations:input_type -> saas.jobs.v1.GetJobOperationsRequest
+	70, // 78: saas.accounts.v1.PlatformAdminService.ListJobs:input_type -> saas.jobs.v1.ListJobsRequest
+	71, // 79: saas.accounts.v1.PlatformAdminService.GetJob:input_type -> saas.jobs.v1.GetJobRequest
+	72, // 80: saas.accounts.v1.PlatformAdminService.ReplayJob:input_type -> saas.jobs.v1.ReplayJobRequest
+	73, // 81: saas.accounts.v1.PlatformAdminService.GetEventOperations:input_type -> saas.events.v1.GetEventOperationsRequest
+	74, // 82: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:input_type -> saas.events.v1.ListEventSubscriptionsRequest
+	44, // 83: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:input_type -> saas.accounts.v1.ListPlatformCatalogueRequest
+	47, // 84: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:input_type -> saas.accounts.v1.GetModuleEnvelopeRequest
+	50, // 85: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:input_type -> saas.accounts.v1.PutModuleEnvelopeRequest
+	53, // 86: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:input_type -> saas.accounts.v1.SuspendAuthoritySubjectRequest
+	54, // 87: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:input_type -> saas.accounts.v1.ResumeAuthoritySubjectRequest
+	56, // 88: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:input_type -> saas.accounts.v1.ListAuthoritySuspensionsRequest
+	5,  // 89: saas.accounts.v1.PlatformAdminService.SearchUsers:output_type -> saas.accounts.v1.SearchUsersResponse
+	75, // 90: saas.accounts.v1.PlatformAdminService.SuspendUser:output_type -> google.protobuf.Empty
+	75, // 91: saas.accounts.v1.PlatformAdminService.UnsuspendUser:output_type -> google.protobuf.Empty
+	14, // 92: saas.accounts.v1.PlatformAdminService.ImpersonateUser:output_type -> saas.accounts.v1.ImpersonateUserResponse
+	16, // 93: saas.accounts.v1.PlatformAdminService.StopImpersonation:output_type -> saas.accounts.v1.StopImpersonationResponse
+	19, // 94: saas.accounts.v1.PlatformAdminService.ListActiveSessions:output_type -> saas.accounts.v1.ListActiveSessionsResponse
+	75, // 95: saas.accounts.v1.PlatformAdminService.RevokeSession:output_type -> google.protobuf.Empty
+	22, // 96: saas.accounts.v1.PlatformAdminService.GetOrgEntitlements:output_type -> saas.accounts.v1.GetOrgEntitlementsResponse
+	25, // 97: saas.accounts.v1.PlatformAdminService.OverrideEntitlement:output_type -> saas.accounts.v1.OverrideEntitlementResponse
+	75, // 98: saas.accounts.v1.PlatformAdminService.GrantPlatformRole:output_type -> google.protobuf.Empty
+	75, // 99: saas.accounts.v1.PlatformAdminService.RevokePlatformRole:output_type -> google.protobuf.Empty
+	30, // 100: saas.accounts.v1.PlatformAdminService.ListPlatformAdmins:output_type -> saas.accounts.v1.ListPlatformAdminsResponse
+	8,  // 101: saas.accounts.v1.PlatformAdminService.ListAllOrganizations:output_type -> saas.accounts.v1.ListAllOrganizationsResponse
+	10, // 102: saas.accounts.v1.PlatformAdminService.GetOrganizationRoster:output_type -> saas.accounts.v1.GetOrganizationRosterResponse
+	76, // 103: saas.accounts.v1.PlatformAdminService.GetJobOperations:output_type -> saas.jobs.v1.GetJobOperationsResponse
+	77, // 104: saas.accounts.v1.PlatformAdminService.ListJobs:output_type -> saas.jobs.v1.ListJobsResponse
+	78, // 105: saas.accounts.v1.PlatformAdminService.GetJob:output_type -> saas.jobs.v1.GetJobResponse
+	79, // 106: saas.accounts.v1.PlatformAdminService.ReplayJob:output_type -> saas.jobs.v1.ReplayJobResponse
+	80, // 107: saas.accounts.v1.PlatformAdminService.GetEventOperations:output_type -> saas.events.v1.GetEventOperationsResponse
+	81, // 108: saas.accounts.v1.PlatformAdminService.ListEventSubscriptions:output_type -> saas.events.v1.ListEventSubscriptionsResponse
+	45, // 109: saas.accounts.v1.PlatformAdminService.ListPlatformCatalogue:output_type -> saas.accounts.v1.ListPlatformCatalogueResponse
+	48, // 110: saas.accounts.v1.PlatformAdminService.GetModuleEnvelope:output_type -> saas.accounts.v1.GetModuleEnvelopeResponse
+	51, // 111: saas.accounts.v1.PlatformAdminService.PutModuleEnvelope:output_type -> saas.accounts.v1.PutModuleEnvelopeResponse
+	55, // 112: saas.accounts.v1.PlatformAdminService.SuspendAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
+	55, // 113: saas.accounts.v1.PlatformAdminService.ResumeAuthoritySubject:output_type -> saas.accounts.v1.AuthoritySuspension
+	57, // 114: saas.accounts.v1.PlatformAdminService.ListAuthoritySuspensions:output_type -> saas.accounts.v1.ListAuthoritySuspensionsResponse
+	89, // [89:115] is the sub-list for method output_type
+	63, // [63:89] is the sub-list for method input_type
+	63, // [63:63] is the sub-list for extension type_name
+	63, // [63:63] is the sub-list for extension extendee
+	0,  // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_saas_accounts_v1_platform_admin_proto_init() }
@@ -4631,6 +4677,7 @@ func file_saas_accounts_v1_platform_admin_proto_init() {
 		(*CatalogueEntry_Publisher)(nil),
 		(*CatalogueEntry_PublisherGap)(nil),
 		(*CatalogueEntry_BuildSizeGap)(nil),
+		(*CatalogueEntry_BuildSize)(nil),
 	}
 	file_saas_accounts_v1_platform_admin_proto_msgTypes[44].OneofWrappers = []any{}
 	type x struct{}

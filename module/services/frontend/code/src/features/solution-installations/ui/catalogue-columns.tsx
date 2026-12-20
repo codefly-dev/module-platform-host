@@ -11,6 +11,7 @@ import { TargetName } from "./target-name";
  * render is a new component per render, and its buttons would lose focus.
  */
 export interface CatalogueMeta {
+	onGraph: (id: string) => void;
 	titles: ReadonlyMap<string, string>;
 	/** An install is being reviewed or applied: no second one is offered. */
 	installing: boolean;
@@ -28,9 +29,25 @@ const name = (header: string) =>
 		id: "name",
 		header,
 		cell: ({ row, table }) => (
-			<span className="font-medium">
-				<TargetName alias={row.original.alias} titles={meta(table).titles} />
-			</span>
+			<div className="flex flex-col items-start gap-1.5">
+				<span className="font-medium">
+					<TargetName alias={row.original.alias} titles={meta(table).titles} />
+				</span>
+				{row.original.solution.principal && (
+					<Button
+						variant="outline"
+						size="sm"
+						aria-label={`Dependency graph for ${row.original.alias}`}
+						onClick={() => meta(table).onGraph(row.original.targetId)}
+					>
+						{row.original.solution.sourceLines &&
+							`${row.original.solution.sourceLines.handwritten.toLocaleString(
+								"en-US",
+							)} lines · `}
+						Dependencies
+					</Button>
+				)}
+			</div>
 		),
 	});
 

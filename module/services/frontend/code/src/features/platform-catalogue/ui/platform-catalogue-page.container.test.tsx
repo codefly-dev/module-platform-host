@@ -450,3 +450,32 @@ describe("solution groups in the catalogue", () => {
 		).toBeNull();
 	});
 });
+
+it("shows the module's own counts and consumers across catalogue groups", async () => {
+	const { buildSizeGap: _gap, ...states } = unknownStates;
+	serve({
+		registryRevision: "12",
+		entries: [
+			{
+				...states,
+				kind: "CATALOGUE_ENTRY_KIND_MODULE",
+				name: "billing",
+				principal: "ledger",
+				buildSize: { handwritten: "301", tests: "57", generated: "8" },
+			},
+			solution("expenses", {
+				principal: "expense-principal",
+				dependencies: ["ledger"],
+			}),
+		],
+	});
+	renderInApp(<PlatformCataloguePage />);
+	fireEvent.click(
+		await screen.findByRole("button", { name: "Dependency graph for billing" }),
+	);
+	const dialog = within(await screen.findByRole("dialog"));
+	expect(dialog.getByText("Used by expenses")).toBeTruthy();
+	expect(
+		dialog.getByText("301 handwritten · 57 test · 8 generated lines"),
+	).toBeTruthy();
+});

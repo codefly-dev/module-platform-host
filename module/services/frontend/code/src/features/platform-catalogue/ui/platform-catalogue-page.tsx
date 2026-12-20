@@ -22,7 +22,6 @@ import {
 	Stack,
 	Switch,
 } from "@/shared/ui";
-import { DataTable } from "@/shared/ui/data-table";
 import { groupSolutionNavigation } from "@/solutions/solution-groups";
 import { catalogueGaps, unbuiltFacts } from "../model/facts";
 import { usePlatformCatalogue } from "../service/queries";
@@ -129,6 +128,7 @@ export function PlatformCataloguePage() {
 					<Section key={section.key} title={section.title}>
 						<CatalogueTable
 							entries={section.entries}
+							allEntries={entries}
 							onShowInstallations={show}
 						/>
 					</Section>

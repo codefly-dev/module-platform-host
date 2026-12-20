@@ -293,9 +293,12 @@ func availableSolutionProto(entry *business.AvailableSolutionTarget) *gen.Availa
 		AppliedGeneration: entry.AppliedGeneration,
 		// Installed means ACTIVE, as the field says: a pending attempt reads
 		// false, and the wire has no field for it.
-		Installed: entry.Active,
-		Kind:      entry.Kind,
-		Roles:     entry.Roles,
+		Installed:    entry.Active,
+		Kind:         entry.Kind,
+		Roles:        entry.Roles,
+		Principal:    entry.Sources.Principal,
+		Dependencies: entry.Sources.Dependencies,
+		SourceLines:  entry.Sources.Lines,
 	}
 }
 

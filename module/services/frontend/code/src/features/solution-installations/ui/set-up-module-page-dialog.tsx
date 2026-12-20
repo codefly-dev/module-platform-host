@@ -22,6 +22,7 @@ import {
 	teamAssignment,
 } from "../model/team-assignment";
 import { InstallationTeamAssignment } from "./installation-team-assignment";
+import { ReleaseGraph } from "./release-graph";
 import { useTargetTitles } from "./target-name";
 
 /**
@@ -87,6 +88,7 @@ export function SetUpModulePageDialog({
 							: `${target} is installed, and nobody holds ${roles.join(", ")} yet. Each goes to a team; the roles people hold already stay as they are.`}
 					</DialogDescription>
 				</DialogHeader>
+				<ReleaseGraph orgId={orgId} targetId={page.targetId} kind={page.kind} />
 				<InstallationTeamAssignment
 					assignment={assignment}
 					title={title}

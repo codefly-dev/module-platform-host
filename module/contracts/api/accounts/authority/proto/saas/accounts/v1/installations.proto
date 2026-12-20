@@ -316,6 +316,9 @@ message ReviewedSolutionInstall {
   // install, or a consent recorded before reach was kept. Each role carries
   // its name and reach only.
   repeated host.installation.v1.OfferRole approved_roles = 11;
+  // Presentation only. Each supporting module names every parent principal.
+  string principal = 12;
+  SourceLines source_lines = 13;
 }
 
 message ReviewedSupportingModule {
@@ -332,6 +335,15 @@ message ReviewedSupportingModule {
   string scope = 9;
   host.installation.v1.ConsentApproval approval = 10;
   bool required = 11;
+  repeated string reached_from = 12;
+  SourceLines source_lines = 13;
+}
+
+// Counts for this release alone, excluding dependencies. Absent means unknown.
+message SourceLines {
+  uint64 handwritten = 1;
+  uint64 tests = 2;
+  uint64 generated = 3;
 }
 
 message ReviewSolutionInstallRequest {
@@ -1054,6 +1066,10 @@ message AvailableSolution {
   // administrator, its access is set up (SetUpModulePage). Empty for a
   // solution, whose roles its review answers, and for a module without roles.
   repeated string roles = 11;
+  // Presentation only. An applied release can predate source measurements.
+  string principal = 12;
+  repeated string dependencies = 13;
+  SourceLines source_lines = 14;
 }
 
 message ListAvailableSolutionsRequest {

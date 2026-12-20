@@ -969,6 +969,12 @@
           "description": "The binding whose presence this target records. Carried so an operator can\ncorrelate a catalogue row with delivery; an installation does not join on it,\nbecause one binding may have several targets over time.",
           "type": "string"
         },
+        "dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "installed": {
           "description": "True when this organization already has an ACTIVE installation of this\ntarget. A catalogue shows it as installed rather than offering it twice; the\nunique index over (org_id, target_id) would refuse the second install anyway,\nand an administrator should not have to discover that by being refused.",
           "type": "boolean"
@@ -980,6 +986,10 @@
         "openedGeneration": {
           "description": "The generation that opened this target, and the newest applied generation.\nEqual until a later generation is applied for the same presence.",
           "format": "uint64",
+          "type": "string"
+        },
+        "principal": {
+          "description": "Presentation only. An applied release can predate source measurements.",
           "type": "string"
         },
         "releaseName": {
@@ -1002,6 +1012,9 @@
         "routeAlias": {
           "description": "The route alias the applied generation claims — `/solutions/<alias>/*`. A\nlater generation may move it, so it is never an identity.",
           "type": "string"
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         },
         "targetId": {
           "description": "The immutable target identity an install names. Never reused.",
@@ -1175,8 +1188,17 @@
         "authorized": {
           "$ref": "#/definitions/v1CatalogueAuthorized"
         },
+        "buildSize": {
+          "$ref": "#/definitions/v1SourceLines"
+        },
         "buildSizeGap": {
           "$ref": "#/definitions/v1CatalogueGap"
+        },
+        "dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "desired": {
           "$ref": "#/definitions/v1CatalogueDesired"
@@ -1198,6 +1220,10 @@
         "observed": {
           "$ref": "#/definitions/v1CatalogueObserved"
         },
+        "principal": {
+          "description": "Component identities only. No service routes or deployment addresses.",
+          "type": "string"
+        },
         "publisher": {
           "type": "string"
         },
@@ -1210,6 +1236,9 @@
         },
         "retired": {
           "$ref": "#/definitions/v1CatalogueRetired"
+        },
+        "sourceRelease": {
+          "type": "string"
         },
         "withdrawing": {
           "$ref": "#/definitions/v1CatalogueWithdrawing"
@@ -5019,8 +5048,15 @@
         "orgId": {
           "type": "string"
         },
+        "principal": {
+          "description": "Presentation only. Each supporting module names every parent principal.",
+          "type": "string"
+        },
         "release": {
           "type": "string"
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         },
         "target": {
           "type": "string"
@@ -5048,6 +5084,12 @@
         "principal": {
           "type": "string"
         },
+        "reachedFrom": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "release": {
           "type": "string"
         },
@@ -5061,6 +5103,9 @@
         "scope": {
           "description": "The existing module owner's exact consent scope; never a machine role grant.",
           "type": "string"
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         },
         "target": {
           "type": "string"
@@ -5541,6 +5586,24 @@
         "SOLUTION_REGISTRATION_STATUS_TOMBSTONED"
       ],
       "type": "string"
+    },
+    "v1SourceLines": {
+      "description": "Counts for this release alone, excluding dependencies. Absent means unknown.",
+      "properties": {
+        "generated": {
+          "format": "uint64",
+          "type": "string"
+        },
+        "handwritten": {
+          "format": "uint64",
+          "type": "string"
+        },
+        "tests": {
+          "format": "uint64",
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "v1SourceOperation": {
       "description": "DatasourceService is the tenant-facing surface a solution drives (directly or\nthrough the generated SDK) to declare and operate connected datasources.\nSourceOperation is an admitted route and bounded JSON contract, never a credential.",

@@ -383,6 +383,11 @@ export function catalogueGaps(entries: CatalogueEntry[]): CatalogueNote[] {
 	const { note, notes } = collector();
 	for (const entry of entries) {
 		note("Publisher", publisherView(entry));
+		if (entry.buildSizeValue?.case === "buildSizeGap")
+			note(
+				"Build size",
+				fact(entry.buildSizeValue, () => UNSET),
+			);
 		const states = catalogueStates(entry);
 		for (const state of CATALOGUE_STATES) {
 			for (const item of states[state]) {
@@ -399,11 +404,10 @@ export function catalogueGaps(entries: CatalogueEntry[]): CatalogueNote[] {
 /**
  * The facts whose contract carries no value case at all.
  *
- * `CatalogueWithdrawing`, `CatalogueRetired`, an entry's build size and an
+ * `CatalogueWithdrawing`, `CatalogueRetired`, and an
  * installation's own revision are gap-only oneofs in `platform_admin.proto`:
  * the records that would fill them — a withdrawal and revocation record, a
- * retirement controller reporting to this host, the presence document's
- * build_size section — have not been built. A column for any of them could
+ * retirement controller reporting to this host — have not been built. A column for any of them could
  * never hold anything but its gap.
  *
  * So they are not columns. A grid of "Not recorded" reads as a deployment an
@@ -425,10 +429,6 @@ export function unbuiltFacts(entries: CatalogueEntry[]): CatalogueNote[] {
 		note(
 			"Retirement",
 			fact(entry.retired?.retirementStateValue, () => UNSET),
-		);
-		note(
-			"Build size",
-			fact(entry.buildSizeValue, () => UNSET),
 		);
 		for (const installation of entry.installations) {
 			note(

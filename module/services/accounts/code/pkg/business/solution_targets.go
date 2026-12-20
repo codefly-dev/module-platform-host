@@ -60,6 +60,9 @@ type RevokedInstallation struct {
 // predicate: a second query that meant to agree with this one is how an install
 // ends up accepting something the catalogue would not offer.
 type AvailableSolutionQuery struct {
+	// IncludeSources projects the applied manifest for display only. Other
+	// callers use the same acceptance predicate without reading its document.
+	IncludeSources bool
 	// OrgID is whose installations decide the `installed` flag. Empty answers
 	// false for every row, which is what a check that does not care wants.
 	OrgID string
@@ -107,7 +110,8 @@ type AvailableSolutionTarget struct {
 	// Roles are the roles a module page declares, as the authority composes
 	// it (ListAvailableSolutions): its access is set up, never installed by
 	// an administrator. Empty for a solution and for a module without roles.
-	Roles []string
+	Roles   []string
+	Sources ReleaseSources
 }
 
 // SolutionGenerationDecision is one entry in the generation history: a generation

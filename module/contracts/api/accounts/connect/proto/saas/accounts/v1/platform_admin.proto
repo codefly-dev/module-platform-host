@@ -463,11 +463,10 @@ message CatalogueEntry {
   CatalogueObserved observed = 8;
   CatalogueWithdrawing withdrawing = 9;
   CatalogueRetired retired = 10;
-  // Lines of code, backend and frontend, vendored paths excluded. The value
-  // case is the presence document's build_size section (codefly-dev/core#708)
-  // as delivered; this host counts nothing itself.
+  // Source size declared by the applied release. The host never estimates it.
   oneof build_size_value {
     CatalogueGap build_size_gap = 11;
+    SourceLines build_size = 14;
   }
   // The solution's self-registration, with deployment topology withheld: the
   // frontend manifest, backend upstream and service alias are always empty
@@ -476,6 +475,10 @@ message CatalogueEntry {
   // its installations.
   optional SolutionRegistration registration = 12;
   repeated CatalogueInstallation installations = 13;
+  // Component identities only. No service routes or deployment addresses.
+  string principal = 15;
+  repeated string dependencies = 16;
+  string source_release = 17;
 }
 
 message ListPlatformCatalogueRequest {

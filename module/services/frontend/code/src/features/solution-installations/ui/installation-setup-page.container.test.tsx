@@ -765,6 +765,7 @@ it("offers a signed candidate for review only on its installation setup", async 
 				revision: 0,
 				digest: "",
 				availableDigest: "reviewed",
+				installationRevision: 7,
 				apps: [
 					{
 						name: "example",

@@ -422,7 +422,7 @@ func TestProjectPlatformCatalogue(t *testing.T) {
 		require.Equal(t, notRecorded, e.GetWithdrawing().GetCredentialRevocationStateGap().GetReason(), e.GetName())
 		require.Equal(t, notObserved, e.GetRetired().GetRetirementStateGap().GetReason(), e.GetName())
 		require.Equal(t, notRecorded, e.GetBuildSizeGap().GetReason(), e.GetName())
-		require.Contains(t, e.GetBuildSizeGap().GetDetail(), "module manifest carries no build size")
+		require.Contains(t, e.GetBuildSizeGap().GetDetail(), "did not report source lines")
 	}
 
 	module := byName["alpha"]

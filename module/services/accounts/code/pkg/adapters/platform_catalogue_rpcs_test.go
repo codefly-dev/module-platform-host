@@ -36,6 +36,10 @@ func (s *catalogueStore) ListSolutionRegistrations(context.Context, bool) ([]*bu
 	return s.registrations, 12, nil
 }
 
+func (s *catalogueStore) ListSolutionHostBindings(context.Context) ([]*business.SolutionHostBindingRecord, error) {
+	return nil, nil
+}
+
 func (s *catalogueStore) ListCatalogueInstallations(context.Context) ([]*business.CatalogueInstallationRecord, error) {
 	return s.installations, nil
 }

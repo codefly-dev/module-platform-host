@@ -8007,6 +8007,19 @@
             "type": "string"
           },
           "description": "The roles a module page declares (a module declaring roles), as the\nauthority composes it: such a module is never installed by an\nadministrator, its access is set up (SetUpModulePage). Empty for a\nsolution, whose roles its review answers, and for a module without roles."
+        },
+        "principal": {
+          "type": "string",
+          "description": "Presentation only. An applied release can predate source measurements."
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         }
       },
       "description": "AvailableSolution is one installable solution target: its immutable identity,\nthe release the host currently has applied for it, and where it is routed."
@@ -8226,6 +8239,9 @@
         "buildSizeGap": {
           "$ref": "#/definitions/v1CatalogueGap"
         },
+        "buildSize": {
+          "$ref": "#/definitions/v1SourceLines"
+        },
         "registration": {
           "$ref": "#/definitions/v1SolutionRegistration",
           "description": "The solution's self-registration, with deployment topology withheld: the\nfrontend manifest, backend upstream and service alias are always empty\nhere, as on every browser-facing projection of the registry. Absent for a\nmodule, which does not self-register, and for a solution known only from\nits installations."
@@ -8236,6 +8252,19 @@
             "type": "object",
             "$ref": "#/definitions/v1CatalogueInstallation"
           }
+        },
+        "principal": {
+          "type": "string",
+          "description": "Component identities only. No service routes or deployment addresses."
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceRelease": {
+          "type": "string"
         }
       },
       "description": "CatalogueEntry is one module or solution, placed in the registry's state\nmodel: desired, authorized, applied, observed, withdrawing and physically\nretired are distinct, and a row shows each separately, so an entry desired\nbut not authorized, or observed but no longer authorized, reads as exactly\nthat."
@@ -12278,6 +12307,13 @@
             "$ref": "#/definitions/v1OfferRole"
           },
           "description": "For an update of an installation whose consent recorded its reach: what\neach role reaches as that consent approved it, which its holders hold\nuntil this review is installed. The review's own roles' reach\n(host.installation.v1 ReviewedOffer) is the composition now, so a host\nnames what the update asks beyond what was approved. Empty for a fresh\ninstall, or a consent recorded before reach was kept. Each role carries\nits name and reach only."
+        },
+        "principal": {
+          "type": "string",
+          "description": "Presentation only. Each supporting module names every parent principal."
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         }
       },
       "description": "InstallationService composes and administers installations. The headless mint\nthat turns an installation into a short-lived Work Context is\nWorkContextService.StartInstallationTask.\nA host review binds the shared solution approval to its live delivery and\nexplicit supporting-module consents. Return this unchanged when installing."
@@ -12319,6 +12355,15 @@
         },
         "required": {
           "type": "boolean"
+        },
+        "reachedFrom": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceLines": {
+          "$ref": "#/definitions/v1SourceLines"
         }
       }
     },
@@ -12884,6 +12929,24 @@
       ],
       "default": "SOLUTION_REGISTRATION_STATUS_UNSPECIFIED",
       "description": "SolutionRegistrationStatus is derived from applied presence, never from an\nexpiring registration lease or the existence of a frontend.\n\n - SOLUTION_REGISTRATION_STATUS_ACTIVE: Presence is applied. Both modules and solutions may be headless.\n - SOLUTION_REGISTRATION_STATUS_PENDING: No applied declaration is available for this record.\n - SOLUTION_REGISTRATION_STATUS_TOMBSTONED: An applied removal keeps the declaration as a tombstone."
+    },
+    "v1SourceLines": {
+      "type": "object",
+      "properties": {
+        "handwritten": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "tests": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "generated": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "Counts for this release alone, excluding dependencies. Absent means unknown."
     },
     "v1SourceOperation": {
       "type": "object",

@@ -682,11 +682,7 @@ describe("SolutionInstallationsPage admin container", () => {
 				"No module or solution is available to this organization. Ask your platform operator to make one available, then refresh this list.",
 			),
 		).toBeTruthy();
-		expect(
-			await screen.findByText(
-				"Nothing installed yet",
-			),
-		).toBeTruthy();
+		expect(await screen.findByText("Nothing installed yet")).toBeTruthy();
 	});
 });
 
@@ -911,7 +907,9 @@ describe("host read refusals and retained data", () => {
 			/You don't have permission to see the available modules and solutions/,
 		);
 		const refusedAlert = refused.closest('[role="alert"]');
-		expect(refusedAlert?.textContent).not.toContain("requires organization admin");
+		expect(refusedAlert?.textContent).not.toContain(
+			"requires organization admin",
+		);
 		expect(refusedAlert?.textContent).toContain(
 			"Ask an organization administrator to give you access.",
 		);
@@ -979,7 +977,9 @@ describe("host read refusals and retained data", () => {
 				}),
 			);
 			renderModulesPage();
-			expect((await screen.findByRole("alert")).textContent).not.toContain(reason);
+			expect((await screen.findByRole("alert")).textContent).not.toContain(
+				reason,
+			);
 			expect(queryTable(table)).toBeNull();
 			expect(toast.success).not.toHaveBeenCalled();
 		},
@@ -1005,7 +1005,9 @@ describe("host read refusals and retained data", () => {
 			}
 			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
 			if (code === "permission_denied") {
-				await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+				await waitFor(() =>
+					expect(screen.getAllByRole("alert")).toHaveLength(2),
+				);
 				expect(screen.queryByText(/host explanation/)).toBeNull();
 			} else {
 				await waitFor(() =>
@@ -1660,17 +1662,15 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 			http.post(LIST_OFFERS, () =>
 				HttpResponse.json({ offers: [{ target: "payroll", generation: "5" }] }),
 			),
-			http.post(
-				"/host.installation.v1.InstallationService/List",
-				() =>
-					HttpResponse.json({
-						installations: [
-							{
-								id: PAYROLL_INSTALLATION,
-								roles: ["admin", "user"],
-							},
-						],
-					}),
+			http.post("/host.installation.v1.InstallationService/List", () =>
+				HttpResponse.json({
+					installations: [
+						{
+							id: PAYROLL_INSTALLATION,
+							roles: ["admin", "user"],
+						},
+					],
+				}),
 			),
 			http.post(
 				"/host.installation.v1.InstallationService/ListRoleGrants",
@@ -1729,14 +1729,12 @@ describe("Admin → Solutions lists solutions; module pages appear only as set-u
 			http.post(LIST_OFFERS, () =>
 				HttpResponse.json({ offers: [{ target: "payroll", generation: "5" }] }),
 			),
-			http.post(
-				"/host.installation.v1.InstallationService/List",
-				() =>
-					HttpResponse.json({
-						installations: [
-							{ id: DIRECTORY_INSTALLATION, roles: ["admin", "user"] },
-						],
-					}),
+			http.post("/host.installation.v1.InstallationService/List", () =>
+				HttpResponse.json({
+					installations: [
+						{ id: DIRECTORY_INSTALLATION, roles: ["admin", "user"] },
+					],
+				}),
 			),
 			http.post(
 				"/host.installation.v1.InstallationService/ListRoleGrants",
@@ -2122,4 +2120,33 @@ describe("an installation survives delivery: the host offers an update, and the 
 			within(installedTable).queryByRole("button", { name: "Update payroll" }),
 		).toBeNull();
 	});
+});
+
+it("shows the offered module graph from the scoped listing without a solution review", async () => {
+	const [expenses, ledger] = available.solutions;
+	const counts = { handwritten: "400", tests: "87", generated: "30" };
+	const reads = serve({
+		availableBody: {
+			solutions: [
+				{
+					...expenses,
+					principal: "expense-principal",
+					dependencies: ["storage"],
+					sourceLines: counts,
+				},
+				{ ...ledger, principal: "storage", sourceLines: counts },
+			],
+		},
+	});
+	renderModulesPage();
+	fireEvent.click(
+		await screen.findByRole("button", {
+			name: "Dependency graph for expenses",
+		}),
+	);
+	const dialog = within(await screen.findByRole("dialog"));
+	expect(dialog.getByText("50%")).toBeTruthy();
+	fireEvent.click(dialog.getByRole("button", { name: /ledger/ }));
+	expect(dialog.getByText("Used by expenses")).toBeTruthy();
+	expect(reads.available).toBe(1);
 });

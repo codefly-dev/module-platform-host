@@ -16,6 +16,7 @@ import type {
 import { useAuth } from "@/lib/auth";
 import { apiTransport } from "@/lib/connect/transport";
 import { useInstallationService } from "@/lib/hooks/use-api-client";
+import { reviewSources } from "@/shared/lib/reuse-graph";
 import {
 	Button,
 	Checkbox,
@@ -29,6 +30,7 @@ import {
 	ErrorState,
 	Label,
 } from "@/shared/ui";
+import { ReuseGraph } from "@/shared/ui/reuse-graph";
 import {
 	assertMatchingOffer,
 	moduleConsentText,
@@ -137,7 +139,7 @@ export function InstallSolutionDialog({
 			<DialogContent
 				ref={top}
 				initialFocus={top}
-				className="max-h-[85vh] overflow-y-auto sm:max-w-[640px]"
+				className="max-h-[85vh] overflow-y-auto sm:max-w-[760px]"
 			>
 				<DialogHeader>
 					<DialogTitle>
@@ -164,7 +166,11 @@ export function InstallSolutionDialog({
 					/>
 				)}
 				{data && (
-					<div className="space-y-4 text-sm">
+					<div className="min-w-0 space-y-4 text-sm">
+						<ReuseGraph
+							kind={solution.kind}
+							sources={reviewSources(data.consent)}
+						/>
 						{upgrade && (
 							<UpdateAsks
 								offer={data.offer}

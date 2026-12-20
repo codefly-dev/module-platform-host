@@ -212,6 +212,19 @@ async function open() {
 }
 
 describe("combined reviewed installation", () => {
+	it("shows the dependency graph before approval and never submits on inspection", async () => {
+		renderInApp(<Page />);
+		const dialog = await open();
+		const graph = within(
+			await within(dialog).findByRole("region", { name: "Dependency graph" }),
+		);
+		fireEvent.click(graph.getByRole("button", { name: /Runtime/ }));
+		expect(
+			graph.getByText("Already installed in this organization."),
+		).toBeTruthy();
+		expect(graph.getByText(/0 of 3 measured/)).toBeTruthy();
+		expect(requests).toHaveLength(0);
+	});
 	it("defaults to solutions, shows exact access and submits the retained review on retry with the current session", async () => {
 		renderInApp(<Page />);
 		expect(

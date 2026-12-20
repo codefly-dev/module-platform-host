@@ -28,6 +28,8 @@ type SolutionDependency struct {
 	// Via names the supporting module whose own declaration first reached
 	// this one; empty when the solution names it itself.
 	Via string
+	// ReachedFrom preserves every direct caller for the review graph.
+	ReachedFrom []string
 }
 
 // Describe names the dependency for a person, with the module it was reached
@@ -76,7 +78,14 @@ func SolutionInstallationDependencies(offer authority.ReviewedOffer) ([]Solution
 		if m, delivered := modules[principal]; delivered && m.Kind == domain.KindSolution {
 			return nil, false, nil
 		}
+		parent := via
+		if parent == "" {
+			parent = offer.Module.Principal
+		}
 		if existing := byPrincipal[principal]; existing != nil {
+			if !slices.Contains(existing.ReachedFrom, parent) {
+				existing.ReachedFrom = append(existing.ReachedFrom, parent)
+			}
 			raised := required && !existing.Required
 			existing.Required = existing.Required || required
 			if existing.Required && !existing.Delivered {
@@ -88,7 +97,7 @@ func SolutionInstallationDependencies(offer authority.ReviewedOffer) ([]Solution
 		if delivered && m.Kind != domain.KindModule {
 			return nil, false, domain.NotNow("INSTALLATION_DEPENDENCY_KIND: %q does not identify a supporting module", principal)
 		}
-		entry := &SolutionDependency{Principal: principal, Required: required, Delivered: delivered, Module: m, Via: via}
+		entry := &SolutionDependency{Principal: principal, Required: required, Delivered: delivered, Module: m, Via: via, ReachedFrom: []string{parent}}
 		if required && !delivered {
 			return nil, false, domain.NotNow("INSTALLATION_DEPENDENCY_MISSING: required %s is not delivered", entry.Describe())
 		}
@@ -163,6 +172,7 @@ func SolutionInstallationDependencies(offer authority.ReviewedOffer) ([]Solution
 	}
 	out := make([]SolutionDependency, 0, len(byPrincipal))
 	for _, principal := range slices.Sorted(maps.Keys(byPrincipal)) {
+		slices.Sort(byPrincipal[principal].ReachedFrom)
 		out = append(out, *byPrincipal[principal])
 	}
 	return out, nil
