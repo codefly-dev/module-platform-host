@@ -41,18 +41,35 @@ type installFaults struct {
 	widen func()
 }
 
-// blockComposition refuses the host's composition installs of modules (by
-// alias) until unblocked: what a host whose composition pass has not reached
-// an organization yet holds. Any other install of them is the store's own.
-func (f *installFaults) blockComposition(modules ...string) {
+func TestCompositionFaultEndsWithItsSubtest(t *testing.T) {
+	f := &installFaults{}
+	f.blockComposition(t, "shared")
+	t.Run("hold back a review", func(t *testing.T) {
+		f.blockComposition(t, "shared", "first", "second")
+		require.True(t, f.blocked["first"])
+		require.True(t, f.blocked["second"])
+	})
+	require.Equal(t, map[string]bool{"shared": true}, f.blocked)
+}
+
+// blockComposition holds back composition installs for the lifetime of t
+// or until explicitly released. Every delivery retries missing installations
+// across all organizations, so a completed case must release its own faults
+// while preserving those required by the enclosing fixture.
+func (f *installFaults) blockComposition(t *testing.T, modules ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.blocked == nil {
 		f.blocked = map[string]bool{}
 	}
+	var added []string
 	for _, m := range modules {
-		f.blocked[m] = true
+		if !f.blocked[m] {
+			f.blocked[m] = true
+			added = append(added, m)
+		}
 	}
+	t.Cleanup(func() { f.unblockComposition(added...) })
 }
 
 func (f *installFaults) unblockComposition(modules ...string) {
@@ -240,7 +257,7 @@ func testReviewedClosures(t *testing.T, h reviewedClosureHarness) {
 		const solution = "conformance-closure-resume"
 		modules := []string{"conformance-resume-a", "conformance-resume-b", "conformance-resume-c", "conformance-resume-d"}
 		// Composition has not installed them: the closure does.
-		h.faults.blockComposition(modules...)
+		h.faults.blockComposition(t, modules...)
 		for _, m := range modules {
 			deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: m, installationRole: domain.NoInstallationRole})
 		}
@@ -325,7 +342,7 @@ installations:
 		t.Setenv("DEV_FIXTURE_PATH", path)
 		// The organizations seeded here get no composition install of the
 		// supporting module: the solution's review installs it.
-		h.faults.blockComposition(support)
+		h.faults.blockComposition(t, support)
 		installations, err := fixtures.SeedWithInstallations(h.ctx, h.svc, "closure-fixture")
 		require.NoError(t, err)
 		// The first pass loses the first solution's supporting module: that
@@ -396,7 +413,7 @@ installations:
 	t.Run("a pending fixture attempt whose target is redelivered converges on the next pass", func(t *testing.T) {
 		const solution, support = "conformance-closure-redelivered", "conformance-redelivered-support"
 		const org, owner = "00000000-0000-7000-8000-0000000001c3", "00000000-0000-7000-8000-0000000001f5"
-		h.faults.blockComposition(support)
+		h.faults.blockComposition(t, support)
 		deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: support, installationRole: domain.NoInstallationRole})
 		delivered := reaching(solution, support)
 		deliverSolution(t, h.ctx, h.conn, h.signer, delivered)

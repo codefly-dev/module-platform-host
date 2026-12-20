@@ -73,10 +73,10 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 	}
 	// pendingAttempt is a first attempt at target that stops part-way, its
 	// supporting module failing once: the installation is pending.
-	pendingAttempt := func(target string, access business.InstallAccess) (*gen.ReviewedSolutionInstall, domain.Installation) {
+	pendingAttempt := func(t *testing.T, target string, access business.InstallAccess) (*gen.ReviewedSolutionInstall, domain.Installation) {
 		t.Helper()
 		support := target + "-support"
-		h.faults.blockComposition(support)
+		h.faults.blockComposition(t, support)
 		deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: support, installationRole: domain.NoInstallationRole})
 		solution(target, support)
 		review, err := h.review(t, alex, target)
@@ -177,7 +177,7 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 
 	t.Run("a refused install creates no team", func(t *testing.T) {
 		const target = "conformance-access-refused"
-		_, pending := pendingAttempt(target, business.InstallAccess{InstallerRoles: everyRole})
+		_, pending := pendingAttempt(t, target, business.InstallAccess{InstallerRoles: everyRole})
 		require.Equal(t, domain.Pending, pending.Status)
 		require.Empty(t, teamsNamed(t, h, target+"-admin"), "nothing is created before the installation is active")
 		require.Empty(t, teamsNamed(t, h, target+"-user"))
@@ -200,7 +200,7 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 		// The first attempt stops part-way: its access is checked and
 		// recorded, and nothing is created, granted or joined before it is
 		// active.
-		review, pending := pendingAttempt(target, business.InstallAccess{InstallerRoles: []string{"user"}})
+		review, pending := pendingAttempt(t, target, business.InstallAccess{InstallerRoles: []string{"user"}})
 		require.Equal(t, granted, journal("saas.authority.role_granted"), "nothing is granted while setup is pending")
 		require.Empty(t, teamsNamed(t, h, target+"-user"), "no team is created while setup is pending")
 		plan, err := h.store.SolutionInstallationPlan(h.ctx, fixtureOrganization, pending.ID)
@@ -233,7 +233,7 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 	t.Run("a recorded team deleted before activation falls back to the conventional team", func(t *testing.T) {
 		const target = "conformance-access-deleted"
 		chosen := createTeam("conformance access deleted readers")
-		review, _ := pendingAttempt(target, business.InstallAccess{RoleTeams: map[string]string{"user": chosen}, InstallerRoles: everyRole})
+		review, _ := pendingAttempt(t, target, business.InstallAccess{RoleTeams: map[string]string{"user": chosen}, InstallerRoles: everyRole})
 		require.NoError(t, h.svc.DeleteTeam(h.ctx, conformanceAlex, &gen.DeleteTeamRequest{TeamId: chosen}))
 		active, err := h.svc.InstallReviewedSolution(h.ctx, alex, fixtureOrganization, review, business.InstallAccess{})
 		require.NoError(t, err, "the installation is active; its access problems are an answer")
@@ -250,7 +250,7 @@ func testInstallAssignsAccess(t *testing.T, h reviewedClosureHarness) {
 	t.Run("a deleted chosen team is never replaced by an existing team of the conventional name", func(t *testing.T) {
 		const target = "conformance-access-deleted-existing"
 		chosen := createTeam("conformance access deleted existing readers")
-		review, _ := pendingAttempt(target, business.InstallAccess{RoleTeams: map[string]string{"user": chosen}, InstallerRoles: []string{"admin"}})
+		review, _ := pendingAttempt(t, target, business.InstallAccess{RoleTeams: map[string]string{"user": chosen}, InstallerRoles: []string{"admin"}})
 		require.NoError(t, h.svc.DeleteTeam(h.ctx, conformanceAlex, &gen.DeleteTeamRequest{TeamId: chosen}))
 		// Someone else's team holds the conventional name, with its own member.
 		existing := createTeam(target+"-user", conformanceMaya)

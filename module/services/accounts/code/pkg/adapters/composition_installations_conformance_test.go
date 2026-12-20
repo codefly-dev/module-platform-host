@@ -81,7 +81,7 @@ func testModulesInstalledByComposition(t *testing.T, h reviewedClosureHarness) {
 
 	t.Run("a restart installs what is missing and nothing twice", func(t *testing.T) {
 		const module = "conformance-composed-restart"
-		h.faults.blockComposition(module)
+		h.faults.blockComposition(t, module)
 		deliverModule(t, h.ctx, h.conn, h.signer, conformanceModule{alias: module, ceilings: []*authorityv1.WorkScopeV1{wireScope(module+".item", "read")}})
 		for _, org := range orgs {
 			require.Nil(t, installed(org, module), "held back at %s", org)

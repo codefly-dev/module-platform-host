@@ -316,7 +316,7 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 	}
 	// conformance-idle stays a declared workload installed nowhere: the
 	// harness holds its composition back.
-	faults.blockComposition("conformance-idle")
+	faults.blockComposition(t, "conformance-idle")
 	for _, m := range modules {
 		deliverModule(t, ctx, conn, signer, m)
 	}
@@ -343,7 +343,7 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 	// decision asks of a policy. Installed at Acme alone, so Globex's
 	// administrator lists installations the module can never name.
 	const artifactModule = "conformance-artifact"
-	faults.blockComposition(artifactModule)
+	faults.blockComposition(t, artifactModule)
 	// It is a module page: its admin role holds each policy's activate and run,
 	// its user role run alone. Who approves is who holds the admin role on its
 	// installation, an organisation administrator or not; no organisation role
@@ -511,7 +511,7 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 	// The two optional host interfaces: a module of the harness's own, held
 	// back from composition and installed at Acme alone, files its events and
 	// asks for its notifications (host_interface_services_fixture_test.go).
-	faults.blockComposition(hostServicesModule)
+	faults.blockComposition(t, hostServicesModule)
 	deliverModule(t, ctx, conn, signer, conformanceModule{alias: hostServicesModule, ceilings: []*authorityv1.WorkScopeV1{wireScope(hostServicesModule+".item", "read")}})
 	require.NoError(t, consentModule(ctx, svc, store, fixtureOrganization, conformanceAlex, hostServicesModule))
 	hostServices := hostServicesHarness{conn: conn, svc: svc, store: store, credential: credential(hostServicesModule), other: documentsCredential}
