@@ -80,9 +80,10 @@ type ApprovalPolicy struct {
 // scoped grant, requester replays) vs system-outbox (the system actor performs
 // the mutation) — see APPROVALS_DESIGN.md §7.
 type ResumeRef struct {
-	Mode    string         `json:"mode,omitempty"`
-	JobKind string         `json:"job_kind,omitempty"`
-	Payload map[string]any `json:"payload,omitempty"`
+	BranchCommit string         `json:"branch_commit,omitempty"`
+	Mode         string         `json:"mode,omitempty"`
+	JobKind      string         `json:"job_kind,omitempty"`
+	Payload      map[string]any `json:"payload,omitempty"`
 	// Queue and Topic address the durable outbox job the primitive enqueues when
 	// the request is approved. A requesting module consumes it on its own queue
 	// via the module-facing ClaimJobs (issue #463). When Queue is empty no resume
