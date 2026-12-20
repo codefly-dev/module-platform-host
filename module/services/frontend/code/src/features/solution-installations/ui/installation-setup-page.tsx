@@ -39,6 +39,7 @@ import {
 import { HostTeamAccessCard } from "./host-team-access-card";
 import { InstallSolutionDialog } from "./install-solution-dialog";
 import { ListReadFailure } from "./list-read-state";
+import { ReleaseGraph } from "./release-graph";
 import { SolutionSetupPanel } from "./solution-setup-panel";
 import { TargetName, useTargetTitles } from "./target-name";
 
@@ -246,6 +247,13 @@ function InstallationSetup({
 						surface={{ kind: "setup" }}
 					/>
 				)}
+			{row.target?.targetId && (
+				<ReleaseGraph
+					orgId={orgId}
+					targetId={row.target.targetId}
+					kind={row.target.kind}
+				/>
+			)}
 			<SolutionSetupPanel
 				target={target}
 				conditions={conditions}

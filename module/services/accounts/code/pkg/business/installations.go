@@ -497,7 +497,7 @@ func (s *Service) ListAvailableSolutions(
 		var batch []*AvailableSolutionTarget
 		if err := s.store.WithControlPlane(ctx, func(ctx context.Context) error {
 			var err error
-			batch, err = s.store.ListAvailableSolutionTargets(ctx, AvailableSolutionQuery{OrgID: orgID, Cursor: cursor, Limit: pageSize + 1})
+			batch, err = s.store.ListAvailableSolutionTargets(ctx, AvailableSolutionQuery{OrgID: orgID, Cursor: cursor, Limit: pageSize + 1, IncludeSources: true})
 			return err
 		}); err != nil {
 			return nil, "", err

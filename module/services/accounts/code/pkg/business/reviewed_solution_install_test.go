@@ -522,3 +522,25 @@ func TestReviewClosureAgreesWithTheCore(t *testing.T) {
 	extra := append(slices.Clone(dependencies), SolutionDependency{Principal: "module:records", Required: true, Delivered: true})
 	require.Contains(t, closureDisagreement(offer, extra), "records-route")
 }
+
+func TestReviewedSolutionLegacyGraphOmissionKeepsEveryConsentCheck(t *testing.T) {
+	s, _, _, caller, target := reviewedInstallFixture(t, true)
+	review, err := s.ReviewSolutionInstall(t.Context(), caller, caller.Organization, target)
+	require.NoError(t, err)
+	require.NotEmpty(t, review.Principal)
+	require.NotEmpty(t, review.Modules)
+	review.SourceLines = &gen.SourceLines{Tests: 10}
+	legacy := proto.Clone(review).(*gen.ReviewedSolutionInstall)
+	legacy.Principal = ""
+	legacy.SourceLines = nil
+	for _, m := range legacy.Modules {
+		m.ReachedFrom = nil
+		m.SourceLines = nil
+	}
+	require.True(t, matchesReviewedInstall(review, legacy))
+	legacy.Modules[0].SourceLines = &gen.SourceLines{Tests: 999}
+	require.False(t, matchesReviewedInstall(review, legacy))
+	legacy.Modules[0].SourceLines = nil
+	legacy.Modules[0].Principal = "other"
+	require.False(t, matchesReviewedInstall(review, legacy))
+}

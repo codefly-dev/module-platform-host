@@ -129,6 +129,25 @@ above, where an id nothing is registered under is a 404.
 Every call the page makes still goes through the gated proxy. Other
 tenants are unaffected either way, because installation state is per-org.
 
+### Inspecting dependencies and source size
+
+The installation review shows the required supporting modules and every
+direct caller. The catalogue shows declared bindings and edge dependencies,
+including optional ones. An edge describes a declaration. It grants no rights.
+The projection includes module identifiers and counts, never the manifest
+document, credentials or endpoint addresses.
+
+The graph counts each principal once, even when several modules use it.
+It separates handwritten production lines, tests and generated lines.
+Counts describe whole source trees. They cannot establish which lines ran
+or how much work an integration saved. A missing or unmatched measurement
+stays unknown, and incomplete measurements suppress the reuse percentage.
+Releases need a compatible signed manifest reader and writer to show counts.
+
+Older clients may omit the entire graph from an installation review.
+The host still compares the original approval fields, including the delivery
+digest and every binding, operation and scope.
+
 ### What the projections answer (issue #949)
 
 Registration stays deployment-wide, but the **projections** answer per organization

@@ -1320,6 +1320,9 @@ type ReviewedSolutionInstall struct {
 	// install, or a consent recorded before reach was kept. Each role carries
 	// its name and reach only.
 	ApprovedRoles []*v1.OfferRole `protobuf:"bytes,11,rep,name=approved_roles,json=approvedRoles,proto3" json:"approved_roles,omitempty"`
+	// Presentation only. Each supporting module names every parent principal.
+	Principal     string       `protobuf:"bytes,12,opt,name=principal,proto3" json:"principal,omitempty"`
+	SourceLines   *SourceLines `protobuf:"bytes,13,opt,name=source_lines,json=sourceLines,proto3" json:"source_lines,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1431,6 +1434,20 @@ func (x *ReviewedSolutionInstall) GetApprovedRoles() []*v1.OfferRole {
 	return nil
 }
 
+func (x *ReviewedSolutionInstall) GetPrincipal() string {
+	if x != nil {
+		return x.Principal
+	}
+	return ""
+}
+
+func (x *ReviewedSolutionInstall) GetSourceLines() *SourceLines {
+	if x != nil {
+		return x.SourceLines
+	}
+	return nil
+}
+
 type ReviewedSupportingModule struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Principal        string                 `protobuf:"bytes,1,opt,name=principal,proto3" json:"principal,omitempty"`
@@ -1446,6 +1463,8 @@ type ReviewedSupportingModule struct {
 	Scope         string              `protobuf:"bytes,9,opt,name=scope,proto3" json:"scope,omitempty"`
 	Approval      *v1.ConsentApproval `protobuf:"bytes,10,opt,name=approval,proto3" json:"approval,omitempty"`
 	Required      bool                `protobuf:"varint,11,opt,name=required,proto3" json:"required,omitempty"`
+	ReachedFrom   []string            `protobuf:"bytes,12,rep,name=reached_from,json=reachedFrom,proto3" json:"reached_from,omitempty"`
+	SourceLines   *SourceLines        `protobuf:"bytes,13,opt,name=source_lines,json=sourceLines,proto3" json:"source_lines,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1557,6 +1576,81 @@ func (x *ReviewedSupportingModule) GetRequired() bool {
 	return false
 }
 
+func (x *ReviewedSupportingModule) GetReachedFrom() []string {
+	if x != nil {
+		return x.ReachedFrom
+	}
+	return nil
+}
+
+func (x *ReviewedSupportingModule) GetSourceLines() *SourceLines {
+	if x != nil {
+		return x.SourceLines
+	}
+	return nil
+}
+
+// Counts for this release alone, excluding dependencies. Absent means unknown.
+type SourceLines struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Handwritten   uint64                 `protobuf:"varint,1,opt,name=handwritten,proto3" json:"handwritten,omitempty"`
+	Tests         uint64                 `protobuf:"varint,2,opt,name=tests,proto3" json:"tests,omitempty"`
+	Generated     uint64                 `protobuf:"varint,3,opt,name=generated,proto3" json:"generated,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SourceLines) Reset() {
+	*x = SourceLines{}
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SourceLines) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SourceLines) ProtoMessage() {}
+
+func (x *SourceLines) ProtoReflect() protoreflect.Message {
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SourceLines.ProtoReflect.Descriptor instead.
+func (*SourceLines) Descriptor() ([]byte, []int) {
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SourceLines) GetHandwritten() uint64 {
+	if x != nil {
+		return x.Handwritten
+	}
+	return 0
+}
+
+func (x *SourceLines) GetTests() uint64 {
+	if x != nil {
+		return x.Tests
+	}
+	return 0
+}
+
+func (x *SourceLines) GetGenerated() uint64 {
+	if x != nil {
+		return x.Generated
+	}
+	return 0
+}
+
 type ReviewSolutionInstallRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrgId         string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
@@ -1567,7 +1661,7 @@ type ReviewSolutionInstallRequest struct {
 
 func (x *ReviewSolutionInstallRequest) Reset() {
 	*x = ReviewSolutionInstallRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[13]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1579,7 +1673,7 @@ func (x *ReviewSolutionInstallRequest) String() string {
 func (*ReviewSolutionInstallRequest) ProtoMessage() {}
 
 func (x *ReviewSolutionInstallRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[13]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1592,7 +1686,7 @@ func (x *ReviewSolutionInstallRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewSolutionInstallRequest.ProtoReflect.Descriptor instead.
 func (*ReviewSolutionInstallRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{13}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ReviewSolutionInstallRequest) GetOrgId() string {
@@ -1629,7 +1723,7 @@ type InstallReviewedSolutionRequest struct {
 
 func (x *InstallReviewedSolutionRequest) Reset() {
 	*x = InstallReviewedSolutionRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[14]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1735,7 @@ func (x *InstallReviewedSolutionRequest) String() string {
 func (*InstallReviewedSolutionRequest) ProtoMessage() {}
 
 func (x *InstallReviewedSolutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[14]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1748,7 @@ func (x *InstallReviewedSolutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallReviewedSolutionRequest.ProtoReflect.Descriptor instead.
 func (*InstallReviewedSolutionRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{14}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *InstallReviewedSolutionRequest) GetOrgId() string {
@@ -1708,7 +1802,7 @@ type SetUpModulePageRequest struct {
 
 func (x *SetUpModulePageRequest) Reset() {
 	*x = SetUpModulePageRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[15]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1720,7 +1814,7 @@ func (x *SetUpModulePageRequest) String() string {
 func (*SetUpModulePageRequest) ProtoMessage() {}
 
 func (x *SetUpModulePageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[15]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1733,7 +1827,7 @@ func (x *SetUpModulePageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUpModulePageRequest.ProtoReflect.Descriptor instead.
 func (*SetUpModulePageRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{15}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SetUpModulePageRequest) GetOrgId() string {
@@ -1777,7 +1871,7 @@ type ListOrganizationInstallationsRequest struct {
 
 func (x *ListOrganizationInstallationsRequest) Reset() {
 	*x = ListOrganizationInstallationsRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[16]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1789,7 +1883,7 @@ func (x *ListOrganizationInstallationsRequest) String() string {
 func (*ListOrganizationInstallationsRequest) ProtoMessage() {}
 
 func (x *ListOrganizationInstallationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[16]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1802,7 +1896,7 @@ func (x *ListOrganizationInstallationsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ListOrganizationInstallationsRequest.ProtoReflect.Descriptor instead.
 func (*ListOrganizationInstallationsRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{16}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListOrganizationInstallationsRequest) GetOrgId() string {
@@ -1862,7 +1956,7 @@ type OrganizationInstallation struct {
 
 func (x *OrganizationInstallation) Reset() {
 	*x = OrganizationInstallation{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[17]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1874,7 +1968,7 @@ func (x *OrganizationInstallation) String() string {
 func (*OrganizationInstallation) ProtoMessage() {}
 
 func (x *OrganizationInstallation) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[17]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1887,7 +1981,7 @@ func (x *OrganizationInstallation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrganizationInstallation.ProtoReflect.Descriptor instead.
 func (*OrganizationInstallation) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{17}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *OrganizationInstallation) GetInstallation() *Installation {
@@ -1967,7 +2061,7 @@ type ReadinessCondition struct {
 
 func (x *ReadinessCondition) Reset() {
 	*x = ReadinessCondition{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[18]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1979,7 +2073,7 @@ func (x *ReadinessCondition) String() string {
 func (*ReadinessCondition) ProtoMessage() {}
 
 func (x *ReadinessCondition) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[18]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1992,7 +2086,7 @@ func (x *ReadinessCondition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadinessCondition.ProtoReflect.Descriptor instead.
 func (*ReadinessCondition) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{18}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ReadinessCondition) GetKind() ReadinessConditionKind {
@@ -2054,7 +2148,7 @@ type InstallationReadiness struct {
 
 func (x *InstallationReadiness) Reset() {
 	*x = InstallationReadiness{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[19]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2066,7 +2160,7 @@ func (x *InstallationReadiness) String() string {
 func (*InstallationReadiness) ProtoMessage() {}
 
 func (x *InstallationReadiness) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[19]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2079,7 +2173,7 @@ func (x *InstallationReadiness) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallationReadiness.ProtoReflect.Descriptor instead.
 func (*InstallationReadiness) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{19}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *InstallationReadiness) GetReady() bool {
@@ -2125,7 +2219,7 @@ type ReachedModule struct {
 
 func (x *ReachedModule) Reset() {
 	*x = ReachedModule{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[20]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2231,7 @@ func (x *ReachedModule) String() string {
 func (*ReachedModule) ProtoMessage() {}
 
 func (x *ReachedModule) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[20]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2244,7 @@ func (x *ReachedModule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReachedModule.ProtoReflect.Descriptor instead.
 func (*ReachedModule) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{20}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ReachedModule) GetAudience() string {
@@ -2185,7 +2279,7 @@ type ListOrganizationInstallationsResponse struct {
 
 func (x *ListOrganizationInstallationsResponse) Reset() {
 	*x = ListOrganizationInstallationsResponse{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[21]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2197,7 +2291,7 @@ func (x *ListOrganizationInstallationsResponse) String() string {
 func (*ListOrganizationInstallationsResponse) ProtoMessage() {}
 
 func (x *ListOrganizationInstallationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[21]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2210,7 +2304,7 @@ func (x *ListOrganizationInstallationsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ListOrganizationInstallationsResponse.ProtoReflect.Descriptor instead.
 func (*ListOrganizationInstallationsResponse) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{21}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListOrganizationInstallationsResponse) GetInstallations() []*OrganizationInstallation {
@@ -2243,7 +2337,7 @@ type GrantInstallationToTeamRequest struct {
 
 func (x *GrantInstallationToTeamRequest) Reset() {
 	*x = GrantInstallationToTeamRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[22]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2255,7 +2349,7 @@ func (x *GrantInstallationToTeamRequest) String() string {
 func (*GrantInstallationToTeamRequest) ProtoMessage() {}
 
 func (x *GrantInstallationToTeamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[22]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2268,7 +2362,7 @@ func (x *GrantInstallationToTeamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantInstallationToTeamRequest.ProtoReflect.Descriptor instead.
 func (*GrantInstallationToTeamRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{22}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GrantInstallationToTeamRequest) GetOrgId() string {
@@ -2332,7 +2426,7 @@ type CarriedModuleAccess struct {
 
 func (x *CarriedModuleAccess) Reset() {
 	*x = CarriedModuleAccess{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[23]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2344,7 +2438,7 @@ func (x *CarriedModuleAccess) String() string {
 func (*CarriedModuleAccess) ProtoMessage() {}
 
 func (x *CarriedModuleAccess) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[23]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2357,7 +2451,7 @@ func (x *CarriedModuleAccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CarriedModuleAccess.ProtoReflect.Descriptor instead.
 func (*CarriedModuleAccess) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{23}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CarriedModuleAccess) GetAudience() string {
@@ -2415,7 +2509,7 @@ type GrantInstallationToTeamResponse struct {
 
 func (x *GrantInstallationToTeamResponse) Reset() {
 	*x = GrantInstallationToTeamResponse{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[24]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2427,7 +2521,7 @@ func (x *GrantInstallationToTeamResponse) String() string {
 func (*GrantInstallationToTeamResponse) ProtoMessage() {}
 
 func (x *GrantInstallationToTeamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[24]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2440,7 +2534,7 @@ func (x *GrantInstallationToTeamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantInstallationToTeamResponse.ProtoReflect.Descriptor instead.
 func (*GrantInstallationToTeamResponse) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{24}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GrantInstallationToTeamResponse) GetGrant() *ScopeGrant {
@@ -2478,7 +2572,7 @@ type RevokeInstallationFromTeamRequest struct {
 
 func (x *RevokeInstallationFromTeamRequest) Reset() {
 	*x = RevokeInstallationFromTeamRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[25]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2490,7 +2584,7 @@ func (x *RevokeInstallationFromTeamRequest) String() string {
 func (*RevokeInstallationFromTeamRequest) ProtoMessage() {}
 
 func (x *RevokeInstallationFromTeamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[25]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2503,7 +2597,7 @@ func (x *RevokeInstallationFromTeamRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RevokeInstallationFromTeamRequest.ProtoReflect.Descriptor instead.
 func (*RevokeInstallationFromTeamRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{25}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RevokeInstallationFromTeamRequest) GetOrgId() string {
@@ -2570,14 +2664,18 @@ type AvailableSolution struct {
 	// authority composes it: such a module is never installed by an
 	// administrator, its access is set up (SetUpModulePage). Empty for a
 	// solution, whose roles its review answers, and for a module without roles.
-	Roles         []string `protobuf:"bytes,11,rep,name=roles,proto3" json:"roles,omitempty"`
+	Roles []string `protobuf:"bytes,11,rep,name=roles,proto3" json:"roles,omitempty"`
+	// Presentation only. An applied release can predate source measurements.
+	Principal     string       `protobuf:"bytes,12,opt,name=principal,proto3" json:"principal,omitempty"`
+	Dependencies  []string     `protobuf:"bytes,13,rep,name=dependencies,proto3" json:"dependencies,omitempty"`
+	SourceLines   *SourceLines `protobuf:"bytes,14,opt,name=source_lines,json=sourceLines,proto3" json:"source_lines,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AvailableSolution) Reset() {
 	*x = AvailableSolution{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[26]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2589,7 +2687,7 @@ func (x *AvailableSolution) String() string {
 func (*AvailableSolution) ProtoMessage() {}
 
 func (x *AvailableSolution) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[26]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +2700,7 @@ func (x *AvailableSolution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AvailableSolution.ProtoReflect.Descriptor instead.
 func (*AvailableSolution) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{26}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AvailableSolution) GetTargetId() string {
@@ -2682,6 +2780,27 @@ func (x *AvailableSolution) GetRoles() []string {
 	return nil
 }
 
+func (x *AvailableSolution) GetPrincipal() string {
+	if x != nil {
+		return x.Principal
+	}
+	return ""
+}
+
+func (x *AvailableSolution) GetDependencies() []string {
+	if x != nil {
+		return x.Dependencies
+	}
+	return nil
+}
+
+func (x *AvailableSolution) GetSourceLines() *SourceLines {
+	if x != nil {
+		return x.SourceLines
+	}
+	return nil
+}
+
 type ListAvailableSolutionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	OrgId string                 `protobuf:"bytes,1,opt,name=org_id,json=orgId,proto3" json:"org_id,omitempty"`
@@ -2695,7 +2814,7 @@ type ListAvailableSolutionsRequest struct {
 
 func (x *ListAvailableSolutionsRequest) Reset() {
 	*x = ListAvailableSolutionsRequest{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[27]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2707,7 +2826,7 @@ func (x *ListAvailableSolutionsRequest) String() string {
 func (*ListAvailableSolutionsRequest) ProtoMessage() {}
 
 func (x *ListAvailableSolutionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[27]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2720,7 +2839,7 @@ func (x *ListAvailableSolutionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAvailableSolutionsRequest.ProtoReflect.Descriptor instead.
 func (*ListAvailableSolutionsRequest) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{27}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListAvailableSolutionsRequest) GetOrgId() string {
@@ -2754,7 +2873,7 @@ type ListAvailableSolutionsResponse struct {
 
 func (x *ListAvailableSolutionsResponse) Reset() {
 	*x = ListAvailableSolutionsResponse{}
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[28]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2766,7 +2885,7 @@ func (x *ListAvailableSolutionsResponse) String() string {
 func (*ListAvailableSolutionsResponse) ProtoMessage() {}
 
 func (x *ListAvailableSolutionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_saas_accounts_v1_installations_proto_msgTypes[28]
+	mi := &file_saas_accounts_v1_installations_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2779,7 +2898,7 @@ func (x *ListAvailableSolutionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAvailableSolutionsResponse.ProtoReflect.Descriptor instead.
 func (*ListAvailableSolutionsResponse) Descriptor() ([]byte, []int) {
-	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{28}
+	return file_saas_accounts_v1_installations_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListAvailableSolutionsResponse) GetSolutions() []*AvailableSolution {
@@ -2874,7 +2993,7 @@ const file_saas_accounts_v1_installations_proto_rawDesc = "" +
 	"\x06health\x18\x02 \x01(\x0e2$.saas.accounts.v1.InstallationHealthR\x06health\"\x90\x01\n" +
 	"\x19ListInstallationsResponse\x12K\n" +
 	"\rinstallations\x18\x01 \x03(\v2%.saas.accounts.v1.InstallationSummaryR\rinstallations\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xe0\x03\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xc0\x04\n" +
 	"\x17ReviewedSolutionInstall\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12\x19\n" +
 	"\bactor_id\x18\x02 \x01(\tR\aactorId\x12\x1b\n" +
@@ -2888,7 +3007,9 @@ const file_saas_accounts_v1_installations_proto_rawDesc = "" +
 	"\x11installation_role\x18\t \x01(\tR\x10installationRole\x12D\n" +
 	"\amodules\x18\n" +
 	" \x03(\v2*.saas.accounts.v1.ReviewedSupportingModuleR\amodules\x12F\n" +
-	"\x0eapproved_roles\x18\v \x03(\v2\x1f.host.installation.v1.OfferRoleR\rapprovedRoles\"\xa5\x03\n" +
+	"\x0eapproved_roles\x18\v \x03(\v2\x1f.host.installation.v1.OfferRoleR\rapprovedRoles\x12\x1c\n" +
+	"\tprincipal\x18\f \x01(\tR\tprincipal\x12@\n" +
+	"\fsource_lines\x18\r \x01(\v2\x1d.saas.accounts.v1.SourceLinesR\vsourceLines\"\x8a\x04\n" +
 	"\x18ReviewedSupportingModule\x12\x1c\n" +
 	"\tprincipal\x18\x01 \x01(\tR\tprincipal\x12\x1b\n" +
 	"\ttarget_id\x18\x02 \x01(\tR\btargetId\x12\x16\n" +
@@ -2902,7 +3023,13 @@ const file_saas_accounts_v1_installations_proto_rawDesc = "" +
 	"\x05scope\x18\t \x01(\tR\x05scope\x12A\n" +
 	"\bapproval\x18\n" +
 	" \x01(\v2%.host.installation.v1.ConsentApprovalR\bapproval\x12\x1a\n" +
-	"\brequired\x18\v \x01(\bR\brequired\"f\n" +
+	"\brequired\x18\v \x01(\bR\brequired\x12!\n" +
+	"\freached_from\x18\f \x03(\tR\vreachedFrom\x12@\n" +
+	"\fsource_lines\x18\r \x01(\v2\x1d.saas.accounts.v1.SourceLinesR\vsourceLines\"c\n" +
+	"\vSourceLines\x12 \n" +
+	"\vhandwritten\x18\x01 \x01(\x04R\vhandwritten\x12\x14\n" +
+	"\x05tests\x18\x02 \x01(\x04R\x05tests\x12\x1c\n" +
+	"\tgenerated\x18\x03 \x01(\x04R\tgenerated\"f\n" +
 	"\x1cReviewSolutionInstallRequest\x12\x1f\n" +
 	"\x06org_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x05orgId\x12%\n" +
 	"\ttarget_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\btargetId\"\x82\x03\n" +
@@ -2978,7 +3105,7 @@ const file_saas_accounts_v1_installations_proto_rawDesc = "" +
 	"\x06org_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x05orgId\x121\n" +
 	"\x0finstallation_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0einstallationId\x12!\n" +
 	"\ateam_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06teamId\x12!\n" +
-	"\arole_id\x18\x04 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06roleId\"\xa0\x03\n" +
+	"\arole_id\x18\x04 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06roleId\"\xa4\x04\n" +
 	"\x11AvailableSolution\x12%\n" +
 	"\ttarget_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\btargetId\x12\x1d\n" +
 	"\n" +
@@ -2993,7 +3120,10 @@ const file_saas_accounts_v1_installations_proto_rawDesc = "" +
 	"\tinstalled\x18\t \x01(\bR\tinstalled\x12\x1b\n" +
 	"\x04kind\x18\n" +
 	" \x01(\tB\a\xbaH\x04r\x02\x18 R\x04kind\x12\x14\n" +
-	"\x05roles\x18\v \x03(\tR\x05roles\"\x88\x01\n" +
+	"\x05roles\x18\v \x03(\tR\x05roles\x12\x1c\n" +
+	"\tprincipal\x18\f \x01(\tR\tprincipal\x12\"\n" +
+	"\fdependencies\x18\r \x03(\tR\fdependencies\x12@\n" +
+	"\fsource_lines\x18\x0e \x01(\v2\x1d.saas.accounts.v1.SourceLinesR\vsourceLines\"\x88\x01\n" +
 	"\x1dListAvailableSolutionsRequest\x12\x1f\n" +
 	"\x06org_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x05orgId\x12'\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\n" +
@@ -3093,7 +3223,7 @@ func file_saas_accounts_v1_installations_proto_rawDescGZIP() []byte {
 }
 
 var file_saas_accounts_v1_installations_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_saas_accounts_v1_installations_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_saas_accounts_v1_installations_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_saas_accounts_v1_installations_proto_goTypes = []any{
 	(InstallationStatus)(0),                       // 0: saas.accounts.v1.InstallationStatus
 	(InstallationHealth)(0),                       // 1: saas.accounts.v1.InstallationHealth
@@ -3113,98 +3243,102 @@ var file_saas_accounts_v1_installations_proto_goTypes = []any{
 	(*ListInstallationsResponse)(nil),             // 15: saas.accounts.v1.ListInstallationsResponse
 	(*ReviewedSolutionInstall)(nil),               // 16: saas.accounts.v1.ReviewedSolutionInstall
 	(*ReviewedSupportingModule)(nil),              // 17: saas.accounts.v1.ReviewedSupportingModule
-	(*ReviewSolutionInstallRequest)(nil),          // 18: saas.accounts.v1.ReviewSolutionInstallRequest
-	(*InstallReviewedSolutionRequest)(nil),        // 19: saas.accounts.v1.InstallReviewedSolutionRequest
-	(*SetUpModulePageRequest)(nil),                // 20: saas.accounts.v1.SetUpModulePageRequest
-	(*ListOrganizationInstallationsRequest)(nil),  // 21: saas.accounts.v1.ListOrganizationInstallationsRequest
-	(*OrganizationInstallation)(nil),              // 22: saas.accounts.v1.OrganizationInstallation
-	(*ReadinessCondition)(nil),                    // 23: saas.accounts.v1.ReadinessCondition
-	(*InstallationReadiness)(nil),                 // 24: saas.accounts.v1.InstallationReadiness
-	(*ReachedModule)(nil),                         // 25: saas.accounts.v1.ReachedModule
-	(*ListOrganizationInstallationsResponse)(nil), // 26: saas.accounts.v1.ListOrganizationInstallationsResponse
-	(*GrantInstallationToTeamRequest)(nil),        // 27: saas.accounts.v1.GrantInstallationToTeamRequest
-	(*CarriedModuleAccess)(nil),                   // 28: saas.accounts.v1.CarriedModuleAccess
-	(*GrantInstallationToTeamResponse)(nil),       // 29: saas.accounts.v1.GrantInstallationToTeamResponse
-	(*RevokeInstallationFromTeamRequest)(nil),     // 30: saas.accounts.v1.RevokeInstallationFromTeamRequest
-	(*AvailableSolution)(nil),                     // 31: saas.accounts.v1.AvailableSolution
-	(*ListAvailableSolutionsRequest)(nil),         // 32: saas.accounts.v1.ListAvailableSolutionsRequest
-	(*ListAvailableSolutionsResponse)(nil),        // 33: saas.accounts.v1.ListAvailableSolutionsResponse
-	nil,                                           // 34: saas.accounts.v1.InstallReviewedSolutionRequest.RoleTeamsEntry
-	nil,                                           // 35: saas.accounts.v1.SetUpModulePageRequest.RoleTeamsEntry
-	(*timestamppb.Timestamp)(nil),                 // 36: google.protobuf.Timestamp
-	(*v1.ConsentApproval)(nil),                    // 37: host.installation.v1.ConsentApproval
-	(*v1.OfferRole)(nil),                          // 38: host.installation.v1.OfferRole
-	(*CollectionReadGrant)(nil),                   // 39: saas.accounts.v1.CollectionReadGrant
-	(*ScopeGrant)(nil),                            // 40: saas.accounts.v1.ScopeGrant
-	(*emptypb.Empty)(nil),                         // 41: google.protobuf.Empty
+	(*SourceLines)(nil),                           // 18: saas.accounts.v1.SourceLines
+	(*ReviewSolutionInstallRequest)(nil),          // 19: saas.accounts.v1.ReviewSolutionInstallRequest
+	(*InstallReviewedSolutionRequest)(nil),        // 20: saas.accounts.v1.InstallReviewedSolutionRequest
+	(*SetUpModulePageRequest)(nil),                // 21: saas.accounts.v1.SetUpModulePageRequest
+	(*ListOrganizationInstallationsRequest)(nil),  // 22: saas.accounts.v1.ListOrganizationInstallationsRequest
+	(*OrganizationInstallation)(nil),              // 23: saas.accounts.v1.OrganizationInstallation
+	(*ReadinessCondition)(nil),                    // 24: saas.accounts.v1.ReadinessCondition
+	(*InstallationReadiness)(nil),                 // 25: saas.accounts.v1.InstallationReadiness
+	(*ReachedModule)(nil),                         // 26: saas.accounts.v1.ReachedModule
+	(*ListOrganizationInstallationsResponse)(nil), // 27: saas.accounts.v1.ListOrganizationInstallationsResponse
+	(*GrantInstallationToTeamRequest)(nil),        // 28: saas.accounts.v1.GrantInstallationToTeamRequest
+	(*CarriedModuleAccess)(nil),                   // 29: saas.accounts.v1.CarriedModuleAccess
+	(*GrantInstallationToTeamResponse)(nil),       // 30: saas.accounts.v1.GrantInstallationToTeamResponse
+	(*RevokeInstallationFromTeamRequest)(nil),     // 31: saas.accounts.v1.RevokeInstallationFromTeamRequest
+	(*AvailableSolution)(nil),                     // 32: saas.accounts.v1.AvailableSolution
+	(*ListAvailableSolutionsRequest)(nil),         // 33: saas.accounts.v1.ListAvailableSolutionsRequest
+	(*ListAvailableSolutionsResponse)(nil),        // 34: saas.accounts.v1.ListAvailableSolutionsResponse
+	nil,                                           // 35: saas.accounts.v1.InstallReviewedSolutionRequest.RoleTeamsEntry
+	nil,                                           // 36: saas.accounts.v1.SetUpModulePageRequest.RoleTeamsEntry
+	(*timestamppb.Timestamp)(nil),                 // 37: google.protobuf.Timestamp
+	(*v1.ConsentApproval)(nil),                    // 38: host.installation.v1.ConsentApproval
+	(*v1.OfferRole)(nil),                          // 39: host.installation.v1.OfferRole
+	(*CollectionReadGrant)(nil),                   // 40: saas.accounts.v1.CollectionReadGrant
+	(*ScopeGrant)(nil),                            // 41: saas.accounts.v1.ScopeGrant
+	(*emptypb.Empty)(nil),                         // 42: google.protobuf.Empty
 }
 var file_saas_accounts_v1_installations_proto_depIdxs = []int32{
 	0,  // 0: saas.accounts.v1.Installation.status:type_name -> saas.accounts.v1.InstallationStatus
-	36, // 1: saas.accounts.v1.Installation.created_at:type_name -> google.protobuf.Timestamp
-	36, // 2: saas.accounts.v1.Installation.revoked_at:type_name -> google.protobuf.Timestamp
-	37, // 3: saas.accounts.v1.InstallSolutionRequest.approval:type_name -> host.installation.v1.ConsentApproval
+	37, // 1: saas.accounts.v1.Installation.created_at:type_name -> google.protobuf.Timestamp
+	37, // 2: saas.accounts.v1.Installation.revoked_at:type_name -> google.protobuf.Timestamp
+	38, // 3: saas.accounts.v1.InstallSolutionRequest.approval:type_name -> host.installation.v1.ConsentApproval
 	5,  // 4: saas.accounts.v1.GetInstallationResponse.installation:type_name -> saas.accounts.v1.Installation
 	1,  // 5: saas.accounts.v1.GetInstallationResponse.health:type_name -> saas.accounts.v1.InstallationHealth
 	0,  // 6: saas.accounts.v1.ListInstallationsRequest.status:type_name -> saas.accounts.v1.InstallationStatus
 	5,  // 7: saas.accounts.v1.InstallationSummary.installation:type_name -> saas.accounts.v1.Installation
 	1,  // 8: saas.accounts.v1.InstallationSummary.health:type_name -> saas.accounts.v1.InstallationHealth
 	14, // 9: saas.accounts.v1.ListInstallationsResponse.installations:type_name -> saas.accounts.v1.InstallationSummary
-	37, // 10: saas.accounts.v1.ReviewedSolutionInstall.approval:type_name -> host.installation.v1.ConsentApproval
+	38, // 10: saas.accounts.v1.ReviewedSolutionInstall.approval:type_name -> host.installation.v1.ConsentApproval
 	17, // 11: saas.accounts.v1.ReviewedSolutionInstall.modules:type_name -> saas.accounts.v1.ReviewedSupportingModule
-	38, // 12: saas.accounts.v1.ReviewedSolutionInstall.approved_roles:type_name -> host.installation.v1.OfferRole
-	37, // 13: saas.accounts.v1.ReviewedSupportingModule.approval:type_name -> host.installation.v1.ConsentApproval
-	16, // 14: saas.accounts.v1.InstallReviewedSolutionRequest.review:type_name -> saas.accounts.v1.ReviewedSolutionInstall
-	34, // 15: saas.accounts.v1.InstallReviewedSolutionRequest.role_teams:type_name -> saas.accounts.v1.InstallReviewedSolutionRequest.RoleTeamsEntry
-	35, // 16: saas.accounts.v1.SetUpModulePageRequest.role_teams:type_name -> saas.accounts.v1.SetUpModulePageRequest.RoleTeamsEntry
-	5,  // 17: saas.accounts.v1.OrganizationInstallation.installation:type_name -> saas.accounts.v1.Installation
-	1,  // 18: saas.accounts.v1.OrganizationInstallation.health:type_name -> saas.accounts.v1.InstallationHealth
-	31, // 19: saas.accounts.v1.OrganizationInstallation.target:type_name -> saas.accounts.v1.AvailableSolution
-	39, // 20: saas.accounts.v1.OrganizationInstallation.granted_teams:type_name -> saas.accounts.v1.CollectionReadGrant
-	39, // 21: saas.accounts.v1.OrganizationInstallation.inherited_teams:type_name -> saas.accounts.v1.CollectionReadGrant
-	24, // 22: saas.accounts.v1.OrganizationInstallation.readiness:type_name -> saas.accounts.v1.InstallationReadiness
-	25, // 23: saas.accounts.v1.OrganizationInstallation.reached_modules:type_name -> saas.accounts.v1.ReachedModule
-	2,  // 24: saas.accounts.v1.ReadinessCondition.kind:type_name -> saas.accounts.v1.ReadinessConditionKind
-	3,  // 25: saas.accounts.v1.ReadinessCondition.cleared_by:type_name -> saas.accounts.v1.ReadinessClearedBy
-	4,  // 26: saas.accounts.v1.ReadinessCondition.action:type_name -> saas.accounts.v1.ReadinessAction
-	23, // 27: saas.accounts.v1.InstallationReadiness.unmet:type_name -> saas.accounts.v1.ReadinessCondition
-	22, // 28: saas.accounts.v1.ListOrganizationInstallationsResponse.installations:type_name -> saas.accounts.v1.OrganizationInstallation
-	40, // 29: saas.accounts.v1.GrantInstallationToTeamResponse.grant:type_name -> saas.accounts.v1.ScopeGrant
-	28, // 30: saas.accounts.v1.GrantInstallationToTeamResponse.carried:type_name -> saas.accounts.v1.CarriedModuleAccess
-	23, // 31: saas.accounts.v1.GrantInstallationToTeamResponse.unmet:type_name -> saas.accounts.v1.ReadinessCondition
-	31, // 32: saas.accounts.v1.ListAvailableSolutionsResponse.solutions:type_name -> saas.accounts.v1.AvailableSolution
-	18, // 33: saas.accounts.v1.InstallationService.ReviewSolutionInstall:input_type -> saas.accounts.v1.ReviewSolutionInstallRequest
-	19, // 34: saas.accounts.v1.InstallationService.InstallReviewedSolution:input_type -> saas.accounts.v1.InstallReviewedSolutionRequest
-	20, // 35: saas.accounts.v1.InstallationService.SetUpModulePage:input_type -> saas.accounts.v1.SetUpModulePageRequest
-	6,  // 36: saas.accounts.v1.InstallationService.InstallSolution:input_type -> saas.accounts.v1.InstallSolutionRequest
-	9,  // 37: saas.accounts.v1.InstallationService.UninstallSolution:input_type -> saas.accounts.v1.UninstallSolutionRequest
-	7,  // 38: saas.accounts.v1.InstallationService.NarrowInstallation:input_type -> saas.accounts.v1.NarrowInstallationRequest
-	8,  // 39: saas.accounts.v1.InstallationService.RetryInstallation:input_type -> saas.accounts.v1.RetryInstallationRequest
-	10, // 40: saas.accounts.v1.InstallationService.TransferInstallationOwnership:input_type -> saas.accounts.v1.TransferInstallationOwnershipRequest
-	11, // 41: saas.accounts.v1.InstallationService.GetInstallation:input_type -> saas.accounts.v1.GetInstallationRequest
-	13, // 42: saas.accounts.v1.InstallationService.ListInstallations:input_type -> saas.accounts.v1.ListInstallationsRequest
-	32, // 43: saas.accounts.v1.InstallationService.ListAvailableSolutions:input_type -> saas.accounts.v1.ListAvailableSolutionsRequest
-	21, // 44: saas.accounts.v1.InstallationService.ListOrganizationInstallations:input_type -> saas.accounts.v1.ListOrganizationInstallationsRequest
-	27, // 45: saas.accounts.v1.InstallationService.GrantInstallationToTeam:input_type -> saas.accounts.v1.GrantInstallationToTeamRequest
-	30, // 46: saas.accounts.v1.InstallationService.RevokeInstallationFromTeam:input_type -> saas.accounts.v1.RevokeInstallationFromTeamRequest
-	16, // 47: saas.accounts.v1.InstallationService.ReviewSolutionInstall:output_type -> saas.accounts.v1.ReviewedSolutionInstall
-	5,  // 48: saas.accounts.v1.InstallationService.InstallReviewedSolution:output_type -> saas.accounts.v1.Installation
-	5,  // 49: saas.accounts.v1.InstallationService.SetUpModulePage:output_type -> saas.accounts.v1.Installation
-	5,  // 50: saas.accounts.v1.InstallationService.InstallSolution:output_type -> saas.accounts.v1.Installation
-	41, // 51: saas.accounts.v1.InstallationService.UninstallSolution:output_type -> google.protobuf.Empty
-	41, // 52: saas.accounts.v1.InstallationService.NarrowInstallation:output_type -> google.protobuf.Empty
-	5,  // 53: saas.accounts.v1.InstallationService.RetryInstallation:output_type -> saas.accounts.v1.Installation
-	5,  // 54: saas.accounts.v1.InstallationService.TransferInstallationOwnership:output_type -> saas.accounts.v1.Installation
-	12, // 55: saas.accounts.v1.InstallationService.GetInstallation:output_type -> saas.accounts.v1.GetInstallationResponse
-	15, // 56: saas.accounts.v1.InstallationService.ListInstallations:output_type -> saas.accounts.v1.ListInstallationsResponse
-	33, // 57: saas.accounts.v1.InstallationService.ListAvailableSolutions:output_type -> saas.accounts.v1.ListAvailableSolutionsResponse
-	26, // 58: saas.accounts.v1.InstallationService.ListOrganizationInstallations:output_type -> saas.accounts.v1.ListOrganizationInstallationsResponse
-	29, // 59: saas.accounts.v1.InstallationService.GrantInstallationToTeam:output_type -> saas.accounts.v1.GrantInstallationToTeamResponse
-	41, // 60: saas.accounts.v1.InstallationService.RevokeInstallationFromTeam:output_type -> google.protobuf.Empty
-	47, // [47:61] is the sub-list for method output_type
-	33, // [33:47] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	39, // 12: saas.accounts.v1.ReviewedSolutionInstall.approved_roles:type_name -> host.installation.v1.OfferRole
+	18, // 13: saas.accounts.v1.ReviewedSolutionInstall.source_lines:type_name -> saas.accounts.v1.SourceLines
+	38, // 14: saas.accounts.v1.ReviewedSupportingModule.approval:type_name -> host.installation.v1.ConsentApproval
+	18, // 15: saas.accounts.v1.ReviewedSupportingModule.source_lines:type_name -> saas.accounts.v1.SourceLines
+	16, // 16: saas.accounts.v1.InstallReviewedSolutionRequest.review:type_name -> saas.accounts.v1.ReviewedSolutionInstall
+	35, // 17: saas.accounts.v1.InstallReviewedSolutionRequest.role_teams:type_name -> saas.accounts.v1.InstallReviewedSolutionRequest.RoleTeamsEntry
+	36, // 18: saas.accounts.v1.SetUpModulePageRequest.role_teams:type_name -> saas.accounts.v1.SetUpModulePageRequest.RoleTeamsEntry
+	5,  // 19: saas.accounts.v1.OrganizationInstallation.installation:type_name -> saas.accounts.v1.Installation
+	1,  // 20: saas.accounts.v1.OrganizationInstallation.health:type_name -> saas.accounts.v1.InstallationHealth
+	32, // 21: saas.accounts.v1.OrganizationInstallation.target:type_name -> saas.accounts.v1.AvailableSolution
+	40, // 22: saas.accounts.v1.OrganizationInstallation.granted_teams:type_name -> saas.accounts.v1.CollectionReadGrant
+	40, // 23: saas.accounts.v1.OrganizationInstallation.inherited_teams:type_name -> saas.accounts.v1.CollectionReadGrant
+	25, // 24: saas.accounts.v1.OrganizationInstallation.readiness:type_name -> saas.accounts.v1.InstallationReadiness
+	26, // 25: saas.accounts.v1.OrganizationInstallation.reached_modules:type_name -> saas.accounts.v1.ReachedModule
+	2,  // 26: saas.accounts.v1.ReadinessCondition.kind:type_name -> saas.accounts.v1.ReadinessConditionKind
+	3,  // 27: saas.accounts.v1.ReadinessCondition.cleared_by:type_name -> saas.accounts.v1.ReadinessClearedBy
+	4,  // 28: saas.accounts.v1.ReadinessCondition.action:type_name -> saas.accounts.v1.ReadinessAction
+	24, // 29: saas.accounts.v1.InstallationReadiness.unmet:type_name -> saas.accounts.v1.ReadinessCondition
+	23, // 30: saas.accounts.v1.ListOrganizationInstallationsResponse.installations:type_name -> saas.accounts.v1.OrganizationInstallation
+	41, // 31: saas.accounts.v1.GrantInstallationToTeamResponse.grant:type_name -> saas.accounts.v1.ScopeGrant
+	29, // 32: saas.accounts.v1.GrantInstallationToTeamResponse.carried:type_name -> saas.accounts.v1.CarriedModuleAccess
+	24, // 33: saas.accounts.v1.GrantInstallationToTeamResponse.unmet:type_name -> saas.accounts.v1.ReadinessCondition
+	18, // 34: saas.accounts.v1.AvailableSolution.source_lines:type_name -> saas.accounts.v1.SourceLines
+	32, // 35: saas.accounts.v1.ListAvailableSolutionsResponse.solutions:type_name -> saas.accounts.v1.AvailableSolution
+	19, // 36: saas.accounts.v1.InstallationService.ReviewSolutionInstall:input_type -> saas.accounts.v1.ReviewSolutionInstallRequest
+	20, // 37: saas.accounts.v1.InstallationService.InstallReviewedSolution:input_type -> saas.accounts.v1.InstallReviewedSolutionRequest
+	21, // 38: saas.accounts.v1.InstallationService.SetUpModulePage:input_type -> saas.accounts.v1.SetUpModulePageRequest
+	6,  // 39: saas.accounts.v1.InstallationService.InstallSolution:input_type -> saas.accounts.v1.InstallSolutionRequest
+	9,  // 40: saas.accounts.v1.InstallationService.UninstallSolution:input_type -> saas.accounts.v1.UninstallSolutionRequest
+	7,  // 41: saas.accounts.v1.InstallationService.NarrowInstallation:input_type -> saas.accounts.v1.NarrowInstallationRequest
+	8,  // 42: saas.accounts.v1.InstallationService.RetryInstallation:input_type -> saas.accounts.v1.RetryInstallationRequest
+	10, // 43: saas.accounts.v1.InstallationService.TransferInstallationOwnership:input_type -> saas.accounts.v1.TransferInstallationOwnershipRequest
+	11, // 44: saas.accounts.v1.InstallationService.GetInstallation:input_type -> saas.accounts.v1.GetInstallationRequest
+	13, // 45: saas.accounts.v1.InstallationService.ListInstallations:input_type -> saas.accounts.v1.ListInstallationsRequest
+	33, // 46: saas.accounts.v1.InstallationService.ListAvailableSolutions:input_type -> saas.accounts.v1.ListAvailableSolutionsRequest
+	22, // 47: saas.accounts.v1.InstallationService.ListOrganizationInstallations:input_type -> saas.accounts.v1.ListOrganizationInstallationsRequest
+	28, // 48: saas.accounts.v1.InstallationService.GrantInstallationToTeam:input_type -> saas.accounts.v1.GrantInstallationToTeamRequest
+	31, // 49: saas.accounts.v1.InstallationService.RevokeInstallationFromTeam:input_type -> saas.accounts.v1.RevokeInstallationFromTeamRequest
+	16, // 50: saas.accounts.v1.InstallationService.ReviewSolutionInstall:output_type -> saas.accounts.v1.ReviewedSolutionInstall
+	5,  // 51: saas.accounts.v1.InstallationService.InstallReviewedSolution:output_type -> saas.accounts.v1.Installation
+	5,  // 52: saas.accounts.v1.InstallationService.SetUpModulePage:output_type -> saas.accounts.v1.Installation
+	5,  // 53: saas.accounts.v1.InstallationService.InstallSolution:output_type -> saas.accounts.v1.Installation
+	42, // 54: saas.accounts.v1.InstallationService.UninstallSolution:output_type -> google.protobuf.Empty
+	42, // 55: saas.accounts.v1.InstallationService.NarrowInstallation:output_type -> google.protobuf.Empty
+	5,  // 56: saas.accounts.v1.InstallationService.RetryInstallation:output_type -> saas.accounts.v1.Installation
+	5,  // 57: saas.accounts.v1.InstallationService.TransferInstallationOwnership:output_type -> saas.accounts.v1.Installation
+	12, // 58: saas.accounts.v1.InstallationService.GetInstallation:output_type -> saas.accounts.v1.GetInstallationResponse
+	15, // 59: saas.accounts.v1.InstallationService.ListInstallations:output_type -> saas.accounts.v1.ListInstallationsResponse
+	34, // 60: saas.accounts.v1.InstallationService.ListAvailableSolutions:output_type -> saas.accounts.v1.ListAvailableSolutionsResponse
+	27, // 61: saas.accounts.v1.InstallationService.ListOrganizationInstallations:output_type -> saas.accounts.v1.ListOrganizationInstallationsResponse
+	30, // 62: saas.accounts.v1.InstallationService.GrantInstallationToTeam:output_type -> saas.accounts.v1.GrantInstallationToTeamResponse
+	42, // 63: saas.accounts.v1.InstallationService.RevokeInstallationFromTeam:output_type -> google.protobuf.Empty
+	50, // [50:64] is the sub-list for method output_type
+	36, // [36:50] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_saas_accounts_v1_installations_proto_init() }
@@ -3221,7 +3355,7 @@ func file_saas_accounts_v1_installations_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_saas_accounts_v1_installations_proto_rawDesc), len(file_saas_accounts_v1_installations_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

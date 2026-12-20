@@ -90,12 +90,12 @@ func (s *Service) reviewSolutionInstall(ctx context.Context, caller authority.Pe
 	if target.TargetID != targetID || target.AppliedGeneration != offer.Approval.Generation {
 		return nil, domain.NotNow("solution delivery changed; review again")
 	}
-	release, digest, err := s.reviewedTargetDelivery(ctx, target)
+	release, digest, lines, err := s.reviewedTargetDelivery(ctx, target)
 	if err != nil {
 		return nil, err
 	}
 	a := offer.Approval
-	review := &gen.ReviewedSolutionInstall{OrgId: org, ActorId: caller.ID, TargetId: targetID, Target: target.RouteAlias,
+	review := &gen.ReviewedSolutionInstall{Principal: offer.Module.Principal, SourceLines: lines, OrgId: org, ActorId: caller.ID, TargetId: targetID, Target: target.RouteAlias,
 		BindingId: target.BindingID, Release: release, DeliveryDigest: digest, InstallationRole: offer.Module.InstallationRole,
 		Approval: &installationv1.ConsentApproval{TargetId: a.TargetID, Generation: a.Generation, ExpectedRevision: a.ExpectedRevision, Digest: a.Digest,
 			ReachDigest: a.ReachDigest, OperationId: operation}}
@@ -114,7 +114,7 @@ func (s *Service) reviewSolutionInstall(ctx context.Context, caller authority.Pe
 		wool.Get(ctx).In("ReviewSolutionInstall").Warn("the core's closure and the host's reviewed dependencies disagree", wool.Field("target", offer.Module.Name), wool.Field("disagreement", disagreement))
 	}
 	for _, dependency := range dependencies {
-		entry := &gen.ReviewedSupportingModule{Principal: dependency.Principal, Required: dependency.Required}
+		entry := &gen.ReviewedSupportingModule{Principal: dependency.Principal, Required: dependency.Required, ReachedFrom: dependency.ReachedFrom}
 		review.Modules = append(review.Modules, entry)
 		if !dependency.Required {
 			continue
@@ -127,7 +127,7 @@ func (s *Service) reviewSolutionInstall(ctx context.Context, caller authority.Pe
 			return nil, domain.NotNow("%s delivery changed; review again", dependency.Describe())
 		}
 		entry.TargetId, entry.Target, entry.BindingId = target.TargetID, target.RouteAlias, target.BindingID
-		entry.Release, entry.DeliveryDigest, err = s.reviewedTargetDelivery(ctx, target)
+		entry.Release, entry.DeliveryDigest, entry.SourceLines, err = s.reviewedTargetDelivery(ctx, target)
 		if err != nil {
 			return nil, err
 		}
@@ -225,7 +225,7 @@ func (s *Service) availableTarget(ctx context.Context, org, targetID string) (*A
 	return targets[0], nil
 }
 
-func (s *Service) reviewedTargetDelivery(ctx context.Context, target *AvailableSolutionTarget) (release, digest string, err error) {
+func (s *Service) reviewedTargetDelivery(ctx context.Context, target *AvailableSolutionTarget) (release, digest string, lines *gen.SourceLines, err error) {
 	err = s.store.WithControlPlane(ctx, func(ctx context.Context) error {
 		record, err := s.store.GetSolutionHostBindingForUpdate(ctx, target.BindingID)
 		if err != nil {
@@ -235,6 +235,9 @@ func (s *Service) reviewedTargetDelivery(ctx context.Context, target *AvailableS
 			return domain.NotNow("delivery changed for target %q; review again", target.TargetID)
 		}
 		release, digest = record.Applied.Release, record.Applied.Digest
+		if m := measurementManifest(record); m != nil {
+			lines = releaseLines(m)
+		}
 		return nil
 	})
 	return
@@ -269,7 +272,7 @@ func (s *Service) ReviewStale(ctx context.Context, review *gen.ReviewedSolutionI
 	if target.BindingID != review.GetBindingId() || target.AppliedGeneration != reviewed {
 		return fmt.Errorf("%s is applied from %s at generation %d, reviewed from %s at %d", review.GetTarget(), target.BindingID, target.AppliedGeneration, review.GetBindingId(), reviewed)
 	}
-	if _, digest, err := s.reviewedTargetDelivery(ctx, target); err != nil {
+	if _, digest, _, err := s.reviewedTargetDelivery(ctx, target); err != nil {
 		return err
 	} else if digest != review.GetDeliveryDigest() {
 		return fmt.Errorf("%s is delivered as %s, reviewed as %s", review.GetTarget(), digest, review.GetDeliveryDigest())
@@ -331,6 +334,31 @@ type reviewedInstall struct {
 	access       InstallAccess
 }
 
+// Older clients discard all graph fields. Only that complete omission may
+// match the corresponding server review. Keep every approval, identity,
+// binding, operation, digest and scope in the original comparison.
+func matchesReviewedInstall(trusted, supplied *gen.ReviewedSolutionInstall) bool {
+	if proto.Equal(trusted, supplied) {
+		return true
+	}
+	if trusted == nil || supplied == nil || supplied.Principal != "" || supplied.SourceLines != nil {
+		return false
+	}
+	for _, m := range supplied.Modules {
+		if m == nil || len(m.ReachedFrom) > 0 || m.SourceLines != nil {
+			return false
+		}
+	}
+	legacy := proto.Clone(trusted).(*gen.ReviewedSolutionInstall)
+	legacy.Principal = ""
+	legacy.SourceLines = nil
+	for _, m := range legacy.Modules {
+		m.ReachedFrom = nil
+		m.SourceLines = nil
+	}
+	return proto.Equal(legacy, supplied)
+}
+
 func (s *Service) installReviewedSolution(ctx context.Context, caller authority.Person, org string, review *gen.ReviewedSolutionInstall, request reviewedInstall) (InstalledSolution, error) {
 	requestedRole, requestedOwner := request.role, request.owner
 	if review == nil || review.OrgId != org || review.ActorId != caller.ID || review.Approval == nil {
@@ -371,7 +399,7 @@ func (s *Service) installReviewedSolution(ctx context.Context, caller authority.
 		if err != nil {
 			return InstalledSolution{Installation: inst}, err
 		}
-		if !proto.Equal(plan.Review, review) || plan.RequestedRole != requestedRole || plan.RequestedOwner != requestedOwner {
+		if !matchesReviewedInstall(plan.Review, review) || plan.RequestedRole != requestedRole || plan.RequestedOwner != requestedOwner {
 			return InstalledSolution{Installation: inst}, domain.NotNow("pending installation has a different original review")
 		}
 		return s.continueCanonicalSolution(ctx, core, caller, inst, plan)
@@ -380,9 +408,10 @@ func (s *Service) installReviewedSolution(ctx context.Context, caller authority.
 	if err != nil {
 		return InstalledSolution{}, err
 	}
-	if !proto.Equal(current, review) {
+	if !matchesReviewedInstall(current, review) {
 		return InstalledSolution{}, domain.NotNow("installation review changed; review the solution and supporting access again")
 	}
+	review = current // Persist only the server projection, including on older clients.
 	a := review.Approval
 	plan := SolutionInstallationPlan{Organization: org, Target: review.Target, MachineRole: review.InstallationRole, RequestedRole: requestedRole, RequestedOwner: requestedOwner,
 		HostTargetID: review.TargetId, BindingID: review.BindingId, Release: review.Release, DeliveryDigest: review.DeliveryDigest,
@@ -648,7 +677,7 @@ func (s *Service) reviewedModuleTarget(ctx context.Context, org string, reviewed
 	if err != nil {
 		return nil, err
 	}
-	_, digest, err := s.reviewedTargetDelivery(ctx, target)
+	_, digest, _, err := s.reviewedTargetDelivery(ctx, target)
 	if err != nil {
 		return nil, err
 	}

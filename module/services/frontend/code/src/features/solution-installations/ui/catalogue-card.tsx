@@ -1,7 +1,11 @@
 "use client";
 
-import { getCoreRowModel, getPaginationRowModel, useReactTable } from "@tanstack/react-table";
-import { useMemo } from "react";
+import {
+	getCoreRowModel,
+	getPaginationRowModel,
+	useReactTable,
+} from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 import type { AvailableSolution } from "@/gen/saas/accounts/v1/installations_pb";
 import { mayKeepRetainedRows, readOutcome } from "@/shared/lib/read-outcome";
 import {
@@ -29,6 +33,7 @@ import {
 	SOLUTION_COLUMNS,
 } from "./catalogue-columns";
 import { ListReadFailure, StaleRowsNotice } from "./list-read-state";
+import { ReleaseDialog } from "./release-graph";
 import { useTargetTitles } from "./target-name";
 
 const NO_ROWS: CatalogueRow[] = [];
@@ -113,7 +118,17 @@ export function CatalogueCard({
 		);
 		return listedRows.length ? listedRows : NO_ROWS;
 	}, [withheld, query.data, listed, accessOf]);
-	const meta: CatalogueMeta = { titles, installing, onInstall, onSetUp };
+	const [selected, select] = useState<string>();
+	const picked = withheld
+		? undefined
+		: rows.find((row) => row.targetId === selected)?.solution;
+	const meta: CatalogueMeta = {
+		titles,
+		installing,
+		onInstall,
+		onSetUp,
+		onGraph: select,
+	};
 	const table = useReactTable({
 		data: rows,
 		columns: words.columns,
@@ -130,7 +145,9 @@ export function CatalogueCard({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle role="heading" aria-level={2}>{words.title}</CardTitle>
+				<CardTitle role="heading" aria-level={2}>
+					{words.title}
+				</CardTitle>
 				<CardDescription>{words.description}</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
@@ -160,14 +177,21 @@ export function CatalogueCard({
 							subject={SUBJECT}
 							error={query.error}
 						/>
-						<div
-							role="region"
-							aria-label={words.label}
-							aria-busy={waiting || undefined}
-						>
-							<DataTable ariaLabel={words.label} table={table} isLoading={query.isLoading} />
-						</div>
+						<section aria-label={words.label} aria-busy={waiting || undefined}>
+							<DataTable
+								ariaLabel={words.label}
+								table={table}
+								isLoading={query.isLoading}
+							/>
+						</section>
 					</>
+				)}
+				{picked && (
+					<ReleaseDialog
+						root={picked}
+						entries={query.data ?? []}
+						onClose={() => select(undefined)}
+					/>
 				)}
 			</CardContent>
 		</Card>

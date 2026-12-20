@@ -65,7 +65,7 @@ const (
 	catalogueNoWithdrawal    = "This host holds no withdrawal record; withdrawal is a change to the approval record, which does not exist yet."
 	catalogueNoRevocation    = "This host holds no credential-revocation record for this entry."
 	catalogueNoRetirement    = "No retirement controller reports to this host; without stop or fence evidence nothing is reported as retired."
-	catalogueNoBuildSize     = "A module manifest carries no build size, and this host counts none itself."
+	catalogueNoBuildSize     = "This release did not report source lines, or its applied manifest could not be matched."
 	catalogueModulePublisher = "A composed module is known by its principal prefix alone; the composition records no publisher."
 	catalogueUnregistered    = "No registration exists under this identifier; it is named only by its installations."
 	catalogueNoRevision      = "Installations carry no revision of their own on this host."
@@ -110,7 +110,13 @@ func (s *Service) ListPlatformCatalogue(ctx context.Context, actorID string, inc
 		return nil, w.Wrapf(err, "cannot read the platform catalogue")
 	}
 	now := time.Now()
-	entries := projectPlatformCatalogue(s.declaredModules(), registrations, installations, includeTombstoned, now)
+	modules := s.declaredModules()
+	entries := projectPlatformCatalogue(modules, registrations, installations, includeTombstoned, now)
+	if bindings, err := s.ListSolutionHostBindings(ctx); err == nil {
+		addCatalogueSources(entries, modules, bindings)
+	} else {
+		w.Warn("source measurements unavailable", wool.Field("error", err.Error()))
+	}
 	enforceCatalogueVerdictEvidence(ctx, entries, now)
 	return &PlatformCatalogue{
 		Entries:          entries,
@@ -247,10 +253,8 @@ func projectPlatformCatalogue(
 	return append(moduleEntries, solutionEntries...)
 }
 
-// newCatalogueEntry is an entry whose state facts are all gaps: no record on
-// this host carries a declaration, an approval, an applied generation, an
-// observation, a withdrawal, a retirement or a build size yet. When one does,
-// the entry reads it here and the gap gives way to the value.
+// Start with explicit gaps. Only replace one with evidence for this entry.
+// addCatalogueSources matches the applied generation before showing its size.
 func newCatalogueEntry(kind gen.CatalogueEntryKind, name string, now time.Time) *gen.CatalogueEntry {
 	notRecorded := gen.CatalogueGapReason_CATALOGUE_GAP_REASON_NOT_RECORDED
 	notObserved := gen.CatalogueGapReason_CATALOGUE_GAP_REASON_NOT_OBSERVED

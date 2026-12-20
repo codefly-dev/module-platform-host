@@ -234,6 +234,8 @@ func (s *PostgresStore) ListAvailableSolutionTargets(
 	rows, err := s.getQueryExecutor(ctx).Query(ctx, `
 		SELECT t.id::text, t.binding_id, t.solution_id, r.declared_kind,
 		       b.applied_release, t.opened_generation, b.applied_generation,
+		       CASE WHEN $7::boolean THEN b.applied_document END,
+		       CASE WHEN $7::boolean THEN b.applied_digest END,
 		       ($1 <> '' AND (EXISTS (
 		           SELECT 1 FROM public.installations i
 		            WHERE i.target_id = t.id AND i.org_id = $1::uuid AND i.kind='module' AND i.status <> 'revoked'
@@ -261,7 +263,7 @@ func (s *PostgresStore) ListAvailableSolutionTargets(
 		   AND (cardinality($5::text[]) = 0 OR t.id::text = ANY($5::text[]))
 		   AND ($2 = '' OR t.id::text > $2)
 		 ORDER BY t.id
-		 LIMIT $3`, query.OrgID, query.Cursor, limit, query.TargetID, targetIDs, query.BindingID)
+		 LIMIT $3`, query.OrgID, query.Cursor, limit, query.TargetID, targetIDs, query.BindingID, query.IncludeSources)
 	if err != nil {
 		return nil, err
 	}
@@ -270,17 +272,21 @@ func (s *PostgresStore) ListAvailableSolutionTargets(
 	for rows.Next() {
 		var (
 			entry             business.AvailableSolutionTarget
+			document, digest  *string
 			release           *string
 			openedGeneration  int64
 			appliedGeneration int64
 		)
 		if err := rows.Scan(&entry.TargetID, &entry.BindingID, &entry.RouteAlias, &entry.Kind,
-			&release, &openedGeneration, &appliedGeneration, &entry.Installed, &entry.Active); err != nil {
+			&release, &openedGeneration, &appliedGeneration, &document, &digest, &entry.Installed, &entry.Active); err != nil {
 			return nil, err
 		}
 		entry.OpenedGeneration = uint64(openedGeneration)
 		entry.AppliedGeneration = uint64(appliedGeneration)
 		entry.ReleasePublisher, entry.ReleaseName, entry.ReleaseVersion = splitReleaseIdentity(release)
+		if release != nil && document != nil && digest != nil {
+			entry.Sources = business.AppliedSources(entry.BindingID, entry.AppliedGeneration, *release, *digest, *document)
+		}
 		available = append(available, &entry)
 	}
 	return available, rows.Err()

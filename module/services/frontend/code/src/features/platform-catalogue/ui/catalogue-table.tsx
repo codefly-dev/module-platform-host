@@ -6,11 +6,13 @@ import {
 	getCoreRowModel,
 	useReactTable,
 } from "@tanstack/react-table";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type {
 	CatalogueEntry,
 	CatalogueInstallation,
 } from "@/gen/saas/accounts/v1/platform_admin_pb";
+import { CatalogueEntryKind } from "@/gen/saas/accounts/v1/platform_admin_pb";
+import { catalogueSources } from "@/shared/lib/reuse-graph";
 import { formatDate } from "@/shared/lib/utils";
 import {
 	Badge,
@@ -23,6 +25,7 @@ import {
 	Stack,
 } from "@/shared/ui";
 import { DataTable } from "@/shared/ui/data-table";
+import { ReuseGraph } from "@/shared/ui/reuse-graph";
 import {
 	agentReleaseView,
 	CATALOGUE_STATES,
@@ -33,6 +36,7 @@ import {
 } from "../model/facts";
 import { CatalogueFact, StateFacts, TeamGrants } from "./catalogue-facts";
 
+const rowIdentity = (entry: CatalogueEntry) => `${entry.kind}:${entry.name}`;
 const entryColumn = createColumnHelper<CatalogueEntry>();
 const installationColumn = createColumnHelper<CatalogueInstallation>();
 
@@ -47,13 +51,20 @@ function organizations(count: number): string {
  */
 export function CatalogueTable({
 	entries,
+	allEntries = entries,
 	isLoading,
 	onShowInstallations,
 }: {
 	entries: CatalogueEntry[];
+	allEntries?: CatalogueEntry[];
 	isLoading?: boolean;
 	onShowInstallations: (entry: CatalogueEntry) => void;
 }) {
+	const [selection, setSelection] = useState<string | null>(null);
+	const picked = entries.find(
+		(e) => e.principal && rowIdentity(e) === selection,
+	);
+	const graph = picked ? catalogueSources(picked, allEntries) : null;
 	const columns = useMemo(
 		() => [
 			entryColumn.display({
@@ -66,6 +77,25 @@ export function CatalogueTable({
 							<Badge variant="outline">{kindLabel(row.original.kind)}</Badge>
 						</Stack>
 						<CatalogueFact view={publisherView(row.original)} />
+						{row.original.principal ? (
+							<Button
+								size="sm"
+								variant="outline"
+								aria-label={`Dependency graph for ${row.original.name}`}
+								onClick={() => setSelection(rowIdentity(row.original))}
+							>
+								{row.original.buildSizeValue.case === "buildSize"
+									? `${row.original.buildSizeValue.value.handwritten.toLocaleString(
+											"en-US",
+										)} lines · `
+									: ""}
+								Dependencies
+							</Button>
+						) : (
+							<span className="text-xs text-muted-foreground">
+								No dependency data
+							</span>
+						)}
 					</Stack>
 				),
 			}),
@@ -111,14 +141,37 @@ export function CatalogueTable({
 		data: entries,
 		columns,
 		getCoreRowModel: getCoreRowModel(),
-		getRowId: (entry) => `${entry.kind}:${entry.name}`,
+		getRowId: rowIdentity,
 	});
 	return (
-		<DataTable
-			table={table}
-			isLoading={isLoading}
-			emptyMessage="Nothing is deployed here."
-		/>
+		<>
+			<DataTable
+				table={table}
+				isLoading={isLoading}
+				emptyMessage="Nothing is deployed here."
+			/>
+			{picked && graph && (
+				<Dialog open onOpenChange={(open) => !open && setSelection(null)}>
+					<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+						<DialogHeader>
+							<DialogTitle>{picked.name}</DialogTitle>
+							<DialogDescription>
+								Applied release · {picked.sourceRelease}
+							</DialogDescription>
+						</DialogHeader>
+						<ReuseGraph
+							{...graph}
+							declared
+							kind={
+								picked.kind === CatalogueEntryKind.MODULE
+									? "module"
+									: "solution"
+							}
+						/>
+					</DialogContent>
+				</Dialog>
+			)}
+		</>
 	);
 }
 
