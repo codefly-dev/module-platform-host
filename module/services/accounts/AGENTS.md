@@ -1627,3 +1627,5 @@ violation, why the rule exists and what to do instead.
 - **PG-NEST-001** Pass the transaction, never open another inside it. Do: Write repository functions that take a ReadTx or WriteTx, and call them with the transaction the callback received. Open the Store with WithoutNestedTransactions (reject_nested=True in Python) so a nested call is refused instead of silently run. Don't: Call the Store's read or write, or take a Reader or Writer, from inside a callback that already holds a transaction.
 - **PG-TEMP-001** Create a temporary table only with ON COMMIT DROP. Do: Write CREATE TEMPORARY TABLE ... ON COMMIT DROP inside the transaction that uses it. In Go, fill it with WriteTx.CopyIntoTemporaryTable. Don't: Create a temporary table that is kept or only emptied at commit, or rely on one existing from an earlier transaction.
 <!-- codefly:usage:end -->
+
+Follow [Upstream first](../../AGENTS.md#upstream-first) for backend, UI and playground changes.

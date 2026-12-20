@@ -272,3 +272,13 @@ Start from [MODULE.md](./MODULE.md), whose "Quick links" indexes the full set, a
 [RELEASE_GATES.md](./RELEASE_GATES.md) for the gates. Which claim in those
 documents is backed by what, and which are kept only as history, is registered in
 [CLAIM_INVENTORY.md](./CLAIM_INVENTORY.md).
+
+## Upstream first
+
+Reuse public backend APIs, generated clients, module UI kits and host primitives.
+Fix shared gaps in the lowest layer that owns the behavior. Test there and
+verify through a consumer. Keep domain policy local and explain any duplication.
+Module playgrounds compose real services through Codefly and reuse
+`PlaygroundShell` and `PlaygroundPanelHeader` from `@codefly-dev/ui/playground`.
+Verify the signed-in edge flow and label simulations separately.
+See the composing workspace handbook, `getting-started/development.md`, under Upstream first.
