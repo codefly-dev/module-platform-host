@@ -3,7 +3,7 @@
 # turn a missing permission check into a successful run.
 set -euo pipefail
 suite=TestAccountsPassesTheHostInterfaceConformanceSuite
-mint="$suite/a_delivery_and_a_mint_open_no_more_transactions_on_a_host_composing_more_modules"
+mint="TestHostComposition/a_delivery_and_a_mint_open_no_more_transactions_on_a_host_composing_more_modules"
 binding="$suite/a_role-gated_module's_read_binding_carries_what_the_person's_role_holds_at_its_target"
 grants="$suite/a_role's_addressed_grant_on_this_host's_own_mints:_agents,_revocation,_narrowing,_the_installation's_agent"
 offer=TestAReviewedOfferShowsEachRolesOperationsAndTools

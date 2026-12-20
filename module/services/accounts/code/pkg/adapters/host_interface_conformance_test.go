@@ -99,6 +99,27 @@ func runHostInterfaceFixture(t *testing.T) {
 	withHostInterfaceFixture(t, nil)
 }
 
+// Composition cases keep their own delivery history. Replaying their accumulated
+// bindings on every later delivery used to consume the shared suite's deadline
+// before the access cases finished. Keep dependent cases together and in order.
+func testHostComposition(t *testing.T, closures reviewedClosureHarness) {
+	testReviewedClosures(t, closures)
+	testInstallAssignsAccess(t, closures)
+	testModulePagesAndReach(t, closures)
+	testModulePageRoleReachesThroughItsBinding(t, closures)
+	t.Run("a page delivered before a module it reaches holds that module's reach once it is composed, on the host's own delivery path", func(t *testing.T) {
+		testAPageDeliveredBeforeItsReachHoldsItOnceComposed(t, closures)
+	})
+	testADeliveryTheCoreRefusesIsNeverApplied(t, closures)
+	testPagesReachThroughTheAgent(t, closures)
+	testAnAdminSavesAndIsOfferedTheRunnablesTheirRoleAllows(t, closures)
+	testModulesInstalledByComposition(t, closures)
+	testSolutionSourcesAreGovernedByTheirScope(t, closures)
+	t.Run("a member connects a personal source of their own", func(t *testing.T) {
+		testAMemberConnectsAPersonalSourceOfTheirOwn(t, closures)
+	})
+}
+
 // An additional isolated scenario can use the same seeded host, signed
 // delivery and real store without changing the shared suite's fixture.
 func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedClosureHarness)) {
@@ -445,7 +466,8 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 	finance := teamNamed(t, ctx, svc, fixtureOrganization, "Finance")
 	if scenario != nil {
 		scenario(t, reviewedClosureHarness{ctx: ctx, conn: conn, signer: signer, svc: svc, store: store, faults: faults, core: core, pagePayload: pagePayload,
-			edgeCredential: cluster.Run(executiontest.Workload{Namespace: business.HopModule, ServiceAccount: business.ModuleEdgeService, Container: "app"})})
+			edgeCredential:   cluster.Run(executiontest.Workload{Namespace: business.HopModule, ServiceAccount: business.ModuleEdgeService, Container: "app"}),
+			moduleCredential: cluster.Run(executiontest.Workload{Namespace: "org-directory", ServiceAccount: "org-directory", Container: "app"})})
 		return
 	}
 	// Alex explicitly installs for Ivy, a member and no administrator, who
@@ -1628,25 +1650,6 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 			roles: map[string][]*authorityv1.WorkScopeV1{"admin": {selectedNote}, "user": {selectedNote}}})
 		_, _, err = svc.InstallFixtureTarget(ctx, conformanceAlex, fixtureOrganization, selected, "", conformanceAlex)
 		require.ErrorContains(t, err, "holds no standing authority")
-	})
-
-	closures := reviewedClosureHarness{ctx: ctx, conn: conn, signer: signer, svc: svc, store: store, faults: faults, core: core, pagePayload: pagePayload,
-		edgeCredential:   cluster.Run(executiontest.Workload{Namespace: business.HopModule, ServiceAccount: business.ModuleEdgeService, Container: "app"}),
-		moduleCredential: cluster.Run(executiontest.Workload{Namespace: "org-directory", ServiceAccount: "org-directory", Container: "app"})}
-	testReviewedClosures(t, closures)
-	testInstallAssignsAccess(t, closures)
-	testModulePagesAndReach(t, closures)
-	testModulePageRoleReachesThroughItsBinding(t, closures)
-	t.Run("a page delivered before a module it reaches holds that module's reach once it is composed, on the host's own delivery path", func(t *testing.T) {
-		testAPageDeliveredBeforeItsReachHoldsItOnceComposed(t, closures)
-	})
-	testADeliveryTheCoreRefusesIsNeverApplied(t, closures)
-	testPagesReachThroughTheAgent(t, closures)
-	testAnAdminSavesAndIsOfferedTheRunnablesTheirRoleAllows(t, closures)
-	testModulesInstalledByComposition(t, closures)
-	testSolutionSourcesAreGovernedByTheirScope(t, closures)
-	t.Run("a member connects a personal source of their own", func(t *testing.T) {
-		testAMemberConnectsAPersonalSourceOfTheirOwn(t, closures)
 	})
 
 	// A fixture's solution row runs inside a delivery pass, so its install

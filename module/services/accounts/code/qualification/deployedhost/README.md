@@ -40,9 +40,10 @@ last 100 entries, so the test requires a fresh timestamped event that
 matches both the reader identity and the destination.
 
 The two jobs start independent Accounts processes with separate stores.
-One drives the live waypoint. The other reuses one sidecar route and one
-fixture for the Host regressions. Cases that change grants, credentials or
-the module registry stay sequential within that fixture. Run only one
+One drives the live waypoint. The other runs two seeded Hosts in sequence. Each
+has its own store and sidecar route. The mint check runs in
+`TestHostComposition` so its extra modules and organizations stay out of
+the shared suite. The read binding and grant checks still share a fixture. Run only one
 waypoint job at a time because it owns the external authorization endpoint.
 
 | Make target | Scope |
