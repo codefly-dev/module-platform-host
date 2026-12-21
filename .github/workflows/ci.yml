@@ -722,6 +722,8 @@ jobs:
         run: node scripts/ci/build-images.mjs check
       - name: Install Codefly
         run: bash scripts/ci/install-codefly.sh
+      - name: Verify warehouse gateways require explicit product composition
+        run: python3 scripts/ci/test-audit-warehouse-composition.py
       - name: Resolve affected services
         id: plan
         shell: bash
@@ -755,7 +757,8 @@ jobs:
             && "${CODEFLY_BASE}" != "0000000000000000000000000000000000000000" ]]; then
             base="${CODEFLY_BASE}"
             all=false
-            if git diff --name-only "${base}" "${GITHUB_SHA}" -- scripts/ci/build-images.json | grep -q .; then
+            image_changes="$(git diff --name-only "${base}" "${GITHUB_SHA}" -- scripts/ci/build-images.json)"
+            if [[ -n "${image_changes}" ]]; then
               all=true
               selection_args+=(--all)
             fi
@@ -1035,8 +1038,12 @@ jobs:
         shell: bash
         run: |
           store="${RUNNER_TEMP}/codefly-ci-results"
-          if [[ -d "${store}" ]] && find "${store}" -type f -name '*.json' -print -quit | grep -q .; then
-            echo "published $(find "${store}" -type f -name '*.json' | wc -l) result record(s)"
+          count=0
+          if [[ -d "${store}" ]]; then
+            count="$(find "${store}" -type f -name '*.json' | wc -l)"
+          fi
+          if (( count > 0 )); then
+            echo "published ${count} result record(s)"
             exit 0
           fi
           echo "::warning::Reuse is enabled on main but this phase published no result record; every later run will re-execute this work. See the outcome report above, and issue #816."

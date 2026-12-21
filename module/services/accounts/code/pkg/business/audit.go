@@ -136,6 +136,16 @@ type DurableAuditEmitter struct {
 	producer    jobs.Producer
 	transport   events.Transport
 	teeExternal bool
+	warehouse   WarehouseAuditWriter
+}
+
+// WarehouseAuditWriter stages a full audit fact in its caller's transaction.
+type WarehouseAuditWriter interface {
+	StageAuditEvent(context.Context, AuditEntry, ResolvedAuditEvent) error
+}
+
+func WithWarehouseAuditWriter(writer WarehouseAuditWriter) DurableAuditEmitterOption {
+	return func(e *DurableAuditEmitter) { e.warehouse = writer }
 }
 
 // DurableAuditEmitterOption tunes the emitter at construction.
@@ -167,6 +177,9 @@ func NewDurableAuditEmitter(store Store, producer jobs.Producer, opts ...Durable
 	emitter := &DurableAuditEmitter{store: store, producer: producer}
 	for _, opt := range opts {
 		opt(emitter)
+	}
+	if emitter.warehouse != nil && emitter.teeExternal {
+		return nil, errors.New("warehouse and external tee are mutually exclusive")
 	}
 	return emitter, nil
 }
@@ -226,7 +239,12 @@ func (e *DurableAuditEmitter) write(ctx context.Context, entry AuditEntry) error
 			return nil
 		}
 	}
-	if err := e.store.InsertAuditEvent(ctx, entry); err != nil {
+	if e.warehouse != nil {
+		err = e.warehouse.StageAuditEvent(ctx, entry, resolved)
+	} else {
+		err = e.store.InsertAuditEvent(ctx, entry)
+	}
+	if err != nil {
 		return err
 	}
 	if entry.OrgID == "" {

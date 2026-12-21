@@ -15,7 +15,7 @@ import (
 // a rollback of accounts, which the ledger's forward-only rule allows). The
 // lockstep test fails when a migration is added without moving this number, so
 // a binary can never be released that does not know the schema it needs.
-const requiredSchemaVersion = 92
+const requiredSchemaVersion = 93
 
 // RequireOrdinaryInstallations prevents restarting a disposable app store
 // with a binary that would skip enforcement. A mixed fleet is unsupported.
