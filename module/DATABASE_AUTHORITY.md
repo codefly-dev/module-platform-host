@@ -1181,6 +1181,20 @@ policy to the installation and target, and the team and policy to the same
 organization. Neither table grants request traffic access. An empty grant
 list still leaves the installation protected.
 
+When an installation manager approves a signed app generation, Accounts
+creates two empty teams per app in the same serializable transaction. The
+role keys are `<solution>.<app>.user` and `<solution>.<app>.admin`, derived
+from the validated target, app and role. Each grant records the new team ID.
+A name collision adds a suffix to the new display name. Renaming a team or
+creating a matching name grants nothing. Existing teams require an explicit
+grant. Reapproval replaces the app grants with fresh empty teams and leaves
+the previous teams and their memberships alone.
+
+A user needs current team membership, installation access and an approved
+action within the granted scopes. An app administrator can inspect and
+suspend the app. That role alone grants no data access. Neither role grants
+installation rights.
+
 Authority checks the expected policy revision and advances the installation
 revision in one serializable transaction. Accounts accepts that revision
 once and retains it in `authority_core_installations.app_revision` across

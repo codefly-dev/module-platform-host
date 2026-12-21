@@ -206,6 +206,11 @@ it("previews the reviewed digest without switching, then explicitly activates at
 	renderInApp(setup);
 	await click("Activate protection");
 	expect(screen.getByRole("alertdialog").textContent).toContain("candidate");
+	expect(screen.getByRole("alertdialog").textContent).toContain(
+		"No members are added",
+	);
+	expect(screen.getByText("suite.example.user")).toBeTruthy();
+	expect(screen.getByText("suite.example.admin")).toBeTruthy();
 	expect(requests).toHaveLength(1);
 	await confirm("Activate protection");
 	const link = await screen.findByRole("link", { name: "View my apps" });
@@ -320,6 +325,7 @@ it("shows only this team's grants and revokes with the inspected revision", asyn
 	);
 	await click("Revoke user");
 	expect(screen.queryByText("team-2")).toBeNull();
+	expect(screen.getByText("suite.example.user")).toBeTruthy();
 	await confirm("Revoke Example user from Example team");
 	expect(
 		await screen.findByText("This team has no role on this app."),

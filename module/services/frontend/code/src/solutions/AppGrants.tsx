@@ -8,7 +8,12 @@ import { teamQueries } from "@/features/teams/service/queries";
 import { useAuth } from "@/lib/auth";
 import { readOutcome, readOutcomeMessage } from "@/shared/lib/read-outcome";
 import { Button, DelayedLoading } from "@/shared/ui";
-import type { AppAccess, AppReview, SolutionApp } from "./solution-apps";
+import {
+	type AppAccess,
+	type AppReview,
+	appRoleKey,
+	type SolutionApp,
+} from "./solution-apps";
 
 type Team = { id: string; name: string };
 
@@ -45,6 +50,7 @@ export function AppGrants({
 
 	function request(kind: "grant" | "revoke", id: string, role: string) {
 		if (!manage || (role !== "user" && role !== "admin")) return;
+		const key = appRoleKey(access.target, app.name, role);
 		const held = roles.grants
 			.get(installationId)
 			?.filter((g) => g.teamId === id);
@@ -69,8 +75,8 @@ export function AppGrants({
 					: `Revoke ${app.title} ${role} from ${name(id)}`,
 			detail:
 				kind === "grant"
-					? `${prerequisite} This grants no installation rights.`
-					: "Members may still inherit this role through another team.",
+					? `Role ${key}. ${prerequisite} This grants no installation rights.`
+					: `Members may still inherit ${key} through another team.`,
 		});
 	}
 
@@ -103,7 +109,7 @@ export function AppGrants({
 					) : (
 						name(g.team)
 					)}
-					<span>{g.role}</span>
+					<code>{appRoleKey(access.target, app.name, g.role)}</code>
 					{manage && (
 						<Button
 							size="sm"

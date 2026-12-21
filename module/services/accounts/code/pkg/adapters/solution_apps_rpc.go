@@ -48,10 +48,17 @@ func (s *HostAuthorityServer) ChangeAppAccess(ctx context.Context, r *v1.ChangeA
 	if err != nil {
 		return nil, coreStatus(err)
 	}
-	return appReviewResponse(api.Change(ctx, authority.AppChange{
+	change := authority.AppChange{
 		AppRequest: authority.AppRequest{Organization: r.OrganizationId, InstallationID: r.InstallationId, App: r.App, Revision: r.Revision, Digest: r.Digest},
 		Kind:       r.Kind, InstallationRevision: r.InstallationRevision, Team: r.TeamId, Role: r.Role,
-	}))
+	}
+	if change.Kind == "activate" {
+		if err := service.ActivateAppTeams(ctx, api.Person, change); err != nil {
+			return nil, coreStatus(err)
+		}
+		return appReviewResponse(api.Review(ctx, change.AppRequest))
+	}
+	return appReviewResponse(api.Change(ctx, change))
 }
 
 func (s *HostAuthorityServer) IssueForApp(ctx context.Context, r *v1.IssueForAppRequest) (*v1.IssueForAppResponse, error) {

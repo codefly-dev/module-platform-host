@@ -9,6 +9,13 @@ const slug = z
 	.max(63)
 	.regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
 const role = z.enum(["user", "admin"]);
+export function appRoleKey(
+	solution: string,
+	app: string,
+	value: z.infer<typeof role>,
+) {
+	return [solution, app, value].join(".");
+}
 const grant = { app: slug, team: id, role };
 const installation = { installationId: id };
 const version = { digest: id, revision: z.int().positive() };

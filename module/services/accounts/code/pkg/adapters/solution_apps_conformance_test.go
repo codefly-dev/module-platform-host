@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"slices"
 	"testing"
@@ -14,13 +15,29 @@ import (
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
 	compositionv1 "accounts/pkg/gen/host/composition/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
+	gen "accounts/pkg/gen/saas/accounts/v1"
 	"accounts/pkg/infra/storetx"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
 	"github.com/codefly-dev/authority/libraries/authority-core/go/domain"
 	solutionhost "github.com/codefly-dev/authority/libraries/solutionhost/go"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/metadata"
 )
+
+// Inject the store failure after the row is written, while the activation
+// transaction still holds all preceding team, grant and audit changes.
+func (f *installFaults) CreateTeam(ctx context.Context, team *gen.Team) error {
+	if err := f.PostgresStore.CreateTeam(ctx, team); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	key := "team:" + team.Name
+	err := f.next[key]
+	delete(f.next, key)
+	return err
+}
 
 func TestHostedSolutionApp(t *testing.T) {
 	withHostInterfaceFixture(t, testHostedSolutionApp)
@@ -105,14 +122,86 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	post(user, fields{"kind": "inspect"}, 404)
 	post(restricted, fields{"kind": "inspect"}, 404)
 	require.JSONEq(t, `{"protected":false}`, string(post(user, legacy, 200)))
+	collision, err := h.svc.CreateTeam(h.ctx, conformanceAlex, &gen.CreateTeamRequest{OrgId: fixtureOrganization, Name: target + ".review.admin"})
+	require.NoError(t, err)
 	preview := view(manager, fields{"kind": "inspect"})
 	require.NotEmpty(t, preview.AvailableDigest)
-	p := view(manager, fields{"kind": "activate", "digest": preview.AvailableDigest, "revision": 0, "installationRevision": preview.InstallationRevision})
-	require.Empty(t, p.Grants)
+	activation := fields{"kind": "activate", "digest": preview.AvailableDigest, "revision": 0, "installationRevision": preview.InstallationRevision}
+	teamCount := func() int {
+		t.Helper()
+		var n int
+		require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
+			teams, err := h.store.ListTeams(ctx, fixtureOrganization, "")
+			n = len(teams)
+			return err
+		}))
+		return n
+	}
+	before := teamCount()
+	h.faults.failOnce("team:"+target+".review.user", errors.New("failed to save a team"))
+	post(manager, activation, 503)
+	require.Equal(t, before, teamCount())
+	require.NoError(t, h.store.RequireOrdinaryInstallations(h.ctx))
+	require.Equal(t, 0, h.journalled(t, string(business.EventAuthorityAppAccessChanged), slices.Values([]string{fixtureOrganization})))
+	p := view(manager, activation)
+	require.Equal(t, before+4, teamCount())
+	checkEmptyTeams := func(grants []domain.AppGrant, upgrade bool) {
+		t.Helper()
+		require.Len(t, grants, 4)
+		require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
+			teams, err := h.svc.Store().ListTeams(ctx, fixtureOrganization, "")
+			if err != nil {
+				return err
+			}
+			names := map[string]string{}
+			for _, entry := range teams {
+				names[entry.Id] = entry.Name
+			}
+			seen := map[string]bool{}
+			for _, g := range grants {
+				key := target + "." + g.App + "." + g.Role
+				require.False(t, seen[key])
+				seen[key] = true
+				require.NotEqual(t, team, g.Team)
+				require.NotEqual(t, collision.Team.Id, g.Team)
+				if upgrade || key == collision.Team.Name {
+					require.Contains(t, names[g.Team], key+" (")
+				} else {
+					require.Equal(t, key, names[g.Team])
+				}
+				members, err := h.svc.Store().ListTeamMembers(ctx, g.Team)
+				if err != nil {
+					return err
+				}
+				require.Empty(t, members)
+			}
+			for _, app := range []string{"browse", "review"} {
+				for _, role := range []string{"user", "admin"} {
+					require.True(t, seen[target+"."+app+"."+role])
+				}
+			}
+			return nil
+		}))
+	}
+	checkEmptyTeams(p.Grants, false)
+	initial := slices.Clone(p.Grants)
 	require.Error(t, h.store.RequireOrdinaryInstallations(h.ctx))
 	post(restricted, fields{"kind": "inspect"}, 403)
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
 	open := fields{"kind": "open", "app": "browse"}
+	post(user, open, 403)
+	// Membership changes on a provisioned team are visible in the same
+	// session. Matching a reserved display name alone does nothing.
+	join := func(id string) {
+		t.Helper()
+		require.NoError(t, h.svc.AddTeamMember(h.ctx, conformanceAlex, &gen.AddTeamMemberRequest{TeamId: id, UserId: conformanceMaya, Role: gen.TeamRole_TEAM_ROLE_MEMBER}))
+	}
+	join(collision.Team.Id)
+	post(user, fields{"kind": "open", "app": "review"}, 403)
+	reader := teamNamed(t, h.ctx, h.svc, fixtureOrganization, target+".browse.user")
+	join(reader)
+	require.NotEmpty(t, view(user, open).Apps[0].Actions[0].Ticket)
+	require.NoError(t, h.svc.RemoveTeamMember(h.ctx, conformanceAlex, &gen.RemoveTeamMemberRequest{TeamId: reader, UserId: conformanceMaya}))
 	post(user, open, 403)
 	grant := func(kind, role string) fields {
 		return fields{"kind": kind, "app": "browse", "team": team, "role": role, "digest": p.Digest, "revision": p.Revision}
@@ -144,7 +233,7 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	p = view(manager, grant("revoke", "user"))
 	post(user, stale, 409)
 	require.Empty(t, view(user, open).Apps[0].Actions[0].Ticket)
-	require.Equal(t, 4, h.journalled(t, string(business.EventAuthorityAppAccessChanged), slices.Values([]string{fixtureOrganization})))
+	require.Equal(t, 8, h.journalled(t, string(business.EventAuthorityAppAccessChanged), slices.Values([]string{fixtureOrganization})))
 	require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
 		var replayAndStale, selfGrant int
 		err := storetx.Tx(ctx).QueryRow(ctx, `SELECT
@@ -234,10 +323,26 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	refreshed := view(manager, fields{"kind": "inspect"})
 	require.NotEqual(t, candidate.InstallationRevision, refreshed.InstallationRevision)
 	approve["installationRevision"] = refreshed.InstallationRevision
-	after := view(manager, approve)
+	h.svc.EnableSolutionApps()
+	rpc := authorityv1.NewAuthorityServiceClient(h.conn)
+	approvedApps, rpcErr := rpc.ChangeAppAccess(metadata.AppendToOutgoingContext(h.ctx, "authorization", manager), &authorityv1.ChangeAppAccessRequest{
+		Kind: "activate", EdgeCredential: h.edgeCredential, OrganizationId: fixtureOrganization, InstallationId: inst.ID,
+		Revision: p.Revision, Digest: candidate.AvailableDigest, InstallationRevision: refreshed.InstallationRevision,
+	})
+	require.NoError(t, rpcErr)
+	require.Len(t, approvedApps.Grants, 4)
+	after := view(manager, fields{"kind": "inspect"})
+	require.Equal(t, approvedApps.Revision, after.Revision)
 	require.True(t, after.Protected)
 	require.Equal(t, candidate.AvailableDigest, after.Digest)
-	require.Empty(t, after.Grants)
+	checkEmptyTeams(after.Grants, true)
+	for _, g := range after.Grants {
+		for _, old := range initial {
+			require.NotEqual(t, old.Team, g.Team)
+		}
+	}
+	post(manager, approve, 409)
+	require.ElementsMatch(t, after.Grants, view(manager, fields{"kind": "inspect"}).Grants)
 	post(user, beforeUpgrade, 409)
 	post(user, open, 403)
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
