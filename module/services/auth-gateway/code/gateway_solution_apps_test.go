@@ -513,3 +513,22 @@ func TestSolutionAppsPublicBundlesDoNotInheritAnotherTenantsVeto(t *testing.T) {
 	require.Empty(t, backend.lastHeaders.Get(appActorHeader))
 	require.Zero(t, accounts.calls)
 }
+
+func TestSolutionAppGrantedScopes(t *testing.T) {
+	requested := []string{"items:read", "folders:list"}
+	items := &basev1.WorkScopeV1{ResourceKind: "items", Actions: []string{"read"}}
+	folders := &basev1.WorkScopeV1{ResourceKind: "folders", Actions: []string{"list"}}
+	require.False(t, matchesAppScopes(nil, nil))
+	require.True(t, matchesAppScopes(requested, []*basev1.WorkScopeV1{folders, items}))
+	for name, scopes := range map[string][]*basev1.WorkScopeV1{
+		"missing":                     {items},
+		"extra":                       {items, folders, {ResourceKind: "other", Actions: []string{"read"}}},
+		"unknown with empty action":   {items, folders, {ResourceKind: "other", Actions: []string{""}}},
+		"duplicate with empty action": {items, folders, {ResourceKind: "items", Actions: []string{""}}},
+		"multiple actions":            {items, {ResourceKind: "folders", Actions: []string{"list", "read"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.False(t, matchesAppScopes(requested, scopes))
+		})
+	}
+}
