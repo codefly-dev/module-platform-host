@@ -108,12 +108,12 @@ github.com/codefly-dev/authority/libraries/hop/go v0.6.2 h1:VcZAemUEFeSjDJhKDCb3
 github.com/codefly-dev/authority/libraries/hop/go v0.6.2/go.mod h1:mdf6IjJ/ogFNrVxvnufALR7DmsJ3QDxAgCz8yQDdCcU=
 github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 h1:86NlRTiySGqe52yEk0lwZeqYYdrlrb2VqOV0fjxTsNE=
 github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126/go.mod h1:1rmjrVyr0h7zOuwOHS9i+BoeS9dr3XNvtupLZFwY6As=
-github.com/codefly-dev/authority/libraries/solutionhost/go v0.3.0 h1:3nUbCWcaHj4c3rgyrb5vX+2PKT4GaMyh7/T2ZV20e4k=
-github.com/codefly-dev/authority/libraries/solutionhost/go v0.3.0/go.mod h1:HODY7JrQBCwmczEAoz0bjbg6fjR8xUSsVRccM/GkqcI=
+github.com/codefly-dev/authority/libraries/solutionhost/go v0.4.0 h1:5NrH6EaSvO6e0ztz1p8mce6py/IzLBpSXP8No6wL/50=
+github.com/codefly-dev/authority/libraries/solutionhost/go v0.4.0/go.mod h1:GPpXtTcN+a0TwesG2GYVUmNqfDz0c3wWfX/2V4m3z0Y=
 github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188 h1:WmHrpKwOZCaNxx9756ejOhDv6LA9Ie7HQV4N1jKdFfw=
 github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188/go.mod h1:4UQH73rSNku84dF3YvORPyivMsibvSEA+LfvthHzUXk=
-github.com/codefly-dev/core v0.21.0 h1:TCrzP7POpXmyVJa8PzknTZoDcge8MHwV6GbjM+Q5a6I=
-github.com/codefly-dev/core v0.21.0/go.mod h1:iuSvyW3Dl+d8lZ8vHE1XSt50nNYqWWyFLG0P7zO/cOY=
+github.com/codefly-dev/core v0.22.1-0.20261220032459-79d61134e036 h1:Y3Ait56AO3WlGTFBAY1RQczeJdCQbQlBYhMdM0ijz94=
+github.com/codefly-dev/core v0.22.1-0.20261220032459-79d61134e036/go.mod h1:iuSvyW3Dl+d8lZ8vHE1XSt50nNYqWWyFLG0P7zO/cOY=
 github.com/codefly-dev/gortk v0.2.0 h1:7bOlS5valYz2zil+fZctQNcPCYBcPj86abcw9N8h1hQ=
 github.com/codefly-dev/gortk v0.2.0/go.mod h1:dDWUMFgAP063OCGhTEpV7FFUj9+zTcxxO/nV80VKEwg=
 github.com/codefly-dev/interface-cache/go/cache v0.4.3-0.20261220135635-7ed769a4cb01 h1:kY8YYf3/KkbX0uvgwzK9PK603z+ApSBnHxlu+CX/EV4=

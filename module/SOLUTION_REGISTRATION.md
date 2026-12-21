@@ -142,7 +142,10 @@ It separates handwritten production lines, tests and generated lines.
 Counts describe whole source trees. They cannot establish which lines ran
 or how much work an integration saved. A missing or unmatched measurement
 stays unknown, and incomplete measurements suppress the reuse percentage.
-Releases need a compatible signed manifest reader and writer to show counts.
+Accounts reads the optional `source_stats` block from the applied manifest.
+The binding, generation, release and digest must match. Older releases
+without this block still show their dependencies with no line counts.
+Deliveries with counts require a compatible writer and delivery image.
 
 Older clients may omit the entire graph from an installation review.
 The host still compares the original approval fields, including the delivery

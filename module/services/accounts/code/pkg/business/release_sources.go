@@ -27,19 +27,11 @@ func measurementManifest(row *SolutionHostBindingRecord) *solutionhost.ModuleMan
 	return m
 }
 
-// Earlier manifest readers have no size information. In particular, never
-// infer a measured zero from an absent block.
-type measuredRelease interface{ SourceStatistics() *sourcestats.Stats }
-
 func releaseLines(m *solutionhost.ModuleManifest) *gen.SourceLines {
 	if m == nil {
 		return nil
 	}
-	reader, ok := any(m).(measuredRelease)
-	if !ok {
-		return nil
-	}
-	return sourceTotals(reader.SourceStatistics())
+	return sourceTotals(m.SourceStatistics())
 }
 
 func sourceTotals(stats *sourcestats.Stats) *gen.SourceLines {
