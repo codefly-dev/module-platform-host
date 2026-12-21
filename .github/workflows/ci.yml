@@ -268,12 +268,13 @@ jobs:
             go.sum
             module/tools/go.sum
             module/services/*/code/go.sum
+            module/services/*/code/go.mod
       - name: Enforce the sidecar header-lockstep invariant
         working-directory: module/services/auth-gateway/code
-        run: go test -run TestUntrustedHeaders_SupersetOfStampedHeaders .
+        run: go test -count=1 -run TestUntrustedHeaders_SupersetOfStampedHeaders .
       - name: Enforce the declared-policy -> handler-enforcement lockstep
         working-directory: module/services/accounts/code
-        run: go test -run 'Lockstep|RequiredCapabilities|ScanHandlers|EnforcementAllowlist' ./pkg/adapters/
+        run: go test -count=1 -run 'Lockstep|RequiredCapabilities|ScanHandlers|EnforcementAllowlist' ./pkg/adapters/
       - name: Qualify the store baseline install and role boundaries
         run: |
           docker pull postgres@sha256:fe03a7605299a34ddf5e4f285dff78c3d7190a576b3c6b46f2fcff69f4bffd54
@@ -283,7 +284,7 @@ jobs:
         env:
           AUDIT_METRICS_REQUIRE_DB: "1"
           AUDIT_METRICS_TEST_DSN: postgres://postgres:audit-test-only@127.0.0.1:${{ job.services.audit-postgres.ports['5432'] }}/audit_metrics?sslmode=disable
-        run: go test -race ./pkg/infra/auditmetricstest
+        run: go test -count=1 -race ./pkg/infra/auditmetricstest
 
   release-contract:
     name: Release gate contract
@@ -295,7 +296,7 @@ jobs:
         with:
           node-version: 24
       - name: Test the release-gate contract
-        run: node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/host-interface-conformance-main.test.mjs
+        run: node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/ci-outcome.test.mjs scripts/ci/host-interface-conformance-main.test.mjs
       - name: Test the release announcement
         run: node --test scripts/ci/announce-release.test.mjs
       - name: Test the release record
@@ -394,6 +395,7 @@ jobs:
   # revision, or a patch below it within the same major.minor, so a declaration
   # names no suite the pin did not run.
   host-interface-conformance:
+    needs: native-agents
     # Agent release resolution uses the authenticated GitHub API.
     env:
       GH_TOKEN: ${{ github.token }}
@@ -697,11 +699,28 @@ jobs:
           cmp "${first}/module.tar.sha256" "${second}/module.tar.sha256"
           cmp "${first}/artifact.json" "${second}/artifact.json"
 
-  # Resolve Codefly's affected-scoping once and fan the gate out into three
-  # parallel jobs below. A change with zero affected services (docs, most root
-  # config) leaves has_work=false, so every Codefly job is skipped and CI is a
-  # near-instant no-op — the same property a downstream consumer sees when it
-  # syncs the starter with no local deltas.
+  # Build the exact set once before the large fan-out. SDK checks start
+  # independently and may also build it if their late restore misses.
+  native-agents:
+    name: Prepare native agents
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Install Codefly
+        run: bash scripts/ci/install-codefly.sh
+      - uses: ./.github/actions/provision-agents
+        with:
+          prepare-only: 'true'
+
+  # Resolve the affected services once. An empty selection skips quality,
+  # supply chain and build. The two independent contract suites still run.
   codefly-plan:
     # Agent release resolution uses the authenticated GitHub API.
     env:
@@ -721,6 +740,7 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.27.5"
+          cache: false
       - name: Reject ineffective image proposals before service CI
         env:
           CODEFLY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -841,7 +861,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     name: Codefly quality (${{ matrix.phase }})
-    needs: codefly-plan
+    needs: [codefly-plan, native-agents]
     # Always run on release tags: a release must exercise the full topology
     # whatever the affected-service plan says, and release-gates counts a skip
     # on a tag as a failure rather than as a scoping decision.
@@ -865,14 +885,16 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.27.5"
-          # setup-go caches are immutable. Include the pinned test agents so
-          # sync-drift cannot reserve the test cache before packages compile.
+          # Keep the dedicated test archive. Only Go consumers should
+          # compete for the shared immutable cache keyed on service modules.
+          cache: ${{ matrix.phase != 'sync-drift' }}
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
             module/services/*/code/go.sum
-            ${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || '' }}
+            ${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || 'module/services/*/code/go.mod' }}
       - name: Cache npm downloads for quality phases
+        if: matrix.phase != 'sync-drift'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
@@ -1009,12 +1031,7 @@ jobs:
           fi
 
           codefly ci run "${selection_args[@]}" "${run_args[@]}"
-      # What a green check actually verified, and on whose evidence. `reused`
-      # means this run stood on a record another run signed rather than doing
-      # the work, so a reader who cannot see the split cannot tell a verified
-      # phase from a skipped one. The per-task reasons also carry the only
-      # explanation of why a passing task published nothing, which is invisible
-      # everywhere else — the report is not otherwise retained.
+      # Distinguish execution, reuse and skipped work in the step summary.
       - name: Report what this phase verified, reused, or withheld
         if: ${{ !cancelled() }}
         shell: bash
@@ -1029,19 +1046,9 @@ jobs:
           path: .codefly/ci/
           include-hidden-files: true
           if-no-files-found: warn
-      # A run on main that executed work and published nothing has lost the
-      # reuse it was configured for: every later run re-does that work while
-      # every signal stays green. Reuse was wired for weeks in exactly that
-      # state, so this has to be visible — but it is reported, not enforced.
-      #
-      # Enforcing it failed main on every phase the moment it landed, which is
-      # worse than the problem: no reuse costs minutes, a red main blocks
-      # everyone. The condition is real and currently TRUE — every task is
-      # `ineligible` because the resolved agent binary is unbound, so nothing
-      # can be published (issue #816). A gate whose condition is already broken
-      # gates nothing; it just stops the queue. Restore `exit 1` here once the
-      # first seeding run succeeds, and this becomes a regression gate.
-      - name: Report whether this seeding run published results
+      # The restored directory can already contain older records. Only
+      # the task report above identifies writes by this run.
+      - name: Check for an empty result store before saving
         if: ${{ success() && github.ref == 'refs/heads/main' && steps.reuse.outputs.enabled == 'true' }}
         shell: bash
         run: |
@@ -1051,10 +1058,10 @@ jobs:
             count="$(find "${store}" -type f -name '*.json' | wc -l)"
           fi
           if (( count > 0 )); then
-            echo "published ${count} result record(s)"
+            echo "Store contains ${count} JSON files including restored entries"
             exit 0
           fi
-          echo "::warning::Reuse is enabled on main but this phase published no result record; every later run will re-execute this work. See the outcome report above, and issue #816."
+          echo "::warning::Reuse is enabled on main but this phase has no result records to save. See the outcome report above."
       # Only main's runs seed the store. A pull request's cache is scoped to
       # that pull request and unreadable from anywhere else, so saving one buys
       # nothing and evicts entries other runs are reading.
@@ -1092,7 +1099,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     name: Codefly supply chain
-    needs: codefly-plan
+    needs: [codefly-plan, native-agents]
     # Always run on release tags: a release must exercise the full topology
     # whatever the affected-service plan says, and release-gates counts a skip
     # on a tag as a failure rather than as a scoping decision.
@@ -1110,6 +1117,7 @@ jobs:
             go.sum
             module/tools/go.sum
             module/services/*/code/go.sum
+            module/services/*/code/go.mod
       - name: Install Codefly
         run: bash scripts/ci/install-codefly.sh
       - uses: ./.github/actions/provision-agents
@@ -1169,7 +1177,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     name: Codefly build
-    needs: codefly-plan
+    needs: [codefly-plan, native-agents]
     # Always run on release tags: a release must exercise the full topology
     # whatever the affected-service plan says, and release-gates counts a skip
     # on a tag as a failure rather than as a scoping decision.
@@ -1183,10 +1191,8 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.27.5"
-          cache-dependency-path: |
-            go.sum
-            module/tools/go.sum
-            module/services/*/code/go.sum
+          # Codefly stages its own Go proxy in a temporary module cache.
+          cache: false
       - uses: docker/setup-buildx-action@594f3bf4285d9ea8dc53c9a0c9c4092420091003 # v4.4.0
         with:
           version: v0.33.0

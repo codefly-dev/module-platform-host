@@ -253,6 +253,14 @@ test("a no-affected-service plan may skip the affected-scoped gates off a releas
   assert.deepEqual(publicationVerdictErrors({ results, ref: "refs/pull/7/merge" }), []);
 });
 
+test("failed native preparation cannot exempt authority even with an empty plan", () => {
+  const results = allSucceeded({ "codefly-plan": scopedOutPlan });
+  for (const gate of [...AFFECTED_SCOPED_GATES, "host-interface-conformance"]) {
+    results[gate] = { result: "skipped", outputs: {} };
+  }
+  assert.deepEqual(publicationVerdictErrors({ results, ref: BRANCH }), ["host-interface-conformance: skipped"]);
+});
+
 test("that exemption does not apply on a release tag", () => {
   const results = allSucceeded({ "codefly-plan": { ...scopedOutPlan, outputs: { has_work: "false", all: "true" } } });
   for (const gate of AFFECTED_SCOPED_GATES) results[gate] = { result: "skipped", outputs: {} };
@@ -1661,6 +1669,9 @@ test("authorization gate always runs isolated audit SQL regressions", () => {
   assert.ok(Object.hasOwn(ci.on, "pull_request"));
   assert.ok(Object.hasOwn(ci.on, "merge_group"));
   assert.ok(job.services["audit-postgres"]);
+  const tests = job.steps.filter(step => step.run?.startsWith("go test "));
+  assert.ok(tests.length >= 3);
+  for (const test of tests) assert.match(test.run, / -count=1 /, "reuse compilation only");
   const step = job.steps.find((step) => step.run?.includes("./pkg/infra/auditmetricstest"));
   assert.ok(step, "database regression step must exist");
   assert.equal(step.if, undefined, "database regression step must not be conditional");

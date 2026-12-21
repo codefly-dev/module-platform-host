@@ -31,7 +31,7 @@ while IFS=$'\t' read -r repository version revision; do
       touch "$sources/go-$version.built"
     fi
   fi
-  if [[ "$repository" == codefly-dev/service-object-storage ]]; then
+  if [[ "$repository" == codefly-dev/service-object-storage && "${PREPARE_ONLY:-}" != true ]]; then
     image="service-object-storage:${revision}"
     docker build --tag "$image" "$directory"
     echo "SOS_GATEWAY_IMAGE=$image" >> "$GITHUB_ENV"

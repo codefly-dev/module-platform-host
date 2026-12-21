@@ -30,8 +30,14 @@ through the SDK. All four must succeed for `codefly-quality` to succeed; matrix
 fail-fast is disabled so one failed phase does not cancel the other evidence.
 The release aggregate still requires the complete quality result. Disk setup
 checks for 12 GiB free under Docker's storage directory and removes unused
-runner toolchains only when below that threshold. Go caches include the
-checksums of the root, tools, and service modules.
+runner toolchains only when below that threshold.
+
+Native preparation runs alongside planning. Quality, build and supply chain
+depend on both. Authority-main requires preparation even on an empty plan.
+If preparation fails, a skipped authority check blocks Release gates.
+A missing cache entry triggers a local rebuild. SDK boundary remains
+independent. The planner and sync-drift skip Go caching, and authorization
+tests always run with `-count=1` even when compilation is cached.
 
 Accounts also exposes a runtime-free pure check and four database targets; see
 [Accounts test targets](module/services/accounts/TESTING.md) for commands, timing

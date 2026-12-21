@@ -390,7 +390,7 @@ test('the test job owns a Go cache distinct from sync-drift and other early fini
   const paths = setup.with['cache-dependency-path'].trim().split('\n');
   assert.deepEqual(paths, [
     'go.sum', 'module/tools/go.sum', 'module/services/*/code/go.sum',
-    "${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || '' }}",
+    "${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || 'module/services/*/code/go.mod' }}",
   ]);
   for (const [name, job] of Object.entries(workflow.jobs)) {
     for (const step of job.steps ?? []) {
@@ -401,14 +401,46 @@ test('the test job owns a Go cache distinct from sync-drift and other early fini
   }
 });
 
+test('only jobs that use Go or npm caches compete to fill them', () => {
+  const go = name => workflow.jobs[name].steps.find(step => step.uses?.startsWith('actions/setup-go@')).with;
+  for (const job of ['codefly-plan', 'codefly-build', 'native-agents']) {
+    assert.equal(go(job).cache, 'false', job);
+  }
+  const quality = go('codefly-quality-phases');
+  assert.equal(quality.cache, "${{ matrix.phase != 'sync-drift' }}");
+  for (const job of ['authz-coverage', 'codefly-supply-chain']) {
+    const shared = quality['cache-dependency-path'].trim().replace(/\$\{\{.*\}\}/, 'module/services/*/code/go.mod');
+    assert.equal(go(job)['cache-dependency-path'].trim(), shared);
+  }
+  const npm = workflow.jobs['codefly-quality-phases'].steps.find(step => step.with?.path === '~/.npm');
+  assert.equal(npm.if, "matrix.phase != 'sync-drift'");
+});
+
+test('prepare native agents alongside planning without delaying SDK checks', () => {
+  const jobs = workflow.jobs;
+  const prepare = jobs['native-agents'];
+  for (const job of [prepare, jobs['codefly-plan'], jobs['sdk-boundary']]) assert.equal(job.needs, undefined);
+  assert.equal(prepare.if, undefined, 'authority needs native agents even for an empty plan');
+  assert.equal(jobs['host-interface-conformance'].needs, 'native-agents');
+  for (const job of ['codefly-quality-phases', 'codefly-supply-chain', 'codefly-build']) {
+    assert.deepEqual(jobs[job].needs, ['codefly-plan', 'native-agents']);
+  }
+  for (const job of Object.values(jobs)) {
+    const provision = job.steps?.find(step => step.uses === './.github/actions/provision-agents');
+    if (provision) assert.equal(provision.with?.['prepare-only'], job === prepare ? 'true' : undefined);
+  }
+});
+
 test('service jobs build the exact v1 agents and the planner stays independent', () => {
   const jobs = Object.entries(workflow.jobs).filter(([, job]) =>
     job.steps?.some(step => step.uses === './.github/actions/provision-agents'));
   assert.deepEqual(jobs.map(([name]) => name).sort(), [
-    'codefly-build', 'codefly-quality-phases', 'codefly-supply-chain', 'host-interface-conformance', 'sdk-boundary',
+    'codefly-build', 'codefly-quality-phases', 'codefly-supply-chain', 'host-interface-conformance', 'native-agents', 'sdk-boundary',
   ]);
   const action = parseWorkflowYaml(readFileSync(join(root, '.github/actions/provision-agents/action.yml'), 'utf8'));
   const cache = action.runs.steps.find(step => step.uses?.startsWith('actions/cache@'));
+  assert.equal(action.inputs['prepare-only'].default, 'false');
+  assert.equal(cache.with['lookup-only'], "${{ inputs.prepare-only == 'true' }}");
   assert.ok(cache.with.key.includes('scripts/ci/agent-sources.tsv'));
   assert.equal(cache.with['restore-keys'], undefined);
   const pins = readFileSync(join(root, 'scripts/ci/agent-sources.tsv'), 'utf8').trim().split('\n').map(row => row.split('\t'));
@@ -447,6 +479,8 @@ test('only main seeds an exact builder cache before any dependent agent is insta
   assert.equal(save.if, "github.ref == 'refs/heads/main' && steps.agents.outputs.cache-hit != 'true' && steps.builders.outputs.cache-hit != 'true'");
   assert.equal(save.with.key, '${{ steps.builders.outputs.cache-primary-key }}');
   assert.equal(save.with.path, restore.with.path);
+  assert.equal(services.if, "inputs.prepare-only != 'true' || steps.agents.outputs.cache-hit != 'true'");
+  assert.equal(services.env.PREPARE_ONLY, '${{ inputs.prepare-only }}');
   assert.equal(services.env.AGENT_CACHE_HIT, '${{ steps.agents.outputs.cache-hit }}');
 });
 
@@ -498,6 +532,8 @@ test('bootstrap and restore the same ordered builders, always building the pinne
     const services = steps.find(step => step.env?.GO_BUILDERS_READY === 'true');
     assert.equal(run(bootstrap), 'service-go-0.0.1');
     assert.equal(run(bootstrap, { AGENT_CACHE_HIT: 'true' }), '');
+    assert.equal(run(services, { GO_BUILDERS_READY: 'true', PREPARE_ONLY: 'true' }), 'service-object-storage-0.0.2');
+    assert.equal(readFileSync(env.GITHUB_ENV, 'utf8').includes('SOS_GATEWAY_IMAGE'), false);
     const image = 'build --tag service-object-storage:' + 'b'.repeat(40);
     assert.equal(run(services, { GO_BUILDERS_READY: 'true' }), 'service-object-storage-0.0.2\n' + image);
     assert.equal(run(services, { GO_BUILDERS_READY: 'true', AGENT_CACHE_HIT: 'true' }), image);

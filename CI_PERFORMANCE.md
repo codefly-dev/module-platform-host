@@ -141,11 +141,19 @@ unreadable from anywhere else. The build phase is excluded — it publishes
 container images the report does not enumerate, so a hit would release
 downstream work against artifacts that are not on the runner.
 
-**This is inert until an operator adds a `CODEFLY_CI_RESULT_KEY` repository
-secret.** Records are authenticated, not merely stored: the CLI refuses to reuse
-without the key, so the workflow requests reuse only when the secret is present
-and otherwise runs everything. That is also what keeps fork pull requests, which
-GitHub gives no secrets, passing.
+The workflow enables reuse only with `CODEFLY_CI_RESULT_KEY` and a known
+runner image. Without either, every selected task executes normally.
+[This run](https://github.com/codefly-dev/module-platform-host/actions/runs/50744382969)
+reused two signed results from main. Identical PR and merge-group inputs can
+both miss because neither run may publish the first trusted result.
+
+Read the step summary alongside the retained report. A cache miss can
+precede a capability skip. Only executed tasks count as fresh work. The
+pinned CLI records the last decision in `cache.status_reason`, which can
+explain a refused write while leaving the earlier lookup unexplained. When
+available, the summary displays `lookup_reason` and `publication_reason`
+separately. Count new local records with `cache.stored`. A directory can
+contain earlier results, and the cache upload can still fail.
 
 ## Native agent and Go caches
 
@@ -159,13 +167,32 @@ Cache scope controls trust. The checksum file detects damage inside a cache
 and cannot authenticate its producer. The object-storage gateway is rebuilt
 from its pinned source even on a native hit.
 
-Test adds the agent pins to its Go cache inputs. Otherwise a faster job such
-as sync-drift can reserve the shared immutable key before test compiles a
-package. Measure transferred bytes as well as the cache-hit flag. In 14
-recent restores, each archive was smaller than 7.5 KB. On #1422 eight jobs
-missed the native cache before any could save it. They spent 85.5 runner-minutes
-provisioning. Measure a cold fill and a later exact hit separately before
-crediting savings. Build caches never stand in for verified results.
+The native preparation job starts alongside planning, even on empty plans
+because authority-main needs agents. An exact hit only checks availability.
+On a miss it builds the agents and the cache action saves them at job exit.
+Authority-main, quality, supply chain and build then restore the same key.
+An unavailable entry still triggers a local build. Each consumer builds its
+own gateway. SDK boundary runs independently to preserve early feedback
+and may perform a second cold build. The extra runner and scheduling delay
+can increase elapsed time, especially on a warm run.
+
+Test keeps its own Go cache keyed on module checksums and agent pins.
+Authorization, lint, compile and supply chain share a key that also covers
+service module manifests. The planner, sync-drift and image build do not
+use that archive. Sync-drift also skips npm downloads. It previously
+[reserved the shared key](https://github.com/codefly-dev/module-platform-host/actions/runs/50732733895/job/156550295644)
+with just 7,534 bytes. The authorization commands use `-count=1` so that a
+compiler cache cannot satisfy the database checks with old results.
+
+Before shared preparation, eight jobs each built eleven agents on
+[the cold PR revision](https://github.com/codefly-dev/module-platform-host/actions/runs/50839290809).
+Provisioning consumed 80.45 runner-minutes. On
+[the next revision](https://github.com/codefly-dev/module-platform-host/actions/runs/50849989931)
+all eight restored the same 409 MB archive and spent 12.77 runner-minutes
+provisioning. The test job went from 34m46s to 27m17s. The 1.88 GB test
+Go restore took much longer than an empty archive. Measure both transfer
+time and compilation before attributing wall-clock savings. Compare full
+job and release gate times separately from summed provisioning costs.
 
 ## Historical hosted result
 
@@ -219,7 +246,7 @@ changes, but no runner purchase or configuration change is included here.
 
 ## Validation
 
-`node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/host-interface-conformance-main.test.mjs`
+`node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/ci-outcome.test.mjs scripts/ci/host-interface-conformance-main.test.mjs`
 checks the complete gate contract, phase selection and failure propagation,
 and disk cleanup's sufficient-space, recovery, and exhaustion cases using fake
 commands. `node scripts/ci/release-gates.mjs check` validates publication
