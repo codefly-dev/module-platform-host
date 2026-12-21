@@ -8,13 +8,13 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/otelconnect v0.9.0
 	github.com/apache/arrow-go/v18 v18.9.0
-	github.com/codefly-dev/authority/libraries/authority-client/go v0.7.0
-	github.com/codefly-dev/authority/libraries/authority-core/go v0.7.2
-	github.com/codefly-dev/authority/libraries/conformance/go v0.4.2
+	github.com/codefly-dev/authority/libraries/authority-client/go v0.8.0
+	github.com/codefly-dev/authority/libraries/authority-core/go v0.8.1
+	github.com/codefly-dev/authority/libraries/conformance/go v0.4.4
 	github.com/codefly-dev/authority/libraries/delivery/go v0.1.0
-	github.com/codefly-dev/authority/libraries/solutionhost/go v0.3.0
+	github.com/codefly-dev/authority/libraries/solutionhost/go v0.4.0
 	github.com/codefly-dev/cli/contracts/deployment v0.0.0-20261129224652-7ec834eac188
-	github.com/codefly-dev/core v0.21.0
+	github.com/codefly-dev/core v0.22.1-0.20261220032459-79d61134e036
 	github.com/codefly-dev/interface-cache/go/cache v0.4.3-0.20261220135635-7ed769a4cb01
 	github.com/codefly-dev/module-platform-host/module/frontendpayload v0.0.0-20261217175906-a57f5c4b77ce
 	github.com/codefly-dev/sdk-go v0.4.5-0.20261129203255-a159653e8d16
@@ -80,7 +80,7 @@ require (
 	github.com/cheggaaa/pb/v3 v3.3.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 // indirect
-	github.com/codefly-dev/authority/libraries/hop/go v0.6.2 // indirect
+	github.com/codefly-dev/authority/libraries/hop/go v0.6.4 // indirect
 	github.com/codefly-dev/authority/libraries/resources/go v0.0.0-20261209223401-7d5e322fb126 // indirect
 	github.com/codefly-dev/gortk v0.2.0 // indirect
 	github.com/containerd/errdefs v1.0.0 // indirect

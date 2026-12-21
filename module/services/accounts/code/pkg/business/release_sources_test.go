@@ -29,10 +29,10 @@ func TestSourceTotals(t *testing.T) {
 func TestCatalogueSourcesMatchOnlyAppliedRelease(t *testing.T) {
 	m := fixtureManifest(t, "files", 3)
 	m.Authority = &solutionhost.Authority{Principal: "files", EdgeDependencies: []modulecontract.EdgeDependency{{Module: "model", Presence: "required"}}}
-	stats, measured := any(m).(interface{ SetSourceStatistics(*sourcestats.Stats) })
-	if measured {
-		stats.SetSourceStatistics(&sourcestats.Stats{Schema: sourcestats.SchemaV1, Languages: []sourcestats.Language{{Language: "go", Handwritten: 123, Tests: 15}}})
-	}
+	m.SetSourceStatistics(&sourcestats.Stats{
+		Schema:    sourcestats.SchemaV1,
+		Languages: []sourcestats.Language{{Language: "go", Handwritten: 123, Tests: 15, Generated: 9}},
+	})
 	binding := appliedRecordOf(t, m)
 	lookup := func(generation uint64) *gen.CatalogueEntry {
 		e := &gen.CatalogueEntry{Name: "files", Kind: gen.CatalogueEntryKind_CATALOGUE_ENTRY_KIND_MODULE}
@@ -50,11 +50,10 @@ func TestCatalogueSourcesMatchOnlyAppliedRelease(t *testing.T) {
 	require.Empty(t, AppliedSources(m.Binding, 3, a.Release, "wrong", a.Document))
 	require.Equal(t, []string{"model"}, entry.Dependencies)
 	require.Equal(t, m.Release.Identity(), entry.SourceRelease)
-	if measured {
-		require.Equal(t, uint64(123), entry.GetBuildSize().GetHandwritten())
-	} else {
-		require.Nil(t, entry.GetBuildSize())
-	}
+	require.NotNil(t, entry.GetBuildSize())
+	require.Equal(t, uint64(123), entry.GetBuildSize().GetHandwritten())
+	require.Equal(t, uint64(15), entry.GetBuildSize().GetTests())
+	require.Equal(t, uint64(9), entry.GetBuildSize().GetGenerated())
 	require.Empty(t, lookup(2).Principal)
 	binding.Applied.Digest = "wrong"
 	require.Empty(t, lookup(3).Principal)
@@ -74,4 +73,13 @@ func TestDependencyReviewPreservesSharedEdges(t *testing.T) {
 	require.Equal(t, []string{"chat", "files"}, deps[2].ReachedFrom)
 	require.Equal(t, []string{"desk"}, deps[1].ReachedFrom)
 	require.Equal(t, []string{"desk", "model"}, deps[0].ReachedFrom)
+}
+
+func TestLegacyManifestHasNoMeasurement(t *testing.T) {
+	m := fixtureManifest(t, "files", 3)
+	m.Authority = &solutionhost.Authority{Principal: "files"}
+	a := appliedRecordOf(t, m).Applied
+	projection := AppliedSources(m.Binding, m.Generation, a.Release, a.Digest, a.Document)
+	require.Equal(t, "files", projection.Principal)
+	require.Nil(t, projection.Lines)
 }
