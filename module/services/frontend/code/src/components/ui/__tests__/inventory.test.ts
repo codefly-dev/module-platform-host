@@ -1,31 +1,10 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { assertInventorySources } from "../../../../scripts/ui-inventory.mjs";
 import inventory from "../../../../ui-inventory.json";
 
-function components(directory: string): string[] {
-	return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-		const file = join(directory, entry.name);
-		if (entry.name === "__tests__") return [];
-		if (entry.isDirectory()) return components(file);
-		return file.endsWith(".tsx") && !file.includes(".test.") ? [file] : [];
-	});
-}
-
 it("accounts for every host and owner React source family", () => {
-	const actual = [
-		"src/components",
-		"src/shared",
-		"src/features",
-		"src/app",
-		"packages/codefly-ui/src",
-		"packages/saas-ui/src",
-	]
-		.flatMap(components)
-		.sort();
-	expect(inventory.families.map((entry) => entry.source).sort()).toEqual(
-		actual,
-	);
+	assertInventorySources(process.cwd(), inventory.families);
 });
 
 describe("inventory evidence", () => {

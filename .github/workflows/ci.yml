@@ -73,6 +73,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+      - name: Check frontend sources against the UI inventory
+        run: node --test module/tools/ui-inventory.test.mjs
       - name: Test the module verification gate
         run: node --test module/tools/module-verify.test.mjs
       - name: Test the RLS migration gate
@@ -293,7 +295,7 @@ jobs:
         with:
           node-version: 24
       - name: Test the release-gate contract
-        run: node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs
+        run: node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/host-interface-conformance-main.test.mjs
       - name: Test the release announcement
         run: node --test scripts/ci/announce-release.test.mjs
       - name: Test the release record
@@ -409,6 +411,9 @@ jobs:
       - name: Install Codefly
         run: bash scripts/ci/install-codefly.sh
       - uses: ./.github/actions/provision-agents
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
       - name: Hold the declared interface versions to the pin, then run the shared suite at authority main against accounts
         run: bash scripts/ci/host-interface-conformance-main.sh
 
@@ -860,10 +865,13 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: "1.27.5"
+          # setup-go caches are immutable. Include the pinned test agents so
+          # sync-drift cannot reserve the test cache before packages compile.
           cache-dependency-path: |
             go.sum
             module/tools/go.sum
             module/services/*/code/go.sum
+            ${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || '' }}
       - name: Cache npm downloads for quality phases
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
