@@ -20,7 +20,8 @@ function run(events, status = 0) {
     ${command}
   `], {
     cwd: new URL('../../', import.meta.url),
-    input: events.map(event => JSON.stringify({ Package: 'accounts/pkg/adapters', ...event })).join('\n'),
+    input: events.map(event => typeof event === 'string' ? event :
+      JSON.stringify({ Package: 'accounts/pkg/adapters', ...event })).join('\n'),
     encoding: 'utf8',
   });
   assert.deepEqual(result.stderr.trim().split('\n'), [
@@ -41,6 +42,18 @@ test('authority main reports slow cases and package time without passing logs', 
   assert.match(output, /TestHost\/slow.*20/);
   assert.match(output, /accounts\/pkg\/adapters.*25/);
   assert.doesNotMatch(output, /quick|fixture noise/);
+});
+
+test('unexpected stdout does not hide later failures or change the Go exit status', () => {
+  const output = run([
+    { Action: 'output', Test: 'TestHost', Output: 'assertion failed\n' },
+    'go: some plain line',
+    'null',
+    { Action: 'fail', Test: 'TestHost', Elapsed: 1 },
+    { Action: 'output', Output: 'claim NOT checked\n' },
+    { Action: 'fail', Elapsed: 1 },
+  ], 17);
+  assert.equal(output, 'go: some plain line\nnull\nassertion failed\nclaim NOT checked\n');
 });
 
 test('test, claim and build diagnostics survive a failed Go command', () => {

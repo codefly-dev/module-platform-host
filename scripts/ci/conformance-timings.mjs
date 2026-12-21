@@ -4,7 +4,18 @@ import { createInterface } from 'node:readline';
 
 const pending = new Map();
 for await (const line of createInterface({ input: process.stdin })) {
-  const { Action, Package, Test, Output, Elapsed } = JSON.parse(line);
+  let event;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    // Plain diagnostics can precede the package verdict. Keep reading.
+  }
+  if (typeof event?.Action !== 'string' ||
+      (['output', 'build-output'].includes(event.Action) && typeof event.Output !== 'string')) {
+    process.stdout.write(line + '\n');
+    continue;
+  }
+  const { Action, Package, Test, Output, Elapsed } = event;
   if (Action === 'output' || Action === 'build-output') {
     if (Test) pending.set(Test, (pending.get(Test) ?? '') + Output);
     else process.stdout.write(Output);
