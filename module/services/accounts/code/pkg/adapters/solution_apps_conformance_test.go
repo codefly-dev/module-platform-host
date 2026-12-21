@@ -14,6 +14,7 @@ import (
 	authorityv1 "accounts/pkg/gen/host/authority/v1"
 	compositionv1 "accounts/pkg/gen/host/composition/v1"
 	sessionv1 "accounts/pkg/gen/host/session/v1"
+	gen "accounts/pkg/gen/saas/accounts/v1"
 	"accounts/pkg/infra/storetx"
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/authority"
@@ -105,10 +106,51 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	post(user, fields{"kind": "inspect"}, 404)
 	post(restricted, fields{"kind": "inspect"}, 404)
 	require.JSONEq(t, `{"protected":false}`, string(post(user, legacy, 200)))
+	collision, err := h.svc.CreateTeam(h.ctx, conformanceAlex, &gen.CreateTeamRequest{OrgId: fixtureOrganization, Name: target + ".review.admin"})
+	require.NoError(t, err)
 	preview := view(manager, fields{"kind": "inspect"})
 	require.NotEmpty(t, preview.AvailableDigest)
 	p := view(manager, fields{"kind": "activate", "digest": preview.AvailableDigest, "revision": 0, "installationRevision": preview.InstallationRevision})
-	require.Empty(t, p.Grants)
+	checkEmptyTeams := func(grants []domain.AppGrant, upgrade bool) {
+		t.Helper()
+		require.Len(t, grants, 4)
+		require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
+			teams, err := h.svc.Store().ListTeams(ctx, fixtureOrganization, "")
+			if err != nil {
+				return err
+			}
+			names := map[string]string{}
+			for _, entry := range teams {
+				names[entry.Id] = entry.Name
+			}
+			seen := map[string]bool{}
+			for _, g := range grants {
+				key := target + "." + g.App + "." + g.Role
+				require.False(t, seen[key])
+				seen[key] = true
+				require.NotEqual(t, team, g.Team)
+				require.NotEqual(t, collision.Team.Id, g.Team)
+				if upgrade || key == collision.Team.Name {
+					require.Contains(t, names[g.Team], key+" (")
+				} else {
+					require.Equal(t, key, names[g.Team])
+				}
+				members, err := h.svc.Store().ListTeamMembers(ctx, g.Team)
+				if err != nil {
+					return err
+				}
+				require.Empty(t, members)
+			}
+			for _, app := range []string{"browse", "review"} {
+				for _, role := range []string{"user", "admin"} {
+					require.True(t, seen[target+"."+app+"."+role])
+				}
+			}
+			return nil
+		}))
+	}
+	checkEmptyTeams(p.Grants, false)
+	initial := slices.Clone(p.Grants)
 	require.Error(t, h.store.RequireOrdinaryInstallations(h.ctx))
 	post(restricted, fields{"kind": "inspect"}, 403)
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
@@ -144,7 +186,7 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	p = view(manager, grant("revoke", "user"))
 	post(user, stale, 409)
 	require.Empty(t, view(user, open).Apps[0].Actions[0].Ticket)
-	require.Equal(t, 4, h.journalled(t, string(business.EventAuthorityAppAccessChanged), slices.Values([]string{fixtureOrganization})))
+	require.Equal(t, 8, h.journalled(t, string(business.EventAuthorityAppAccessChanged), slices.Values([]string{fixtureOrganization})))
 	require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
 		var replayAndStale, selfGrant int
 		err := storetx.Tx(ctx).QueryRow(ctx, `SELECT
@@ -237,7 +279,14 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	after := view(manager, approve)
 	require.True(t, after.Protected)
 	require.Equal(t, candidate.AvailableDigest, after.Digest)
-	require.Empty(t, after.Grants)
+	checkEmptyTeams(after.Grants, true)
+	for _, g := range after.Grants {
+		for _, old := range initial {
+			require.NotEqual(t, old.Team, g.Team)
+		}
+	}
+	post(manager, approve, 409)
+	require.ElementsMatch(t, after.Grants, view(manager, fields{"kind": "inspect"}).Grants)
 	post(user, beforeUpgrade, 409)
 	post(user, open, 403)
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))

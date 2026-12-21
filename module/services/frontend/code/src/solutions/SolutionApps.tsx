@@ -19,7 +19,12 @@ import {
 } from "@/shared/ui";
 import { AppGrants } from "./AppGrants";
 import { AppView } from "./AppView";
-import type { AppAccess, AppReview, SolutionApp } from "./solution-apps";
+import {
+	type AppAccess,
+	type AppReview,
+	appRoleKey,
+	type SolutionApp,
+} from "./solution-apps";
 import { useAppSession } from "./use-app-session";
 
 type Surface =
@@ -134,9 +139,12 @@ function AppList({
 	const { installationId, revision, apps, target, availableDigest } = access;
 	const viewer = surface.kind === "viewer";
 
-	const warning = access.protected
+	const effect = access.protected
 		? "Approving the new release removes all existing app grants. Reassign teams after review. Protection stays on."
-		: "Activation closes the ordinary page and all previous access paths for this installation. Nobody receives an app role automatically.";
+		: "Activation closes the ordinary page and all previous access paths for this installation.";
+	const warning =
+		effect +
+		" Approval creates empty user and admin teams for each app. No members are added. Existing teams need an explicit grant.";
 	const approval = access.protected
 		? "Approve new release"
 		: "Activate protection";
@@ -192,6 +200,15 @@ function AppList({
 					surface.kind !== "team" &&
 					(!viewer || !surface.ordinary) && (
 						<>
+							<ul className="break-all text-sm">
+								{apps.map((app) => (
+									<li key={app.name}>
+										<code>{appRoleKey(target, app.name, "user")}</code>
+										{" · "}
+										<code>{appRoleKey(target, app.name, "admin")}</code>
+									</li>
+								))}
+							</ul>
 							<p className="break-all text-sm">
 								Reviewed digest <code>{availableDigest}</code>
 							</p>

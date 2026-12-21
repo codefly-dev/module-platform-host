@@ -1,4 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { teamQueries } from "@/features/teams/service/queries";
+import { useAuth } from "@/lib/auth";
 import { authedFetch, getToken } from "@/lib/connect/token-store";
 import type { AppAccess, AppRequest } from "./solution-apps";
 
@@ -82,6 +85,8 @@ async function answer(
 
 export function useAppSession(installationId: string) {
 	const [state, setState] = useState<State>({ kind: "pending" });
+	const queryClient = useQueryClient();
+	const { organizationId } = useAuth();
 	const flight = useRef<AbortController | null>(null);
 
 	useEffect(() => {
@@ -107,6 +112,15 @@ export function useAppSession(installationId: string) {
 			controller.signal,
 			state.kind === "ready" ? state.access : undefined,
 		);
+		if (
+			request.kind === "activate" &&
+			next.kind === "ready" &&
+			organizationId
+		) {
+			void queryClient.invalidateQueries({
+				queryKey: teamQueries.list(organizationId).queryKey,
+			});
+		}
 		if (!controller.signal.aborted) setState(next);
 		flight.current = null;
 	}

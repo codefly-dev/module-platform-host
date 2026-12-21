@@ -34,6 +34,7 @@ type appAuthority interface {
 }
 
 type appHandler struct {
+	activate   func(context.Context, authority.Person, authority.AppChange) error
 	edge       func(context.Context, string) error
 	person     func(*http.Request) (context.Context, authority.Person, error)
 	issuer     func() (appAuthority, error)
@@ -53,6 +54,7 @@ func RegisterSolutionApps(s *business.Service) {
 
 func newAppHandler(s *business.Service) *appHandler {
 	h := &appHandler{
+		activate:   s.ActivateAppTeams,
 		edge:       s.RequireModuleEdge,
 		issuer:     func() (appAuthority, error) { return s.AuthorityCore() },
 		projection: s.SolutionAppProjection,
@@ -224,10 +226,11 @@ func (h *appHandler) execute(r *http.Request, q appCommand) (result any, resultE
 		change := authority.AppChange{AppRequest: q.AppRequest, Kind: q.Kind, Team: q.Team, Role: q.Role}
 		if q.Kind == "activate" {
 			change.InstallationRevision = q.InstallationRevision
-			change.Generation = candidate.Generation
-			change.Apps = candidate.Apps
+			err = h.activate(ctx, who, change)
+		} else {
+			_, err = issuer.ChangeAppAccess(ctx, who, change)
 		}
-		if _, err = issuer.ChangeAppAccess(ctx, who, change); err != nil {
+		if err != nil {
 			return nil, err
 		}
 		committed = true
