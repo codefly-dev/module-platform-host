@@ -13,6 +13,7 @@ import (
 
 	"github.com/codefly-dev/authority/libraries/authority-core/go/decide"
 	hop "github.com/codefly-dev/authority/libraries/hop/go"
+	basev1 "github.com/codefly-dev/core/generated/go/codefly/base/v1"
 	"github.com/codefly-dev/core/workcontext"
 )
 
@@ -100,16 +101,24 @@ func (g *Gateway) matchesAppToken(ctx context.Context, identity http.Header, iss
 		wc.GetOperationBinding().GetBindingId() != issue.Organization+"/"+issue.Target+"/"+issue.Call.Binding {
 		return false
 	}
-	want := make(map[string]string)
-	for _, raw := range issue.Call.Scopes {
+	return matchesAppScopes(issue.Call.Scopes, chain[0].GetGrantedScopes())
+}
+
+func matchesAppScopes(requested []string, granted []*basev1.WorkScopeV1) bool {
+	if len(requested) == 0 || len(requested) != len(granted) {
+		return false
+	}
+	want := make(map[string]string, len(requested))
+	for _, raw := range requested {
 		kind, action, _ := strings.Cut(raw, ":")
 		if !appScope.MatchString(raw) || want[kind] != "" {
 			return false
 		}
 		want[kind] = action
 	}
-	for _, scope := range chain[0].GetGrantedScopes() {
-		if len(scope.GetActions()) != 1 || want[scope.GetResourceKind()] != scope.GetActions()[0] {
+	for _, scope := range granted {
+		action, ok := want[scope.GetResourceKind()]
+		if !ok || len(scope.GetActions()) != 1 || action != scope.GetActions()[0] {
 			return false
 		}
 		delete(want, scope.GetResourceKind())
