@@ -11,15 +11,16 @@ import (
 // Keep the browser contract separate from the private issuance result. In
 // particular check-legacy, target, call and token are never request fields.
 type solutionAppRequest struct {
-	Kind           string  `json:"kind"`
-	InstallationID string  `json:"installationId"`
-	App            string  `json:"app,omitzero"`
-	Team           string  `json:"team,omitzero"`
-	Role           string  `json:"role,omitzero"`
-	Revision       *uint64 `json:"revision,omitzero"`
-	Digest         string  `json:"digest,omitzero"`
-	Operation      string  `json:"operation,omitzero"`
-	Ticket         string  `json:"ticket,omitzero"`
+	Kind                 string  `json:"kind"`
+	InstallationID       string  `json:"installationId"`
+	App                  string  `json:"app,omitzero"`
+	Team                 string  `json:"team,omitzero"`
+	Role                 string  `json:"role,omitzero"`
+	Revision             *uint64 `json:"revision,omitzero"`
+	InstallationRevision uint64  `json:"installationRevision,omitzero"`
+	Digest               string  `json:"digest,omitzero"`
+	Operation            string  `json:"operation,omitzero"`
+	Ticket               string  `json:"ticket,omitzero"`
 }
 
 const maxAppRevision = 1<<53 - 1
@@ -40,6 +41,11 @@ func appID(s string) bool {
 
 func (q solutionAppRequest) valid() bool {
 	if !appID(q.InstallationID) {
+		return false
+	}
+	// Activation reviews the installation and the app policy independently.
+	// Only the initial policy revision can be zero.
+	if (q.Kind == "activate") != (q.InstallationRevision != 0) || q.InstallationRevision > maxAppRevision {
 		return false
 	}
 	versioned := q.Revision != nil && *q.Revision <= maxAppRevision && appID(q.Digest)
@@ -71,14 +77,15 @@ func (q solutionAppRequest) valid() bool {
 }
 
 type solutionAppView struct {
-	InstallationID  string `json:"installationId"`
-	Target          string `json:"target"`
-	Protected       bool   `json:"protected"`
-	Manager         bool   `json:"manager"`
-	Revision        uint64 `json:"revision"`
-	Digest          string `json:"digest"`
-	AvailableDigest string `json:"availableDigest,omitzero"`
-	Apps            []struct {
+	InstallationRevision uint64 `json:"installationRevision"`
+	InstallationID       string `json:"installationId"`
+	Target               string `json:"target"`
+	Protected            bool   `json:"protected"`
+	Manager              bool   `json:"manager"`
+	Revision             uint64 `json:"revision"`
+	Digest               string `json:"digest"`
+	AvailableDigest      string `json:"availableDigest,omitzero"`
+	Apps                 []struct {
 		Name      string `json:"name"`
 		Title     string `json:"title"`
 		User      bool   `json:"user"`
@@ -98,6 +105,9 @@ type solutionAppView struct {
 }
 
 func (v solutionAppView) valid(q solutionAppRequest) bool {
+	if v.InstallationRevision == 0 || v.InstallationRevision > maxAppRevision {
+		return false
+	}
 	if v.InstallationID != q.InstallationID || !appSlug(v.Target) || v.Revision > maxAppRevision {
 		return false
 	}
