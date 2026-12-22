@@ -295,6 +295,57 @@ it.each([
 	await expect(browserPost({}, origin, {})).rejects.toThrow("origin");
 });
 
+it("sends same-origin browser probes without cookies and requires uncached denials", async () => {
+	const browser = {
+		newPage: async () => ({
+			route: async () => {},
+			goto: async () => {},
+			evaluate: (run, input) => run(input),
+		}),
+	};
+	const post = await browserPost(browser, "https://example.test", {
+		allowed: "reader",
+		denied: "member",
+	});
+	const path = "/api/solution-apps";
+	const body = { kind: "inspect", installationId: row.installationId };
+	const denial = { error: "App access denied." };
+	gateway
+		.mockResolvedValueOnce(
+			Response.json(denial, {
+				status: 403,
+				headers: { "cache-control": "no-store" },
+			}),
+		)
+		.mockResolvedValueOnce(Response.json(denial, { status: 403 }));
+
+	await expect(post("denied", path, body)).resolves.toEqual({
+		status: 403,
+		body: denial,
+	});
+	await expect(post("allowed", path, body)).rejects.toThrow(
+		"unexpected response headers",
+	);
+	for (const [index, token] of ["member", "reader"].entries()) {
+		expect(gateway).toHaveBeenNthCalledWith(
+			index + 1,
+			path,
+			expect.objectContaining({
+				method: "POST",
+				mode: "same-origin",
+				redirect: "error",
+				credentials: "omit",
+				cache: "no-store",
+				headers: {
+					"content-type": "application/json",
+					authorization: `Bearer ${token}`,
+				},
+				body: JSON.stringify(body),
+			}),
+		);
+	}
+});
+
 const secondRow = {
 	...row,
 	installationId: "second",

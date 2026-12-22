@@ -210,6 +210,7 @@ transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/ht
 transport	module/services/auth-gateway/code/gateway_upstream_cors_test.go	net/http.NewRequest	The client checks the CORS headers actually forwarded from upstream.
 transport	module/services/auth-gateway/code/telemetry_metrics_test.go	net/http.Get	The metrics scrape reads the HTTP exposition output and verifies the published series.
 transport	module/services/auth-gateway/code/work_context_test.go	net/http.NewRequestWithContext	The client checks work context forwarding through its test gateway.
+transport	module/services/frontend/code/scripts/check-solution-permissions.mjs	fetch	The browser permission probe checks raw same-origin denial and replay statuses and no-store headers with isolated bearer sessions.
 transport	module/services/frontend/code/src/features/onboarding/application/trust-boundary.pipeline.test.ts	fetch	The pipeline fixture submits the operation to the test gateway and inspects the returned authority result.
 transport	module/services/frontend/code/tests/e2e/auth-boundary.spec.ts	fetch	The browser test inspects session cookies and authorization responses at the host wire boundary.
 transport	module/services/frontend/code/tests/e2e/fixture-session.ts	fetch	The browser fixture establishes the test session through the public cookie-setting authentication route.
