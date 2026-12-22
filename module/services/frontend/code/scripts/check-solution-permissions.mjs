@@ -69,11 +69,10 @@ function refused(reply, stage) {
 	);
 }
 
-export async function checkPermissions(input, post) {
+function parsePlan(input) {
 	const parsed = plan.safeParse(input);
 	requireProof(parsed.success, "invalid permission plan");
-	const { organizationId, allowedPersonId, deniedPersonId, checks, targets } =
-		parsed.data;
+	const { allowedPersonId, deniedPersonId, checks, targets } = parsed.data;
 	const covered = new Set(checks.map((check) => check.target));
 	requireProof(
 		targets.length === covered.size &&
@@ -84,6 +83,12 @@ export async function checkPermissions(input, post) {
 		allowedPersonId !== deniedPersonId,
 		"two different people required",
 	);
+	return parsed.data;
+}
+
+export async function checkPermissions(input, post) {
+	const { organizationId, allowedPersonId, deniedPersonId, checks } =
+		parsePlan(input);
 	const positive = await verifyActor(
 		post,
 		"allowed",
@@ -162,6 +167,61 @@ export async function checkPermissions(input, post) {
 	return checks.length;
 }
 
+// Hold the delivery constant across organizations. Distinct expected data
+// makes a response from the wrong installation observable even on HTTP 200.
+export async function checkIsolation(first, second, postFirst, postSecond) {
+	const a = parsePlan(first);
+	const b = parsePlan(second);
+	requireProof(
+		a.organizationId !== b.organizationId &&
+			new Set([
+				a.allowedPersonId,
+				a.deniedPersonId,
+				b.allowedPersonId,
+				b.deniedPersonId,
+			]).size === 4,
+		"two organizations and four different people required",
+	);
+	const key = (c) => JSON.stringify([c.target, c.app, c.operation]);
+	const byOperation = new Map(b.checks.map((c) => [key(c), c]));
+	const installations = new Set(b.checks.map((c) => c.installationId));
+	requireProof(
+		byOperation.size === b.checks.length && a.checks.length === b.checks.length,
+		"expected one paired check per operation",
+	);
+	for (const check of a.checks) {
+		const other = byOperation.get(key(check));
+		requireProof(
+			other &&
+				other.digest === check.digest &&
+				!installations.has(check.installationId) &&
+				!isDeepStrictEqual(check.expected, other.expected),
+			"expected matching operations and releases with distinct installations and results",
+		);
+		byOperation.delete(key(check));
+	}
+
+	await checkPermissions(a, postFirst);
+	await checkPermissions(b, postSecond);
+	for (const [post, foreign] of [
+		[postFirst, b],
+		[postSecond, a],
+	]) {
+		for (const { installationId, app, target } of foreign.checks) {
+			for (const query of [
+				{ kind: "inspect", installationId },
+				{ kind: "open", installationId, app },
+			]) {
+				refused(
+					await post("allowed", apps, appRequest.parse(query)),
+					`${target}/${app} foreign ${query.kind}`,
+				);
+			}
+		}
+	}
+	return a.checks.length;
+}
+
 // An empty document establishes the browser origin without giving product
 // scripts access to either test session. Only this document is synthetic.
 export async function browserPost(browser, origin, secrets) {
@@ -220,15 +280,40 @@ export async function browserPost(browser, origin, secrets) {
 }
 
 async function main() {
-	const [origin, file, ...targets] = process.argv.slice(2);
-	const input = JSON.parse(readFileSync(file, "utf8"));
-	const secrets = credentials.parse(JSON.parse(readFileSync(0, "utf8")));
+	const args = process.argv.slice(2);
+	const paired = args[0] === "--two-tenants";
+	if (paired) args.shift();
+	const origin = args.shift();
+	const first = JSON.parse(readFileSync(args.shift(), "utf8"));
+	const second = paired
+		? JSON.parse(readFileSync(args.shift(), "utf8"))
+		: undefined;
+	const targets = args;
+	const input = JSON.parse(readFileSync(0, "utf8"));
+	const secrets = paired
+		? z.tuple([credentials, credentials]).parse(input)
+		: [credentials.parse(input)];
 	const { chromium } = await import("@playwright/test");
 	const browser = await chromium.launch({ channel: "chrome" });
 	try {
-		const post = await browserPost(browser, origin, secrets);
-		const count = await checkPermissions({ ...input, targets }, post);
-		console.log(`PASS ${count} permission checks (read, denial, replay)`);
+		const post = await browserPost(browser, origin, secrets[0]);
+		if (paired) {
+			const otherPost = await browserPost(browser, origin, secrets[1]);
+			const count = await checkIsolation(
+				{ ...first, targets },
+				{ ...second, targets },
+				post,
+				otherPost,
+			);
+			console.log(
+				`PASS ${count} paired checks (two organizations, read, denial, replay, isolation)`,
+			);
+		} else {
+			const count = await checkPermissions({ ...first, targets }, post);
+			console.log(
+				`PASS ${count} permission checks (one organization, read, denial, replay)`,
+			);
+		}
 	} finally {
 		await browser.close();
 	}

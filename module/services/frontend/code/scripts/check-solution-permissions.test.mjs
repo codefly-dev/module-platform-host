@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "../src/app/api/solution-apps/route";
 import {
 	browserPost,
+	checkIsolation,
 	checkPermissions,
 } from "./check-solution-permissions.mjs";
 
@@ -67,7 +68,10 @@ function transport(overrides = {}) {
 			return {
 				status: 200,
 				body: {
-					personId: actor === "allowed" ? "one" : "two",
+					personId:
+						actor === "allowed"
+							? (overrides.reader ?? "one")
+							: (overrides.member ?? "two"),
 					organizationId: "org",
 					...overrides.session,
 				},
@@ -79,8 +83,8 @@ function transport(overrides = {}) {
 					installations: [
 						{
 							installation: {
-								id: row.installationId,
-								organizationId: "org",
+								id: overrides.id ?? row.installationId,
+								organizationId: overrides.org ?? "org",
 								target: "desk",
 								status: "STATUS_ACTIVE",
 							},
@@ -97,7 +101,7 @@ function transport(overrides = {}) {
 				headers: {
 					origin: "https://example.test",
 					"content-type": "application/json",
-					authorization: `Bearer ${actor}`,
+					authorization: `Bearer ${overrides.prefix ?? ""}${actor}`,
 				},
 				body: JSON.stringify(body),
 			}),
@@ -225,3 +229,97 @@ it.each([
 ])("refuses untrusted origin input %s", async (origin) => {
 	await expect(browserPost({}, origin, {})).rejects.toThrow("origin");
 });
+
+const secondRow = {
+	...row,
+	installationId: "second",
+	expected: { items: [{ id: "only-second" }] },
+};
+const secondPlan = {
+	...plan,
+	organizationId: "org-b",
+	allowedPersonId: "three",
+	deniedPersonId: "four",
+	checks: [secondRow],
+};
+function secondTransport() {
+	return transport({
+		prefix: "other-",
+		reader: "three",
+		member: "four",
+		session: { organizationId: "org-b" },
+		id: "second",
+		org: "org-b",
+	});
+}
+
+function bothAnswers(override = {}) {
+	answers();
+	answers({
+		opened: { ...access, installationId: "second" },
+		result: secondRow.expected,
+		...override,
+	});
+}
+
+it("proves both reads and requires reciprocal cross-organization refusals", async () => {
+	bothAnswers();
+	for (let i = 0; i < 4; i++)
+		gateway.mockResolvedValueOnce(Response.json({}, { status: 403 }));
+	await expect(
+		checkIsolation(plan, secondPlan, transport(), secondTransport()),
+	).resolves.toBe(1);
+	for (const [, init] of gateway.mock.calls.slice(8)) {
+		const foreignId = JSON.parse(init.body).installationId;
+		expect(init.headers.authorization).toBe(
+			foreignId === row.installationId
+				? "Bearer other-allowed"
+				: "Bearer allowed",
+		);
+	}
+	const cross = gateway.mock.calls
+		.slice(8)
+		.map(([, init]) => JSON.parse(init.body));
+	for (const installationId of ["installation", "second"]) {
+		expect(cross).toContainEqual({ kind: "inspect", installationId });
+		expect(cross).toContainEqual({
+			kind: "open",
+			installationId,
+			app: "browse",
+		});
+	}
+});
+it.each([200, 401, 404, 503])(
+	"fails on unexpected cross-organization status %i",
+	async (status) => {
+		bothAnswers();
+		gateway.mockResolvedValueOnce(Response.json({}, { status }));
+		await expect(
+			checkIsolation(plan, secondPlan, transport(), secondTransport()),
+		).rejects.toThrow("foreign");
+	},
+);
+it("fails when one organization receives the other's data", async () => {
+	bothAnswers({ result: row.expected });
+	await expect(
+		checkIsolation(plan, secondPlan, transport(), secondTransport()),
+	).rejects.toThrow("fixture result mismatch");
+});
+it.each([
+	{ organizationId: "org" },
+	{ deniedPersonId: "one" },
+	{ checks: [{ ...secondRow, installationId: row.installationId }] },
+	{ checks: [{ ...secondRow, operation: "other.list" }] },
+	{ checks: [{ ...secondRow, digest: "other" }] },
+	{ checks: [{ ...secondRow, expected: row.expected }] },
+	{ checks: [secondRow, secondRow] },
+])(
+	"rejects ambiguous tenant controls before using sessions %#",
+	async (override) => {
+		const post = vi.fn();
+		await expect(
+			checkIsolation(plan, { ...secondPlan, ...override }, post, post),
+		).rejects.toThrow();
+		expect(post).not.toHaveBeenCalled();
+	},
+);

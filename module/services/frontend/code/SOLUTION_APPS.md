@@ -88,6 +88,18 @@ The check uses two isolated browser contexts and an empty same-origin page. It v
 
 This tests browser requests for the listed reads. It does not exercise the login UI, change grants, validate every field a module could return or prove live revocation. Keep the native conformance and upgrade checks alongside it.
 
+### Check isolation across two organizations
+
+For a release rehearsal, create the same signed installations in two disposable organizations. Use four distinct ordinary people, a reader and an ungranted member for each organization. Record one plan per organization using the format above. Match every target, app, operation and digest across plans. Each pair must have different installation IDs and independently seeded, distinguishable expected results. Two empty results cannot demonstrate isolation.
+
+Pass both plans and the independent solution inventory. The private pipe supplies a JSON array of two objects in plan order, each with `allowed` and `denied` bearers.
+
+```sh
+npm run check:solution-permissions -- --two-tenants "$FRONTEND_ORIGIN" "$QA_PLAN_A" "$QA_PLAN_B" desk < "$SESSION_PIPE"
+```
+
+The checker runs the read, denial and replay checks for both organizations. Each reader must also receive an explicit app denial when inspecting or opening the other installation. A successful single-organization run provides no cross-tenant evidence.
+
 ## Qualification limits
 
 The [Accounts fixture](../../accounts/code/pkg/adapters/solution_apps_conformance_test.go) exercises sessions, signed delivery, PostgreSQL and the issuer. The [route tests](src/app/api/solution-apps/__tests__/route.test.ts) and [component tests](src/solutions/__tests__/SolutionApps.test.tsx) use doubles. The shared Authority apps profile separately checks both hosts over RPC. Activation includes the installation revision returned at review. Reinstalling the same release invalidates that approval and clears team grants.

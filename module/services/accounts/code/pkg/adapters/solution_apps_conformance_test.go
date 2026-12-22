@@ -90,10 +90,10 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 		Organization: fixtureOrganization, InstallationID: inst.ID, SessionID: person(restricted).SessionID, Roles: []string{"user"}})
 	require.NoError(t, err)
 	type fields = map[string]any
-	post := func(bearer string, body fields, want int) []byte {
+	postAt := func(bearer, installation string, body fields, want int) []byte {
 		t.Helper()
 		if body["kind"] != "check-legacy" {
-			body["installationId"] = inst.ID
+			body["installationId"] = installation
 		}
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
@@ -108,6 +108,10 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 		}
 		require.Equal(t, want, w.Code, "%v %s", body["kind"], w.Body.String())
 		return w.Body.Bytes()
+	}
+	post := func(bearer string, body fields, want int) []byte {
+		t.Helper()
+		return postAt(bearer, inst.ID, body, want)
 	}
 	view := func(bearer string, body fields) appView {
 		t.Helper()
@@ -225,6 +229,40 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
 	open := fields{"kind": "open", "app": "browse"}
 	post(user, open, 403)
+	// Install the same signed target for a second organization. An ordinary
+	// installation remains ordinary there, and neither manager may even
+	// inspect the other installation, regardless of the local feature flag.
+	{
+		other := signIn("fixture-zoe")
+		caller := person(other)
+		require.Equal(t, globexOrganization, caller.Organization)
+		require.NoError(t, consentModule(h.ctx, h.svc, h.store, globexOrganization, conformanceZoe, audience))
+		approval, err := h.core.Review(h.ctx, caller, globexOrganization, target)
+		require.NoError(t, err)
+		approval.OperationID = business.NewIDString()
+		second, err := h.svc.InstallAuthoritySolution(h.ctx, caller, globexOrganization, target, "", conformanceZoe, &approval)
+		require.NoError(t, err)
+		require.NotEqual(t, inst.ID, second.ID)
+		for _, peer := range []*appHandler{disabled, enabled} {
+			handler = peer
+			require.JSONEq(t, `{"protected":false}`, string(post(other, legacy, 200)))
+			require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
+			post(other, fields{"kind": "inspect"}, 403)
+			postAt(manager, second.ID, fields{"kind": "inspect"}, 403)
+			post(other, fields{"kind": "open", "app": "browse"}, 403)
+			postAt(user, second.ID, fields{"kind": "open", "app": "browse"}, 403)
+		}
+		handler = disabled
+		postAt(other, second.ID, fields{"kind": "inspect"}, 404)
+		handler = enabled
+		var otherView appView
+		require.NoError(t, json.Unmarshal(postAt(other, second.ID, fields{"kind": "inspect"}, 200), &otherView))
+		require.Equal(t, second.ID, otherView.InstallationID)
+		require.True(t, otherView.Manager)
+		require.False(t, otherView.Protected)
+		require.Empty(t, otherView.Grants)
+		require.Equal(t, p.Digest, otherView.AvailableDigest)
+	}
 	// Membership changes on a provisioned team are visible in the same
 	// session. Matching a reserved display name alone does nothing.
 	join := func(id string) {
