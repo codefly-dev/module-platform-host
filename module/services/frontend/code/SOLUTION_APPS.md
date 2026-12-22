@@ -50,6 +50,42 @@ Tickets expire after two minutes and are consumed on presentation. After a resta
 - If a new delivery expands installation rights, review and approve the installation upgrade first. Unchanged rights can carry forward automatically. In either case, review the app candidate separately and choose **Approve new release**. Protection stays on and approval clears the previous app grants. Reassign teams explicitly. Missing or incompatible delivery blocks access.
 - Suspend an app to stop access. Investigate the applied release, session and grants before a manager resumes it. To discard the experiment, uninstall the disposable protected installations first. Accounts checks for existing protection at startup with the feature off. The [down migration](../../store/migrations/92_authority_core_apps.down.sql) refuses while policies exist. Never bypass either check by deleting policy rows.
 
+## Check permissions after delivery
+
+Run the [permission check](scripts/check-solution-permissions.mjs) from a trusted operator checkout of this frontend with Node 24, the locked development dependencies and Chrome installed. Use it after approving a signed release on a disposable native host. It does not run automatically or require credentials in a serving process. Keep cluster activation off.
+
+1. Seed a deterministic, non-sensitive fixture. Choose a read with a reviewed public result. Record the expected object independently of the host response. Do not use a write, a live customer record or a variable result.
+2. Sign in two ordinary people in the same organization. Give both only the installation `user` role. Give the first app `user` through a team. Make sure the second has no role on that app through any team. Neither should manage the installation. Use personal sessions without casts or role views.
+3. Set `QA_PLAN` to the path of a JSON file like this one. Copy the active installation ID and approved digest from the delivery under test. Include at least one check per solution. Add a row for each additional app or operation to cover.
+
+```json
+{
+  "organizationId": "test-org",
+  "allowedPersonId": "test-reader",
+  "deniedPersonId": "test-member",
+  "checks": [
+    {
+      "target": "desk",
+      "installationId": "test-installation",
+      "digest": "approved-digest",
+      "app": "browse",
+      "operation": "items.list",
+      "expected": { "items": [{ "id": "fixture" }] }
+    }
+  ]
+}
+```
+
+Supply the trusted frontend origin without a trailing slash (HTTPS or loopback HTTP). Pass **all** solution targets from the deployment inventory as separate arguments after the file, independently of the plan. The example covers a single target. Feed short-lived session bearers on standard input as a JSON object with keys `allowed` and `denied`. Here `SESSION_PIPE` names a private pipe from the credential provider. Keep credentials out of arguments, files and logs. Leave browser tracing and debug logging off.
+
+```sh
+npm run check:solution-permissions -- "$FRONTEND_ORIGIN" "$QA_PLAN" desk < "$SESSION_PIPE"
+```
+
+The check uses two isolated browser contexts and an empty same-origin page. It verifies each identity and active installation through the public frontend, opens the approved app as the reader, requires a 403 when the other member opens it, compares the ticketed result exactly and requires a 403 on replay. Missing targets, expired sessions, outages and mismatches fail the run. Hold promotion on a nonzero exit. Review the host journal for the underlying decisions.
+
+This tests browser requests for the listed reads. It does not exercise the login UI, change grants, validate every field a module could return or prove live revocation. Keep the native conformance and upgrade checks alongside it.
+
 ## Qualification limits
 
 The [Accounts fixture](../../accounts/code/pkg/adapters/solution_apps_conformance_test.go) exercises sessions, signed delivery, PostgreSQL and the issuer. The [route tests](src/app/api/solution-apps/__tests__/route.test.ts) and [component tests](src/solutions/__tests__/SolutionApps.test.tsx) use doubles. The shared Authority apps profile separately checks both hosts over RPC. Activation includes the installation revision returned at review. Reinstalling the same release invalidates that approval and clears team grants.

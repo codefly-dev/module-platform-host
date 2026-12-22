@@ -29,6 +29,7 @@
 		"typecheck": "npm run build:plugin-packages && tsc --noEmit",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
+		"check:solution-permissions": "node scripts/check-solution-permissions.mjs",
 		"test:e2e:ui": "playwright test --ui",
 		"test:published-ui": "npm run build:plugin-packages && node scripts/test-published-ui.mjs && node scripts/test-registry-ui.mjs",
 		"generate:type-utilities": "node packages/codefly-ui/scripts/generate-type-utilities.mjs",
