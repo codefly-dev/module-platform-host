@@ -212,6 +212,70 @@ it("cannot silently omit a solution selected for delivery", async () => {
 	).rejects.toThrow("inventory");
 	expect(gateway).not.toHaveBeenCalled();
 });
+const extraAction = {
+	operation: "history.list",
+	label: "History",
+	ticket: "single-use-history",
+};
+function withAction(action) {
+	const [app] = access.apps;
+	return {
+		...access,
+		apps: [{ ...app, actions: [...app.actions, action] }],
+	};
+}
+
+it("refuses an unplanned ticketed read before running any action", async () => {
+	answers({ opened: withAction(extraAction) });
+	await expect(checkPermissions(plan, transport())).rejects.toThrow(
+		"ticketed operations",
+	);
+	expect(gateway).toHaveBeenCalledTimes(1);
+});
+it("requires all reads in this app even when another app checks the same operation", async () => {
+	answers({ opened: withAction(extraAction) });
+	const sibling = { ...row, app: "reports", operation: extraAction.operation };
+	await expect(
+		checkPermissions({ ...plan, checks: [row, sibling] }, transport()),
+	).rejects.toThrow("ticketed operations");
+	expect(gateway).toHaveBeenCalledTimes(1);
+});
+it("stops if a planned read is missing its ticket on the first open", async () => {
+	answers();
+	const history = { ...row, operation: extraAction.operation };
+	await expect(
+		checkPermissions({ ...plan, checks: [row, history] }, transport()),
+	).rejects.toThrow("ticketed operations");
+	expect(gateway).toHaveBeenCalledTimes(1);
+});
+it("rejects duplicate ticketed operations", async () => {
+	answers({ opened: withAction({ ...extraAction, operation: row.operation }) });
+	await expect(checkPermissions(plan, transport())).rejects.toThrow(
+		"ticketed operations",
+	);
+	expect(gateway).toHaveBeenCalledTimes(1);
+});
+it("checks both ticketed reads and permits unbound labels", async () => {
+	const history = { ...row, operation: extraAction.operation };
+	const opened = withAction(extraAction);
+	opened.apps[0].actions.push({ label: "Later", operation: "items.edit" });
+	answers({ opened });
+	answers({ opened });
+	await expect(
+		checkPermissions({ ...plan, checks: [history, row] }, transport()),
+	).resolves.toBe(2);
+	expect(gateway).toHaveBeenCalledTimes(8);
+});
+it("checks ticket coverage independently in the second organization", async () => {
+	bothAnswers({
+		opened: { ...withAction(extraAction), installationId: "second" },
+	});
+	await expect(
+		checkIsolation(plan, secondPlan, transport(), secondTransport()),
+	).rejects.toThrow("ticketed operations");
+	expect(gateway).toHaveBeenCalledTimes(5);
+});
+
 it("cannot accept a generic 403 as evidence of a grant refusal", async () => {
 	answers();
 	const request = transport();

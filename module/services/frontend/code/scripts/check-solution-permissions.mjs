@@ -107,9 +107,26 @@ function matchesFixture(check, body, start, end) {
 	);
 }
 
+// Opening an app issues tickets for all its bound actions. Compare the
+// whole set before each read. A label without a ticket is display-only.
+function appKey({ target, installationId, digest, app }) {
+	return JSON.stringify([target, installationId, digest, app]);
+}
+
+function plannedOperations(checks) {
+	const byApp = new Map();
+	for (const check of checks) {
+		const key = appKey(check);
+		if (!byApp.has(key)) byApp.set(key, new Set());
+		byApp.get(key).add(check.operation);
+	}
+	return byApp;
+}
+
 export async function checkPermissions(input, post) {
 	const { organizationId, allowedPersonId, deniedPersonId, checks } =
 		parsePlan(input);
+	const planned = plannedOperations(checks);
 	const positive = await verifyActor(
 		post,
 		"allowed",
@@ -162,6 +179,15 @@ export async function checkPermissions(input, post) {
 				!selected.admin &&
 				!selected.suspended,
 			`${label} wrong release or app access`,
+		);
+		const ticketed = selected.actions
+			.filter((action) => action.ticket)
+			.map((action) => action.operation);
+		const expected = planned.get(appKey(check));
+		requireProof(
+			ticketed.length === expected.size &&
+				isDeepStrictEqual(new Set(ticketed), expected),
+			`${label} ticketed operations do not match the plan`,
 		);
 		const matches = selected.actions.filter((a) => a.operation === operation);
 		requireProof(

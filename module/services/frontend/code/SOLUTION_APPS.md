@@ -58,7 +58,7 @@ Run the [permission check](scripts/check-solution-permissions.mjs) from a truste
 
 1. Seed a deterministic, non-sensitive fixture. Choose a read with a reviewed public result. Record the expected object independently of the host response. Do not use writes, live customer records or unpredictable fixture data.
 2. Sign in two ordinary people in the same organization. Give both only the installation `user` role. Give the first app `user` through a team. Make sure the second has no role on that app through any team. Neither should manage the installation. Use personal sessions without casts or role views.
-3. Set `QA_PLAN` to the path of a JSON file like this one. Copy the active installation ID and approved digest from the delivery under test. Include at least one check per solution. Add a row for each additional app or operation to cover.
+3. Set `QA_PLAN` to the path of a JSON file like this one. Copy the active installation ID and approved digest from the delivery under test. Review the signed delivery and include every selected app. Add one row per bound read. Each time an app opens, its ticketed operations must match the planned reads for that target, installation, digest and app. Missing, extra or duplicate ticketed operations stop the check before dispatch. Labels without tickets require no row.
 
 ```json
 {
@@ -88,7 +88,7 @@ Results must match `expected` exactly. For a reviewed read that reports the serv
 
 The check uses two isolated browser contexts and an empty same-origin page. It verifies each identity and active installation through the public frontend, opens the approved app as the reader, requires a 403 when the other member opens it, compares the ticketed result exactly and requires a 403 on replay. Missing targets, expired sessions, outages and mismatches fail the run. Hold promotion on a nonzero exit. Review the host journal for the underlying decisions.
 
-This tests browser requests for the listed reads. It does not exercise the login UI, change grants, validate every field a module could return or prove live revocation. Keep the native conformance and upgrade checks alongside it.
+Compare the list of apps and bindings with the signed delivery independently. The checker cannot detect an entire app missing from the plan or a bound read omitted from both the plan and the returned tickets. This tests browser requests for the listed reads. It does not exercise the login UI, change grants, validate every field a module could return or prove live revocation. Keep the native conformance and upgrade checks alongside it.
 
 ### Check isolation across two organizations
 
