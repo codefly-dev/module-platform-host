@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile, spawnSync } from 'node:child_process';
@@ -384,14 +384,63 @@ test('a failing quality command still fails its matrix job', () => {
   }
 });
 
+test('the test job owns a Go cache distinct from sync-drift and other early finishers', () => {
+  const setup = workflow.jobs['codefly-quality-phases'].steps.find(step => step.uses?.startsWith('actions/setup-go@'));
+  const pins = 'scripts/ci/agent-sources.tsv';
+  const paths = setup.with['cache-dependency-path'].trim().split('\n');
+  assert.deepEqual(paths, [
+    'go.sum', 'module/tools/go.sum', 'module/services/*/code/go.sum',
+    "${{ matrix.phase == 'test' && 'scripts/ci/agent-sources.tsv' || 'module/services/*/code/go.mod' }}",
+  ]);
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps ?? []) {
+      if (step !== setup && step.uses?.startsWith('actions/setup-go@')) {
+        assert.ok(!step.with?.['cache-dependency-path']?.includes(pins), name);
+      }
+    }
+  }
+});
+
+test('only jobs that use Go or npm caches compete to fill them', () => {
+  const go = name => workflow.jobs[name].steps.find(step => step.uses?.startsWith('actions/setup-go@')).with;
+  for (const job of ['codefly-plan', 'codefly-build', 'native-agents']) {
+    assert.equal(go(job).cache, 'false', job);
+  }
+  const quality = go('codefly-quality-phases');
+  assert.equal(quality.cache, "${{ matrix.phase != 'sync-drift' }}");
+  for (const job of ['authz-coverage', 'codefly-supply-chain']) {
+    const shared = quality['cache-dependency-path'].trim().replace(/\$\{\{.*\}\}/, 'module/services/*/code/go.mod');
+    assert.equal(go(job)['cache-dependency-path'].trim(), shared);
+  }
+  const npm = workflow.jobs['codefly-quality-phases'].steps.find(step => step.with?.path === '~/.npm');
+  assert.equal(npm.if, "matrix.phase != 'sync-drift'");
+});
+
+test('prepare native agents alongside planning without delaying SDK checks', () => {
+  const jobs = workflow.jobs;
+  const prepare = jobs['native-agents'];
+  for (const job of [prepare, jobs['codefly-plan'], jobs['sdk-boundary']]) assert.equal(job.needs, undefined);
+  assert.equal(prepare.if, undefined, 'authority needs native agents even for an empty plan');
+  assert.equal(jobs['host-interface-conformance'].needs, 'native-agents');
+  for (const job of ['codefly-quality-phases', 'codefly-supply-chain', 'codefly-build']) {
+    assert.deepEqual(jobs[job].needs, ['codefly-plan', 'native-agents']);
+  }
+  for (const job of Object.values(jobs)) {
+    const provision = job.steps?.find(step => step.uses === './.github/actions/provision-agents');
+    if (provision) assert.equal(provision.with?.['prepare-only'], job === prepare ? 'true' : undefined);
+  }
+});
+
 test('service jobs build the exact v1 agents and the planner stays independent', () => {
   const jobs = Object.entries(workflow.jobs).filter(([, job]) =>
     job.steps?.some(step => step.uses === './.github/actions/provision-agents'));
   assert.deepEqual(jobs.map(([name]) => name).sort(), [
-    'codefly-build', 'codefly-quality-phases', 'codefly-supply-chain', 'host-interface-conformance', 'sdk-boundary',
+    'codefly-build', 'codefly-quality-phases', 'codefly-supply-chain', 'host-interface-conformance', 'native-agents', 'sdk-boundary',
   ]);
   const action = parseWorkflowYaml(readFileSync(join(root, '.github/actions/provision-agents/action.yml'), 'utf8'));
   const cache = action.runs.steps.find(step => step.uses?.startsWith('actions/cache@'));
+  assert.equal(action.inputs['prepare-only'].default, 'false');
+  assert.equal(cache.with['lookup-only'], "${{ inputs.prepare-only == 'true' }}");
   assert.ok(cache.with.key.includes('scripts/ci/agent-sources.tsv'));
   assert.equal(cache.with['restore-keys'], undefined);
   const pins = readFileSync(join(root, 'scripts/ci/agent-sources.tsv'), 'utf8').trim().split('\n').map(row => row.split('\t'));
@@ -407,6 +456,100 @@ test('service jobs build the exact v1 agents and the planner stays independent',
       const manifest = parseWorkflowYaml(readFileSync(join(root, directory, 'services', service, 'service.codefly.yaml'), 'utf8'));
       assert.equal(versions.get(manifest.agent.name), manifest.agent.version, service);
     }
+  }
+});
+
+test('only main seeds an exact builder cache before any dependent agent is installed', () => {
+  const { runs: { steps } } = parseWorkflowYaml(readFileSync(join(root, '.github/actions/provision-agents/action.yml'), 'utf8'));
+  const full = steps.find(step => step.id === 'agents');
+  const restore = steps.find(step => step.id === 'builders');
+  const save = steps.find(step => step.uses?.startsWith('actions/cache/save@'));
+  const bootstrap = steps.find(step => step.env?.AGENT_CACHE_HIT === '${{ steps.builders.outputs.cache-hit }}');
+  const services = steps.find(step => step.env?.GO_BUILDERS_READY === 'true');
+  assert.deepEqual(steps.slice(1), [full, restore, bootstrap, save, services]);
+  for (const cache of [full, restore]) {
+    for (const input of ['runner.os', 'runner.arch', 'steps.inputs.outputs.go', 'install-codefly.sh', 'provision-agents.sh', 'provision-agents/action.yml']) {
+      assert.ok(cache.with.key.includes(input), input);
+    }
+    assert.equal(cache.with['restore-keys'], undefined);
+  }
+  assert.ok(restore.with.key.includes('steps.inputs.outputs.builders'));
+  assert.equal(restore.if, "steps.agents.outputs.cache-hit != 'true'");
+  assert.equal(bootstrap.if, restore.if);
+  assert.equal(save.if, "github.ref == 'refs/heads/main' && steps.agents.outputs.cache-hit != 'true' && steps.builders.outputs.cache-hit != 'true'");
+  assert.equal(save.with.key, '${{ steps.builders.outputs.cache-primary-key }}');
+  assert.equal(save.with.path, restore.with.path);
+  assert.equal(services.if, "inputs.prepare-only != 'true' || steps.agents.outputs.cache-hit != 'true'");
+  assert.equal(services.env.PREPARE_ONLY, '${{ inputs.prepare-only }}');
+  assert.equal(services.env.AGENT_CACHE_HIT, '${{ steps.agents.outputs.cache-hit }}');
+});
+
+test('bootstrap and restore the same ordered builders, always building the pinned gateway', () => {
+  const { runs: { steps } } = parseWorkflowYaml(readFileSync(join(root, '.github/actions/provision-agents/action.yml'), 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'ci-provision-'));
+  const pins = join(dir, 'scripts/ci/agent-sources.tsv');
+  const builder = 'codefly-dev/service-go\t0.0.1\t' + 'a'.repeat(40);
+  const gateway = 'codefly-dev/service-object-storage\t0.0.2\t' + 'b'.repeat(40);
+  const env = {
+    ...process.env, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, CODEFLY_HOME: join(dir, 'home'),
+    GITHUB_ENV: join(dir, 'env'), GITHUB_OUTPUT: join(dir, 'outputs'), AGENT_CACHE_HIT: '', GO_BUILDERS_READY: '',
+  };
+  const run = (step, extra = {}, success = true) => {
+    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', step.run], {
+      encoding: 'utf8', cwd: dir, env: { ...env, ...extra },
+    });
+    assert.equal(result.status === 0, success, result.stderr);
+    return result.stdout.trim();
+  };
+  const stub = (name, body) => writeFileSync(join(dir, name), '#!/bin/bash\nset -eu\n' + body, { mode: 0o755 });
+  try {
+    mkdirSync(join(dir, 'scripts/ci'), { recursive: true });
+    writeFileSync(join(dir, 'scripts/ci/provision-agents.sh'), readFileSync(join(root, 'scripts/ci/provision-agents.sh')));
+    stub('go', 'echo fixture');
+    stub('git', `
+      if [[ $1 == init ]]; then
+        mkdir "$3"
+        echo "version: \${3##*-}" > "$3/agent.codefly.yaml"
+        if [[ $3 != */service-go-* ]]; then
+          echo "  agent: codefly.dev/go:0.0.1" >> "$3/agent.codefly.yaml"
+        fi
+      fi`);
+    stub('codefly', `
+      [[ "$1 $2 $3 $4" == "agent build --native-only --dir" ]]
+      mkdir -p "$CODEFLY_HOME/agents"
+      basename "$5" | tee "$CODEFLY_HOME/agents/\$(basename "$5")"`);
+    stub('docker', 'echo "$1 $2 $3"');
+    const digest = rows => {
+      writeFileSync(pins, rows.join('\n') + '\n');
+      run(steps.find(step => step.id === 'inputs'));
+      return readFileSync(env.GITHUB_OUTPUT, 'utf8').trim().split('\n').at(-1);
+    };
+    const key = digest([builder]);
+    assert.match(key, /^builders=[0-9a-f]{64}$/);
+    assert.notEqual(digest([builder.replace(/a{40}/, 'c'.repeat(40))]), key);
+    assert.equal(digest([builder, gateway]), key);
+    const bootstrap = steps.find(step => step.env?.AGENT_CACHE_HIT === '${{ steps.builders.outputs.cache-hit }}');
+    const services = steps.find(step => step.env?.GO_BUILDERS_READY === 'true');
+    assert.equal(run(bootstrap), 'service-go-0.0.1');
+    assert.equal(run(bootstrap, { AGENT_CACHE_HIT: 'true' }), '');
+    assert.equal(run(services, { GO_BUILDERS_READY: 'true', PREPARE_ONLY: 'true' }), 'service-object-storage-0.0.2');
+    assert.equal(readFileSync(env.GITHUB_ENV, 'utf8').includes('SOS_GATEWAY_IMAGE'), false);
+    const image = 'build --tag service-object-storage:' + 'b'.repeat(40);
+    assert.equal(run(services, { GO_BUILDERS_READY: 'true' }), 'service-object-storage-0.0.2\n' + image);
+    assert.equal(run(services, { GO_BUILDERS_READY: 'true', AGENT_CACHE_HIT: 'true' }), image);
+    digest([gateway, builder]);
+    run(services, { GO_BUILDERS_READY: 'true' }, false);
+    rmSync(join(env.CODEFLY_HOME, 'agents/service-object-storage-0.0.2'));
+    const installed = join(env.CODEFLY_HOME, 'agents/service-go-0.0.1');
+    writeFileSync(installed, 'corrupt');
+    run(bootstrap, { AGENT_CACHE_HIT: 'true' }, false);
+    rmSync(installed);
+    run(bootstrap, { AGENT_CACHE_HIT: 'true' }, false);
+    digest([builder, gateway]);
+    // Standalone provisioning has no preloaded builders.
+    assert.equal(run(services), 'service-go-0.0.1\nservice-object-storage-0.0.2\n' + image);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

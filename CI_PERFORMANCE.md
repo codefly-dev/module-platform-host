@@ -4,14 +4,54 @@ Target: less than five minutes from workflow creation to the successful release
 gate on an ordinary code change, with every existing check retained. Publication
 steps are additional. Queue time counts toward the target.
 
-Every job installs the released CLI archive selected in
+Jobs that use Codefly install the released CLI archive selected in
 `scripts/ci/install-codefly.sh`, including the planner; the installer verifies
 the paired checksum and retries a reset download. A source candidate builds the
 exact CLI commit through its canonical Go installation entrypoint instead:
 that adds cold-cache compilation time, is development qualification only, and
 the installer rejects it on a release tag.
 
-## Measured baseline
+## Fast feedback and full coverage
+
+Run `make fast` during development. It starts with the repository checks in
+`make fast-tree` and runs Accounts with the pure build tag. Neither target
+needs Docker or a frontend install. `make deep` exercises the permission
+scenarios and the complete pinned host claim and store contracts. Use
+`make verify` for the full local gate, which also builds and vets the Go
+modules, checks the frontend, generates catalogs and tests the role plan.
+
+On PRs and queue entries, the required Base manifest integrity job checks
+frontend inventory membership as soon as Node is ready. The same function
+runs in Vitest, which also checks the evidence for each component. This catches
+the drift seen [48 minutes into this run](https://github.com/codefly-dev/module-platform-host/actions/runs/50579562113/job/156069625652)
+without making the Codefly plan or long tests wait. The entire service test
+phase and the separate authority-main suite still block merge under the
+[release contract](RELEASE_GATES.md). A change in either authority revision
+can affect the outcome independently.
+
+### December 2026 measurements
+
+Across all 38 PR and 16 queue CI runs created December 15 through
+[the #1422 queue run](https://github.com/codefly-dev/module-platform-host/actions/runs/50707496587),
+the median time to Release gates was 43m24s on 19 successful PR runs and
+47m20s on 14 successful queue runs. Test finished last among the underlying
+gates 25 times and authority-main eight times. The [#1422 test job](https://github.com/codefly-dev/module-platform-host/actions/runs/50707496587/job/156470841017)
+spent 11m32s provisioning and 40m20s executing the quality phase. Accounts
+alone took 33m11s, including 22m38s for pinned conformance.
+
+Keep release checks on both events. A future split must partition the CLI's
+validated replay, use isolated runners for overlapping service graphs and
+require all task results exactly once. The current released CLI pin runs the
+full test plan. Never use an incomplete target catalogue, a filtered adapters
+run or an untrusted PR artifact to discharge that obligation.
+
+The pinned service test log includes Go test durations. The separate
+authority-main job prints JSON timings for passing cases of at least ten
+seconds and the package total. Parent durations include child tests. Keep
+the package total separate when comparing runs. Test failures, package
+diagnostics and the final profile-claim exit status must reach CI.
+
+## September 2026 baseline
 
 Two successful runs sampled on 2026-09-11 UTC:
 
@@ -51,7 +91,7 @@ test commands. SDK boundary also disabled caching and spent 70s compiling the
 CLI on the main sample (86s on the PR). The other Codefly jobs restored an
 approximately 408 MB Go cache keyed only to the root module's checksum file.
 
-## Changes in this checkout
+## Changes after the September baseline
 
 1. Fan quality out into four independent phase jobs. Keep the original affected
    selections and fixture, and require every matrix result through the existing
@@ -101,48 +141,60 @@ unreadable from anywhere else. The build phase is excluded — it publishes
 container images the report does not enumerate, so a hit would release
 downstream work against artifacts that are not on the runner.
 
-**This is inert until an operator adds a `CODEFLY_CI_RESULT_KEY` repository
-secret.** Records are authenticated, not merely stored: the CLI refuses to reuse
-without the key, so the workflow requests reuse only when the secret is present
-and otherwise runs everything. That is also what keeps fork pull requests, which
-GitHub gives no secrets, passing.
+The workflow enables reuse only with `CODEFLY_CI_RESULT_KEY` and a known
+runner image. Without either, every selected task executes normally.
+[This run](https://github.com/codefly-dev/module-platform-host/actions/runs/50744382969)
+reused two signed results from main. Identical PR and merge-group inputs can
+both miss because neither run may publish the first trusted result.
 
-## Persisting the resolved agents
+Read the step summary alongside the retained report. A cache miss can
+precede a capability skip. Only executed tasks count as fresh work. The
+pinned CLI records the last decision in `cache.status_reason`, which can
+explain a refused write while leaving the earlier lookup unexplained. When
+available, the summary displays `lookup_reason` and `publication_reason`
+separately. Count new local records with `cache.stored`. A directory can
+contain earlier results, and the cache upload can still fail.
 
-Every task binds the digest of the agent binary it executes, so a job that runs
-one resolves each pinned agent — local cache, then `AGENT_NIX_FLAKE`, then
-`AGENT_REGISTRY`, then the GitHub release — before it can execute a task or
-match a reused record. On a cold runner that is a release fetch per agent, in
-every job, on every run, including runs where nothing executes.
+## Native agent and Go caches
 
-Measured on two successful runs of `main`,
-[35277937608](https://github.com/codefly-dev/module-platform-host/actions/runs/35277937608)
-and
-[35255201609](https://github.com/codefly-dev/module-platform-host/actions/runs/35255201609):
-20 and 26 downloads, 70s and 89s in total. The per-agent cost is not the mean
-but its spread — 0.5s at best, 30.6s for one `go-grpc` fetch in the supply-chain
-job, which spent 39s and 57s resolving agents in the two runs, and 22s for the
-single agent the SDK-boundary job loads.
+[Provisioning](.github/actions/provision-agents/action.yml) builds from
+[owner revisions](scripts/ci/agent-sources.tsv). An exact full cache hit
+avoids native compilation. On a miss the action can restore the ordered Go
+builders separately, so adding a service need not rebuild every compiler.
+Only main saves the builder set, before the other agents are installed.
+The action compares the restored file checksums with the saved inventory.
+Cache scope controls trust. The checksum file detects damage inside a cache
+and cannot authenticate its producer. The object-storage gateway is rebuilt
+from its pinned source even on a native hit.
 
-The four jobs that run an agent now restore `~/.codefly/agents` from one cache
-keyed on the service manifests, which carry every agent pin.
-The planner is not one of them: it resolves the selection and spawns nothing.
-Two properties make a stale restore harmless rather than dangerous. An agent
-lives at a path carrying its version, so an entry restored from an older key can
-only be missing an agent, never hold the wrong one under its name; and a missing
-agent resolves remotely exactly as it does today. The fallback key therefore
-turns a pin bump into one download rather than a full cold resolution, while the
-architecture stays in both keys — the path records an agent's version but not
-its platform.
+The native preparation job starts alongside planning, even on empty plans
+because authority-main needs agents. An exact hit only checks availability.
+On a miss it builds the agents and the cache action saves them at job exit.
+Authority-main, quality, supply chain and build then restore the same key.
+An unavailable entry still triggers a local build. Each consumer builds its
+own gateway. SDK boundary runs independently to preserve early feedback
+and may perform a second cold build. The extra runner and scheduling delay
+can increase elapsed time, especially on a warm run.
 
-Two things this does not do. The repository's Actions cache already holds more
-than the 10 GB GitHub keeps (10.7 GB across 60 entries when this was written, no
-result-store entry among them), so this entry displaces another; every cache
-here refills on a miss, so that costs time, never correctness. And the first run
-on any new pin set still pays the full resolution — the cost becomes occasional,
-not absent.
+Test keeps its own Go cache keyed on module checksums and agent pins.
+Authorization, lint, compile and supply chain share a key that also covers
+service module manifests. The planner, sync-drift and image build do not
+use that archive. Sync-drift also skips npm downloads. It previously
+[reserved the shared key](https://github.com/codefly-dev/module-platform-host/actions/runs/50732733895/job/156550295644)
+with just 7,534 bytes. The authorization commands use `-count=1` so that a
+compiler cache cannot satisfy the database checks with old results.
 
-## Hosted result
+Before shared preparation, eight jobs each built eleven agents on
+[the cold PR revision](https://github.com/codefly-dev/module-platform-host/actions/runs/50839290809).
+Provisioning consumed 80.45 runner-minutes. On
+[the next revision](https://github.com/codefly-dev/module-platform-host/actions/runs/50849989931)
+all eight restored the same 409 MB archive and spent 12.77 runner-minutes
+provisioning. The test job went from 34m46s to 27m17s. The 1.88 GB test
+Go restore took much longer than an empty archive. Measure both transfer
+time and compilation before attributing wall-clock savings. Compare full
+job and release gate times separately from summed provisioning costs.
+
+## Historical hosted result
 
 One complete hosted run on commit `b0b521e4`,
 [run 34553269981](https://github.com/codefly-dev/module-platform-host/actions/runs/34553269981),
@@ -164,12 +216,11 @@ full-topology build.
 The other three quality phases finished well inside the test lane: 1m23s for
 verify/sync-drift, 2m04s lint, 2m51s compile. Against the 9m25s and 11m00s
 samples above that is roughly 33-43% faster, but the five-minute target is
-still unmet and the build job is now the critical path, which is what the
-remaining work below addresses.
+still unmet. Build was the critical path in that sample.
 
-## Remaining work to reach five minutes
+## September follow-ups for the five-minute target
 
-The current image build is already almost five minutes before planning, runner
+The September image build took almost five minutes before planning, runner
 setup, and the aggregate. Workflow-only cleanup cannot meet the target for the
 sampled full build.
 
@@ -195,13 +246,12 @@ changes, but no runner purchase or configuration change is included here.
 
 ## Validation
 
-`node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs`
+`node --test scripts/ci/release-gates.test.mjs scripts/ci/ci-performance.test.mjs scripts/ci/ci-outcome.test.mjs scripts/ci/host-interface-conformance-main.test.mjs`
 checks the complete gate contract, phase selection and failure propagation,
 and disk cleanup's sufficient-space, recovery, and exhaustion cases using fake
 commands. `node scripts/ci/release-gates.mjs check` validates publication
 dependencies and action pins. `actionlint .github/workflows/ci.yml` validates
-the provider workflow. Full hosted CI has run with these changes; see
-"Hosted result" above.
+the provider workflow. The historical hosted result predates the current provisioning and feedback changes.
 
 ### Configuration-sensitive test isolation
 

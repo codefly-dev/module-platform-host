@@ -8,10 +8,9 @@
 // A service outside the plan is a service nobody tested. Both are correct and
 // both are invisible.
 //
-// The reasons matter as much as the counts. A task that passes but publishes
-// nothing leaves every later run re-doing its work, and the only explanation
-// lives in this report — Codefly records it per task as `cache.reason` and the
-// workflow otherwise discards the file.
+// The pinned CLI has a single status_reason. Newer reports can explain
+// the lookup and publication separately. A PR can read a verified result
+// even though it cannot publish one of its own.
 //
 // Usage: ci-outcome.mjs <report.json>
 // Writes a table to stdout and, when GitHub provides one, to the step summary.
@@ -49,47 +48,62 @@ function age(recordedAt) {
   return hours < 48 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
 }
 
-// A task's cache status is how it reached its verdict: `hit` means a signed
-// record stood in for execution, anything else means this run did the work.
-const reused = tasks.filter(task => task.cache?.status === 'hit');
-const executed = tasks.filter(task => task.cache?.status !== 'hit');
+// Capability checks can skip a task after it started and missed the cache.
+const executed = [];
+const reused = [];
+const notRun = [];
+for (const task of tasks) {
+  if (task.status === 'skipped' || task.status === 'pending' ||
+      (task.status === 'cancelled' && !task.started_at)) notRun.push(task);
+  else if (task.cache?.status === 'hit' || task.status === 'reused') reused.push(task);
+  else executed.push(task);
+}
 
-// Why a task could not publish. Codefly records the *status* on the task but
-// not the sentence behind it, so mirror the eligibility rule it applies: every
-// input a rerun would consume has to be bound by the key, and an unbound one
-// keeps the task executing forever. Naming the specific missing input is the
-// difference between "reuse is off" and something actionable.
+// Older reports can omit the reason for an ineligible task.
 function ineligibleBecause(cache) {
   const inputs = cache.inputs ?? {};
   if (!inputs.environment) return 'no execution environment identity was declared';
   if (!inputs.cli_digest) return 'the running CLI binary is unbound';
   if (!inputs.agent?.digest) return 'the resolved agent binary is unbound';
   if (!inputs.repository_rest_digest) return 'unattributed repository inputs are unbound';
-  return 'an input a rerun would consume is unbound';
+  return 'this task was ineligible for reuse';
 }
 
-// A task that ran and passed but stored nothing is the silent failure mode:
-// green here, and every later run repeats the work. `stored` is only ever true
-// on a run allowed to publish, so a pull request never reports these.
-//
-// `identity_only` means reuse was not active at all for the task; `ineligible`
-// means it was, and the task's own identity forbade standing on a record.
-const withheld = executed.filter(task =>
-  task.status === 'passed' && task.cache && task.cache.stored === false &&
-  (task.cache.reason || task.cache.status === 'ineligible'));
+// A legacy status_reason is the last decision, so it cannot reliably
+// explain a lookup. Use it only when no separate reasons are present.
+const cell = value => String(value).replace(/[\r\n]+/g, ' ').replaceAll('|', '\\|');
+function cacheDecision(cache) {
+  if (!cache || cache.status === 'identity_only') return '';
+  if (cache.lookup_reason) return `${cell(cache.status)} (lookup) — ${cell(cache.lookup_reason)}`;
+  if (!cache.publication_reason && cache.status_reason) {
+    return `${cell(cache.status)} (last decision) — ${cell(cache.status_reason)}`;
+  }
+  return cell(cache.status ?? '');
+}
+
+function publicationReason(cache) {
+  if (!cache || cache.stored !== false || cache.status === 'identity_only') return '';
+  if (cache.publication_reason || cache.reason) return cache.publication_reason || cache.reason;
+  if (cache.status === 'ineligible' && !cache.status_reason && !cache.lookup_reason) return ineligibleBecause(cache);
+  return '';
+}
+const withheld = executed.filter(task => task.status === 'passed' && publicationReason(task.cache));
 
 const lines = [];
 const out = line => lines.push(line);
 
-out(`### ${report.phase ?? 'Codefly CI'} — what this verified`);
+const phases = Array.isArray(report.phases) ? report.phases.join(', ') : '';
+out(`### ${report.phase || phases || 'Codefly CI'} — what this verified`);
 out('');
-out(`**${executed.length} executed**, **${reused.length} reused**, ${tasks.length} task(s) in the plan.`);
+out(`**${executed.length} executed**, **${reused.length} reused**, **${notRun.length} not run**. ${tasks.length} task(s) in the plan.`);
 out('');
 
 if (executed.length) {
-  out('| verified now | status | time |');
-  out('| --- | --- | --- |');
-  for (const task of executed) out(`| ${service(task)} | ${task.status ?? '?'} | ${seconds(task)} |`);
+  out('| executed now | status | time | cache decision |');
+  out('| --- | --- | --- | --- |');
+  for (const task of executed) {
+    out(`| ${service(task)} | ${task.status ?? '?'} | ${seconds(task)} | ${cacheDecision(task.cache)} |`);
+  }
   out('');
 }
 
@@ -108,6 +122,21 @@ if (reused.length) {
   out('');
 }
 
+if (notRun.length) {
+  out('| NOT run — in the plan | status | why |');
+  out('| --- | --- | --- |');
+  for (const task of notRun) {
+    out(`| ${service(task)} | ${task.status} | ${cell(task.status_reason ?? '')} |`);
+  }
+  out('');
+}
+
+const stored = executed.filter(task => task.cache?.stored === true);
+if (stored.length) {
+  out(`**${stored.length} result(s) stored by this run.**`);
+  out('');
+}
+
 // Services the plan never selected: real coverage information, and the reason
 // a reader most often wants ("did anything check the frontend?").
 const skipped = Array.isArray(report.not_selected) ? report.not_selected : [];
@@ -121,10 +150,10 @@ if (skipped.length) {
 }
 
 if (withheld.length) {
-  out('> **Results were not published.** Later runs will repeat this work.');
+  out('> **Results were not published.**');
   out('');
   for (const task of withheld) {
-    out(`> - \`${service(task)}\`: ${task.cache.reason ?? ineligibleBecause(task.cache)}`);
+    out(`> - \`${service(task)}\`: ${cell(publicationReason(task.cache))}`);
   }
   out('');
 }

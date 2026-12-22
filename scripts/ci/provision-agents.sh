@@ -9,6 +9,12 @@ while IFS=$'\t' read -r repository version revision; do
   if [[ "$AGENT_CACHE_HIT" == true && "$repository" != codefly-dev/service-object-storage ]]; then
     continue
   fi
+  # The composite action can bootstrap this exact set separately. Mark
+  # each builder only at its original position so a forward reference fails.
+  if [[ "${GO_BUILDERS_READY:-}" == true && "$repository" == codefly-dev/service-go ]]; then
+    touch "$sources/go-$version.built"
+    continue
+  fi
   directory="$sources/${repository##*/}-$version"
   git init --quiet "$directory"
   git -C "$directory" fetch --quiet --depth=1 "https://github.com/$repository.git" "$revision"
@@ -25,7 +31,7 @@ while IFS=$'\t' read -r repository version revision; do
       touch "$sources/go-$version.built"
     fi
   fi
-  if [[ "$repository" == codefly-dev/service-object-storage ]]; then
+  if [[ "$repository" == codefly-dev/service-object-storage && "${PREPARE_ONLY:-}" != true ]]; then
     image="service-object-storage:${revision}"
     docker build --tag "$image" "$directory"
     echo "SOS_GATEWAY_IMAGE=$image" >> "$GITHUB_ENV"

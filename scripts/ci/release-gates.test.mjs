@@ -36,6 +36,39 @@ import { parseWorkflowYaml } from "./workflow-yaml.mjs";
 const REPOSITORY_ROOT = join(import.meta.dirname, "..", "..");
 const CI_WORKFLOW = join(REPOSITORY_ROOT, ".github", "workflows", "ci.yml");
 
+test("inventory drift reports independently of service provisioning", () => {
+  const { jobs } = parseWorkflowYaml(readFileSync(CI_WORKFLOW, "utf8"));
+  const base = jobs["base-integrity"];
+  assert.equal(base.needs, undefined);
+  const inventory = base.steps.find(step => step.run?.includes("module/tools/ui-inventory.test.mjs"));
+  assert.ok(inventory);
+  assert.equal(inventory.if, undefined);
+  assert.equal(inventory["continue-on-error"], undefined);
+  assert.ok(jobs["release-gates"].needs.includes("base-integrity"));
+});
+
+test("local fast and deep checks both remain in full verification", () => {
+  const dryRun = target => {
+    const result = spawnSync("make", ["-n", target, "GOTESTFLAGS="], {
+      cwd: REPOSITORY_ROOT, encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const fast = dryRun("fast");
+  const deep = dryRun("deep");
+  assert.match(fast, /ui-inventory\.test\.mjs/);
+  assert.match(fast, /test -tags pure -count=1 .*\.\/\.\.\./);
+  assert.doesNotMatch(fast, /CONFORMANCE_REQUIRE_CLAIM|TestAccessMatrix|npm ci/);
+  assert.match(deep, /TestAccessMatrix/);
+  assert.match(deep, /CONFORMANCE_REQUIRE_CLAIM=1 .*test -count=1 -timeout 45m +\.\/pkg\/adapters\n/);
+  assert.match(deep, /TestTheAuthorityCoreStore/);
+  const full = dryRun("verify");
+  for (const command of [fast, deep].flatMap(output => output.trim().split("\n"))) {
+    assert.ok(full.includes(command), `make verify omitted ${command}`);
+  }
+});
+
 test("dependency remediation can dispatch the required CI workflow", () => {
   const audit = parseWorkflowYaml(readFileSync(join(REPOSITORY_ROOT, ".github/workflows/dep-audit.yml"), "utf8"));
   const ci = parseWorkflowYaml(readFileSync(CI_WORKFLOW, "utf8"));
@@ -218,6 +251,14 @@ test("a no-affected-service plan may skip the affected-scoped gates off a releas
   for (const gate of AFFECTED_SCOPED_GATES) results[gate] = { result: "skipped", outputs: {} };
   assert.deepEqual(publicationVerdictErrors({ results, ref: BRANCH }), []);
   assert.deepEqual(publicationVerdictErrors({ results, ref: "refs/pull/7/merge" }), []);
+});
+
+test("failed native preparation cannot exempt authority even with an empty plan", () => {
+  const results = allSucceeded({ "codefly-plan": scopedOutPlan });
+  for (const gate of [...AFFECTED_SCOPED_GATES, "host-interface-conformance"]) {
+    results[gate] = { result: "skipped", outputs: {} };
+  }
+  assert.deepEqual(publicationVerdictErrors({ results, ref: BRANCH }), ["host-interface-conformance: skipped"]);
 });
 
 test("that exemption does not apply on a release tag", () => {
@@ -1628,6 +1669,9 @@ test("authorization gate always runs isolated audit SQL regressions", () => {
   assert.ok(Object.hasOwn(ci.on, "pull_request"));
   assert.ok(Object.hasOwn(ci.on, "merge_group"));
   assert.ok(job.services["audit-postgres"]);
+  const tests = job.steps.filter(step => step.run?.startsWith("go test "));
+  assert.ok(tests.length >= 3);
+  for (const test of tests) assert.match(test.run, / -count=1 /, "reuse compilation only");
   const step = job.steps.find((step) => step.run?.includes("./pkg/infra/auditmetricstest"));
   assert.ok(step, "database regression step must exist");
   assert.equal(step.if, undefined, "database regression step must not be conditional");

@@ -1,4 +1,4 @@
-.PHONY: unit unit-go unit-frontend gates catalog-check role-plan playground-check playground-journeys scenarios verify verify-host
+.PHONY: fast fast-tree accounts-pure deep unit unit-go unit-frontend gates catalog-check role-plan playground-check playground-journeys scenarios verify verify-host
 
 # Optional machine-local selection (GO, CODEFLY, NODE); no paths or
 # credentials in Git.
@@ -37,7 +37,22 @@ FRONTEND = module/services/frontend/code
 # migration history against the merge reference, the marketing isolation
 # build, the kit-version and release-contract gates, the commit-identity and
 # record-naming checks, and the repository-root module agent's tests.
-verify: unit role-plan playground-check scenarios verify-host
+verify: unit role-plan playground-check deep
+
+# Local feedback without Docker, a frontend install or service agents.
+# These targets are also part of verify through gates and unit-go.
+fast: fast-tree accounts-pure
+
+fast-tree:
+	$(NODE) node --test module/tools/ui-inventory.test.mjs module/tools/test-targets-gate.test.mjs
+	$(NODE) node module/tools/test-targets-gate.mjs check
+	$(NODE) node scripts/ci/release-gates.mjs check
+
+accounts-pure:
+	cd $(ACCOUNTS) && $(GOENV) $(GO) test -tags pure -count=1 $(GOTESTFLAGS) ./...
+
+# Real stores, permission scenarios and the whole pinned conformance claim.
+deep: scenarios verify-host
 
 unit: unit-go unit-frontend gates
 
@@ -45,9 +60,8 @@ unit: unit-go unit-frontend gates
 # its tag sets and tested under `pure` (the default set's DB-backed packages
 # start Codefly-managed stores: `scenarios` runs the permission ones, CI the
 # rest), the gateway, the shared frontend payload and the repository tools.
-unit-go:
+unit-go: accounts-pure
 	cd $(ACCOUNTS) && $(GOENV) $(GO) build ./... && $(GOENV) $(GO) vet ./... && $(GOENV) $(GO) vet -tags pure ./...
-	cd $(ACCOUNTS) && $(GOENV) $(GO) test -tags pure -count=1 $(GOTESTFLAGS) ./...
 	cd module/services/auth-gateway/code && $(GOENV) $(GO) vet ./... && $(GOENV) $(GO) test -count=1 $(GOTESTFLAGS) ./...
 	cd module/frontendpayload && $(GOENV) $(GO) test -race -count=1 $(GOTESTFLAGS) ./... && $(GOENV) $(GO) vet ./...
 	cd module/tools && $(GOENV) $(GO) vet ./... && $(GOENV) $(GO) test -count=1 $(GOTESTFLAGS) ./...
@@ -62,12 +76,11 @@ unit-frontend:
 # The gates CI runs that read only the tree: tenant RLS coverage and up/down
 # pairing of the migrations, the boundary and naming gates, each gate's own
 # tests, and the generated catalogs reproduced from their inputs.
-gates: catalog-check
+gates: fast-tree catalog-check
 	$(NODE) node --test module/tools/rls-migration-gate.test.mjs module/tools/migration-pairing-gate.test.mjs \
-	  module/tools/naming-gate.test.mjs module/tools/test-targets-gate.test.mjs module/tools/agent-docs-links.test.mjs
+	  module/tools/naming-gate.test.mjs module/tools/agent-docs-links.test.mjs
 	$(NODE) node module/tools/rls-migration-gate.mjs check
 	$(NODE) node module/tools/migration-pairing-gate.mjs check
-	$(NODE) node module/tools/test-targets-gate.mjs check
 	scripts/check-boundaries.sh
 	$(NODE) node module/tools/naming-gate.mjs check
 

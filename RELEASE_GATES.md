@@ -30,8 +30,14 @@ through the SDK. All four must succeed for `codefly-quality` to succeed; matrix
 fail-fast is disabled so one failed phase does not cancel the other evidence.
 The release aggregate still requires the complete quality result. Disk setup
 checks for 12 GiB free under Docker's storage directory and removes unused
-runner toolchains only when below that threshold. Go caches include the
-checksums of the root, tools, and service modules.
+runner toolchains only when below that threshold.
+
+Native preparation runs alongside planning. Quality, build and supply chain
+depend on both. Authority-main requires preparation even on an empty plan.
+If preparation fails, a skipped authority check blocks Release gates.
+A missing cache entry triggers a local rebuild. SDK boundary remains
+independent. The planner and sync-drift skip Go caching, and authorization
+tests always run with `-count=1` even when compilation is cached.
 
 Accounts also exposes a runtime-free pure check and four database targets; see
 [Accounts test targets](module/services/accounts/TESTING.md) for commands, timing
@@ -453,7 +459,7 @@ reverse, fails the `release-contract` job.
 
 | Job | What it guards | What it runs |
 | --- | --- | --- |
-| `base-integrity` | the frontend workspace install graph and public-claim scan (`module-verify.mjs`), plus the RLS-migration, migration-pairing, reference-aware migration upgrade, and generated-pin gates, and the alert pack's rules | `node --test` for each gate's own suite, then `node module/tools/<gate>.mjs check`; migration reference validation runs on every candidate, with PostgreSQL upgrade and clean-install replay scoped to migration/runner inputs (see [migration policy](module/services/store/migrations/README.md)); `promtool test rules` over the alerts in `slo_pack.json`, with the tests in `slo_pack_test.yml` beside it, on a pinned, checksum-verified promtool |
+| `base-integrity` | the frontend UI inventory, workspace install graph and public-claim scan (`module-verify.mjs`), plus the RLS-migration, migration-pairing, reference-aware migration upgrade, and generated-pin gates, and the alert pack's rules | `node --test` for each gate's own suite, then `node module/tools/<gate>.mjs check`; migration reference validation runs on every candidate, with PostgreSQL upgrade and clean-install replay scoped to migration/runner inputs (see [migration policy](module/services/store/migrations/README.md)); `promtool test rules` over the alerts in `slo_pack.json`, with the tests in `slo_pack_test.yml` beside it, on a pinned, checksum-verified promtool |
 | `authz-coverage` | the generated authorization catalog: RBAC coverage, audit coverage, and permission no-broadening against `main` | `node module/tools/authz-coverage-gate.mjs`, plus `go test` for the gateway header-lockstep and adapter enforcement tests |
 | `release-contract` | this gating graph itself, and the Dependabot configuration that feeds it | `node --test scripts/ci/release-gates.test.mjs`, `node --test scripts/ci/dependabot-coverage.test.mjs`, `node scripts/ci/release-gates.mjs check`, `node scripts/ci/dependabot-coverage.mjs check` |
 | `docs-sync` | the generated interface docs and the story-trace tests (#516) | `node module/tools/interface-docs-gate.mjs check`, `node module/tools/story-trace-gate.mjs tests` |
@@ -778,6 +784,16 @@ publication remains restricted to release tags. A dispatch failure fails the
 remediation run.
 
 ## Local use
+
+| Where | Checks | Purpose |
+| --- | --- | --- |
+| During editing | `make fast` | UI inventory, target catalogues, release wiring and Accounts pure tests without service startup |
+| Local Docker | `make deep` | Permission scenarios, the full pinned adapters claim and authority store contracts |
+| Before proposing a change | `make verify` | Both groups plus the remaining local checks |
+| PR and merge queue | Base manifest integrity and the service and repository gates | Early inventory feedback in parallel with the full required checks |
+
+Both local groups are subsets of verification. The hosted workflow still
+runs authority-main separately from pinned conformance.
 
 Run the same release gate from the workspace root:
 

@@ -84,4 +84,7 @@ fi
 # profiles this host claims (conformance.Main in its TestMain), and only a run
 # of every test can be held to that claim. CONFORMANCE_REQUIRE_CLAIM makes a
 # run that did not check it a failure, so this job cannot pass on less.
-CONFORMANCE_REQUIRE_CLAIM=1 go test -modfile="$modfile" -count=1 -timeout 45m ./pkg/adapters
+# Only the output is filtered. pipefail keeps the Go verdict, including
+# a claim rejected by TestMain after the individual tests passed.
+CONFORMANCE_REQUIRE_CLAIM=1 go test -json -modfile="$modfile" -count=1 -timeout 45m ./pkg/adapters |
+  node "$repo_root/scripts/ci/conformance-timings.mjs"
