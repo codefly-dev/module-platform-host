@@ -1,5 +1,3 @@
-//go:build hostedapps
-
 package business
 
 import (

@@ -1,5 +1,3 @@
-//go:build hostedapps
-
 package adapters
 
 import (
@@ -40,7 +38,15 @@ func (s *HostAuthorityServer) AppAccess(ctx context.Context, r *v1.AppAccessRequ
 	if err != nil {
 		return nil, coreStatus(err)
 	}
-	return appReviewResponse(api.Review(ctx, authority.AppRequest{Organization: r.OrganizationId, InstallationID: r.InstallationId}))
+	return reviewAppAccess(ctx, api, authority.AppRequest{Organization: r.OrganizationId, InstallationID: r.InstallationId})
+}
+
+func reviewAppAccess(ctx context.Context, api authority.AppAPI, request authority.AppRequest) (*v1.AppAccessResponse, error) {
+	view, err := api.Review(ctx, request)
+	if err != nil {
+		service.RecordAppRefusal(ctx, api.Person, request, "review", err)
+	}
+	return appReviewResponse(view, err)
 }
 
 func (s *HostAuthorityServer) ChangeAppAccess(ctx context.Context, r *v1.ChangeAppAccessRequest) (*v1.AppAccessResponse, error) {
@@ -54,11 +60,18 @@ func (s *HostAuthorityServer) ChangeAppAccess(ctx context.Context, r *v1.ChangeA
 	}
 	if change.Kind == "activate" {
 		if err := service.ActivateAppTeams(ctx, api.Person, change); err != nil {
+			service.RecordAppRefusal(ctx, api.Person, change.AppRequest, "activate", err)
 			return nil, coreStatus(err)
 		}
-		return appReviewResponse(api.Review(ctx, change.AppRequest))
+		return reviewAppAccess(ctx, api, change.AppRequest)
 	}
-	return appReviewResponse(api.Change(ctx, change))
+	view, err := api.Change(ctx, change)
+	if err != nil {
+		// Record the RPC failure under a fixed operation. The core journals
+		// any committed mutation separately, even if the next review fails.
+		service.RecordAppRefusal(ctx, api.Person, change.AppRequest, "change", err)
+	}
+	return appReviewResponse(view, err)
 }
 
 func (s *HostAuthorityServer) IssueForApp(ctx context.Context, r *v1.IssueForAppRequest) (*v1.IssueForAppResponse, error) {

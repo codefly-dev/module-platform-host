@@ -338,7 +338,7 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 		}
 		// A bearer for an ordinary tenant must not open a route for a
 		// capability sealed to another tenant's protected installation.
-		if g.solutionApps && len(r.Header.Values(carrier.HeaderName)) != 0 &&
+		if len(r.Header.Values(carrier.HeaderName)) != 0 &&
 			(len(r.Header.Values(carrier.HeaderName)) != 1 || presented == nil || presented.TenantID() != org) {
 			appError(w, http.StatusForbidden)
 			return
@@ -395,10 +395,8 @@ func (g *Gateway) handleSolutionRequest(w http.ResponseWriter, r *http.Request) 
 func (g *Gateway) servePublicSolution(w http.ResponseWriter, r *http.Request, entry *RouteEntry, next http.Handler) {
 	stripAllIdentityHeaders(r)
 	removePersonsSessionCredential(r.Header)
-	if g.solutionApps {
-		r.Header.Del(carrier.HeaderName)
-		r.Header.Del(appActorHeader)
-	}
+	r.Header.Del(carrier.HeaderName)
+	r.Header.Del(appActorHeader)
 	g.rateLimitThenServe(w, r, entry, next)
 }
 

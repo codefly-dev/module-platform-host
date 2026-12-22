@@ -17,7 +17,7 @@ import (
 // says so; with CONFORMANCE_REQUIRE_CLAIM=1 it fails, which is how `make
 // verify-host` and CI run this package.
 //
-// The hostedapps build also claims Apps. The production cases run on a host of
+// The default suite claims Apps. The production cases run on a host of
 // their own (TestAccountsPassesTheProductionProfile,
 // host_interface_production_test.go).
 //
@@ -27,8 +27,7 @@ import (
 // is held to it; started as anything else, it has no helper among its tests.
 func TestMain(m *testing.M) {
 	serveIfStartedAsHelperProcess()
-	profiles := []conformance.Profile{conformance.Core, conformance.Installations, conformance.Access, conformance.Production, conformance.Audit, conformance.Notifications}
-	profiles = append(profiles, appProfiles()...)
+	profiles := []conformance.Profile{conformance.Core, conformance.Installations, conformance.Access, conformance.Production, conformance.Audit, conformance.Notifications, conformance.Apps}
 	os.Exit(conformance.Main(m, profiles...))
 }
 

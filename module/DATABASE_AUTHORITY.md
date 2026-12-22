@@ -1164,10 +1164,11 @@ row is refused. The revision the core reads also adds the committed
 envelope revision, so an envelope write ends every capability decided under
 the ceiling it replaced.
 
-Migration 92 adds experimental solution app access. Use only disposable
-installations with every issuer built with `-tags hostedapps`. A binary
-without the adapter cannot enforce an existing policy. Uninstall protected
-installations before reverting to an older issuer.
+Migration 92 adds experimental solution app access. The default Accounts
+build includes the policy store and checks for protection even when app
+operations are disabled. An issuer without that store cannot enforce an
+existing policy. Use only disposable native installations. Uninstall
+protected installations before reverting to an older issuer.
 
 A deferred trigger rejects deletion of the last policy of an installation
 unless the same transaction revokes the installation. This keeps a missing

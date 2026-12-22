@@ -12,7 +12,7 @@ An app is a reviewed set of views and operations under one installation. The sol
 
 ## Prepare a disposable host
 
-1. Use a single Accounts process and a single gateway on a native local run. Select compatible local Core, authority-core, delivery and solutionhost sources for the experiment, including the CLI and the gateway's manifest reader. The released pins do not cover the experiment. Build Accounts with the `hostedapps` Go tag and set `CODEFLY_HOST_SOLUTION_APPS=1` on **both** services. Cluster runs reject the flag. Keep these processes isolated from other replicas. Accounts checks for protected installations at startup when disabled, and a disabled gateway permits the ordinary workspace without consulting Accounts. Never mix builds or flag settings against a shared store.
+1. Use a single Accounts process and a single gateway on a disposable native local run. The default build includes the policy checks. To enable app operations, set `CODEFLY_HOST_SOLUTION_APPS=1` on **both** services. Cluster runs reject the flag. Keep the CLI, delivery writer and gateway manifest reader compatible. Never mix builds or settings against a shared store.
 2. Apply [store migration 92](../../store/migrations/92_authority_core_apps.up.sql) through the host's migration path. This Accounts revision requires it even with the feature off. Policies and grants are control-plane records. Composite foreign keys keep the installation and team within the same organization.
 3. Select a reviewed solution's apps in `solution.hosted-apps.codefly.yaml` beside its solution declaration before rendering. Use the [signed delivery path](../../../SOLUTION_REGISTRATION.md). Accounts verifies the applied generation. A selection under `testdata/` has no effect. Keep an ordinary installation as a control.
 
@@ -38,11 +38,13 @@ Use your own confirmed session. A cast, role view or impersonation cannot change
 
 The [app session](src/solutions/use-app-session.ts) posts JSON to the [same-origin route](src/app/api/solution-apps/route.ts). That route checks the configured public origin, resolves the gateway and builds fresh headers for `/_solution-apps`. Only the viewer bearer travels with the host's trusted headers. The browser cannot choose a destination, request body for a module, or action context.
 
+Accounts refuses to start with app operations disabled if protected installations exist. Even when disabled, the gateway asks Accounts about protection on each inspection and named legacy route. Accounts checks the signed-in organization and the live installation before marking an ordinary page. A gateway with a missing workload credential or an older Accounts instance without that private route will withhold the workspace. Upgrade Accounts first and verify access on the disposable host before enabling app operations.
+
 The old workspace requires an ordinary inspection result. For a JSON 404 on inspection the same-origin route also requires the gateway's `X-Codefly-App-Access: ordinary/v1` marker. A generic route miss, denial or outage withholds the workspace. A stale tab can remain visible. The gateway checks legacy data routes again. Shared public bundles load without credentials so another organization's protection cannot break a cold load.
 
 [AppView](src/solutions/AppView.tsx) receives labels, operation IDs and host callbacks for ticketed actions on the selected app. Results display as text. After a selection, open the app again for fresh tickets. The UI keeps no persistent app cache. On a stale revision, denied action or uncertain change, use **Refresh apps** and check current access before trying again. No change or run is replayed automatically.
 
-Tickets expire after two minutes and are consumed on presentation. After a restart open the app again. Accounts rechecks grants at issuance. The [gateway](../../auth-gateway/AGENTS.md) requires an explicit app decision matching the signed task before the module hop. The public IssueRequest remains unchanged.
+Tickets expire after two minutes and are consumed on presentation. One session can hold up to 512 outstanding tickets across its apps. The process holds up to 4,096. If the full set for an app cannot fit, opening it fails without consuming capacity. Wait for tickets to expire before retrying. After a restart open the app again. Accounts rechecks grants at issuance. The [gateway](../../auth-gateway/AGENTS.md) requires an explicit app decision matching the signed task before the module hop. The public IssueRequest remains unchanged.
 
 ## Audit, upgrade and recovery
 

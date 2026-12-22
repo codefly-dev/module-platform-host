@@ -147,7 +147,7 @@ func withHostInterfaceFixture(t *testing.T, scenario func(*testing.T, reviewedCl
 	faults := &installFaults{PostgresStore: store}
 	svc, err := business.NewService(faults)
 	require.NoError(t, err)
-	enableFixtureApps(svc)
+	svc.EnableSolutionApps()
 	// The row-backed Work Context seal reads, as work.go wires them: the host
 	// resolves a module page's installation from the core's record through it.
 	svc.SetWorkContextSealStore(store)

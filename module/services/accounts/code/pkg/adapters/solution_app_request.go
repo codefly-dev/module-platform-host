@@ -1,5 +1,3 @@
-//go:build hostedapps
-
 package adapters
 
 import (
@@ -116,26 +114,37 @@ type appTickets struct {
 	entries map[string]appTicket
 }
 
-func (t *appTickets) give(who authority.Person, r authority.AppRequest) (string, error) {
+// Reserve a whole view at once. A failed open must not consume tickets
+// that never reach the caller. Two full 256-action views fit per session.
+const (
+	appSessionTicketLimit = 512
+	appTicketLimit        = 4096
+)
+
+func (t *appTickets) give(who authority.Person, requests ...authority.AppRequest) ([]string, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.entries == nil {
 		t.entries = make(map[string]appTicket)
 	}
 	now := time.Now()
-	if len(t.entries) >= 4096 {
-		for k, v := range t.entries {
-			if !v.expires.After(now) {
-				delete(t.entries, k)
-			}
-		}
-		if len(t.entries) >= 4096 {
-			return "", errors.New("too many open app actions")
+	held := 0
+	for key, entry := range t.entries {
+		if !entry.expires.After(now) {
+			delete(t.entries, key)
+		} else if entry.session == who.SessionID {
+			held++
 		}
 	}
-	token := rand.Text()
-	t.entries[token] = appTicket{who.ID, who.SessionID, r, now.Add(2 * time.Minute)}
-	return token, nil
+	if len(requests) > appSessionTicketLimit-held || len(requests) > appTicketLimit-len(t.entries) {
+		return nil, errors.New("too many open app actions")
+	}
+	tokens := make([]string, len(requests))
+	for i, r := range requests {
+		tokens[i] = rand.Text()
+		t.entries[tokens[i]] = appTicket{who.ID, who.SessionID, r, now.Add(2 * time.Minute)}
+	}
+	return tokens, nil
 }
 
 func (t *appTickets) take(who authority.Person, q appCommand) bool {

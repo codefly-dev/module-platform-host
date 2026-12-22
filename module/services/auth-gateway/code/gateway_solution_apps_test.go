@@ -127,7 +127,7 @@ func TestSolutionAppsRejectBeforeAccounts(t *testing.T) {
 	g, issuer, face, bearer := hopBrowserHarness(t)
 	accounts := appAccounts(t, g, appViewJSON)
 	g.solutionApps = false
-	appReply(t, g, appRequest(bearer, appInspectJSON), 404)
+	appReply(t, g, appRequest(bearer, appActivateJSON), 404)
 	g.solutionApps = true
 	for _, tc := range []struct {
 		status int
@@ -491,10 +491,35 @@ func TestSolutionAppsLegacyBrowserRequiresFreshExplicitNegative(t *testing.T) {
 	require.Equal(t, 1, issuer.calls)
 	require.Equal(t, 1, face.calls)
 	g.solutionApps = false
-	w = httptest.NewRecorder()
-	g.ServeHTTP(w, browser())
-	require.Equal(t, 200, w.Code)
-	require.Equal(t, 2, face.calls)
+	appReply(t, g, browser(), 503)
+	require.Equal(t, 1, face.calls)
+}
+
+func TestSolutionAppsDisabledRequiresAccountsForOrdinaryAccess(t *testing.T) {
+	g, _, _, bearer := hopBrowserHarness(t)
+	accounts := appAccounts(t, g, appViewJSON)
+	g.solutionApps = false
+	inspect := func(token string, status int, marker string) {
+		t.Helper()
+		r := appRequest(bearer, appInspectJSON)
+		r.Header.Set("X-Codefly-Internal-Token", token)
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code)
+		require.Equal(t, marker, w.Header().Get("X-Codefly-App-Access"))
+		require.NotContains(t, w.Body.String(), "reviewed")
+	}
+	const internal = "test-internal-token"
+	inspect("", 401, "")
+	inspect(internal, 503, "")
+	require.JSONEq(t, appInspectJSON, accounts.lastBody)
+	accounts.statusCode = 404
+	accounts.body = `{"error":"Not Found"}`
+	inspect(internal, 503, "")
+	accounts.responseHeaders.Set("X-Codefly-App-Access", "ordinary/v1")
+	inspect(internal, 404, "ordinary/v1")
+	accounts.responseHeaders.Add("X-Codefly-App-Access", "other")
+	inspect(internal, 503, "")
 }
 
 func TestSolutionAppsPublicBundlesDoNotInheritAnotherTenantsVeto(t *testing.T) {

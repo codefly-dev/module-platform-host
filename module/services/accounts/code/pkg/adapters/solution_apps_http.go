@@ -1,5 +1,3 @@
-//go:build hostedapps
-
 package adapters
 
 import (
@@ -34,6 +32,7 @@ type appAuthority interface {
 }
 
 type appHandler struct {
+	enabled    bool
 	activate   func(context.Context, authority.Person, authority.AppChange) error
 	edge       func(context.Context, string) error
 	person     func(*http.Request) (context.Context, authority.Person, error)
@@ -47,13 +46,13 @@ type appHandler struct {
 // RegisterSolutionApps installs a private, workload-authenticated route.
 // The gateway alone consumes the run response. It contains a credential.
 func RegisterSolutionApps(s *business.Service) {
-	s.EnableSolutionApps()
 	// codefly:gateway-route-exempt Private gateway-to-Accounts exchange returns a credential.
 	RegisterHTTPRoute(solutionAppsPath, newAppHandler(s))
 }
 
 func newAppHandler(s *business.Service) *appHandler {
 	h := &appHandler{
+		enabled:    s.SolutionAppsEnabled(),
 		activate:   s.ActivateAppTeams,
 		edge:       s.RequireModuleEdge,
 		issuer:     func() (appAuthority, error) { return s.AuthorityCore() },
@@ -125,6 +124,18 @@ func (h *appHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
+// A local feature flag cannot attest to the absence of a persisted policy.
+func (h *appHandler) inspectOrdinary(ctx context.Context, q appCommand, denial error) error {
+	ordinary, err := h.ordinary(ctx, q.Organization, q.InstallationID)
+	if err != nil {
+		return err
+	}
+	if ordinary {
+		return errOrdinaryPage
+	}
+	return denial
+}
+
 type journalledAppIssue struct{ error }
 
 func (e journalledAppIssue) Unwrap() error { return e.error }
@@ -149,9 +160,6 @@ func (h *appHandler) execute(r *http.Request, q appCommand) (result any, resultE
 	if err != nil {
 		return nil, err
 	}
-	if who.ID == "" || who.Organization == "" || who.SessionID == "" {
-		return nil, domain.Refuse("no scoped session")
-	}
 	q.Organization = who.Organization
 	committed := false
 	defer func() {
@@ -160,19 +168,22 @@ func (h *appHandler) execute(r *http.Request, q appCommand) (result any, resultE
 			h.refuse(ctx, who, q.AppRequest, q.Kind, resultErr)
 		}
 	}()
+	if who.ID == "" || who.Organization == "" || who.SessionID == "" {
+		return nil, domain.Refuse("no scoped session")
+	}
+	if !h.enabled {
+		if q.Kind == "inspect" {
+			return nil, h.inspectOrdinary(ctx, q, domain.Refuse("protected installation"))
+		}
+		return nil, domain.Refuse("solution apps disabled")
+	}
 	if q.Kind == "run" && !h.tickets.take(who, q) {
 		return nil, domain.Refuse("invalid app ticket")
 	}
 	access, err := issuer.AppAccess(ctx, who, q.AppRequest)
 	if err != nil {
 		if code, ok := domain.CodeOf(err); ok && code == domain.Denied && q.Kind == "inspect" && h.ordinary != nil {
-			ordinary, checkErr := h.ordinary(ctx, q.Organization, q.InstallationID)
-			if checkErr != nil {
-				return nil, checkErr
-			}
-			if ordinary {
-				return nil, errOrdinaryPage
-			}
+			return nil, h.inspectOrdinary(ctx, q, err)
 		}
 		return nil, err
 	}
@@ -285,18 +296,25 @@ func (h *appHandler) view(q appCommand, who authority.Person, a authority.AppAcc
 		}
 		row := appSummary{Name: app.Name, Title: app.Title, User: held.User, Admin: held.Admin,
 			Suspended: slices.Contains(p.Suspended, app.Name), Actions: []actionSummary{}}
-		for _, action := range app.Actions {
-			item := actionSummary{Label: action.Label, Operation: action.Operation}
+		var requests []authority.AppRequest
+		var indices []int
+		for i, action := range app.Actions {
+			row.Actions = append(row.Actions, actionSummary{Label: action.Label, Operation: action.Operation})
 			if q.Kind == "open" && held.User && !row.Suspended && action.Call != nil {
 				req := q.AppRequest
 				req.Operation, req.Revision, req.Digest = action.Operation, p.Revision, p.Digest
-				ticket, err := h.tickets.give(who, req)
-				if err != nil {
-					return appView{}, err
-				}
-				item.Ticket = ticket
+				requests = append(requests, req)
+				indices = append(indices, i)
 			}
-			row.Actions = append(row.Actions, item)
+		}
+		if len(requests) > 0 {
+			tokens, err := h.tickets.give(who, requests...)
+			if err != nil {
+				return appView{}, err
+			}
+			for i, index := range indices {
+				row.Actions[index].Ticket = tokens[i]
+			}
 		}
 		out.Apps = append(out.Apps, row)
 	}

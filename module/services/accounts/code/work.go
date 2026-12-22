@@ -229,8 +229,10 @@ func doWork(ctx context.Context) (clean Clean, err error) {
 	// codefly:gateway-route-exempt Internal install consumer protocol; only the gateway calls accounts directly with the internal credential.
 	adapters.RegisterHTTPRoute(adapters.InstallationStepPath, adapters.NewInstallationStepHandler(service))
 	if hostedApps {
-		adapters.RegisterSolutionApps(service)
+		service.EnableSolutionApps()
 	}
+	// Even with activation off the gateway must check current protection.
+	adapters.RegisterSolutionApps(service)
 	// The envelope's persistence, wired whether or not this host receives
 	// deliveries: a platform super_admin can write the ceiling before the first
 	// document arrives.
