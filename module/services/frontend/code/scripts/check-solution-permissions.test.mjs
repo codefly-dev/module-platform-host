@@ -57,6 +57,7 @@ const access = {
 const gateway = vi.fn();
 beforeEach(() => vi.stubGlobal("fetch", gateway));
 afterEach(() => {
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	gateway.mockReset();
 });
@@ -323,3 +324,98 @@ it.each([
 		expect(post).not.toHaveBeenCalled();
 	},
 );
+
+const timedRow = { ...row, verifyReadTime: true };
+const timedPlan = { ...plan, checks: [timedRow] };
+const start = 1700000000123;
+
+function timedTransport() {
+	const post = transport();
+	return async (actor, path, body) => {
+		const reply = await post(actor, path, body);
+		if (body.kind === "run") vi.setSystemTime(start + 10);
+		return reply;
+	};
+}
+
+it("checks a live read timestamp inside the request while preserving the exact fixture", async () => {
+	vi.setSystemTime(start);
+	answers({ result: { ...row.expected, readUnixMillis: String(start + 5) } });
+	await expect(checkPermissions(timedPlan, timedTransport())).resolves.toBe(1);
+});
+
+it.each([
+	{},
+	{ readUnixMillis: start },
+	{ readUnixMillis: `0${start}` },
+	{ readUnixMillis: String(start - 1) },
+	{ readUnixMillis: String(start + 11) },
+	{ readUnixMillis: String(start), items: [{ id: "other" }] },
+	{ readUnixMillis: String(start), extra: "unchecked" },
+])("refuses an invalid read time or a changed fixture %#", async (override) => {
+	vi.setSystemTime(start);
+	answers({ result: { ...row.expected, ...override } });
+	await expect(checkPermissions(timedPlan, timedTransport())).rejects.toThrow(
+		"fixture result mismatch",
+	);
+});
+
+it("keeps the exact result comparison by default", async () => {
+	answers({ result: { ...row.expected, readUnixMillis: String(Date.now()) } });
+	await expect(checkPermissions(plan, transport())).rejects.toThrow(
+		"fixture result mismatch",
+	);
+});
+
+it("rejects conflicting read time expectations before session use", async () => {
+	const post = vi.fn();
+	const expected = { ...row.expected, readUnixMillis: String(start) };
+	await expect(
+		checkPermissions({ ...plan, checks: [{ ...timedRow, expected }] }, post),
+	).rejects.toThrow("invalid permission plan");
+	expect(post).not.toHaveBeenCalled();
+});
+
+it("requires both organizations to check the same time field", async () => {
+	const post = vi.fn();
+	await expect(
+		checkIsolation(timedPlan, secondPlan, post, post),
+	).rejects.toThrow("matching operations");
+	expect(post).not.toHaveBeenCalled();
+});
+
+it("does not count two different read times as proof of tenant isolation", async () => {
+	const post = vi.fn();
+	const stamped = (item, time) => ({
+		...item,
+		expected: { ...row.expected, readUnixMillis: String(time) },
+	});
+	await expect(
+		checkIsolation(
+			{ ...plan, checks: [stamped(row, start)] },
+			{ ...secondPlan, checks: [stamped(secondRow, start + 10)] },
+			post,
+			post,
+		),
+	).rejects.toThrow("matching operations");
+	expect(post).not.toHaveBeenCalled();
+});
+
+it("checks timed reads and cross-organization denials together", async () => {
+	vi.setSystemTime(start);
+	answers({ result: { ...row.expected, readUnixMillis: String(start) } });
+	answers({
+		opened: { ...access, installationId: "second" },
+		result: { ...secondRow.expected, readUnixMillis: String(start) },
+	});
+	for (let i = 0; i < 4; i++)
+		gateway.mockResolvedValueOnce(Response.json({}, { status: 403 }));
+	await expect(
+		checkIsolation(
+			timedPlan,
+			{ ...secondPlan, checks: [{ ...secondRow, verifyReadTime: true }] },
+			transport(),
+			secondTransport(),
+		),
+	).resolves.toBe(1);
+});

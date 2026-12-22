@@ -56,7 +56,7 @@ Tickets expire after two minutes and are consumed on presentation. One session c
 
 Run the [permission check](scripts/check-solution-permissions.mjs) from a trusted operator checkout of this frontend with Node 24, the locked development dependencies and Chrome installed. Use it after approving a signed release on a disposable native host. It does not run automatically or require credentials in a serving process. Keep cluster activation off.
 
-1. Seed a deterministic, non-sensitive fixture. Choose a read with a reviewed public result. Record the expected object independently of the host response. Do not use a write, a live customer record or a variable result.
+1. Seed a deterministic, non-sensitive fixture. Choose a read with a reviewed public result. Record the expected object independently of the host response. Do not use writes, live customer records or unpredictable fixture data.
 2. Sign in two ordinary people in the same organization. Give both only the installation `user` role. Give the first app `user` through a team. Make sure the second has no role on that app through any team. Neither should manage the installation. Use personal sessions without casts or role views.
 3. Set `QA_PLAN` to the path of a JSON file like this one. Copy the active installation ID and approved digest from the delivery under test. Include at least one check per solution. Add a row for each additional app or operation to cover.
 
@@ -83,6 +83,8 @@ Supply the trusted frontend origin without a trailing slash (HTTPS or loopback H
 ```sh
 npm run check:solution-permissions -- "$FRONTEND_ORIGIN" "$QA_PLAN" desk < "$SESSION_PIPE"
 ```
+
+Results must match `expected` exactly. For a reviewed read that reports the server read time, set `"verifyReadTime": true` on the check in both plans. Leave only the top-level `readUnixMillis` out of `expected`. The checker requires that field to be a canonical decimal string in the interval between sending the read and receiving the response. Run this check with synchronized clocks. Include every other field and use nonempty, distinct seeded data. A timestamp by itself cannot demonstrate isolation.
 
 The check uses two isolated browser contexts and an empty same-origin page. It verifies each identity and active installation through the public frontend, opens the approved app as the reader, requires a 403 when the other member opens it, compares the ticketed result exactly and requires a 403 on replay. Missing targets, expired sessions, outages and mismatches fail the run. Hold promotion on a nonzero exit. Review the host journal for the underlying decisions.
 

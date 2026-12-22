@@ -7,16 +7,21 @@ import { z } from "zod";
 import { appAccess, appRequest } from "../src/solutions/solution-apps.ts";
 
 const id = z.string().trim().min(1);
-const selection = z.strictObject({
-	target: appAccess.shape.target,
-	installationId: id,
-	digest: id,
-	app: appAccess.shape.apps.element.shape.name,
-	operation: id,
-	expected: z
-		.record(z.string(), z.json())
-		.refine((v) => Object.keys(v).length > 0),
-});
+const selection = z
+	.strictObject({
+		target: appAccess.shape.target,
+		installationId: id,
+		digest: id,
+		app: appAccess.shape.apps.element.shape.name,
+		operation: id,
+		verifyReadTime: z.literal(true).optional(),
+		expected: z
+			.record(z.string(), z.json())
+			.refine((v) => Object.keys(v).length > 0),
+	})
+	.refine(
+		(c) => !c.verifyReadTime || !Object.hasOwn(c.expected, "readUnixMillis"),
+	);
 const plan = z.strictObject({
 	targets: z.array(selection.shape.target).min(1),
 	organizationId: id,
@@ -86,6 +91,22 @@ function parsePlan(input) {
 	return parsed.data;
 }
 
+// A protobuf int64 read timestamp is a decimal string. Only this one
+// top-level field may be checked against the actual request interval.
+function matchesFixture(check, body, start, end) {
+	if (!check.verifyReadTime) return isDeepStrictEqual(body, check.expected);
+	const value = body?.readUnixMillis;
+	if (typeof value !== "string" || !/^[1-9][0-9]{0,15}$/.test(value))
+		return false;
+	const time = Number(value);
+	return (
+		Number.isSafeInteger(time) &&
+		time >= start &&
+		time <= end &&
+		isDeepStrictEqual(body, { ...check.expected, readUnixMillis: value })
+	);
+}
+
 export async function checkPermissions(input, post) {
 	const { organizationId, allowedPersonId, deniedPersonId, checks } =
 		parsePlan(input);
@@ -103,7 +124,7 @@ export async function checkPermissions(input, post) {
 	);
 
 	for (const [index, check] of checks.entries()) {
-		const { target, installationId, digest, app, operation, expected } = check;
+		const { target, installationId, digest, app, operation } = check;
 		const label = `check ${index + 1} (${target}/${app})`;
 		// An outsider with no installation rights would give a false positive.
 		for (const list of [positive, negative]) {
@@ -157,9 +178,11 @@ export async function checkPermissions(input, post) {
 			revision: view.revision,
 			ticket: matches[0].ticket,
 		});
+		const start = Date.now();
 		const read = await post("allowed", apps, run);
+		const end = Date.now();
 		requireProof(
-			read.status === 200 && isDeepStrictEqual(read.body, expected),
+			read.status === 200 && matchesFixture(check, read.body, start, end),
 			`${label} fixture result mismatch (HTTP ${read.status})`,
 		);
 		refused(await post("allowed", apps, run), `${label} ticket replay`);
@@ -183,6 +206,8 @@ export async function checkIsolation(first, second, postFirst, postSecond) {
 		"two organizations and four different people required",
 	);
 	const key = (c) => JSON.stringify([c.target, c.app, c.operation]);
+	// Read times alone do not distinguish tenant data, even in exact fixtures.
+	const tenantData = (data) => ({ ...data, readUnixMillis: undefined });
 	const byOperation = new Map(b.checks.map((c) => [key(c), c]));
 	const installations = new Set(b.checks.map((c) => c.installationId));
 	requireProof(
@@ -194,8 +219,12 @@ export async function checkIsolation(first, second, postFirst, postSecond) {
 		requireProof(
 			other &&
 				other.digest === check.digest &&
+				other.verifyReadTime === check.verifyReadTime &&
 				!installations.has(check.installationId) &&
-				!isDeepStrictEqual(check.expected, other.expected),
+				!isDeepStrictEqual(
+					tenantData(check.expected),
+					tenantData(other.expected),
+				),
 			"expected matching operations and releases with distinct installations and results",
 		);
 		byOperation.delete(key(check));
