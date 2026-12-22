@@ -22,6 +22,13 @@ test.describe("RBAC administration", () => {
 	}) => {
 		await loginAsSuperAdmin(page);
 
+		// Carol is a member of Acme. A previous scenario may have switched
+		// the operator into a different organization.
+		const organization = page.getByRole("button", { name: "Organization", exact: true });
+		await organization.click();
+		await page.getByRole("menuitem", { name: /^Acme Corp/ }).click();
+		await expect(organization).toContainText("Acme Corp");
+
 		// 1. Mint a role carrying one permission.
 		await page.goto("/admin/roles");
 		await expect(page.getByRole("heading", { name: /^Roles$/ })).toBeVisible();
@@ -36,7 +43,7 @@ test.describe("RBAC administration", () => {
 		await roleLink.click();
 		await page.waitForURL(/\/admin\/roles\/[^/]+$/, { timeout: 15000 });
 		await expect(page.getByRole("heading", { name: ROLE_NAME })).toBeVisible();
-		await page.getByLabel("users:read").check();
+		await page.getByRole("checkbox", { name: "View people", exact: true }).check();
 		await page.getByRole("button", { name: /save changes/i }).click();
 		await expect(page.getByText(/updated/i).first()).toBeVisible({
 			timeout: 15000,
@@ -48,7 +55,7 @@ test.describe("RBAC administration", () => {
 		await userLink.click();
 		await page.waitForURL(/\/admin\/users\/[^/]+$/, { timeout: 15000 });
 		await page.getByRole("button", { name: /manage roles/i }).click();
-		await page.getByRole("combobox").first().click();
+		await page.getByRole("combobox", { name: "Grant a role" }).click();
 		await page.getByRole("option", { name: ROLE_NAME }).click();
 		await page.getByRole("button", { name: /^assign$/i }).click();
 		await expect(page.getByText(/role assigned/i)).toBeVisible({
@@ -58,7 +65,7 @@ test.describe("RBAC administration", () => {
 
 		// The effective-permissions table is the "and why" half: the permission
 		// is there because that role carries it.
-		await expect(page.getByText("users:read").first()).toBeVisible({
+		await expect(page.getByRole("row").filter({ hasText: "View people" }).getByText(ROLE_NAME, { exact: true })).toBeVisible({
 			timeout: 15000,
 		});
 		await expect(page.getByText(ROLE_NAME).first()).toBeVisible();
@@ -75,10 +82,13 @@ test.describe("RBAC administration", () => {
 		// 5. Revoke from the user page, and watch the permission leave with it.
 		await page.goBack();
 		await page.waitForURL(/\/admin\/users\/[^/]+$/, { timeout: 15000 });
-		await page.locator('[data-slot="badge"]').filter({ has: page.getByRole("link", { name: ROLE_NAME, exact: true }) }).getByRole("button", { name: "Revoke" }).click();
-		await expect(page.getByText(/role revoked/i)).toBeVisible({
+		await page.getByRole("button", { name: `Remove ${ROLE_NAME}`, exact: true }).click();
+		await page.getByRole("alertdialog", { name: `Remove ${ROLE_NAME}?` })
+			.getByRole("button", { name: "Remove role" }).click();
+		await expect(page.getByText("Role removed")).toBeVisible({
 			timeout: 15000,
 		});
 		await expect(page.getByText(ROLE_NAME)).toHaveCount(0);
+		await expect(page.getByRole("row").filter({ hasText: "View people" })).toHaveCount(0);
 	});
 });

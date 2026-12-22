@@ -1,37 +1,7 @@
-import { signInForScenario } from "./fixture-session";
-// Real E2E — covers the admin golden path end-to-end through the
-// running stack (frontend → gateway → api → postgres/vault/redis).
-// These tests are meant to run with `codefly run service frontend`
-// already up, so all the dependencies are live and answering.
-//
-// Using the `codefly` TS SDK for endpoint resolution: Playwright's
-// baseURL comes from PLAYWRIGHT_BASE_URL,
-// but when codefly is driving the test run it injects
-// CODEFLY__ENDPOINT__... env vars that the SDK parses. This way the
-// same spec runs in local dev AND under `codefly test service frontend`
-// without hardcoding ports.
-
 import { expect, type Page, test } from "@playwright/test";
-import { endpoint } from "codefly";
+import { productOrigin } from "../../src/test/codefly-endpoints";
 import { resolveConsentPrompt } from "./consent";
-
-// resolveFrontendURL prefers codefly's injected endpoint env vars
-// (CODEFLY__ENDPOINT__saas-starter__FRONTEND__WEB__REST) and falls back
-// to the Playwright baseURL when running standalone.
-function resolveFrontendURL(): string | null {
-	try {
-		const url = endpoint({
-			method: "GET",
-			module: "saas-starter",
-			service: "frontend",
-			path: "/",
-		});
-		if (url) return url.replace(/\/$/, "");
-	} catch {
-		// SDK raises when env vars aren't present — fine, fall through.
-	}
-	return null;
-}
+import { signInForScenario } from "./fixture-session";
 
 // Wait for the dashboard to render before exercising its controls.
 async function loginAs(page: Page, fixtureName: string) {
@@ -41,15 +11,10 @@ async function loginAs(page: Page, fixtureName: string) {
 }
 
 test.describe("admin golden path", () => {
-	test("SDK endpoint resolution matches Playwright baseURL when set", async () => {
-		// Sanity check — the SDK doesn't throw on missing env vars and
-		// returns a URL or null. The actual test baseURL comes from
-		// PLAYWRIGHT_BASE_URL / the defaultConfig; this just verifies the
-		// SDK wiring is sane so future specs can trust it.
-		const url = resolveFrontendURL();
-		// In standalone mode url is null; under codefly-driven runs it's a
-		// valid URL. Either way, no throw = SDK is hooked up correctly.
-		expect(url === null || url.startsWith("http")).toBe(true);
+	test("the resolved frontend origin matches the browser base URL", async ({
+		baseURL,
+	}) => {
+		expect(baseURL).toBe(productOrigin());
 	});
 
 	test("super_admin sees the conditional admin tile on the dashboard", async ({
@@ -74,23 +39,22 @@ test.describe("admin golden path", () => {
 		await expect(page.getByText("Admin panel")).toHaveCount(0);
 	});
 
-	test("super_admin can open the admin hub and see Users & Access + Platform sections", async ({
+	test("super_admin can open the admin hub and see Users & access + Platform sections", async ({
 		page,
 	}) => {
 		await loginAs(page, "Sarah Chen");
 		// Navigate via the conditional CTA we just verified.
 		await page.getByText("Admin panel").click();
 		await page.waitForURL(/\/admin\/?$/, { timeout: 10000 });
-		await expect(page.getByRole("heading", { name: /^Admin$/ })).toBeVisible();
-		// "Users & Access" is visible to any admin; "Platform" is
-		// wrapped in <RoleGate require="super_admin"> — Sarah is super_admin
-		// so both should show. Scope by role=heading because the sidebar
-		// also has "Platform" as a group label, which would collide.
 		await expect(
-			page.getByRole("heading", { name: "Users & Access", exact: true }),
+			page.getByRole("heading", { name: "Administration", level: 1, exact: true }),
+		).toBeVisible();
+		// Check the overview sections independently of the sidebar labels.
+		await expect(
+			page.getByRole("heading", { name: "Users & access", level: 2, exact: true }),
 		).toBeVisible();
 		await expect(
-			page.getByRole("heading", { name: "Platform", exact: true }),
+			page.getByRole("heading", { name: "Platform", level: 2, exact: true }),
 		).toBeVisible();
 	});
 

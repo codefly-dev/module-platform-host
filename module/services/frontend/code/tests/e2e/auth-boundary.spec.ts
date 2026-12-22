@@ -1,36 +1,11 @@
-import { signInForScenario } from "./fixture-session";
-// Auth-boundary regression. Closes the gap that the navigation specs
-// can't see: a non-admin who skips the FE entirely and hits the
-// Connect transport directly. Without server-side enforcement (the
-// requireOrgAdmin / requirePlatformAdmin gates), the UI alone is a
-// suggestion. These tests prove the gates fire — same RPC, same org,
-// different actor → permission_denied for the member, ok for the
-// super_admin.
-//
-// Strategy: drive the api's Connect endpoint directly via fetch.
-// Connect-Web speaks JSON-over-HTTP for unary RPCs, so a plain POST
-// with `Content-Type: application/json` is the canonical bypass an
-// attacker would use too. We grab the bearer by logging in via the
-// FE's normal flow (sets sessionStorage) and reading the token off
-// the cookie/state, then probe the api directly.
-
 import { expect, type Page, test } from "@playwright/test";
-import { resolveServiceAddressSync } from "codefly";
+import { productOrigin } from "../../src/test/codefly-endpoints";
+import { signInForScenario } from "./fixture-session";
 
-function mustResolve(
-	service: string,
-	type: "http" | "rest" | "connect",
-): string {
-	const address = resolveServiceAddressSync(service, type);
-	if (!address)
-		throw new Error(`cannot resolve Codefly endpoint ${service}/${type}`);
-	return address;
-}
-
-const API_CONNECT =
-	process.env.API_CONNECT ?? mustResolve("accounts", "connect");
-const FRONTEND =
-	process.env.PLAYWRIGHT_BASE_URL ?? mustResolve("frontend", "http");
+// Exercise the public Connect routes without relying on UI visibility.
+// The frontend forwards requests to its declared gateway. A direct Accounts
+// address is outside the frontend graph and can resolve to a different run.
+const FRONTEND = process.env.PLAYWRIGHT_BASE_URL ?? productOrigin();
 
 async function loginAs(page: Page, fixtureName: string): Promise<string> {
 	await signInForScenario(page, fixtureName);
@@ -56,7 +31,7 @@ async function loginAs(page: Page, fixtureName: string): Promise<string> {
 		};
 	});
 	if (refresh.status < 200 || refresh.status >= 300) {
-		throw new Error(`refresh failed: ${refresh.status} ${refresh.body}`);
+		throw new Error(`refresh failed with HTTP ${refresh.status}`);
 	}
 	const data = JSON.parse(refresh.body) as { accessToken: string };
 	return data.accessToken;
@@ -70,9 +45,10 @@ async function rpc(
 ): Promise<{ status: number; body: string }> {
 	const headers: Record<string, string> = {
 		"Content-Type": "application/json",
+		"Connect-Protocol-Version": "1",
 	};
 	if (bearer) headers["Authorization"] = `Bearer ${bearer}`;
-	const res = await fetch(`${API_CONNECT}/${service}/${method}`, {
+	const res = await fetch(`${FRONTEND}/${service}/${method}`, {
 		method: "POST",
 		headers,
 		body: JSON.stringify(body),
@@ -91,17 +67,10 @@ function accessClaims(token: string): { sub: string; org: string } {
 
 test.describe("Server-side auth boundary", () => {
 	test("ListUsers requires authentication (no bearer → 401)", async () => {
-		// ListUsers is platform-admin-only and NOT in the public allowlist.
-		// A bare unauthenticated call should be rejected before the
-		// handler even runs. Connect-Web maps gRPC Unauthenticated to HTTP
-		// 401 — though some Connect implementations route to 16 (Unauth)
-		// with different status mapping; accept either.
+		// The gateway rejects a missing bearer before Accounts runs.
 		const r = await rpc("saas.accounts.v1.UserService", "ListUsers", {});
-		expect(r.status).toBeGreaterThanOrEqual(400);
-		expect(r.status).toBeLessThan(500);
-		expect(r.body.toLowerCase()).toMatch(
-			/unauthenticated|unauthorized|user id not found/,
-		);
+		expect(r.status).toBe(401);
+		expect(r.body.trim()).toBe("authentication required");
 	});
 
 	test("ListUsers rejects a member's bearer (Bob → permission_denied)", async ({
@@ -116,7 +85,7 @@ test.describe("Server-side auth boundary", () => {
 		);
 		// Bob authenticates fine but lacks platform_admin → server returns
 		// PermissionDenied, mapped to HTTP 403 by Connect.
-		expect([401, 403]).toContain(r.status);
+		expect(r.status).toBe(403);
 		expect(r.body.toLowerCase()).toMatch(/denied|forbidden|permission|admin/);
 	});
 
@@ -243,8 +212,8 @@ test.describe("Server-side auth boundary", () => {
 			providerId: "nope",
 			providerEmail: "nope@example.com",
 		});
-		// Reaches handler → 4xx with a business error in the body.
-		// 401 here would mean the allowlist is wrong.
-		expect(r.status).not.toBe(401);
+		// Validation of the invalid provider must happen in Accounts.
+		expect(r.status).toBe(400);
+		expect(JSON.parse(r.body).code).toBe("invalid_argument");
 	});
 });

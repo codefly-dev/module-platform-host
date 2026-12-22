@@ -11,7 +11,7 @@ test.describe("Login flow", () => {
 
 		// Should NOT show the sidebar/admin nav
 		await expect(page.locator("text=Dashboard")).not.toBeVisible();
-		await expect(page.locator("text=Users & Access")).not.toBeVisible();
+		await expect(page.locator("text=Users & access")).not.toBeVisible();
 	});
 
 	test("fixture users are displayed in dev mode", async ({ page }) => {
@@ -48,13 +48,13 @@ test.describe("Login flow", () => {
 
 		// Admin nav sections should be visible for super_admin. Use exact
 		// matching to pin to the sidebar group headers — without `exact`,
-		// "Platform" also matches the "Platform Users" link and trips
+		// "Platform" also matches the "Platform users" link and trips
 		// Playwright's strict-mode violation.
 		await expect(
-			page.getByText("Users & Access", { exact: true }),
+			page.getByText("Users & access", { exact: true }),
 		).toBeVisible();
 		await expect(
-			page.getByRole("link", { name: "Platform Users", exact: true }),
+			page.getByRole("link", { name: "Platform users", exact: true }),
 		).toBeVisible();
 	});
 
@@ -80,7 +80,7 @@ test.describe("Login flow", () => {
 		await resolveConsentPrompt(page);
 		await page.goto("/admin/users");
 		await expect(page.getByRole("heading", { name: "You don't have access to Admin" })).toBeVisible();
-		await expect(page.getByRole("heading", { name: "Platform Users" })).toHaveCount(0);
+		await expect(page.getByRole("heading", { name: "Platform users" })).toHaveCount(0);
 		await page.getByRole("link", { name: "Back to the dashboard" }).click();
 		await page.waitForURL("/", { timeout: 10000 });
 		await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();
