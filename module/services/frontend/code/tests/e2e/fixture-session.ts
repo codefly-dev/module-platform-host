@@ -3,17 +3,17 @@ import type { FixtureUser } from "../../src/lib/fixtures/types";
 
 export async function signInForScenario(page: Page, name: string) {
 	await page.goto("/auth/login");
-	if (name !== "Sarah Chen") {
+	if (name !== "Sarah Chen" && name !== "Alice Johnson") {
 		await page.getByRole("button", { name: new RegExp(name) }).click();
 		return;
 	}
 
-	// Platform administration uses a seeded operator outside the page-role picker.
+	// Use the local fixture endpoint for both administrators. Only Sarah is in the picker.
 	const fixture = await page.request.get("/api/fixtures");
 	await expect(fixture).toBeOK();
 	const { users }: { users: FixtureUser[] } = await fixture.json();
 	const operator = users.find((user) => user.name === name);
-	if (!operator) throw new Error("The active fixture has no platform operator");
+	if (!operator) throw new Error("The selected administrator is missing from the active fixture");
 	const status = await page.evaluate(async (user) => {
 		const response = await fetch("/v1/auth/authenticate", {
 			method: "POST",

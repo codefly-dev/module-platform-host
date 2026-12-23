@@ -185,9 +185,13 @@ The open proposal is a local experiment. Only `CODEFLY_HOST_SOLUTION_APPS=1`
 opts in. The gateway refuses this setting outside native local development.
 Use a compatible Accounts build with the same setting and a configured hop.
 Keep every serving instance compatible for the lifetime of a protected
-installation. Disabling the setting or downgrading a component while such
-installations exist can reopen old paths. Suspend access or dispose of the
-installation instead. There is no production rollout or fleet negotiation.
+installation. The setting controls app operations. Even with it off, the
+gateway authenticates inspection and requires Accounts to mark an ordinary
+page. A missing workload proof, an older Accounts without this check or
+a missing decision blocks legacy access. Disabled Accounts also refuses
+startup on a store with protected installations. Suspend access or dispose
+of the installation before rollback. There is no production rollout or
+fleet negotiation.
 
 The frontend checks the browser origin. Its same-origin `/api/solution-apps`
 handler sends a JSON POST to `/_solution-apps` with the internal token and

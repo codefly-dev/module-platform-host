@@ -178,7 +178,7 @@ func (g *Gateway) serveBrowserModule(w http.ResponseWriter, r *http.Request) {
 	}
 	page := r.Header.Get(browserPageHeader)
 	trusted := g.authz != nil && g.authz.acceptsInternalToken(r.Header.Get("X-Codefly-Internal-Token")) && browserPageAlias.MatchString(page)
-	if g.solutionApps && len(r.Header.Values(browserPageHeader)) != 0 &&
+	if len(r.Header.Values(browserPageHeader)) != 0 &&
 		(!trusted || len(r.Header.Values(browserPageHeader)) != 1 || len(r.Header.Values("X-Codefly-Internal-Token")) != 1) {
 		appError(w, http.StatusForbidden)
 		return

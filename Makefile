@@ -149,7 +149,7 @@ scenarios:
 verify-host:
 	cd $(ACCOUNTS) && CONFORMANCE_REQUIRE_CLAIM=1 $(GOENV) $(GO) test -count=1 -timeout 45m $(GOTESTFLAGS) ./pkg/adapters
 	cd $(ACCOUNTS) && $(GOENV) $(GO) test -count=1 -timeout 30m $(GOTESTFLAGS) ./pkg/infra \
-	  -run '^TestTheAuthorityCoreStore(MeetsTheStoreContract|KeepsSuspensions|KeepsAccessGrants)$$'
+	  -run '^(TestTheAuthorityCoreStore(MeetsTheStoreContract|KeepsSuspensions|KeepsAccessGrants)|TestAuthorityAppPolicy.*)$$'
 
 # Local feedback only. Run with -j2 to overlap the independent business
 # and adapters processes. The unfiltered verify-host claim above stays mandatory.

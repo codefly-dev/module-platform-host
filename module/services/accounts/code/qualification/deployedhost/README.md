@@ -271,7 +271,7 @@ a host loopback listener at `host.docker.internal`.
   # Omit this creation if the fast checks already created the namespace.
   kubectl create -f pkg/adapters/testdata/istio/namespace.yaml
   CONFORMANCE_REQUIRE_CLAIM=1 GOMAXPROCS=2 go test -v -count=1 \
-    -tags hostedapps,meshconformance -timeout 90m ./pkg/adapters
+    -tags meshconformance -timeout 90m ./pkg/adapters
 )
 ```
 

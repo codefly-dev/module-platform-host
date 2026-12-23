@@ -40,10 +40,7 @@ func appError(w http.ResponseWriter, status int) {
 func (g *Gateway) serveSolutionApps(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if !g.solutionApps || r.URL.EscapedPath() != solutionAppsPath || r.Method != http.MethodPost {
-		if !g.solutionApps && r.URL.EscapedPath() == solutionAppsPath && r.Method == http.MethodPost {
-			w.Header().Set("X-Codefly-App-Access", "ordinary/v1")
-		}
+	if r.URL.EscapedPath() != solutionAppsPath || r.Method != http.MethodPost {
 		appError(w, http.StatusNotFound)
 		return
 	}
@@ -89,6 +86,10 @@ func (g *Gateway) serveSolutionApps(w http.ResponseWriter, r *http.Request) {
 		appError(w, http.StatusBadRequest)
 		return
 	}
+	if !g.solutionApps && q.Kind != "inspect" {
+		appError(w, http.StatusNotFound)
+		return
+	}
 	if (q.Kind == "run" || q.Kind == "activate") && (g.hop == nil || !g.hop.front.Ready() || g.workContext == nil) {
 		appError(w, http.StatusServiceUnavailable)
 		return
@@ -106,6 +107,11 @@ func (g *Gateway) serveSolutionApps(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("X-Codefly-App-Access", "ordinary/v1")
 		}
 		appError(w, status)
+		return
+	}
+	// A peer with apps enabled can return a view. Never expose it here.
+	if !g.solutionApps {
+		appError(w, http.StatusServiceUnavailable)
 		return
 	}
 	secrets := []string{internal, strings.TrimPrefix(auth, "Bearer "), actor}
@@ -179,7 +185,7 @@ func (g *Gateway) askSolutionApps(ctx context.Context, auth, actor string, body 
 		return nil, http.StatusServiceUnavailable
 	}
 	if res.StatusCode != http.StatusOK {
-		if res.StatusCode == http.StatusNotFound && res.Header.Get("X-Codefly-App-Access") != "ordinary/v1" {
+		if res.StatusCode == http.StatusNotFound && (len(res.Header.Values("X-Codefly-App-Access")) != 1 || res.Header.Get("X-Codefly-App-Access") != "ordinary/v1") {
 			return nil, http.StatusServiceUnavailable
 		}
 		// An old server's route miss must not masquerade as a solution
@@ -198,9 +204,6 @@ func (g *Gateway) askSolutionApps(ctx context.Context, auth, actor string, body 
 // Only an explicit, fresh false allows a legacy route. In particular, an
 // old Accounts without this endpoint cannot be mistaken for an ordinary app.
 func (g *Gateway) allowLegacySolution(w http.ResponseWriter, ctx context.Context, target string, authorization []string) bool {
-	if !g.solutionApps {
-		return true
-	}
 	actor, ok := g.appActor()
 	if !ok || len(authorization) > 1 {
 		appError(w, http.StatusServiceUnavailable)

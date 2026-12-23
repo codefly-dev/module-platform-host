@@ -74,7 +74,7 @@ func audiencedHarness(t *testing.T) (gw *Gateway, api, audit, other *fakeUpstrea
 	solutionPrincipal(t, gw, "audit", "audit-principal")
 	solutionPrincipal(t, gw, "other", "other-principal")
 	issuer = &signingIssuer{t: t, kid: kid, key: wcPriv}
-	gw.personContexts = &hopRole{issuer: issuer}
+	gw.personContexts.issuer = issuer
 	return gw, api, audit, other, issuer, signValidToken(t, accessPriv)
 }
 
@@ -264,7 +264,7 @@ func TestAnAPIKeyAtASolutionIsExchangedForItsWorkContextAndNeverForwarded(t *tes
 	// The authority's refusal of a key (one whose scopes hold nothing there)
 	// is the request's, and the key is not the fallback.
 	issuer.refuse, audit.lastHeaders = status.Error(codes.PermissionDenied, "the key's scopes hold nothing at audit"), nil
-	gw.personContexts = &hopRole{issuer: issuer}
+	gw.personContexts.issuer = issuer
 	refused := httptest.NewRequest(http.MethodGet, "/solutions/audit/v1/audit/logs", nil)
 	refused.Header.Set("Authorization", "Bearer "+key)
 	w := httptest.NewRecorder()

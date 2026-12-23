@@ -52,11 +52,13 @@ func TestGatewayEdge_ACapabilityForOneSolutionIsRefusedOnAnothers(t *testing.T) 
 	registerSolutionUpstream(t, gw, "example-go")
 	fake := registerSolutionUpstream(t, gw, "other-solution")
 
+	// Keep the viewer and capability in the same tenant to isolate audience.
+	bearer := "Bearer " + signPersonToken(t, accessPriv, "tenant-1", "user-1")
 	// Minted for example-go's binding, presented to other-solution's route.
 	foreign := mintWorkContextAudience(t, kid, wcPriv,
 		solutionRouteAudience("acme.test.example-go"))
 	req := httptest.NewRequest(http.MethodGet, "/solutions/other-solution/data", nil)
-	req.Header.Set("authorization", "Bearer "+signValidToken(t, accessPriv))
+	req.Header.Set("authorization", bearer)
 	req.Header.Set(carrier.HeaderName, foreign)
 	w := httptest.NewRecorder()
 	gw.ServeHTTP(w, req)
@@ -66,11 +68,16 @@ func TestGatewayEdge_ACapabilityForOneSolutionIsRefusedOnAnothers(t *testing.T) 
 	require.NotEqual(t, http.StatusNotFound, w.Code)
 	require.Nil(t, fake.lastHeaders, "the foreign capability must not reach the upstream")
 
+	mixed := httptest.NewRequest(http.MethodGet, "/solutions/example-go/data", nil)
+	mixed.Header.Set("Authorization", "Bearer "+signPersonToken(t, accessPriv, "tenant-2", "user-1"))
+	mixed.Header.Set(carrier.HeaderName, foreign)
+	appReply(t, gw, mixed, http.StatusForbidden)
+
 	// And the SAME token on its own route is forwarded, so the refusal above is
 	// about the audience and not about the token.
 	own := registerSolutionUpstream(t, gw, "example-go")
 	ok := httptest.NewRequest(http.MethodGet, "/solutions/example-go/data", nil)
-	ok.Header.Set("authorization", "Bearer "+signValidToken(t, accessPriv))
+	ok.Header.Set("authorization", bearer)
 	ok.Header.Set(carrier.HeaderName, foreign)
 	w = httptest.NewRecorder()
 	gw.ServeHTTP(w, ok)

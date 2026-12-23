@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -129,7 +130,21 @@ func newGatewayHarness(t *testing.T) (*Gateway, *fakeUpstream, *fakeUpstream, ed
 	}
 
 	apiFake := &fakeUpstream{body: "api-response"}
-	apiSrv := httptest.NewServer(apiFake)
+	// This registry fixture has ordinary installations. Answer the private
+	// check separately so it cannot count as a forwarded product API call.
+	apiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/solution-apps" {
+			apiFake.ServeHTTP(w, r)
+			return
+		}
+		var q struct{ Kind, Target string }
+		if r.Method != http.MethodPost || r.Header.Get(appActorHeader) != "gateway-workload" ||
+			json.NewDecoder(r.Body).Decode(&q) != nil || q.Kind != "check-legacy" || q.Target == "" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		writeSolutionJSON(w, http.StatusOK, map[string]bool{"protected": false})
+	}))
 	t.Cleanup(apiSrv.Close)
 
 	frontendFake := &fakeUpstream{body: "frontend-response"}
@@ -159,6 +174,7 @@ func newGatewayHarness(t *testing.T) (*Gateway, *fakeUpstream, *fakeUpstream, ed
 	// This stands in for an organization that installed everything the registry
 	// holds; a test about admission substitutes a narrower one.
 	gateway.solutionEntitlements = &installedEverythingRegistered{registry: solutions}
+	gateway.personContexts = &hopRole{issuer: &issuerFake{}, credential: func() (string, error) { return "gateway-workload", nil }}
 
 	return gateway, apiFake, frontendFake, priv
 }

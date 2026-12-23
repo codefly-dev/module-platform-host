@@ -1,5 +1,3 @@
-//go:build hostedapps
-
 package adapters
 
 import (
@@ -91,7 +89,7 @@ func TestSolutionAppTicketBindsSessionAndOperationOnce(t *testing.T) {
 	issue := func() appCommand {
 		token, err := h.tickets.give(who, a)
 		require.NoError(t, err)
-		return appCommand{AppRequest: a, Ticket: token, Kind: "run"}
+		return appCommand{AppRequest: a, Ticket: token[0], Kind: "run"}
 	}
 	for _, edit := range []func(*authority.Person, *appCommand){
 		func(p *authority.Person, _ *appCommand) { p.SessionID = "next" },
@@ -137,6 +135,7 @@ func (s staticAppAccess) AppAccess(context.Context, authority.Person, authority.
 
 func TestSolutionAppWithdrawalCannotRestoreLegacyAccess(t *testing.T) {
 	h := appHandler{
+		enabled: true,
 		person: func(r *http.Request) (context.Context, authority.Person, error) {
 			return r.Context(), authority.Person{ID: "p", SessionID: "s", Organization: "org"}, nil
 		},
@@ -154,4 +153,91 @@ func TestSolutionAppWithdrawalCannotRestoreLegacyAccess(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	require.Equal(t, 409, w.Code)
+}
+
+func TestSolutionAppDisabledInspectsOnlyOrdinaryInstallations(t *testing.T) {
+	h := appHandler{
+		edge: func(context.Context, string) error { return nil },
+		person: func(r *http.Request) (context.Context, authority.Person, error) {
+			return r.Context(), authority.Person{ID: "person", SessionID: "session", Organization: "org"}, nil
+		},
+		issuer: func() (appAuthority, error) { return staticAppAccess{}, nil },
+		ordinary: func(_ context.Context, org, id string) (bool, error) {
+			require.Equal(t, "org", org)
+			switch id {
+			case "ordinary":
+				return true, nil
+			case "protected":
+				return false, nil
+			default:
+				return false, errors.New("unavailable")
+			}
+		},
+	}
+	for _, tc := range []struct {
+		body   string
+		status int
+		marker string
+	}{
+		{`{"kind":"inspect","installationId":"ordinary"}`, 404, "ordinary/v1"},
+		{`{"kind":"inspect","installationId":"protected"}`, 403, ""},
+		{`{"kind":"inspect","installationId":"missing"}`, 503, ""},
+		{`{"kind":"activate","installationId":"ordinary","digest":"b","revision":0,"installationRevision":3}`, 403, ""},
+	} {
+		r := httptest.NewRequest(http.MethodPost, solutionAppsPath, strings.NewReader(tc.body))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("X-Codefly-App-Actor", "gateway")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		require.Equal(t, tc.status, w.Code, tc.body)
+		require.Equal(t, tc.marker, w.Header().Get("X-Codefly-App-Access"))
+	}
+}
+
+func TestSolutionAppTicketCapacityIsSharedFairly(t *testing.T) {
+	var tickets appTickets
+	person := authority.Person{ID: "p", Organization: "org", SessionID: "session"}
+	request := authority.AppRequest{Organization: "org", InstallationID: "i", App: "a", Operation: "items.read"}
+	for range 511 {
+		_, err := tickets.give(person, request)
+		require.NoError(t, err)
+	}
+	_, err := tickets.give(person, request, request)
+	require.Error(t, err)
+	require.Len(t, tickets.entries, 511)
+	_, err = tickets.give(person, request)
+	require.NoError(t, err)
+	_, err = tickets.give(person, request)
+	require.Error(t, err)
+	other := authority.Person{ID: "other", Organization: "org", SessionID: "other"}
+	_, err = tickets.give(other, request)
+	require.NoError(t, err)
+	for key, entry := range tickets.entries {
+		entry.expires = time.Now().Add(-time.Second)
+		tickets.entries[key] = entry
+	}
+	_, err = tickets.give(person, request)
+	require.NoError(t, err)
+	require.Len(t, tickets.entries, 1)
+}
+
+func TestSolutionAppRecordsUnscopedSessionRefusal(t *testing.T) {
+	recorded := 0
+	h := appHandler{
+		issuer: func() (appAuthority, error) { return staticAppAccess{}, nil },
+		person: func(r *http.Request) (context.Context, authority.Person, error) {
+			return r.Context(), authority.Person{ID: "verified"}, nil
+		},
+		refuse: func(_ context.Context, who authority.Person, q authority.AppRequest, kind string, err error) {
+			recorded++
+			require.Equal(t, "verified", who.ID)
+			require.Empty(t, who.Organization)
+			require.Empty(t, q.Organization)
+			require.Equal(t, "inspect", kind)
+			require.Error(t, err)
+		},
+	}
+	_, err := h.execute(httptest.NewRequest(http.MethodPost, solutionAppsPath, nil), appCommand{Kind: "inspect"})
+	require.Error(t, err)
+	require.Equal(t, 1, recorded)
 }

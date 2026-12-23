@@ -1,20 +1,12 @@
 import { signInForScenario } from "./fixture-session";
-// Webhooks page E2E. Covers the org-selector wiring fix
-// (webhooks-page.tsx previously used a hardcoded "default" org id; now
-// uses the same OrgSelector component as teams / api-keys / invitations
-// / entitlements). Without an org selected, the page must show the
-// "Select an organization" empty state and hide the Create button.
-//
-// Runs end-to-end through the Codefly fixture stack (frontend → accounts →
-// postgres/vault/redis) — globalSetup spins up withDependencies before
-// any test hits a network. Test pattern matches navigation.spec.ts:
-// log in as super_admin, navigate, assert.
+// Exercise subscription management through the frontend and gateway.
+// The fixture supplies two administrators with different MFA assurance.
 
 import { expect, type Page, test } from "@playwright/test";
 import { resolveConsentPrompt } from "./consent";
 
-async function loginAsSuperAdmin(page: Page) {
-	await signInForScenario(page, "Sarah Chen");
+async function loginAsAdmin(page: Page, name: "Sarah Chen" | "Alice Johnson") {
+	await signInForScenario(page, name);
 	await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible({ timeout: 20000 });
 	await resolveConsentPrompt(page);
 	await expect
@@ -28,7 +20,7 @@ async function loginAsSuperAdmin(page: Page) {
 
 test.describe("Webhooks admin page", () => {
 	test.beforeEach(async ({ page }) => {
-		await loginAsSuperAdmin(page);
+		await loginAsAdmin(page, "Sarah Chen");
 	});
 
 	test("shows the authenticated organization's webhooks by default", async ({
@@ -91,10 +83,8 @@ async function pickAcmeOrg(page: Page) {
 async function createWebhook(page: Page, url: string) {
 	await page.getByRole("button", { name: /create webhook/i }).click();
 	await page.getByLabel(/endpoint url/i).fill(url);
-	// Tick the first event checkbox — "User Created" maps to
-	// user.created which the FE understands. The form gates submit on
-	// events.length > 0 so we must check at least one.
-	await page.getByRole("checkbox", { name: /user created/i }).check();
+	// EventUserCreated uses the description from the Accounts event registry.
+	await page.getByRole("checkbox", { name: "A user was provisioned by an administrator." }).check();
 	await page
 		.getByRole("button", { name: /^create webhook$/i })
 		.last()
@@ -129,14 +119,11 @@ function actionsTriggerForUrl(page: Page, url: string) {
 }
 
 test.describe("Webhooks v2 — replay + rotate", () => {
-	test.beforeEach(async ({ page }) => {
-		await loginAsSuperAdmin(page);
-		await pickAcmeOrg(page);
-	});
-
 	test("Replay re-fires the delivery and a new attempt row appears", async ({
 		page,
 	}) => {
+		await loginAsAdmin(page, "Sarah Chen");
+		await pickAcmeOrg(page);
 		const url = `https://example.com/webhook-replay-${Date.now()}`;
 		await createWebhook(page, url);
 
@@ -180,24 +167,42 @@ test.describe("Webhooks v2 — replay + rotate", () => {
 		});
 	});
 
-	test("Rotate secret requires fresh MFA assurance", async ({
-		page,
-	}) => {
+	async function rotateSecret(page: Page) {
+		await pickAcmeOrg(page);
 		const url = `https://example.com/webhook-rotate-${Date.now()}`;
 		await createWebhook(page, url);
 
-		// RotateSecret asks the operator to confirm via window.confirm —
-		// playwright surfaces native dialogs through page.on("dialog").
-		page.once("dialog", (d) => d.accept());
-
 		await actionsTriggerForUrl(page, url).click();
 		await page.getByRole("menuitem", { name: /rotate secret/i }).click();
+		const confirm = page.getByRole("alertdialog", { name: "Rotate signing secret?" });
+		await expect(confirm).toContainText(url);
+		const rotation = page.waitForResponse(response =>
+			response.url().endsWith(".WebhookService/RotateSecret") &&
+			response.request().method() === "POST",
+		);
+		await confirm.getByRole("button", { name: "Rotate secret" }).click();
+		return rotation;
+	}
 
-		await expect(
-			page.getByText(/Couldn't rotate the signing secret/),
-		).toBeVisible({ timeout: 10_000 });
-		await expect(
-			page.getByText(/mfa_required/),
-		).toBeVisible();
+	test("Rotate secret succeeds with fresh MFA", async ({ page }) => {
+		await loginAsAdmin(page, "Sarah Chen");
+		const rotation = await rotateSecret(page);
+		expect(rotation.status()).toBe(200);
+		await expect(page.getByRole("dialog", { name: "New signing secret" })).toBeVisible();
+	});
+
+	test("Rotate secret requires fresh MFA assurance", async ({ page }) => {
+		// Alice is an Acme admin without the verified factor seeded for Sarah.
+		await loginAsAdmin(page, "Alice Johnson");
+		const refusal = await rotateSecret(page);
+		expect(refusal.status()).toBe(400);
+		expect(await refusal.json()).toMatchObject({
+			code: "failed_precondition",
+			message: "mfa_required",
+		});
+		// Show the operator a safe explanation while keeping the wire reason private.
+		await expect(page.getByText(/Couldn't rotate the signing secret/)).toBeVisible();
+		await expect(page.getByText(/mfa_required/)).toHaveCount(0);
+		await expect(page.getByRole("dialog", { name: "New signing secret" })).toHaveCount(0);
 	});
 });

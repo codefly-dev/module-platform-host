@@ -231,7 +231,6 @@ type Service struct {
 }
 
 // SolutionAppsEnabled reports whether startup enabled the hosted app RPCs.
-// Only a hostedapps build provides the startup switch.
 func (s *Service) SolutionAppsEnabled() bool { return s.solutionAppsEnabled }
 
 // SetModuleAuthorityReads wires the live reads every capability decision makes.

@@ -29,18 +29,19 @@ async function pickAcmeOrg(page: Page) {
 		.click({ timeout: 15_000 });
 }
 
+async function disableSSO(page: Page) {
+	await page.getByRole("button", { name: /disable sso/i }).click();
+	await page.getByRole("alertdialog")
+		.getByRole("button", { name: "Disable single sign-on" }).click();
+	await expect(page.getByText("SSO disabled")).toBeVisible({ timeout: 10_000 });
+}
+
 async function ensureInactiveSSO(page: Page) {
 	const disable = page.getByRole("button", { name: /disable sso/i });
-	if (await disable.isVisible()) {
-		page.once("dialog", (dialog) => dialog.accept());
-		await disable.click();
-		await expect(page.getByText(/sso disabled/i)).toBeVisible({
-			timeout: 10_000,
-		});
-	}
-	await expect(
-		page.getByRole("button", { name: /^(set up|re-enable) sso$/i }),
-	).toBeVisible();
+	const setup = page.getByRole("button", { name: /^(set up|re-enable) sso$/i });
+	await expect(disable.or(setup)).toBeVisible();
+	if (await disable.isVisible()) await disableSSO(page);
+	await expect(setup).toBeVisible();
 }
 
 test.describe("SSO admin page", () => {
@@ -91,11 +92,7 @@ test.describe("SSO admin page", () => {
 		});
 
 		// Disable flow.
-		page.once("dialog", (d) => d.accept());
-		await page.getByRole("button", { name: /disable sso/i }).click();
-		await expect(page.getByText(/sso disabled/i)).toBeVisible({
-			timeout: 10_000,
-		});
+		await disableSSO(page);
 
 		// Status flips to Disabled, "Re-enable SSO" CTA appears.
 		await expect(page.getByText(/^disabled$/i).first()).toBeVisible();

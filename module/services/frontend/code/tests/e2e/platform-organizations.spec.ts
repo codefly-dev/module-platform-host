@@ -31,7 +31,7 @@ test("a platform administrator manages an organization by hand", async ({
 	await page.getByRole("button", { name: "Create organization" }).click();
 	const create = page.getByRole("dialog");
 	await create.getByLabel("Name").fill(name);
-	await expect(create.getByLabel("Slug")).toHaveValue(slug);
+	await expect(create.getByLabel("Organization address")).toHaveValue(slug);
 	await create.getByRole("button", { name: "Create" }).click();
 	await expect(page.getByText(`Created ${name}`)).toBeVisible();
 
@@ -51,7 +51,7 @@ test("a platform administrator manages an organization by hand", async ({
 
 	// Rename.
 	const renamed = `${name} renamed`;
-	await detail.getByLabel("Name", { exact: true }).fill(renamed);
+	await detail.getByRole("textbox", { name: "Name", exact: true }).fill(renamed);
 	await detail.getByRole("button", { name: "Save" }).click();
 	await expect(page.getByText("Organization updated")).toBeVisible();
 

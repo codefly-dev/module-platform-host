@@ -1,4 +1,4 @@
-//go:build hostedapps && !pure
+//go:build !pure
 
 package infra_test
 

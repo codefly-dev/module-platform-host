@@ -63,6 +63,7 @@ test("local fast and deep checks both remain in full verification", () => {
   assert.match(deep, /TestAccessMatrix/);
   assert.match(deep, /CONFORMANCE_REQUIRE_CLAIM=1 .*test -count=1 -timeout 45m +\.\/pkg\/adapters\n/);
   assert.match(deep, /TestTheAuthorityCoreStore/);
+  assert.match(deep, /TestAuthorityAppPolicy/);
   const full = dryRun("verify");
   for (const command of [fast, deep].flatMap(output => output.trim().split("\n"))) {
     assert.ok(full.includes(command), `make verify omitted ${command}`);

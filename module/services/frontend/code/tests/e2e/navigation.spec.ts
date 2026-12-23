@@ -26,7 +26,7 @@ test.describe("Dashboard navigation", () => {
 	// "Admin panel" card has "Users, organizations, teams,
 	// permissions, API keys, audit log" as its accessible name, so a
 	// non-exact match against any of those words ALSO hits that card.
-	// The sidebar also has "Platform Users" which collides with "Users".
+	// The sidebar also has "Platform users" which collides with "Users".
 
 	test("can navigate to Users page", async ({ page }) => {
 		await page.getByRole("link", { name: "Users", exact: true }).click();
@@ -46,13 +46,13 @@ test.describe("Dashboard navigation", () => {
 		await page.waitForURL(/\/admin\/teams/);
 	});
 
-	test("can navigate to Audit Log page", async ({ page }) => {
-		await page.getByRole("link", { name: "Audit Log", exact: true }).click();
+	test("can navigate to Audit log page", async ({ page }) => {
+		await page.getByRole("link", { name: "Audit log", exact: true }).click();
 		await page.waitForURL(/\/admin\/audit-log/);
 	});
 
-	test("can navigate to API Keys page", async ({ page }) => {
-		await page.getByRole("link", { name: "API Keys", exact: true }).click();
+	test("can navigate to API keys page", async ({ page }) => {
+		await page.getByRole("link", { name: "API keys", exact: true }).click();
 		await page.waitForURL(/\/admin\/api-keys/);
 	});
 
@@ -72,7 +72,7 @@ test.describe("Dashboard navigation", () => {
 			page.getByRole("link", { name: "Subscription", exact: true }),
 		).toHaveCount(0);
 		await expect(
-			page.getByRole("link", { name: "Single Sign-On", exact: true }),
+			page.getByRole("link", { name: "Single sign-on", exact: true }),
 		).toBeVisible();
 		await page.goto("/admin/billing");
 		await expect(

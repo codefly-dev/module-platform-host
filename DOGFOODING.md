@@ -42,9 +42,9 @@ SMTP. Every box should pass cleanly with just the dev-admin fixture.
 
 ### Login + identity
 
-- [ ] `/auth/login` shows the four fixture users (Sarah / Alice / Bob / Carol).
+- [ ] `/auth/login` shows the four sign-in choices (Dana / Carol / Bob / Sarah).
 - [ ] Click **Sarah Chen** (super_admin). Lands on `/`. "Welcome back" hero visible.
-- [ ] Sidebar shows admin groups: Users & Access · Platform · Billing · Integrations · Developer.
+- [ ] Open the Admin panel and check the Users & access and Platform headings.
 - [ ] Open `/admin` — every nav link returns 200, no 403/404.
 - [ ] Logout (avatar dropdown). Lands on `/auth/login`. Browser cookie cleared.
 
@@ -66,7 +66,7 @@ SMTP. Every box should pass cleanly with just the dev-admin fixture.
 
 ### Org admin chrome
 
-- [ ] `/admin/users` — 4 fixture users, table renders, can sort by columns.
+- [ ] `/admin/users` — the user directory includes Carol Davis. Check that the table sorts by column.
 - [ ] `/admin/organizations` — 1+ orgs (Acme Corp).
 - [ ] `/admin/organizations/settings` — change logo URL → save → toast.
 - [ ] `/admin/teams` — empty or seeded team.
@@ -88,12 +88,12 @@ SMTP. Every box should pass cleanly with just the dev-admin fixture.
 ### Webhooks v2
 
 - [ ] `/admin/webhooks` — pick Acme Corp.
-- [ ] Click **Create Webhook** — dialog. Fill `https://example.com/dogfood` + tick `User Created` → Create.
-- [ ] Toast "Webhook created". Row appears.
-- [ ] Row actions menu (⋮) → **Test**. Toast "Test delivery sent".
-- [ ] Click the row — Deliveries panel opens (right rail). At least 1 row showing 404 or connection-refused.
-- [ ] Click **Replay** in the detail pane. Toast "Replayed delivery". List grows by one.
-- [ ] Row actions menu → **Rotate secret**. window.confirm → OK → New-Secret dialog.
+- [ ] Click **Create Webhook** — dialog. Fill `https://example.com/dogfood` + tick **A user was provisioned by an administrator.** → Create.
+- [ ] Toast "Webhook created". Copy the signing secret and select **I've saved it**. The new row appears.
+- [ ] Row actions menu (⋮) → **Test**. Toast "Test delivery queued".
+- [ ] Click the row — Deliveries panel opens (right rail). Check for a persisted delivery row.
+- [ ] Click **Replay** in the detail pane. Toast "Replay queued". List grows by one.
+- [ ] Row actions menu → **Rotate secret**. Confirm **Rotate secret** in the **Rotate signing secret?** dialog. Sarah has fresh MFA in this fixture. The browser suite also verifies that Alice, an organization admin without fresh MFA, receives a refusal and sees no new secret.
 - [ ] Dialog shows the new `whsec_…`. **"I've saved it" button is disabled until you Copy.** Click Copy → enable → I've saved it → dialog closes.
 - [ ] Delete the webhook. Toast.
 
@@ -271,7 +271,7 @@ cd ../frontend
 codefly test service
 
 # FE e2e (heavy — Codefly owns the dependency graph)
-codefly test service --suite e2e
+codefly test service --suite e2e --fixture dev-admin -- --trace=off --retries=0
 ```
 
 ---

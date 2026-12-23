@@ -1,4 +1,4 @@
-//go:build hostedapps && !pure
+//go:build !pure
 
 package adapters
 
@@ -90,10 +90,10 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 		Organization: fixtureOrganization, InstallationID: inst.ID, SessionID: person(restricted).SessionID, Roles: []string{"user"}})
 	require.NoError(t, err)
 	type fields = map[string]any
-	post := func(bearer string, body fields, want int) []byte {
+	postAt := func(bearer, installation string, body fields, want int) []byte {
 		t.Helper()
 		if body["kind"] != "check-legacy" {
-			body["installationId"] = inst.ID
+			body["installationId"] = installation
 		}
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
@@ -109,6 +109,10 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 		require.Equal(t, want, w.Code, "%v %s", body["kind"], w.Body.String())
 		return w.Body.Bytes()
 	}
+	post := func(bearer string, body fields, want int) []byte {
+		t.Helper()
+		return postAt(bearer, inst.ID, body, want)
+	}
 	view := func(bearer string, body fields) appView {
 		t.Helper()
 		data := post(bearer, body, 200)
@@ -117,8 +121,31 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 		require.NoError(t, json.Unmarshal(data, &v))
 		return v
 	}
+	// The issuer is the last line of enforcement for a direct caller or
+	// a capability admitted just before a protected installation activates.
+	legacyIssue := func(page, destination string) (*authorityv1.IssueResponse, error) {
+		req := &authorityv1.IssueRequest{As: &authorityv1.IssueRequest_Person{Person: &authorityv1.PersonSession{}}, Audience: destination, PageTarget: page}
+		if page != "" {
+			req.Actor = &authorityv1.WorkloadCredential{Credential: h.edgeCredential}
+		}
+		return authorityv1.NewAuthorityServiceClient(h.conn).Issue(metadata.AppendToOutgoingContext(h.ctx, "authorization", user), req)
+	}
+	_, err = legacyIssue("", target)
+	require.NoError(t, err)
+	prior, err := legacyIssue(target, audience)
+	require.NoError(t, err)
+	_, _, _, err = h.core.CheckMethod(h.ctx, prior.Token, audience, method, false)
+	require.NoError(t, err)
 	legacy := fields{"kind": "check-legacy", "target": target}
 	require.NoError(t, h.store.RequireOrdinaryInstallations(h.ctx))
+	// Model a disabled peer sharing this store through the transition.
+	disabled := newAppHandler(h.svc)
+	disabled.enabled = false
+	enabled := handler
+	handler = disabled
+	post(manager, fields{"kind": "inspect"}, 404)
+	require.JSONEq(t, `{"protected":false}`, string(post(user, legacy, 200)))
+	handler = enabled
 	post(user, fields{"kind": "inspect"}, 404)
 	post(restricted, fields{"kind": "inspect"}, 404)
 	require.JSONEq(t, `{"protected":false}`, string(post(user, legacy, 200)))
@@ -183,13 +210,59 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 			return nil
 		}))
 	}
+	for _, route := range []struct{ page, destination string }{{target, audience}, {"", target}, {"", audience}} {
+		_, err = legacyIssue(route.page, route.destination)
+		require.Error(t, err, "no legacy issuance via %q to %q", route.page, route.destination)
+	}
+	_, _, _, err = h.core.CheckMethod(h.ctx, prior.Token, audience, method, false)
+	require.Error(t, err, "a previously issued page credential must stop working")
 	checkEmptyTeams(p.Grants, false)
 	initial := slices.Clone(p.Grants)
 	require.Error(t, h.store.RequireOrdinaryInstallations(h.ctx))
+	handler = disabled
+	post(manager, fields{"kind": "inspect"}, 403)
+	post(user, fields{"kind": "open", "app": "browse"}, 403)
+	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
+	require.JSONEq(t, `{"protected":true}`, string(post("", legacy, 200)))
+	handler = enabled
 	post(restricted, fields{"kind": "inspect"}, 403)
 	require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
 	open := fields{"kind": "open", "app": "browse"}
 	post(user, open, 403)
+	// Install the same signed target for a second organization. An ordinary
+	// installation remains ordinary there, and neither manager may even
+	// inspect the other installation, regardless of the local feature flag.
+	{
+		other := signIn("fixture-zoe")
+		caller := person(other)
+		require.Equal(t, globexOrganization, caller.Organization)
+		require.NoError(t, consentModule(h.ctx, h.svc, h.store, globexOrganization, conformanceZoe, audience))
+		approval, err := h.core.Review(h.ctx, caller, globexOrganization, target)
+		require.NoError(t, err)
+		approval.OperationID = business.NewIDString()
+		second, err := h.svc.InstallAuthoritySolution(h.ctx, caller, globexOrganization, target, "", conformanceZoe, &approval)
+		require.NoError(t, err)
+		require.NotEqual(t, inst.ID, second.ID)
+		for _, peer := range []*appHandler{disabled, enabled} {
+			handler = peer
+			require.JSONEq(t, `{"protected":false}`, string(post(other, legacy, 200)))
+			require.JSONEq(t, `{"protected":true}`, string(post(user, legacy, 200)))
+			post(other, fields{"kind": "inspect"}, 403)
+			postAt(manager, second.ID, fields{"kind": "inspect"}, 403)
+			post(other, fields{"kind": "open", "app": "browse"}, 403)
+			postAt(user, second.ID, fields{"kind": "open", "app": "browse"}, 403)
+		}
+		handler = disabled
+		postAt(other, second.ID, fields{"kind": "inspect"}, 404)
+		handler = enabled
+		var otherView appView
+		require.NoError(t, json.Unmarshal(postAt(other, second.ID, fields{"kind": "inspect"}, 200), &otherView))
+		require.Equal(t, second.ID, otherView.InstallationID)
+		require.True(t, otherView.Manager)
+		require.False(t, otherView.Protected)
+		require.Empty(t, otherView.Grants)
+		require.Equal(t, p.Digest, otherView.AvailableDigest)
+	}
 	// Membership changes on a provisioned team are visible in the same
 	// session. Matching a reserved display name alone does nothing.
 	join := func(id string) {
@@ -325,6 +398,34 @@ func testHostedSolutionApp(t *testing.T, h reviewedClosureHarness) {
 	approve["installationRevision"] = refreshed.InstallationRevision
 	h.svc.EnableSolutionApps()
 	rpc := authorityv1.NewAuthorityServiceClient(h.conn)
+	// Refused RPCs must be visible in the verified caller's journal, even
+	// when a request names a different organization.
+	refusals := func() int {
+		var n int
+		require.NoError(t, h.store.WithControlPlane(h.ctx, func(ctx context.Context) error {
+			return storetx.Tx(ctx).QueryRow(ctx, `SELECT count(*) FROM public.audit_events
+				WHERE event_type=$1 AND org_id=$2 AND actor_id=$3 AND payload->>'installation'=$4
+				AND payload->>'decision' IN ('app.review','app.change','app.activate')
+				AND NOT (payload ? 'ticket') AND NOT (payload ? 'token')`,
+				string(business.EventAuthorityDecisionRefused), fixtureOrganization, conformanceMaya, inst.ID).Scan(&n)
+		}))
+		return n
+	}
+	count := refusals()
+	memberCtx := metadata.AppendToOutgoingContext(h.ctx, "authorization", user)
+	_, err = rpc.AppAccess(memberCtx, &authorityv1.AppAccessRequest{
+		EdgeCredential: h.edgeCredential, OrganizationId: "other", InstallationId: inst.ID,
+	})
+	require.Error(t, err)
+	require.Equal(t, count+1, refusals())
+	for _, kind := range []string{"grant", "activate"} {
+		_, err = rpc.ChangeAppAccess(memberCtx, &authorityv1.ChangeAppAccessRequest{
+			Kind: kind, EdgeCredential: h.edgeCredential, OrganizationId: fixtureOrganization, InstallationId: inst.ID,
+			Revision: p.Revision, Digest: candidate.AvailableDigest, InstallationRevision: refreshed.InstallationRevision,
+		})
+		require.Error(t, err)
+	}
+	require.Equal(t, count+3, refusals())
 	approvedApps, rpcErr := rpc.ChangeAppAccess(metadata.AppendToOutgoingContext(h.ctx, "authorization", manager), &authorityv1.ChangeAppAccessRequest{
 		Kind: "activate", EdgeCredential: h.edgeCredential, OrganizationId: fixtureOrganization, InstallationId: inst.ID,
 		Revision: p.Revision, Digest: candidate.AvailableDigest, InstallationRevision: refreshed.InstallationRevision,

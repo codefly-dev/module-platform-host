@@ -22,10 +22,11 @@ import (
 )
 
 const (
-	appInspectJSON = `{"kind":"inspect","installationId":"inst"}`
-	appOpenJSON    = `{"kind":"open","installationId":"inst","app":"viewer"}`
-	appRunJSON     = `{"kind":"run","installationId":"inst","app":"viewer","operation":"items.list","ticket":"ticket-one","revision":1,"digest":"reviewed"}`
-	appViewJSON    = `{"installationId":"inst","target":"desk","protected":true,"manager":true,"revision":1,"digest":"reviewed","apps":[{"name":"viewer","title":"Viewer","user":true,"admin":false,"suspended":false,"actions":[{"label":"Items","operation":"items.list"}]}],"grants":[{"app":"viewer","team":"members","role":"user"}]}`
+	appActivateJSON = `{"kind":"activate","installationId":"inst","revision":0,"digest":"reviewed","installationRevision":2}`
+	appInspectJSON  = `{"kind":"inspect","installationId":"inst"}`
+	appOpenJSON     = `{"kind":"open","installationId":"inst","app":"viewer"}`
+	appRunJSON      = `{"kind":"run","installationId":"inst","app":"viewer","operation":"items.list","ticket":"ticket-one","revision":1,"digest":"reviewed"}`
+	appViewJSON     = `{"installationRevision":2,"installationId":"inst","target":"desk","protected":true,"manager":true,"revision":1,"digest":"reviewed","apps":[{"name":"viewer","title":"Viewer","user":true,"admin":false,"suspended":false,"actions":[{"label":"Items","operation":"items.list"}]}],"grants":[{"app":"viewer","team":"members","role":"user"}]}`
 )
 
 func appRequest(bearer, body string) *http.Request {
@@ -88,10 +89,10 @@ func TestSolutionAppsPublicContract(t *testing.T) {
 	g, accounts, module, bearer, _ := appRunHarness(t)
 	actor, err := workloadCredential()
 	require.NoError(t, err)
-	candidate := `{"installationId":"inst","target":"desk","protected":false,"manager":true,"revision":0,"digest":"","availableDigest":"reviewed","apps":[{"name":"viewer","title":"Viewer","user":false,"admin":false,"suspended":false,"actions":[]}],"grants":[]}`
+	candidate := `{"installationRevision":2,"installationId":"inst","target":"desk","protected":false,"manager":true,"revision":0,"digest":"","availableDigest":"reviewed","apps":[{"name":"viewer","title":"Viewer","user":false,"admin":false,"suspended":false,"actions":[]}],"grants":[]}`
 	for _, tc := range []struct{ request, answer string }{
 		{appInspectJSON, candidate},
-		{`{"kind":"activate","installationId":"inst","revision":0,"digest":"reviewed"}`, appViewJSON},
+		{appActivateJSON, appViewJSON},
 		{`{"kind":"grant","installationId":"inst","revision":1,"digest":"reviewed","app":"viewer","team":"members","role":"user"}`, appViewJSON},
 		{`{"kind":"revoke","installationId":"inst","revision":1,"digest":"reviewed","app":"viewer","team":"members","role":"admin"}`, appViewJSON},
 		{`{"kind":"suspend","installationId":"inst","revision":1,"digest":"reviewed","app":"viewer"}`, appViewJSON},
@@ -118,7 +119,7 @@ func TestSolutionAppsPublicContract(t *testing.T) {
 	g.hop.front.Close()
 	before := accounts.calls
 	appReply(t, g, appRequest(bearer, appRunJSON), 503)
-	appReply(t, g, appRequest(bearer, `{"kind":"activate","installationId":"inst","revision":0,"digest":"reviewed"}`), 503)
+	appReply(t, g, appRequest(bearer, appActivateJSON), 503)
 	require.Equal(t, before, accounts.calls)
 }
 
@@ -126,7 +127,7 @@ func TestSolutionAppsRejectBeforeAccounts(t *testing.T) {
 	g, issuer, face, bearer := hopBrowserHarness(t)
 	accounts := appAccounts(t, g, appViewJSON)
 	g.solutionApps = false
-	appReply(t, g, appRequest(bearer, appInspectJSON), 404)
+	appReply(t, g, appRequest(bearer, appActivateJSON), 404)
 	g.solutionApps = true
 	for _, tc := range []struct {
 		status int
@@ -154,7 +155,10 @@ func TestSolutionAppsRejectBeforeAccounts(t *testing.T) {
 		`null`, `[]`, appInspectJSON + `{}`, strings.Repeat(" ", appRequestLimit) + appInspectJSON,
 		`{"kind":"check-legacy","target":"desk"}`, `{"kind":"inspect","installationId":1}`,
 		`{"kind":"inspect","installationId":"inst","app":null}`, `{"kind":"inspect","installationId":"inst","app":""}`,
-		`{"kind":"activate","installationId":"inst","digest":"reviewed"}`,
+		`{"kind":"activate","installationId":"inst","digest":"reviewed","installationRevision":2}`,
+		`{"kind":"activate","installationId":"inst","revision":0,"digest":"reviewed"}`,
+		`{"kind":"inspect","installationId":"inst","installationRevision":2}`,
+		strings.Replace(appRunJSON, `"revision":1`, `"revision":1,"installationRevision":2`, 1),
 		`{"kind":"revoke","installationId":"inst","app":"viewer","team":"members","role":"user"}`,
 		`{"kind":"grant","installationId":"inst","app":"viewer","team":"members","role":"manager","revision":1,"digest":"reviewed"}`,
 		strings.Replace(appRunJSON, `"kind"`, `"Kind"`, 1),
@@ -168,6 +172,7 @@ func TestSolutionAppsRejectBeforeAccounts(t *testing.T) {
 		appReply(t, g, appRequest(bearer, body), 400)
 	}
 	for _, rev := range []string{"0", "-1", "1.5", "9007199254740992", "null", `"1"`} {
+		appReply(t, g, appRequest(bearer, strings.Replace(appActivateJSON, `"installationRevision":2`, `"installationRevision":`+rev, 1)), 400)
 		appReply(t, g, appRequest(bearer, strings.Replace(appRunJSON, `"revision":1`, `"revision":`+rev, 1)), 400)
 	}
 	g.hop.credential = nil
@@ -198,6 +203,9 @@ func TestSolutionAppsPrivateResponsesStayPrivate(t *testing.T) {
 	accounts.statusCode = 200
 	for _, body := range []string{
 		`{"token":"private"}`, `{}`, appViewJSON + appViewJSON,
+		strings.Replace(appViewJSON, `"installationRevision":2,`, "", 1),
+		strings.Replace(appViewJSON, `"installationRevision":2`, `"installationRevision":0`, 1),
+		strings.Replace(appViewJSON, `"installationRevision":2`, `"installationRevision":9007199254740992`, 1),
 		strings.Replace(appViewJSON, `"inst"`, `"other"`, 1),
 		strings.Replace(appViewJSON, `"manager":true,`, "", 1),
 		strings.Replace(appViewJSON, `"title"`, `"availableDigest":"hidden","title"`, 1),
@@ -483,10 +491,35 @@ func TestSolutionAppsLegacyBrowserRequiresFreshExplicitNegative(t *testing.T) {
 	require.Equal(t, 1, issuer.calls)
 	require.Equal(t, 1, face.calls)
 	g.solutionApps = false
-	w = httptest.NewRecorder()
-	g.ServeHTTP(w, browser())
-	require.Equal(t, 200, w.Code)
-	require.Equal(t, 2, face.calls)
+	appReply(t, g, browser(), 503)
+	require.Equal(t, 1, face.calls)
+}
+
+func TestSolutionAppsDisabledRequiresAccountsForOrdinaryAccess(t *testing.T) {
+	g, _, _, bearer := hopBrowserHarness(t)
+	accounts := appAccounts(t, g, appViewJSON)
+	g.solutionApps = false
+	inspect := func(token string, status int, marker string) {
+		t.Helper()
+		r := appRequest(bearer, appInspectJSON)
+		r.Header.Set("X-Codefly-Internal-Token", token)
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, r)
+		require.Equal(t, status, w.Code)
+		require.Equal(t, marker, w.Header().Get("X-Codefly-App-Access"))
+		require.NotContains(t, w.Body.String(), "reviewed")
+	}
+	const internal = "test-internal-token"
+	inspect("", 401, "")
+	inspect(internal, 503, "")
+	require.JSONEq(t, appInspectJSON, accounts.lastBody)
+	accounts.statusCode = 404
+	accounts.body = `{"error":"Not Found"}`
+	inspect(internal, 503, "")
+	accounts.responseHeaders.Set("X-Codefly-App-Access", "ordinary/v1")
+	inspect(internal, 404, "ordinary/v1")
+	accounts.responseHeaders.Add("X-Codefly-App-Access", "other")
+	inspect(internal, 503, "")
 }
 
 func TestSolutionAppsPublicBundlesDoNotInheritAnotherTenantsVeto(t *testing.T) {
